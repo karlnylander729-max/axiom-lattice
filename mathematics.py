@@ -1,0 +1,57 @@
+"""Philosophy of mathematics cluster: Benacerraf's dilemma and indispensability.
+
+Shares NATONLY (atom Z) with mind, metaethics, theology and epistemology.
+Run: uv run mathematics.py
+"""
+from hub import NATONLY
+from dictionary import atoms
+from lattice import Axiom
+from science import REALISM
+from report import namer, report_cluster
+
+ATOMS = atoms("Ao", "Tm", "Km", "Ix", "Sr", "Z")
+
+AXIOMS = [
+    Axiom("MATHKNOW", "We know some mathematics.", "Km", lambda w: w["Km"]),
+    Axiom("FACTIVE", "Mathematical knowledge needs mathematical truth.", "Km → Tm",
+          lambda w: not w["Km"] or w["Tm"],
+          proof="lean/Logic.lean: Math.FACTIVE"),
+    Axiom("SEMUNIF", "Mathematical truth needs abstract objects.",
+          "Tm → Ao", lambda w: not w["Tm"] or w["Ao"],
+          sources="Benacerraf",
+          proof="lean/AuditScience.lean: SciMain.SEMUNIF"),
+    Axiom("CAUSALK", "We cannot know mathematical truths that are about abstract objects.", "¬(Km ∧ Tm ∧ Ao)",
+          lambda w: not (w["Km"] and w["Tm"] and w["Ao"]),
+          sources="Benacerraf",
+          proof="lean/AuditScience.lean: SciMain.CAUSALK"),
+    Axiom("INDISP", "Mathematics is indispensable to science.", "Ix", lambda w: w["Ix"]),
+    Axiom("INDISPEXIST", "If science is true, believe in what it needs.",
+          "Ix ∧ Sr → Ao", lambda w: not (w["Ix"] and w["Sr"]) or w["Ao"],
+          sources="Quine, Putnam",
+          proof="lean/AuditScience.lean: SciMain.INDISPEXIST"),
+    REALISM,
+    Axiom("ABSNAT", "Abstract objects are not natural.", "Ao → Z",
+          lambda w: not w["Ao"] or w["Z"],
+          proof="lean/AuditScience.lean: SciMain.ABSNAT"),
+    NATONLY,
+]
+
+# One name per response; a position joins the responses it makes.
+LABELS = {frozenset({k}): v for k, v in {
+    "MATHKNOW": "no mathematical knowledge",
+    "FACTIVE": "knowledge without truth",
+    "SEMUNIF": "truth without objects (modal structuralism: Hellman)",
+    "CAUSALK": "knowledge without causal contact (platonism: Gödel, Katz)",
+    "INDISP": "mathematics is dispensable (Field)",
+    "INDISPEXIST": "indispensability does not show existence (Maddy, Sober)",
+    "ABSNAT": "naturalized platonism (Quine; Maddy 1990)",
+    "NATONLY": "non-naturalist",
+    "REALISM": "scientific anti-realism blocks indispensability (van Fraassen)",
+}.items()}
+LABELS[frozenset({"MATHKNOW", "INDISP"})] = ("fictionalism: no mathematical knowledge, and "
+                                             "mathematics is dispensable (Field 1980)")
+NAME = namer(LABELS)
+
+
+if __name__ == "__main__":
+    report_cluster(ATOMS, AXIOMS, NAME)

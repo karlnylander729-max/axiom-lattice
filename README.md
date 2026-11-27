@@ -1,0 +1,55 @@
+# Atlas of arguments
+
+A formal map of philosophical debates. The atlas does not choose which
+starting points are true. It computes what follows from them.
+
+- **Claims** are short statements built from defined terms. Every term
+  can be opened, layer by layer, down to undefined base words.
+- **Conflicts** are minimal sets of claims that cannot all be true.
+- **Positions** are maximal sets of claims that can be true together.
+  A position is named by the claims it gives up.
+
+The atlas holds 105 debates, 837 claims and 538 base conflicts. It covers
+the questions of the 2020 PhilPapers Survey.
+
+## The site
+
+Open `site/index.html` in a browser, or visit the published version.
+
+- **Map.** Every claim is a dot. Debates group into subfields. Zoom to
+  move from subfields to debates to claim text.
+- **Route.** Answer the claims of a debate one by one. The panel shows
+  what follows, which claims are excluded, and the position reached.
+- **Crux finder.** Compare two routes, or a route with a named
+  position. Disagreements group into independent cruxes.
+- **Engine.** Build a new statement from atlas terms with if/then, and,
+  or, not. See what it entails and rules out, with the support of each
+  result and numbered proof steps.
+
+## Machine-checked layer
+
+`lean/` is a Lean 4 package (core Lean only). It gives atoms
+definitions and checks two kinds of result:
+
+- **proven**: an axiom follows from the definitions of its terms;
+- **independent**: Lean builds one model where a premise holds and one
+  where it fails, so the premise is a genuine point of dispute.
+
+`leancheck.py` translates each axiom's formula into Lean and requires
+the theorem to state exactly that formula. It also requires that every
+atom of a proven axiom can be true, so no proof passes vacuously.
+
+## Run
+
+```
+uv run test_lattice.py     # all checks (needs Lean via elan, and Chrome for the site tests)
+uv run joint.py            # the joint map of all debates
+uv run export.py           # rebuild site/data.js
+```
+
+`ADDING_A_CLUSTER.md` describes how to add a debate.
+
+## Status
+
+The atlas is a first version. It has not had review by experts in each
+field. Corrections are welcome.

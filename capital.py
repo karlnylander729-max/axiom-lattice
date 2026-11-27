@@ -1,0 +1,58 @@
+"""Capital punishment cluster: desert, deterrence and wrongful execution.
+
+Shares atoms De (basic desert) and Cs (consequentialist grounds) with
+punishment. CONSEQPUNISH asserts Cs, so denying deterrence is a real
+response. Run: uv run capital.py
+"""
+from dictionary import atoms
+from lattice import Axiom
+from report import namer, report_cluster
+
+ATOMS = atoms("Cq", "Mu", "De", "Er", "Dk", "Cs")
+
+AXIOMS = [
+    Axiom("CAPITAL", "Capital punishment is sometimes permissible.", "Cq", lambda w: w["Cq"]),
+    Axiom("DESERVEDEATH", "People who commit murder deserve to die.", "Mu", lambda w: w["Mu"],
+          sources="Kant 1797"),
+    Axiom("DEATHDESERT", "If murderers deserve to die, it is permissible to execute them.",
+          "Mu → Cq", lambda w: not w["Mu"] or w["Cq"],
+          proof="lean/AuditEthics.lean: EthCore.DEATHDESERT"),
+    Axiom("DESERTBASIC", "Deserving death is basic desert: it does not rest on consequences.",
+          "Mu → De", lambda w: not w["Mu"] or w["De"],
+          proof="lean/AuditEthics.lean: EthCore.DESERTBASIC"),
+    Axiom("WRONGFULEXEC", "Any system of capital punishment will sometimes execute innocent "
+          "people.", "Er", lambda w: w["Er"],
+          sources="cf. Gross et al. 2014"),
+    Axiom("IRREVERSIBLE", "A punishment that will kill some innocent people, past any later "
+          "correction, is impermissible.", "Er → ¬Cq", lambda w: not w["Er"] or not w["Cq"],
+          proof="lean/AuditEthics.lean: EthCore.IRREVERSIBLE"),
+    Axiom("DETERRENT", "Capital punishment deters murder better than imprisonment for life.",
+          "Dk", lambda w: w["Dk"],
+          sources="Ehrlich 1975"),
+    Axiom("CONSEQPUNISH", "Punishment is justified by its consequences.", "Cs",
+          lambda w: w["Cs"],
+          sources="Bentham 1789"),
+    Axiom("DETERCAP", "If punishment is justified by its consequences and capital punishment "
+          "deters better, it is permissible.", "Cs ∧ Dk → Cq",
+          lambda w: not (w["Cs"] and w["Dk"]) or w["Cq"],
+          sources="cf. van den Haag 1986",
+          proof="lean/AuditEthics.lean: EthCore.DETERCAP"),
+]
+
+# One name per response; a position joins the responses it makes.
+LABELS = {frozenset({k}): v for k, v in {
+    "CAPITAL": "abolitionism: capital punishment is never permissible",
+    "DESERVEDEATH": "murderers deserve severe punishment, not death",
+    "DEATHDESERT": "deserved death may not be imposed by the state",
+    "DESERTBASIC": "desert of death without basic desert",
+    "WRONGFULEXEC": "an error-free system is possible",
+    "IRREVERSIBLE": "the risk of error is acceptable, as in all punishment",
+    "DETERRENT": "better deterrence is not established (National Research Council 2012)",
+    "CONSEQPUNISH": "punishment is not justified by its consequences",
+    "DETERCAP": "deterrence does not license killing",
+}.items()}
+NAME = namer(LABELS)
+
+
+if __name__ == "__main__":
+    report_cluster(ATOMS, AXIOMS, NAME)

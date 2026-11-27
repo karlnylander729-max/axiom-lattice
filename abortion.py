@@ -1,0 +1,99 @@
+"""Abortion cluster: the future-like-ours argument, the personhood view and
+the violinist. The violinist argument concludes only that abortion is
+permissible after rape or failed contraception (atom Bf), not that it is
+permissible in general (atom Bp).
+
+Shares ANIMAL (atom Ab) with personal identity, and atom Fl with eating
+animals. Run: uv run abortion.py
+"""
+import identity
+from dictionary import atoms
+from lattice import Axiom
+from report import namer, report_cluster
+
+ANIMAL = next(a for a in identity.AXIOMS if a.id == "ANIMAL")
+
+ATOMS = atoms("Bp", "Fl", "Ab", "Kf", "Pq", "Iw", "Bo", "Rn", "Bf")
+
+AXIOMS = [
+    Axiom("PERMISSIBLE", "Abortion in the first trimester is permissible in general, so also "
+          "when the pregnancy comes from rape or from sex with contraception that failed.",
+          "Bp ∧ Bf", lambda w: w["Bp"] and w["Bf"],
+          proof="lean/AuditEthics.lean: EthLives.PERMISSIBLE"),
+    Axiom("FUTURELIKEOURS", "Killing a being is seriously wrong when it deprives the being of a "
+          "future like ours.", "Fl", lambda w: w["Fl"],
+          sources="Marquis 1989"),
+    Axiom("FLOFETUS", "If we are human animals, a fetus in the first trimester is one of us at "
+          "an early stage, with a future like ours; so if depriving us of that future is "
+          "seriously wrong, killing it is.", "Fl ∧ Ab → Kf",
+          lambda w: not (w["Fl"] and w["Ab"]) or w["Kf"],
+          sources="Marquis 1989; cf. McMahan 2002",
+          proof="lean/AuditEthics.lean: EthLives.FLOFETUS"),
+    ANIMAL,
+    Axiom("KILLWRONG", "If killing the fetus is seriously wrong, abortion is impermissible.",
+          "Kf → ¬Bp", lambda w: not w["Kf"] or not w["Bp"],
+          proof="lean/AuditEthics.lean: EthLives.KILLWRONG"),
+    Axiom("KILLWRONGCASES", "If killing the fetus is seriously wrong, abortion is impermissible "
+          "even when the pregnancy comes from rape or from sex with contraception that failed.",
+          "Kf → ¬Bf", lambda w: not w["Kf"] or not w["Bf"],
+          proof="lean/AuditEthics.lean: EthLives.KILLWRONGCASES"),
+    Axiom("PERSONVIEW", "Only beings who are self-conscious and can reason have a right to life "
+          "(personhood view).", "Pq", lambda w: w["Pq"],
+          sources="Tooley 1972; Warren 1973"),
+    Axiom("PERSONFETUS", "A fetus in the first trimester is not self-conscious and cannot "
+          "reason, so on the personhood view killing it is not seriously wrong.", "Pq → ¬Kf",
+          lambda w: not w["Pq"] or not w["Kf"],
+          sources="Warren 1973",
+          proof="lean/AuditEthics.lean: EthLives.PERSONFETUS"),
+    Axiom("PERSONINFANT", "Nor is a newborn, so on the personhood view killing a newborn is not "
+          "seriously wrong.", "Pq → ¬Iw", lambda w: not w["Pq"] or not w["Iw"],
+          sources="Tooley 1972",
+          proof="lean/AuditEthics.lean: EthLives.PERSONINFANT"),
+    Axiom("NOINFANTICIDE", "Killing a healthy newborn infant is seriously wrong.", "Iw",
+          lambda w: w["Iw"]),
+    Axiom("VIOLINIST", "Unplugging a famous violinist who was attached to one's kidneys "
+          "without consent is permissible, though he dies; so a right to life does not include "
+          "a right to use another person's body.", "Bo", lambda w: w["Bo"],
+          sources="Thomson 1971"),
+    Axiom("BODYRIGHTS", "If so, abortion after rape or failed contraception is permissible even "
+          "if the fetus has a right to life, unless the woman gave it a right to use her body.",
+          "Bo ∧ ¬Rn → Bf", lambda w: not (w["Bo"] and not w["Rn"]) or w["Bf"],
+          sources="Thomson 1971; Boonin 2003 extends the argument beyond these cases",
+          proof="lean/AuditEthics.lean: EthLives.BODYRIGHTS"),
+    Axiom("PEOPLESEEDS", "Voluntary sex with contraception does not give the fetus a "
+          "right to use the woman's body (people-seeds).", "¬Rn", lambda w: not w["Rn"],
+          sources="Thomson 1971"),
+]
+
+# One name per response; a position joins the responses it makes.
+LABELS = {frozenset({k}): v for k, v in {
+    "PERMISSIBLE": "abortion in the first trimester is not permissible in general",
+    "FUTURELIKEOURS": "the wrong of killing is not the loss of a future",
+    "FLOFETUS": "the fetus has a weak stake in its future (time-relative interests)",
+    "ANIMAL": "we were never fetuses: we are not human animals (embodied minds: McMahan 2002; "
+              "constitution: Baker 2000)",
+    "KILLWRONG": "killing the fetus can be seriously wrong without making abortion "
+                 "impermissible in general",
+    "KILLWRONGCASES": "killing the fetus can be seriously wrong without making abortion "
+                      "impermissible after rape or failed contraception",
+    "PERSONVIEW": "a right to life without self-consciousness",
+    "PERSONFETUS": "the fetus counts as a potential person",
+    "PERSONINFANT": "killing newborns is wrong for reasons other than a right to life (Warren "
+                    "1973, Postscript)",
+    "NOINFANTICIDE": "killing newborns is not seriously wrong (Tooley 1972)",
+    "VIOLINIST": "unplugging the violinist is wrong",
+    "BODYRIGHTS": "pregnancy differs: abortion kills, unplugging lets die",
+    "PEOPLESEEDS": "voluntary sex with contraception gives the fetus a right to her body "
+                   "(responsibility objection)",
+}.items()}
+LABELS[frozenset({"KILLWRONG", "KILLWRONGCASES"})] = (
+    "abortion is permissible in general, even if killing the fetus is seriously wrong "
+    "(cf. Boonin 2003)")
+LABELS[frozenset({"PERMISSIBLE", "KILLWRONGCASES"})] = (
+    "abortion is permissible after rape or failed contraception, even if killing the fetus is "
+    "seriously wrong, though not in general (Thomson 1971)")
+NAME = namer(LABELS)
+
+
+if __name__ == "__main__":
+    report_cluster(ATOMS, AXIOMS, NAME)

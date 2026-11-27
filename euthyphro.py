@@ -1,0 +1,43 @@
+"""Euthyphro cluster: divine command theory.
+
+Shares atom Y (God) with theology. Run: uv run euthyphro.py
+"""
+from dictionary import atoms
+from lattice import Axiom
+from report import namer, report_cluster
+
+ATOMS = atoms("Dc", "Ar", "Y", "Ka", "Kc")
+
+AXIOMS = [
+    Axiom("DCT", "Moral obligations are constituted by God's commands.", "Dc", lambda w: w["Dc"]),
+    Axiom("COMMANDARBITRARY", "If commands make acts right, morality is arbitrary.", "Dc → Ar",
+          lambda w: not w["Dc"] or w["Ar"],
+          proof="lean/AuditEthics.lean: EthGod.COMMANDARBITRARY"),
+    Axiom("NOTARBITRARY", "Morality is not arbitrary.", "¬Ar", lambda w: not w["Ar"]),
+    Axiom("DCTGOD", "Divine command theory needs God to exist.", "Dc → Y",
+          lambda w: not w["Dc"] or w["Y"],
+          proof="lean/Theology.lean: Theism.DCTGOD"),
+    Axiom("DCTKNOW", "On divine command theory, moral knowledge needs knowing God's "
+          "commands.", "Dc → Kc", lambda w: not w["Dc"] or w["Kc"],
+          proof="lean/AuditEthics.lean: EthGod.DCTKNOW"),
+    Axiom("ATHEISTKNOW", "Atheists have moral knowledge.", "Ka", lambda w: w["Ka"]),
+    Axiom("KCNOATHEIST", "If moral knowledge needs knowing God's commands, atheists lack "
+          "it.", "Kc → ¬Ka", lambda w: not w["Kc"] or not w["Ka"],
+          proof="lean/AuditEthics.lean: EthGod.KCNOATHEIST"),
+]
+
+# One name per response; a position joins the responses it makes.
+LABELS = {frozenset({k}): v for k, v in {
+    "DCT": "morality is independent of God's commands",
+    "COMMANDARBITRARY": "modified divine command theory: obligations from a good God's commands (Adams)",
+    "NOTARBITRARY": "morality is arbitrary (voluntarism: Ockham)",
+    "DCTGOD": "divine command theory without God",
+    "DCTKNOW": "metaphysics, not epistemology: we know morality without knowing its source (Adams)",
+    "ATHEISTKNOW": "atheists lack moral knowledge",
+    "KCNOATHEIST": "atheists know God's commands without knowing they are God's",
+}.items()}
+NAME = namer(LABELS)
+
+
+if __name__ == "__main__":
+    report_cluster(ATOMS, AXIOMS, NAME)

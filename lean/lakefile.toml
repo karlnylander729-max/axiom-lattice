@@ -1,0 +1,9 @@
+name = "atlas"
+defaultTargets = ["Atlas"]
+
+# Every file in lean/ is a top-level module (NoChoice, Theology, ...).
+# test_lattice.py checks that this list matches the files.
+[[lean_lib]]
+name = "Atlas"
+srcDir = "."
+roots = ["Apriori", "AuditEpistemology", "AuditEthics", "AuditLanguage", "AuditMetaphysics", "AuditMind", "AuditScience", "AuditSocial", "AuditTheology", "Exclusion", "Experience", "Logic", "Metaphysics", "Mind", "NoChoice", "Reasons", "Theology"]
