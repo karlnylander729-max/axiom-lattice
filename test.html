@@ -4,11 +4,13 @@
 <script src="data.js"></script>
 <script src="logic.js"></script>
 <script src="vocab.js"></script>
+<script src="fol.js"></script>
 <script src="concepts.js"></script>
 <script src="panel.js"></script>
 <script src="telescope.js"></script>
 <script src="crux.js"></script>
 <script src="sat.js"></script>
+<script src="bounded.js"></script>
 <script src="engine.js"></script>
 <script src="derive.js"></script>
 <script src="builder.js"></script>
@@ -121,6 +123,17 @@ for (const [id, c] of Object.entries(ATLAS.claims)) {
   check(satisfiable([t]) === any, id + ': sat');
   check(satisfiable([['not', t]]) === !all, id + ': sat of negation');
 }
+// The CDCL search agrees with brute force on random 3-clause sets (seeded), and its models check out.
+let seed = 7;
+const rnd = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % k; };
+for (let trial = 0; trial < 300; trial++) {
+  const n = 3 + rnd(8), cls = Array.from({ length: 2 + rnd(5 * n) }, () => Array.from({ length: 1 + rnd(3) }, () => (1 + rnd(n)) * (rnd(2) ? 1 : -1)));
+  const holds = v => cls.every(c => c.some(l => (v[Math.abs(l)] > 0) === (l > 0)));
+  let brute = false;
+  for (let m = 0; m < 1 << n && !brute; m++) brute = holds([0, ...Array.from({ length: n }, (_, k) => m >> k & 1 ? 1 : -1)]);
+  const val = solve(cls.map(c => [...c]), n);
+  check((val !== null) === brute && (!val || holds(val)), 'CDCL vs brute force, trial ' + trial + ': ' + JSON.stringify(cls));
+}
 let bad = 0; try { parse('D ∧'); } catch (e) { bad++; } try { parse('(D'); } catch (e) { bad++; }
 check(bad === 2, 'parser rejects incomplete formulas');
 
@@ -222,6 +235,69 @@ const sideB = Concepts.unpack({ d: [['Mydq', 'Hard', ['not', '.L', 'and', '.D']]
 const cc = compareConcepts(sideA, sideB), st = l => cc.find(x => x.label.toLowerCase() === l)?.status;
 check(st('hard') === 'same' && st('soft') === 'there' && st('the past is fixed.') === 'differ', 'concept comparison: ' + JSON.stringify(cc));
 concepts = keepConcepts;
+
+// ---- First-order layer (fol.js, bounded.js) ----
+// Export: every atom has a definition or a reason; every definition has its
+// English; every base notion has a gloss. The JS English says exactly what
+// engine/english.py says, for every definition, concept and postulate.
+const FO = ATLAS.fol, F = folParse;
+check(Object.keys(ATLAS.atoms).every(a => Object.hasOwn(FO.defs, a) || Object.hasOwn(FO.skipped, a)), 'every atom defined or skipped');
+const noEnglish = Object.keys(FO.defs).filter(a => !FO.defs[a][1]);
+check(Object.keys(FO.defs).length > 400 && !noEnglish.length, 'definitions without English: ' + noEnglish.join());
+const noGloss = Object.keys(FO.preds).filter(n => !FO.preds[n][2] || !FO.preds[n][1]);
+check(!noGloss.length, 'base notions without gloss: ' + noGloss.join());
+const pairs = [...Object.values(FO.defs), ...Object.values(FO.concepts).flat().map(d => d.slice(2)),
+  ...FO.postulates.map(p => p.slice(1, 3))];
+const enDiff = pairs.filter(([f, e]) => folEnglish(F(f)) !== e);
+check(!enDiff.length, `${enDiff.length} English readings differ from Python: ` + JSON.stringify(enDiff[0]));
+
+// Telescope: an atom opens to its base notions; each opens its gloss; contested ones say so.
+check(teleBox('atom', 'L').includes('Built from base notions') && teleBox('atom', 'L').includes('data-kind="prim"'), 'atom L opens to base notions');
+const skippedAtom = Object.keys(FO.skipped)[0];
+check(teleBox('atom', skippedAtom).includes('Not yet built from base notions'), 'an atom without definition says so');
+check(teleBox('prim', 'free').includes('Contested') && !teleBox('prim', 'cat').includes('Contested'), 'base notion box marks contested');
+check(english(ATLAS, ['atom', 'L']).includes('data-kind="atom"'), 'atom text carries the base-notions opener');
+check(plain(english(ATLAS, ['atom', 'L'])) === ATLAS.atoms.L, 'the opener adds no words to the plain text');
+
+// Bounded model search: a countermodel is definitive; none up to 3 proves nothing.
+let cm = countermodel([F('forall x. free(x)')], F('free(we)'));
+check(!cm.countermodel && cm.reached === MAX_THINGS, '∀x P(x) ⊨ P(c): no countermodel up to 3');
+cm = countermodel([F('free(we)')], F('forall x. free(x)'));
+check(cm.countermodel?.size === 2, 'P(c) ⊭ ∀x P(x): countermodel with 2 things');
+const cmLines = cm.countermodel ? modelLines(cm.countermodel)[0] : [];
+check(cmLines.includes('thing 1 is free.') && cmLines.includes('we is thing 1.') && !cmLines.includes('thing 2 is free.'),
+  'countermodel in words: ' + JSON.stringify(cmLines));
+check(modelLines(cm.countermodel, new Set(['we']))[1] === 1, 'facts outside the focus are counted, not shown');
+cm = countermodel([F('free(we) and we = god')], F('free(god)'));
+check(!cm.countermodel && cm.reached === MAX_THINGS, 'equality: P(a), a = b ⊨ P(b)');
+cm = countermodel([F('free(we)')], F('free(god)'));
+check(cm.countermodel?.size === 2, 'P(a) ⊭ P(b): countermodel with 2 things');
+check(!findModel([F('exists x y. x != y')], 1).model && findModel([F('exists x y. x != y')]).model?.size === 2, 'x ≠ y needs 2 things');
+check(!findModel([F('forall x y. x = y'), F('we != god')]).model, 'one thing cannot be two');
+cm = countermodel([F('forall x. knows(we, x)')], F('knows(we, godel_sentence(god))'));
+check(!cm.countermodel, 'function terms ground');
+cm = countermodel([F('forall x. (free(x) <-> wills(x, x))'), F('wills(god, god)')], F('exists y. free(y)'));
+check(!cm.countermodel, 'iff and exists');
+const ownWill = folLift(['use', 'free will', 4, ['const', 'we']]);
+check(!countermodel([ownWill, F('does(we, god)')], F('wills(we, god)')).countermodel, 'a contested concept expands with its argument');
+check(countermodel([ownWill], F('free(we)')).countermodel, 'acting from one\'s will does not give "free"');
+
+// Builder tokens: a quantified formula round-trips through the stored form.
+const qTokens = [{ q: 'every', args: ['x'] }, { op: 'if' }, { pred: 'free', args: ['x'] }, { op: 'then' },
+  { pred: 'wills', args: ['x', 'we'] }, { op: 'and' }, { pred: '=', args: ['x', 'x'] }];
+const qBack = Concepts.unpack(new Concepts([{ id: 'Myda', name: 'free things will', tokens: qTokens }]).pack());
+check(same(qBack.defs[0]?.tokens, qTokens), 'quantified tokens round-trip: ' + JSON.stringify(qBack.pack()));
+const qt = qBack.tree(qTokens);
+check(qt.fol && same(qt.tree, F('forall x. free(x) -> wills(x, we) and x = x')), 'tokens to tree: ' + JSON.stringify(qt));
+check(folEnglish(qt.shown) === 'every thing x is such that if x is free, then (x wills we and x is the same thing as x)', 'reads: ' + folEnglish(qt.shown));
+check(/Fill/.test(qBack.tree([{ pred: 'free', args: [null] }]).error), 'empty slot reported');
+check(same(qBack.tree([{ pred: 'free', args: ['x'] }]).free, ['x']), 'free variable reported');
+check(Concepts.unpack({ d: [['Myda', 'bad', ['/nope(x)']], ['Mydb', 'bad two', ['/free(x,y)']]] }).defs.length === 0, 'unknown or wrong-arity notions dropped');
+const mixed = qBack.tree([{ atom: 'D' }, { op: 'and' }, { use: 'free will', i: 0, args: ['we'] }]);
+check(mixed.fol && mixed.tree[1][0] === 'atom' && mixed.tree[2][0] === 'use', 'atoms and contested concepts mix: ' + JSON.stringify(mixed));
+check(/must|base notions/.test(qBack.linkError('Myca', { tokens: [{ pred: 'free', args: ['we'] }], p: 0.9 })), 'links stay propositional');
+const fa = new FolAnalysis(F('free(we) -> (forall x. free(x))'), fresh(), false);
+check(fa.consistency().model && fa.validity().countermodel?.size === 2, 'first-order analysis: consistent, not valid');
 
 document.getElementById('out').textContent = fails.length ? 'FAIL\n' + fails.join('\n') : 'ok';
 </script></body></html>

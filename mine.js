@@ -44,7 +44,8 @@ function mineView(c) {
 function defView(e) {
   return `${back('My concepts', 'app.openMine()')}<div class="k">${e.id ? 'Edit' : 'New'} definition</div>
     <div class="muted">A name for a statement built from the atlas. Example: «hard determinism» :=
-      «determinism is true» and not «we could have done otherwise». Other definitions can be used too.</div>
+      «determinism is true» and not «we could have done otherwise». Other definitions can be used too.
+      Base notions work as well. A free variable stays free: «free will» := x is free and x wills … .</div>
     <input class="search" placeholder="Name of the new term" value="${esc(e.name)}" oninput="app.edit.name = this.value">
     ${builderCore(e.tokens, e.id)}${errorLine(e)}${saveButtons('app.saveDef()')}`;
 }
@@ -72,7 +73,7 @@ function linkView(e) {
     <div class="muted">A link statement connects «${text}» to the atlas. The engine uses it as a premise,
       at the credence set here.</div>
     <div class="btns"><button onclick="app.addAtom('${e.atom}')">+ ${text}</button></div>
-    ${builderCore(e.tokens)}
+    ${builderCore(e.tokens, undefined, false)}
     <div class="row"><span>Credence</span><input type="range" min="55" max="100" step="5" value="${percent(e.p)}"
       oninput="app.edit.p = this.value / 100; this.nextElementSibling.textContent = this.value + '%'"><span>${pct(e.p)}</span></div>
     ${errorLine(e)}${saveButtons('app.saveLink()')}`;

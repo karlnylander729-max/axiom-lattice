@@ -58,3 +58,16 @@ button:disabled { opacity: .4; cursor: default; }
 .tok.def { background: #2a2140; color: #e0c9ff; }
 .w.udef { border-bottom-color: #b48aff; }
 textarea.text { font: inherit; height: 70px; }
+.tok.prim { background: #1f2d27; color: #b9e4cc; }
+.w.prim { border-bottom-color: #4f9f74; }
+.w.concept { border-bottom-color: #d6a96b; }
+.w.opener { font-size: 10.5px; color: #7a9cff; border-bottom: none; margin-left: 5px; letter-spacing: .04em; white-space: nowrap; }
+.w.opener::before { content: '▸ base notions'; }
+.w.opener.open::before { content: '▾ base notions'; }
+.mono { font-family: Menlo, monospace; font-size: 11px; word-break: break-word; }
+.tag { font-size: 10.5px; color: #e0a96b; border: 1px solid #6b5a2a; border-radius: 8px; padding: 0 6px; }
+.side { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+.side > .def { flex: 0 0 215px; }
+.model { background: #10141c; border-radius: 6px; padding: 6px 9px; font-size: 12.5px; margin: 4px 0; }
+details summary { cursor: pointer; margin: 4px 0; }
+select { background: #161a24; color: #d9dce2; border: 1px solid #2c3345; border-radius: 6px; font: inherit; padding: 3px; }

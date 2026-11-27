@@ -14,8 +14,10 @@ const LEVELS = [[0.9, 'Accept', 'acc'], [0.7, 'Lean towards', 'acc'], [0.5, 'Und
 const levelButtons = call => LEVELS.map(([p, label, cls]) =>
   `<button class="${cls}" onclick="${call(p)}">${label} ${pct(p)}</button>`).join('');
 
+// A first-order tree reads in the controlled English of fol.js.
 function english(atlas, n) {
-  if (n[0] === 'atom') return `<span class="atom">${Object.hasOwn(atlas.atomSegs, n[1]) ? segsHTML(atlas.atomSegs[n[1]]) : conceptHTML(n[1])}</span>`;
+  if (isFol(n)) return folEnglish(n, true);
+  if (n[0] === 'atom') return atomHTML(n[1]);
   const wrap = x => ['atom', 'not'].includes(x[0]) ? english(atlas, x) : `(${english(atlas, x)})`;
   if (n[0] === 'not') return `not: ${wrap(n[1])}`;
   if (n[0] === 'imp') return `if ${wrap(n[1])}, then ${wrap(n[2])}`;
@@ -31,6 +33,10 @@ function homeView(atlas, route) {
     ${section('Subfields', `<div class="chips">${fields}</div>`)}
     ${section('Engine', `<div class="btns"><button onclick="app.openBuilder()">Build a statement</button></div>
       <div class="muted">Join statements from the atlas into a new one, and see what follows, with proofs.</div>`)}
+    ${section('Base notions', `<div class="btns"><button onclick="app.openNotions()">Base notions</button>
+      <button onclick="app.openContested()">Contested concepts</button></div>
+      <div class="muted">${Object.keys(FOL.preds).length} base notions build ${Object.keys(FOL.defs).length} of the ${Object.keys(atlas.atoms).length} atlas statements.
+        ${CONCEPT_NAMES.length} contested concepts have competing definitions.</div>`)}
     ${section('Concepts', `<div class="btns"><button onclick="app.openMine()">My concepts</button></div>
       <div class="muted">${concepts.defs.length} definitions · ${concepts.atoms.length} basic concepts. New terms and statements stay in this browser.</div>`)}
     ${section('Route', `<div class="muted">${n} claims answered</div>
@@ -49,7 +55,7 @@ function fieldView(atlas, route, f) {
 
 function entailedRows(atlas, ent) {
   if (ent === null) return row('!', 'r', 'The accepted claims are inconsistent.');
-  return ent.map(([a, v]) => row('⇒', 'e', (v ? '' : 'Not: ') + esc(atlas.atoms[a]))).join('');
+  return ent.length ? teleBlock(ent.map(([a, v]) => row('⇒', 'e', (v ? '' : 'Not: ') + atomHTML(a))).join('')) : '';
 }
 
 function positionRows(list, limit = 6) {
