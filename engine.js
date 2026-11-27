@@ -31,17 +31,27 @@ function candidateClaims(atoms) {
 const notTree = t => ['not', t];
 const atomTree = (a, v) => v ? ['atom', a] : ['not', ['atom', a]];
 
+// links: the visitor's link statements [{id, tree, p}] (concepts.premises()).
+// They count as premises always, like accepted route claims with credence p.
 class Analysis {
-  constructor(sTree, route, useRoute) {
+  constructor(sTree, route, useRoute, links = []) {
     this.s = sTree;
-    this.trees = { ...route.trees, [STATEMENT]: sTree };
-    const linked = linkedClaims(sTree, useRoute ? [...route.accepted] : [], route.trees);
-    this.base = linked.claims;  // route claims linked to S
+    this.p = { ...(useRoute ? route.p : {}), ...Object.fromEntries(links.map(l => [l.id, l.p])) };
+    this.trees = { ...route.trees, ...Object.fromEntries(links.map(l => [l.id, l.tree])), [STATEMENT]: sTree };
+    const pool = [...(useRoute ? route.accepted : []), ...links.map(l => l.id)];
+    const linked = linkedClaims(sTree, pool, this.trees);
+    this.base = linked.claims;  // route claims and link statements linked to S
     this.atoms = linked.atoms;
     this.assumptions = [STATEMENT, ...this.base];
   }
 
   tree(id) { return this.trees[id]; }
+
+  // Lower bound, in percents, on the probability of a result that follows from ids:
+  // 100 minus the doubts of the route claims and links among them; the statement counts as 100%.
+  floor(ids) {
+    return 100 - ids.filter(i => i !== STATEMENT).reduce((sum, i) => sum + 100 - percent(this.p[i]), 0);
+  }
 
   // Does the set of ids together with `extra` trees have no model?
   unsat(ids, extra = []) { return !satisfiable([...ids.map(i => this.tree(i)), ...extra]); }

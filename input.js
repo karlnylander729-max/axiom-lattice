@@ -57,5 +57,6 @@ map.resize();
 map.cam.s = map.fit();
 Object.assign(map.cam, map.centre());
 app.home();
-if (location.hash.startsWith('#route=')) app.loadShared(decodeURIComponent(location.hash.slice(7)));
+const shared = new URLSearchParams(location.hash.slice(1));
+if (shared.has('route')) app.loadShared(shared.get('route'), shared.get('concepts') || '');
 requestAnimationFrame(loop);

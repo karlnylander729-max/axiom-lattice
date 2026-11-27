@@ -43,30 +43,44 @@ const app = {
     app.show(questionView(ATLAS, route, d, ui.question), () => app.next());
   },
 
-  answer(yes) {
+  // Sets a credence, then checks coherence for the conflicts that hold the claim.
+  answer(p) {
     const c = ui.question;
-    route.answer(c, yes);
-    route.save();
-    map.ripple(c, yes ? COLORS.gold : COLORS.red);
-    if (yes && route.clash()) return app.clash();
-    (yes ? SOUND.accept : SOUND.reject)();
+    app.setCredence(c, p);
+    if (route.incoherent(c)) return app.incoherent(c);
+    ui.notice = p > 0.5 ? route.inconsistentBeliefs(c) : null;
+    ui.clash = ui.notice;
+    (ui.notice ? SOUND.clash : p >= 0.5 ? SOUND.accept : SOUND.reject)();
     app.next();
   },
 
-  clash() {
-    ui.clash = route.clash();
+  setCredence(c, p) {
+    route.set(c, p);
+    route.save();
+    map.ripple(c, p > 0.5 ? COLORS.gold : p < 0.5 ? COLORS.red : COLORS.dim);
+  },
+
+  incoherent(c) {
+    ui.clash = route.incoherent(c);
     SOUND.clash();
-    app.show(clashView(ATLAS, ui.clash));
+    app.show(incoherentView(ATLAS, route, ui.clash));
   },
 
-  resolve(c) {
-    route.answer(c, false);
-    route.save();
-    map.ripple(c, COLORS.red);
+  // Lowers one member of the incoherent conflict; continues once no conflict holding it is incoherent.
+  resolve(c, p) {
+    app.setCredence(c, p);
     ui.clash = null;
-    if (route.clash()) return app.clash();
+    if (route.incoherent(c)) return app.incoherent(c);
     SOUND.reject();
+    if (ui.selected) return app.showClaim(ui.selected);
     app.next();
+  },
+
+  // From the claim card's range input.
+  setExact(c, p) {
+    app.setCredence(c, p);
+    if (route.incoherent(c)) return app.incoherent(c);
+    app.showClaim(c);
   },
 
   finish() {

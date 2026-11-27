@@ -3,10 +3,15 @@
 <pre id="out">running</pre>
 <script src="data.js"></script>
 <script src="logic.js"></script>
+<script src="vocab.js"></script>
+<script src="concepts.js"></script>
+<script src="panel.js"></script>
+<script src="telescope.js"></script>
 <script src="crux.js"></script>
 <script src="sat.js"></script>
 <script src="engine.js"></script>
 <script src="derive.js"></script>
+<script src="builder.js"></script>
 <script>
 const fails = [];
 const check = (ok, msg) => { if (!ok) fails.push(msg); };
@@ -25,22 +30,40 @@ const conseq = parse('D ∧ Kp ∧ Kl → ¬L');
 check(!evaluate(conseq, { D: true, Kp: true, Kl: true, L: true }), 'conseq false case');
 check(evaluate(conseq, { D: true, Kp: false, Kl: true, L: true }), 'conseq true case');
 
-// Exclusion and clash inside a debate.
+// Bound and incoherence inside a debate.
+const five = ['LEEWAY', 'KEEPPAST', 'KEEPLAWS', 'CONSEQ', 'DETERM'];
 let r = fresh();
-['LEEWAY', 'KEEPPAST', 'KEEPLAWS', 'CONSEQ'].forEach(c => r.answer(c, true));
+five.slice(0, 4).forEach(c => r.answer(c, true));
 check(r.excluded.DETERM, 'DETERM is excluded');
+check(r.caps.DETERM && r.caps.DETERM.cap === 40, 'cap on DETERM is 40%: ' + JSON.stringify(r.caps.DETERM?.cap));
 r.answer('DETERM', true);
-check(r.clash() && r.clash().includes('DETERM'), 'accepting DETERM clashes');
+const inc = r.incoherent('DETERM');
+check(inc && inc.includes('DETERM'), 'accepting DETERM at 90% is incoherent');
+check(inc && r.doubts(inc) === 50, 'doubts 50%');
+r = fresh();
+five.forEach(c => r.answer(c, 0.7));
+check(!r.incoherent(), 'leaning 70% on all five is coherent');
+check(r.doubts(five) === 150, 'doubts 150%');
+r = fresh();
+five.slice(0, 4).forEach(c => r.answer(c, 1));
+check(r.caps.DETERM.cap === 0, 'certainty on four caps the fifth at 0%');
+five.slice(0, 4).forEach(c => r.answer(c, 0.7));
+check(r.caps.DETERM.cap === 100 && !r.excluded.DETERM, 'cap reaches 100%, no exclusion');
+r.answer('KEEPPAST', 0.95);
+check(r.caps.DETERM.cap === 95, 'cap 95%: ' + r.caps.DETERM.cap);
+check(r.accepted.has('KEEPPAST') && !r.rejected.has('KEEPPAST'), 'derived accepted');
+r.answer('KEEPPAST', 0.5);
+check(r.decided('KEEPPAST') && !r.accepted.has('KEEPPAST') && !r.rejected.has('KEEPPAST'), '50% is answered, neither side');
 
 // Entailment and the named position.
 r = fresh();
 fw.claims.forEach(c => r.answer(c, c !== 'KEEPLAWS'));
-check(!r.clash(), 'local-miracle route is consistent');
+check(!r.incoherent(), 'local-miracle route is coherent');
 check(r.compatible(fw).map(p => p.name).includes('local-miracle compatibilism'), 'position named');
 check((r.entailed(fw) || []).some(([a, v]) => a === 'Kl' && v === false), 'entails not Kl');
 
 // A conflict across debates excludes its last open member.
-const cross = ATLAS.conflicts.find(k => new Set(k.map(c => ATLAS.claims[c].home)).size > 1);
+const cross = ATLAS.conflicts.find(k => k.length <= 6 && new Set(k.map(c => ATLAS.claims[c].home)).size > 1);
 r = fresh();
 cross.slice(1).forEach(c => r.answer(c, true));
 check(r.excluded[cross[0]], 'cross-debate exclusion');
@@ -64,10 +87,28 @@ res = compareRoutes(lm, ec);
 check(res.groups.length === 2, 'two cruxes, got ' + res.groups.length);
 check(!res.forced.has(other), 'unforced rejection is a root');
 
-// Links round-trip.
-const back = decodeRoute(encodeRoute(lm));
-check([...back.accepted].sort().join() === [...lm.accepted].sort().join(), 'encode accepted');
-check([...back.rejected].sort().join() === [...lm.rejected].sort().join(), 'encode rejected');
+// Crux weights: |pA - pB| per claim, summed per crux; cruxes sort by weight.
+check(res.weight('KEEPLAWS') === 90, 'weight KEEPLAWS 90: ' + res.weight('KEEPLAWS'));
+check(res.weight(other) === 80, 'weight of the aesthetics claim 80');
+check(res.total(res.groups[0]) >= res.total(res.groups[1]), 'cruxes sorted by weight');
+
+// Links round-trip, with half steps; the old acc~rej format still loads.
+lm.answer('LEEWAY', 0.95); lm.answer('CONSEQ', 0.5); lm.answer('KEEPPAST', 0);
+const code = encodeRoute(lm), decoded = decodeRoute(code);
+check(/LEEWAY:9\+/.test(code) && /KEEPPAST:0(\.|$)/.test(code), 'link code: ' + code);
+check(JSON.stringify(decoded.p) === JSON.stringify(lm.p), 'link round-trip');
+const old = decodeRoute('LEEWAY.DETERM~KEEPLAWS.NOPE');
+check(old.p.LEEWAY === 0.9 && old.p.DETERM === 0.9 && old.p.KEEPLAWS === 0.1 && !('NOPE' in old.p), 'old link format');
+
+// Storage: saves {id: p}; the old {a, r} format migrates to 90% / 10%.
+const keep = localStorage.atlasRoute;
+localStorage.atlasRoute = JSON.stringify({ a: ['LEEWAY', 'NOPE'], r: ['DETERM'] });
+r = fresh(); r.load();
+check(JSON.stringify(r.p) === '{"LEEWAY":0.9,"DETERM":0.1}', 'migrated: ' + JSON.stringify(r.p));
+r.answer('CONSEQ', 0.65); r.save();
+const r2 = fresh(); r2.load();
+check(JSON.stringify(r2.p) === JSON.stringify(r.p), 'storage round-trip');
+if (keep === undefined) delete localStorage.atlasRoute; else localStorage.atlasRoute = keep;
 
 // SAT solver agrees with truth tables on every atlas formula.
 for (const [id, c] of Object.entries(ATLAS.claims)) {
@@ -84,7 +125,9 @@ let bad = 0; try { parse('D ∧'); } catch (e) { bad++; } try { parse('(D'); } c
 check(bad === 2, 'parser rejects incomplete formulas');
 
 // Engine: "determinism is true" alone entails DETERM and fixes D.
+// Engine floor: P >= 1 - sum of doubts over the support; the statement counts as 100%.
 let an = new Analysis(parse('D'), fresh(), false);
+check(an.floor(['S']) === 100, 'floor of the statement alone');
 check(an.status() === 'contingent', 'D is contingent');
 check(an.forcedAtoms().some(r => r.atom === 'D' && r.value), 'D forced true');
 check(an.claimEffects().entailed.some(r => r.claim === 'DETERM'), 'DETERM entailed');
@@ -99,7 +142,86 @@ const core = an.clashCore();
 check(core.sort().join() === 'CONSEQ,KEEPLAWS,KEEPPAST,LEEWAY', 'clash core: ' + core.join());
 const steps = derive(core, id => an.tree(id), ['not', ['atom', 'D']]);
 const last = steps[steps.length - 1];
+check(an.floor(core) === 60, 'floor of not-D from four claims at 90%: ' + an.floor(core));
+rt.answer('LEEWAY', 0.7);
+an = new Analysis(parse('D'), rt, true);
+check(an.floor(['S', ...core]) === 40, 'floor with one claim at 70%');
+rt.answer('KEEPPAST', 0.6); rt.answer('CONSEQ', 0.6);
+an = new Analysis(parse('D'), rt, true);
+check(an.floor(core) === -20, 'floor below 0% (omitted in the view)');
 check(last.why === 'modus tollens' || last.why === 'not both', 'derivation ends by a rule: ' + last.why);
+
+// ---- Visitor concepts (concepts.js, vocab.js) ----
+const keepConcepts = concepts;
+const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+
+// Definitions expand before parse; the shown tree keeps the name as a telescope link.
+concepts = Concepts.unpack({ d: [['Myda', 'hard determinism', ['.D', 'and', 'not', '.L']],
+                                 ['Mydb', 'open or hard', ['=Myda', 'or', '.L']]] });
+check(concepts.defs.length === 2, 'two definitions kept');
+let ct = concepts.tree([{ op: 'not' }, { def: 'Mydb' }]);
+check(same(ct.tree, parse('¬((D ∧ ¬L) ∨ L)')), 'expansion: ' + JSON.stringify(ct.tree));
+check(same(ct.shown, parse('¬Mydb')), 'shown tree keeps the definition');
+check(english(ATLAS, ct.shown).includes('data-kind="udef"'), 'definition name is a telescope link');
+check(teleBox('udef', 'Mydb').includes('data-key="Myda"'), 'its definition opens with clickable words');
+check(new Analysis(ct.tree, fresh(), false).status() === 'contingent', 'engine runs on the expansion');
+
+// Cycles: editing Myda to use Mydb (which uses Myda) fails; stored cycles are dropped.
+check(/cycle/.test(concepts.tree([{ def: 'Mydb' }], 'Myda').error), 'cycle rejected while editing');
+const cyc = Concepts.unpack({ d: [['Myda', 'a', ['=Mydb']], ['Mydb', 'b', ['=Myda']], ['Mydc', 'c', ['.D', 'and']]] });
+check(cyc.defs.length === 0, 'cyclic and incomplete definitions dropped: ' + cyc.defs.length);
+
+// Vocabulary check: a covered sentence passes; a banned word fails with its
+// replacement; an unknown word is reported.
+let vc = vocabCheck('Determinism is true, and we could have done otherwise.');
+check(!vc.banned.length && !vc.uncovered.length, 'covered sentence: ' + JSON.stringify(vc));
+vc = vocabCheck('We decide what happens.');
+check(vc.banned.some(([w, c]) => w === 'decide' && c === 'choose') && !vc.uncovered.length, 'banned: ' + JSON.stringify(vc));
+vc = vocabCheck('Determinism is flibbertigibbet.');
+check(vc.uncovered.join() === 'flibbertigibbet' && !vc.banned.length, 'unknown: ' + JSON.stringify(vc));
+// Same rule as vocabulary.py: every atlas atom text and term definition passes,
+// and the telescope pieces of each atom text match the exported ones.
+const notOk = Object.values(ATLAS.atoms).concat(Object.values(ATLAS.terms).map(t => t.def)).filter(t => !vocabOk(t));
+check(!notOk.length, 'atlas texts fail the JS check: ' + notOk.slice(0, 3).map(t => JSON.stringify(vocabCheck(t))).join(' '));
+const segDiff = Object.keys(ATLAS.atoms).filter(a => !same(segments(ATLAS.atoms[a]), ATLAS.atomSegs[a]));
+check(!segDiff.length, 'segments differ from export: ' + segDiff.slice(0, 5).join());
+
+// Engine: new atom X with the link "if X then determinism is true" (90%):
+// X entails DETERM, and the support includes the link.
+concepts = Concepts.unpack({ a: [['Myca', 'The past is fixed.', [[['if', '.Myca', 'then', '.D'], 90]]]] });
+check(concepts.atoms.length === 1 && concepts.premises().length === 1, 'basic concept with its link');
+an = new Analysis(parse('Myca'), fresh(), false, concepts.premises());
+const viaLink = an.claimEffects().entailed.find(r => r.claim === 'DETERM');
+check(viaLink && viaLink.support.includes('Myca:0'), 'DETERM entailed through the link');
+check(viaLink && an.floor(viaLink.support) === 90, 'floor from the link credence');
+check(/^link statement: /.test(supportText('Myca:0')), 'support text: ' + supportText('Myca:0'));
+check(an.forcedAtoms().some(r => r.atom === 'D' && r.value), 'D forced through the link');
+const linkSteps = derive(viaLink.support, id => an.tree(id), an.tree('DETERM'));
+check(linkSteps.some(st => st.id === 'Myca:0'), 'derivation cites the link');
+
+// Link statements: must use the concept and another atom, at a credence above 50%.
+check(concepts.linkError('Myca', { tokens: [{ atom: 'D' }], p: 0.9 }), 'link without the concept rejected');
+check(concepts.linkError('Myca', { tokens: [{ atom: 'Myca' }], p: 0.9 }), 'link with the concept alone rejected');
+
+// Shared links: base64url round-trip; decoding drops every invalid item.
+const enc = encodeConcepts(concepts);
+check(/^[A-Za-z0-9_-]+$/.test(enc) && same(decodeConcepts(enc).pack(), concepts.pack()), 'concepts round-trip: ' + enc);
+const dirty = decodeConcepts(btoa(JSON.stringify({
+  d: [['Myda', 'x', ['.D', 'xor', '.L']], ['Nope', 'y', ['.D']], ['Mydb', 'ok', ['.D']], ['Mydc', '<b>', ['.D']]],
+  a: [['Mycb', 'We decide.', []], ['Myca', 'The past is fixed.',
+      [[['.Myca', 'and', '.D'], 90], [['.D'], 90], [['.Myca', 'and', '.D'], 30], [['.Myca', 'and', '.constructor'], 90]]]] })));
+check(same(dirty.defs.map(d => d.id), ['Mydb']), 'invalid definitions dropped: ' + dirty.defs.map(d => d.id));
+check(dirty.atoms.length === 1 && dirty.atoms[0].links.length === 1, 'invalid concepts and links dropped');
+check(decodeConcepts('!!').size() === 0 && decodeConcepts('').size() === 0, 'garbage decodes to nothing');
+
+// Crux finder: definitions match by name, basic concepts by text; meaning by equivalence.
+const sideA = Concepts.unpack({ d: [['Myda', 'hard', ['.D', 'and', 'not', '.L']]],
+  a: [['Myca', 'The past is fixed.', [[['if', '.Myca', 'then', '.D'], 90]]]] });
+const sideB = Concepts.unpack({ d: [['Mydq', 'Hard', ['not', '.L', 'and', '.D']], ['Mydr', 'soft', ['.L']]],
+  a: [['Mycz', 'The past is fixed.', [[['if', '.Mycz', 'then', '.L'], 90]]]] });
+const cc = compareConcepts(sideA, sideB), st = l => cc.find(x => x.label.toLowerCase() === l)?.status;
+check(st('hard') === 'same' && st('soft') === 'there' && st('the past is fixed.') === 'differ', 'concept comparison: ' + JSON.stringify(cc));
+concepts = keepConcepts;
 
 document.getElementById('out').textContent = fails.length ? 'FAIL\n' + fails.join('\n') : 'ok';
 </script></body></html>

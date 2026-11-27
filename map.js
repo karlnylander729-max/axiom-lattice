@@ -1,7 +1,7 @@
 // The map: subfields on a ring, debates in spirals inside them, claims in
 // spirals inside debates. Zoom level decides which labels show.
 const GOLDEN = 2.39996;
-const COLORS = { gold: '#f0d68a', red: '#e57373', dim: '#4a5370', excluded: '#6b4444', blue: '#7a9cff' };
+const COLORS = { gold: '#f0d68a', red: '#e57373', dim: '#4a5370', excluded: '#6b4444', blue: '#7a9cff', grey: '#9aa3b8' };
 
 function spiral(center, i, step) {
   const r = step * Math.sqrt(i + 0.5), a = i * GOLDEN;

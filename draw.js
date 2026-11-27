@@ -72,8 +72,10 @@ function compareStyle(a, b, c) {
 
 function dotStyle(route, c, other) {
   if (other) return compareStyle(route, other, c);
-  if (route.accepted.has(c)) return { color: COLORS.gold };
+  // Accepted: gold, more opaque as p rises (55% -> 0.3, 100% -> 1). Rejected: red ring. 50%: grey ring.
+  if (route.accepted.has(c)) return { color: COLORS.gold, alpha: 0.3 + 1.4 * (route.p[c] - 0.5) };
   if (route.rejected.has(c)) return { color: COLORS.red, ring: true };
+  if (route.decided(c)) return { color: COLORS.grey, ring: true };
   if (route.excluded[c]) return { color: COLORS.excluded, ring: true };
   return { color: COLORS.dim };
 }
@@ -83,7 +85,7 @@ function drawDots(map, now) {
   const r = Math.max(1.5, Math.min(7, 5 * map.cam.s)) * map.dpr;
   for (const c in pos.claim) {
     circle(map, pos.claim[c], r, dotStyle(route, c, ui.other));
-    if (!ui.other && route.accepted.has(c)) circle(map, pos.claim[c], r * 3, { color: COLORS.gold, alpha: 0.15 });
+    if (!ui.other && route.accepted.has(c)) circle(map, pos.claim[c], r * 3, { color: COLORS.gold, alpha: 0.3 * (route.p[c] - 0.5) });
     if (ui.crux?.has(c)) circle(map, pos.claim[c], r * (2.2 + 0.4 * Math.sin(now / 200)), { color: COLORS.red, ring: true });
   }
   if (ui.question) circle(map, pos.claim[ui.question], r * (2 + Math.sin(now / 200)), { color: '#fff', ring: true });
