@@ -27,7 +27,7 @@ function analysisView(an, items, shown) {
   }
   body += section('Positions', debateFitRows(an.positions()));
   return `${back('Builder', 'app.openBuilder()')}<div class="k">Statement</div>
-    ${teleBlock(`<div class="claim">${english(ATLAS, shown)}</div>`)}${body}`;
+    ${teleBlock(`<div class="claim">${english(ATLAS, shown)}</div>`)}${body}${assertBlock()}`;
 }
 
 // ---- First-order statements: bounded model search (bounded.js) ----
@@ -75,7 +75,7 @@ function folAnalysisView(an, shown) {
     <div class="muted">Checked ${fx.checked} of ${fx.total} atlas claims that share its statements or base notions${fx.checked < fx.total ? ' before the time limit' : ''}.</div>
     ${section('Meaning postulates used', post.length ? `<details><summary class="muted">${post.length} postulates share base notions with it</summary>
       ${post.map(r => row('·', 'muted', `<b>${esc(r.p[0])}</b>: ${esc(r.p[2])} <span class="muted">(${esc(r.p[3])})</span>`)).join('')}</details>`
-      : '<div class="muted">None.</div>')}`;
+      : '<div class="muted">None.</div>')}${assertBlock()}`;
 }
 
 function marksFor(items) {

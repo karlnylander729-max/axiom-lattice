@@ -18,6 +18,7 @@ const app = {
   },
 
   home() {
+    app.ownEdit = null;
     Object.assign(ui, { debate: null, question: null, clash: null, selected: null, marks: null });
     map.fly(map.centre(), map.fit());
     app.show(homeView(ATLAS, route), () => app.home());
