@@ -14,6 +14,8 @@
 <script src="engine.js"></script>
 <script src="derive.js"></script>
 <script src="builder.js"></script>
+<script src="view.js"></script>
+<script src="calculemus.js"></script>
 <script>
 const fails = [];
 const check = (ok, msg) => { if (!ok) fails.push(msg); };
@@ -298,6 +300,74 @@ check(mixed.fol && mixed.tree[1][0] === 'atom' && mixed.tree[2][0] === 'use', 'a
 check(/must|base notions/.test(qBack.linkError('Myca', { tokens: [{ pred: 'free', args: ['we'] }], p: 0.9 })), 'links stay propositional');
 const fa = new FolAnalysis(F('free(we) -> (forall x. free(x))'), fresh(), false);
 check(fa.consistency().model && fa.validity().countermodel?.size === 2, 'first-order analysis: consistent, not valid');
+
+// ---- Viewpoints and Calculemus (view.js, calculemus.js) ----
+concepts = Concepts.unpack({ d: [['Myda', 'hard determinism', ['.D', 'and', 'not', '.L']]] });
+const tD = [{ atom: 'D' }], tNotL = [{ op: 'not' }, { atom: 'L' }];
+let mine = addOwn(concepts, [], { tokens: tD, p: 0.9 });
+mine = addOwn(concepts, mine, { tokens: tNotL, p: 0.8 });
+check(mine.length === 2, 'two own statements: ' + mine.length);
+mine = addOwn(concepts, mine, { tokens: tD, p: 0.7 });
+check(mine.length === 2 && mine[0].p === 0.7, 'same reading sets the credence: ' + JSON.stringify(packOwn(mine)));
+mine = addOwn(concepts, mine, { tokens: [{ def: 'Myda' }], p: 0.95 }, 1);
+check(mine.length === 2 && mine[1].tokens[0].def === 'Myda', 'edit replaces in place');
+check(ownError(concepts, { tokens: tD, p: 0.5 }) && ownError(concepts, { tokens: [{ pred: 'free', args: ['x'] }], p: 0.9 }),
+  'credence below 55% and free variables rejected');
+mine = removeOwn(mine, 0);
+check(mine.length === 1 && mine[0].tokens[0].def === 'Myda', 'remove');
+mine = addOwn(concepts, mine, { tokens: tD, p: 0.9 });
+
+// Summary: one paragraph in the third person, from the parts of the view.
+const vr = fresh();
+vr.answer('LEEWAY', 0.9); vr.answer('DETERM', 0.1);
+const sum = viewSummary({ route: vr, concepts, own: mine });
+check(sum.startsWith('This view accepts 1 atlas claim: «We could have done otherwise».') && sum.includes('It rejects «') &&
+  sum.includes(`It adds 2 statements of its own: «hard determinism» (95%) and «${ATLAS.atoms.D.replace(/\.$/, '')}» (90%).`) &&
+  sum.includes('It defines «hard determinism».') && !/\byou/i.test(sum), 'summary: ' + sum);
+check(viewSummary({ route: fresh(), concepts: new Concepts(), own: [] }) === 'This view accepts no atlas claim yet.', 'empty summary');
+
+// Link round-trip; invalid statements are dropped on decode.
+const ownCode = encodeOwn(mine);
+check(/^[A-Za-z0-9_-]+$/.test(ownCode) && same(packOwn(decodeOwn(concepts, ownCode)), packOwn(mine)), 'own statements round-trip');
+check(decodeOwn(new Concepts(), ownCode).length === 1, 'a statement using a missing definition is dropped');
+const dirtyOwn = decodeOwn(concepts, toB64url([[['.D'], 90], [['.D', 'and'], 90], [['.NOPE'], 90], [['.L'], 40], [['/free(x)'], 90],
+  'junk', [['.L'], 'x'], [['@every(x)', '/free(x)'], 80], [['.D'], 60]]));
+check(same(packOwn(dirtyOwn), [[['.D'], 90], [['@every(x)', '/free(x)'], 80]]), 'invalid own statements dropped: ' + JSON.stringify(packOwn(dirtyOwn)));
+check(!decodeOwn(concepts, '!!').length && !decodeOwn(concepts, '').length, 'garbage decodes to no statements');
+
+// Coherence: "determinism is true" asserted at 90% against four accepted claims at 90%: incoherent.
+const four = fresh();
+['LEEWAY', 'KEEPPAST', 'KEEPLAWS', 'CONSEQ'].forEach(c => four.answer(c, true));
+const solo = { route: four, concepts: new Concepts(), own: [{ tokens: tD, p: 0.9 }] };
+const coh = viewCoherence(solo), own4 = coh.conflicts.find(k => k.parts.some(x => x.kind === 'own'));
+check(own4 && own4.parts.length === 5 && own4.doubts === 50 && !own4.coherent && coh.bounded === null, 'view coherence: ' + JSON.stringify(own4?.parts.map(x => x.key)));
+check(!viewCoherence({ route: fresh(), concepts: new Concepts(), own: [{ tokens: tD, p: 0.9 }] }).conflicts.length, 'D alone is coherent');
+const foView = { route: fresh(), concepts: new Concepts(), own: [{ tokens: [{ pred: 'free', args: ['we'] }], p: 0.9 }] };
+check(viewCoherence(foView).bounded?.model, 'a first-order view has a model');
+
+// Calculemus: A asserts D; B accepts the four claims. The crux holds A's statement and B's four claims.
+const viewA = { route: fresh(), concepts: new Concepts(), own: [{ tokens: tD, p: 0.9 }] };
+const viewB = { route: four, concepts: new Concepts(), own: [] };
+let calc = calculemus(viewA, viewB), clash = calc.own.clashes[0];
+check(calc.own.clashes.length === 1 && clash.exact && clash.parts[0].side === 'A' && clash.parts[0].kind === 'own' &&
+  clash.parts.slice(1).map(x => x.side + x.id).sort().join() === 'BCONSEQ,BKEEPLAWS,BKEEPPAST,BLEEWAY', 'own crux: ' + JSON.stringify(clash?.parts.map(x => x.key)));
+const cs = clashSteps(clash);
+check(cs.length > 4 && same(cs[cs.length - 1].tree, ['not', ['atom', 'D']]), 'calculation derives not-D');
+check(calculemus(viewB, viewA).own.clashes.length === 1, 'the same crux from the other side');
+// A view without own statements has no own cruxes; atlas cruxes get one clash per disagreement.
+calc = calculemus({ route: lm, concepts: new Concepts(), own: [] }, { route: ec, concepts: new Concepts(), own: [] });
+check(!calc.own.clashes.length && calc.atlas.flat().length === calc.res.diff.length, 'atlas clashes');
+check(calc.atlas.flat().every(k => new Set(k.parts.map(x => x.side)).size === 2 && !satisfiable(k.parts.map(x => x.tree))), 'each atlas clash is a real clash between the sides');
+// First-order: "we are free" against "not: we are free" is a bounded crux.
+const foB = { route: fresh(), concepts: new Concepts(), own: [{ tokens: [{ op: 'not' }, { pred: 'free', args: ['we'] }], p: 0.8 }] };
+clash = calculemus(foView, foB).own.clashes[0];
+check(clash && !clash.exact && clash.parts.length === 2, 'bounded crux: ' + JSON.stringify(clash?.parts.map(x => x.key)));
+// Basic concepts with the same text are one atom on both sides.
+const withX = id => Concepts.unpack({ a: [[id, 'The past is fixed.', []]] });
+const xA = { route: fresh(), concepts: withX('Myca'), own: [{ tokens: [{ atom: 'Myca' }], p: 0.9 }] };
+const xB = { route: fresh(), concepts: withX('Mycq'), own: [{ tokens: [{ op: 'not' }, { atom: 'Mycq' }], p: 0.9 }] };
+check(calculemus(xA, xB).own.clashes.length === 1, 'basic concepts match by text');
+concepts = keepConcepts;
 
 document.getElementById('out').textContent = fails.length ? 'FAIL\n' + fails.join('\n') : 'ok';
 </script></body></html>

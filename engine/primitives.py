@@ -771,7 +771,11 @@ FUNCTIONS = {
                        "the sentence that says of itself that the formal system {0} "
                        "cannot prove it (Mc, Gs)"),
     "that_knows": (2, "the proposition that {0} knows {1}",
-                   "lets 'we can know p' be knowing p at a possible world (Kk, Mc, Gs, Ud)"),
+                   "lets 'we can know p' be knowing p at a possible world (Kk, Mc, Gs, Ud, Kb)"),
+    "conjunction_of": (2, "the proposition that {0} and {1}",
+                       "the conjunction of two propositions, so it can be known (Kb: Fitch)"),
+    "nobody_knows": (1, "the proposition that no one knows {0}",
+                     "lets 'p, and no one knows p' be a proposition (Kb: Fitch)"),
     "that_believes": (2, "the proposition that {0} believes {1}",
                       "lets God's past belief be a fact that holds at worlds (Fk, Hb)"),
     "that_ought": (2, "the proposition that {0} ought to do {1}",

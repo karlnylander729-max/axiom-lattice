@@ -265,9 +265,8 @@ DEFS = {
     "Tc": ("forall s t. ((sentence(s) and sentence(t) and forall w. (world(w) -> "
            "(holds_at(s, w) <-> holds_at(t, w)))) -> forall m. (means(s, m) <-> means(t, m)))"),
     "Kb": ("forall p. (true(p) -> exists u v x. (actual(u) and accessible(u, v) and "
-           "exists_at(x, v) and knows(x, p)))"),
-    "Uz": ("exists p. (true(p) and not exists x u. (actual(u) and exists_at(x, u) "
-           "and knows(x, p)))"),
+           "exists_at(x, v) and holds_at(that_knows(x, p), v)))"),
+    "Uz": "exists p. true(conjunction_of(p, nobody_knows(p)))",  # p, and no one knows p
     # reference and language
     "Ex": ("exists t c e. (thought(t) and owns(we, t) and content(c, t) and environment(e, we) "
            "and depends(c, e))"),
@@ -406,6 +405,22 @@ POSTULATES = [
      "forall n s. (opposite(n, s) -> ((exists m. (opposite(m, n) and true(m))) <-> true(s)))",
      "falsity is truth of a negation (defs_being._bivalent); Lean Truth.fa_neg; holds in "
      "classical, FDE, LP and K3 semantics"),
+    ("knowledge is factive at every world",
+     "forall x p w. (holds_at(that_knows(x, p), w) -> holds_at(p, w))",
+     "what is known is true, wherever it is known: necessitated factivity (Lean Fitch.factive)"),
+    ("the conjunction of two propositions",
+     "forall p q w. (holds_at(conjunction_of(p, q), w) <-> (holds_at(p, w) and holds_at(q, w)))",
+     "primitives.FUNCTIONS: conjunction_of(p, q) holds just where p and q both hold"),
+    ("the proposition that no one knows p",
+     "forall p w. (holds_at(nobody_knows(p), w) <-> "
+     "not exists x. (exists_at(x, w) and holds_at(that_knows(x, p), w)))",
+     "primitives.FUNCTIONS: nobody_knows(p) holds where no one there knows p"),
+    ("knowledge distributes over conjunction",
+     "forall x p q w. (holds_at(that_knows(x, conjunction_of(p, q)), w) -> "
+     "(holds_at(that_knows(x, p), w) and holds_at(that_knows(x, q), w)))",
+     "to know 'p and q' is to know p and to know q (Lean Fitch.dist); every party to the "
+     "knowability debate accepts it (Fitch, Williamson, Dummett, Tennant, Edgington); "
+     "Dretske, who denies closure, keeps it"),
     ("not every sentence is true", "exists s. (sentence(s) and not true(s))",
      "non-triviality (Lean Truth.tr_bot); only trivialism denies it"),
 ]

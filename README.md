@@ -29,6 +29,11 @@ Open `site/index.html` in a browser, or visit the published version.
 - **Engine.** Build a new statement from atlas terms with if/then, and,
   or, not. See what it entails and rules out, with the support of each
   result, a lower bound on its probability, and numbered proof steps.
+- **My view and Calculemus.** A view combines degrees of belief,
+  own concepts and own statements (from base notions, with every /
+  some), with a summary and a coherence check. Calculemus compares two
+  views: shared ground, then each crux as a numbered calculation and
+  what one side must give up to settle it.
 - **Own concepts.** Define new terms from atlas terms, or add a new
   basic concept in the atlas vocabulary and link it to the atlas. The
   engine reasons with them. They stay in the browser and travel in

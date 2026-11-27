@@ -17,6 +17,8 @@ Conventions used below:
   under-says modal force but never adds content.
 """
 
+from .defs_knowing import GODLIKE
+
 # --- shared fragments (plain text, inlined into the sentences) -------------
 
 VIRTUOUS = "(agent({x}) and wise({x}) and not (exists v. vice(v) and trait(v, {x})))"
@@ -141,7 +143,8 @@ DEFS = {
     "Wk": "exists r a y. reason(r, a) and admire(a, y) and not worth(y, admiration)",
 
     # --- God and morality ---
-    "Dc": "forall x a. duty(x, a) <-> commands(god, x, a)",
+    "Dc": ("exists_at(god, the_actual_world) and " + GODLIKE.format("god") +
+           " and forall x a. (duty(x, a) <-> commands(god, x, a))"),
     "Kc": ("forall x p. (knows(x, p) and moral(p)) ->"
            " exists q. knows(x, q) and about(q, god)"),
     "Ka": ("exists x p. person(x) and believes(x, there_is_no_god)"

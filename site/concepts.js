@@ -93,8 +93,7 @@ class Concepts {
   premise(id) { return this.premises().find(x => x.id === id); }
 
   pack() {
-    const toks = ts => ts.map(t => t.op !== undefined ? t.op : t.atom !== undefined ? '.' + t.atom
-      : t.def !== undefined ? '=' + t.def : slotCode(t));
+    const toks = ts => ts.map(tokenCode);
     return { d: this.defs.map(d => [d.id, d.name, toks(d.tokens)]),
              a: this.atoms.map(a => [a.id, a.text, a.links.map(l => [toks(l.tokens), percent(l.p)])]) };
   }
@@ -107,8 +106,7 @@ class Concepts {
 Concepts.unpack = function (o) {
   const arr = x => Array.isArray(x) ? x : [];
   const rows = x => arr(x).filter(Array.isArray);
-  const tok = s => s[0] === '.' ? { atom: s.slice(1) } : s[0] === '=' ? { def: s.slice(1) } : slotToken(s) ?? { op: s };
-  const toks = x => arr(x).filter(s => typeof s === 'string' && s).map(tok);
+  const toks = codeTokens;
   const defs = rows(o?.d).map(([id, name, t]) => ({ id: String(id), name: String(name).trim(), tokens: toks(t) }));
   const atoms = rows(o?.a).map(([id, text, links]) => ({ id: String(id), text: String(text).trim(),
     links: rows(links).map(([t, p]) => ({ tokens: toks(t), p: Number(p) / 100 })) }));
@@ -126,18 +124,28 @@ function checked(defs, atoms) {
   return new Concepts(defs, atoms).prune();
 }
 
-// Base64url of UTF-8 JSON, for the concepts= parameter of a shared link.
-function encodeConcepts(c) {
-  if (!c.size()) return '';
-  const bytes = new TextEncoder().encode(JSON.stringify(c.pack()));
+// Compact token codes: an operator word, .atom, =definition, or a slot code.
+const tokenCode = t => t.op !== undefined ? t.op : t.atom !== undefined ? '.' + t.atom
+  : t.def !== undefined ? '=' + t.def : slotCode(t);
+const codeToken = s => s[0] === '.' ? { atom: s.slice(1) } : s[0] === '=' ? { def: s.slice(1) } : slotToken(s) ?? { op: s };
+// Tokens from a stored or shared list; anything but a non-empty string is dropped.
+const codeTokens = x => (Array.isArray(x) ? x : []).filter(s => typeof s === 'string' && s).map(codeToken);
+
+// Base64url of UTF-8 JSON, for the parameters of a shared link. fromB64url throws on bad input.
+function toB64url(o) {
+  const bytes = new TextEncoder().encode(JSON.stringify(o));
   return btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+function fromB64url(code) {
+  const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0))));
+}
+
+const encodeConcepts = c => c.size() ? toB64url(c.pack()) : '';
+
 function decodeConcepts(code) {
-  try {
-    const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
-    return Concepts.unpack(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0)))));
-  } catch (e) { return new Concepts(); }
+  try { return Concepts.unpack(fromB64url(code)); } catch (e) { return new Concepts(); }
 }
 
 function loadConcepts() {

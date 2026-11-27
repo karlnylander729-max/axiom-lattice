@@ -193,7 +193,8 @@ DEFS = {
            "holds_at(r, w) and holds_at(m, w) and not holds_at(a, w))))"),
     "G": ("exists x e. (agent(x) and causes(x, e) and "
           "not (exists c. (event(c) and causes(c, e) and reduces(x, c))))"),
-    "Ht": (f"forall s a. (statement(s) and about(s, a) and act(a) and before(now, a) and true(s) -> "
+    "Ht": (f"forall s a. (statement(s) and about(s, a) and act(a) and does(we, a) and before(now, a) "
+           f"and true(s) -> "
            f"{_about_past('s')})"),
     "Bi": (f"forall s e. (statement(s) and {_meaningful('s')} and about(s, e) and event(e) and "
            f"before(now, e) and {_contingent('e')} -> {_bivalent('s')})"),

@@ -39,8 +39,10 @@ function homeView(atlas, route) {
         ${CONCEPT_NAMES.length} contested concepts have competing definitions.</div>`)}
     ${section('Concepts', `<div class="btns"><button onclick="app.openMine()">My concepts</button></div>
       <div class="muted">${concepts.defs.length} definitions · ${concepts.atoms.length} basic concepts. New terms and statements stay in this browser.</div>`)}
+    ${section('My view', `<div class="btns"><button onclick="app.openView()">My view</button></div>
+      <div class="muted">Accepted claims, own statements and concepts: a summary and a coherence check.</div>`)}
     ${section('Route', `<div class="muted">${n} claims answered</div>
-      ${n || concepts.size() ? `<div class="btns"><button onclick="app.share()">Share for comparison</button>
+      ${n || concepts.size() || myStatements.length ? `<div class="btns"><button onclick="app.share()">Share for a debate</button>
         ${n ? '<button onclick="app.reset()">Clear the route</button>' : ''}</div>` : ''}`)}
     ${ui.other ? section('Comparison', `<div class="btns"><button onclick="app.compare()">Compare with the ${esc(ui.otherLabel)}</button></div>`) : ''}`;
 }
