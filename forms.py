@@ -17,8 +17,7 @@ AXIOMS = [
     Axiom("UNIVERSALS", "Universals exist: one and the same property is had by many things.",
           "Ua", lambda w: w["Ua"],
           sources="Plato, Republic V-VII; Armstrong 1978"),
-    Axiom("UNINSTANTIATED", "Some universals have no instances, e.g. a perfect equality that no "
-          "pair of sticks or stones ever has.", "Ua ∧ Uu", lambda w: w["Ua"] and w["Uu"],
+    Axiom("UNINSTANTIATED", 'Universals exist, and some have no instances, e.g. a perfect equality that no pair of sticks or stones ever has.', "Ua ∧ Uu", lambda w: w["Ua"] and w["Uu"],
           sources="Plato, Phaedo 74a-c; Tooley 1977",
           proof="lean/AuditMetaphysics.lean: MetaAudit.UNINSTANTIATED"),
     Axiom("NOWHERE", "A universal with no instances is in no place and at no time, so "

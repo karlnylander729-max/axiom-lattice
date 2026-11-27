@@ -21,8 +21,7 @@ AXIOMS = [
           "present meaning.", "Ep ∧ ¬Re → ¬Mr",
           lambda w: not (w["Ep"] and not w["Re"]) or not w["Mr"],
           proof="lean/AuditSocial.lean: Race.FALSEBELIEF"),
-    Axiom("CONSERVE", "Races are groups with shared histories and cultures worth keeping, so we "
-          "ought to keep racial categories with their present meaning.", "Mr ∧ Kr",
+    Axiom("CONSERVE", 'We ought to use racial categories and keep their present meaning: races are groups with shared histories and cultures worth keeping.', "Mr ∧ Kr",
           lambda w: w["Mr"] and w["Kr"],
           sources="Du Bois 1897; Outlaw 1996",
           proof="lean/AuditSocial.lean: Race.CONSERVE"),

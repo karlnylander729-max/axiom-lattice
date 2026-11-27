@@ -33,8 +33,7 @@ AXIOMS = [
           "world leave no evil.", "Bc ∧ Fe ∧ Bw → ¬V",
           lambda w: not (w["Bc"] and w["Fe"] and w["Bw"]) or not w["V"],
           proof=f"{THEOLOGY}: mackie (fails without Fe: plantinga)"),
-    Axiom("INFEASIBLEFREE", "Worlds are infeasible for God only through creatures' libertarian "
-                            "freedom.", "¬Fe → S ∧ ¬D",
+    Axiom("INFEASIBLEFREE", "If some world is infeasible for God, that is through creatures' libertarian freedom: we have source freedom and determinism is false.", "¬Fe → S ∧ ¬D",
           lambda w: w["Fe"] or (w["S"] and not w["D"]),
           sources="Plantinga",
           proof="lean/AuditTheology.lean: TheoGod.INFEASIBLEFREE"),

@@ -20,7 +20,7 @@ AXIOMS = [
           "Tm → Ao", lambda w: not w["Tm"] or w["Ao"],
           sources="Benacerraf",
           proof="lean/AuditScience.lean: SciMain.SEMUNIF"),
-    Axiom("CAUSALK", "We cannot know mathematical truths that are about abstract objects.", "¬(Km ∧ Tm ∧ Ao)",
+    Axiom("CAUSALK", 'Mathematical knowledge, literal mathematical truth and abstract mathematical objects cannot all hold: we cannot know literal truths about abstract objects.', "¬(Km ∧ Tm ∧ Ao)",
           lambda w: not (w["Km"] and w["Tm"] and w["Ao"]),
           sources="Benacerraf",
           proof="lean/AuditScience.lean: SciMain.CAUSALK"),

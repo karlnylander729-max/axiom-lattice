@@ -35,8 +35,7 @@ AXIOMS = [
           proof="lean/AuditEthics.lean: EthCore.NOMEANS"),
     Axiom("HARSHER", "Completed crimes deserve more punishment than failed attempts.", "Pc",
           lambda w: w["Pc"]),
-    Axiom("CONTROLDESERT", "If responsibility tracks only control, retributive desert cannot "
-          "differ between attempt and success.", "Cp ∧ Rt → ¬Pc",
+    Axiom("CONTROLDESERT", 'If we are responsible only for what is under our control and punishment is justified by retribution, completed crimes do not deserve more punishment than failed attempts.', "Cp ∧ Rt → ¬Pc",
           lambda w: not (w["Cp"] and w["Rt"]) or not w["Pc"],
           proof="lean/AuditEthics.lean: EthCore.CONTROLDESERT"),
     CONTROLP,

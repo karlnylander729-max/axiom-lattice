@@ -1768,11 +1768,11 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `NATURAL` | freewill | No irreducible agent causation exists. | `¬G` | agent causation, causation |  |
 | `DETERM` | freewill | Determinism is true. | `D` | determinism |  |
 | `QUALIA` | mind | Phenomenal consciousness exists. | `Q` | phenomenal consciousness |  |
-| `GAP` | mind | Phenomenal states are not physical (zombie/knowledge arguments). | `Q → N` | zombie |  |
+| `GAP` | mind | If phenomenal consciousness exists, mental states are non-physical (zombie and knowledge arguments). | `Q → N` | phenomenal consciousness, non-physical, zombie |  |
 | `MENTCAUSE` | mind | Mental states cause behaviour. | `C` |  |  |
 | `CLOSURE` | mind | Every physical effect has a sufficient physical cause. | `K` |  |  |
 | `NOIDENTITY` | mind | Mental properties are not identical to physical ones (multiple realizability). | `Dp` |  | Putnam 1967; Fodor 1974 |
-| `EXCLUSION` | mind | If causes compete, distinct mental causes plus closure mean overdetermination (also against non-reductive physicalism). | `K ∧ C ∧ (Dp ∨ N) ∧ Pr → O` |  | Kim 1998 |
+| `EXCLUSION` | mind | If causes compete, then mental causation, causal closure, and mental properties that are distinct from physical ones or non-physical together mean that behaviour is overdetermined. | `K ∧ C ∧ (Dp ∨ N) ∧ Pr → O` | non-physical, overdetermined, causation | Kim 1998 |
 | `PRODUCTION` | mind | A sufficient cause leaves no causal work for another. | `Pr` | sufficient cause |  |
 | `NOOVER` | mind | Behaviour is not systematically overdetermined. | `¬O` | overdetermined |  |
 | `BRIDGE` | mind | Non-physical mental causation of acts is irreducible agency (contested). | `N ∧ C → G` | non-physical, causation |  |
@@ -1791,7 +1791,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `ALLFEASIBLE` | theology | Every possible world is feasible for God to create. | `Fe` | feasible, God |  |
 | `BETTERNOEVIL` | theology | Some possible world without evil beats every world with evil. | `Bw` | evil | Mackie |
 | `NOEVILIFBEST` | theology | An unbeaten creation, all worlds feasible, and a better evil-free world leave no evil. | `Bc ∧ Fe ∧ Bw → ¬V` | evil, feasible |  |
-| `INFEASIBLEFREE` | theology | Worlds are infeasible for God only through creatures' libertarian freedom. | `¬Fe → S ∧ ¬D` | feasible, God | Plantinga |
+| `INFEASIBLEFREE` | theology | If some world is infeasible for God, that is through creatures' libertarian freedom: we have source freedom and determinism is false. | `¬Fe → S ∧ ¬D` | source freedom, determinism, feasible, God | Plantinga |
 | `GODNONNAT` | theology | God is not a natural being. | `Y → Z` | God |  |
 | `NATEVIL` | theology | Natural evil exists (earthquakes, disease). | `Ne` | evil, natural evil |  |
 | `NATURALISEVIL` | theology | Natural evil is evil. | `Ne → V` | evil, natural evil |  |
@@ -1819,7 +1819,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `FIXNOLEEWAY` | time_fatalism | If no one has a choice about the future, no one could do otherwise. | `Fx → ¬L` |  |  |
 | `PSYCH` | identity | Psychological continuity suffices for survival. | `Ps` | psychological continuity | Locke |
 | `FISSION` | identity | Fission is possible. | `Fi` | fission |  |
-| `BRANCH` | identity | If continuity suffices, the original survives fission as both. | `Ps ∧ Fi → Ib` | fission |  |
+| `BRANCH` | identity | If psychological continuity suffices for survival and fission is possible, the original survives fission as both later people. | `Ps ∧ Fi → Ib` | psychological continuity, fission |  |
 | `ONEONE` | identity | No one can be identical to two distinct people. | `¬Ib` |  |  |
 | `FISSIONGOOD` | identity | Fission is about as good as ordinary survival. | `Mt` | fission | Parfit |
 | `IDMATTERS` | identity | Only identity keeps what matters. | `Mt → Ib` |  |  |
@@ -1832,7 +1832,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `MATHKNOW` | mathematics | We know some mathematics. | `Km` |  |  |
 | `FACTIVE` | mathematics | Mathematical knowledge needs mathematical truth. | `Km → Tm` |  |  |
 | `SEMUNIF` | mathematics | Mathematical truth needs abstract objects. | `Tm → Ao` |  | Benacerraf |
-| `CAUSALK` | mathematics | We cannot know mathematical truths that are about abstract objects. | `¬(Km ∧ Tm ∧ Ao)` |  | Benacerraf |
+| `CAUSALK` | mathematics | Mathematical knowledge, literal mathematical truth and abstract mathematical objects cannot all hold: we cannot know literal truths about abstract objects. | `¬(Km ∧ Tm ∧ Ao)` | abstract mathematical objects | Benacerraf |
 | `INDISP` | mathematics | Mathematics is indispensable to science. | `Ix` | indispensable |  |
 | `INDISPEXIST` | mathematics | If science is true, believe in what it needs. | `Ix ∧ Sr → Ao` |  | Quine, Putnam |
 | `REALISM` | mathematics | Our best theories are approximately true (scientific realism). | `Sr` | approximately true |  |
@@ -1845,7 +1845,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `NOSCAPEGOAT` | punishment | Punishing the innocent is never justified. | `¬Pi` |  |  |
 | `NOMEANS` | punishment | Consequentialist grounds for punishment need retributive grounds: punishing merely as a means, without desert, is wrong. | `Cs → Rt` | grounds, as a means | Kant |
 | `HARSHER` | punishment | Completed crimes deserve more punishment than failed attempts. | `Pc` | failed attempts |  |
-| `CONTROLDESERT` | punishment | If responsibility tracks only control, retributive desert cannot differ between attempt and success. | `Cp ∧ Rt → ¬Pc` | control |  |
+| `CONTROLDESERT` | punishment | If we are responsible only for what is under our control and punishment is justified by retribution, completed crimes do not deserve more punishment than failed attempts. | `Cp ∧ Rt → ¬Pc` | failed attempts, retribution, control |  |
 | `CONTROLP` | punishment | We are responsible only for what we control. | `Cp` | control | Nagel |
 | `ACTCONS` | ethics | Act consequentialism is true. | `Ac` | act consequentialism |  |
 | `DEMAND` | ethics | Act consequentialism demands giving most things away. | `Ac → Dm` | act consequentialism | cf. Singer 1972; Kagan 1989 |
@@ -2076,7 +2076,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `CONJCLOSE` | credence | If it is rational to believe each of two propositions, it is rational to believe their conjunction. | `Cj` |  |  |
 | `CONSISTENT` | credence | Rational beliefs are consistent: they can all be true together. | `Cb` |  |  |
 | `LOTTERYPARADOX` | credence | In a large lottery where every ticket has the same chance, the threshold makes it rational to believe of each ticket that it loses; conjunction then gives the inconsistent belief that all lose and one wins. | `Fc ∧ Cj → ¬Cb` |  | Kyburg 1961 |
-| `BELIEFFIRST` | credence | Credences are beliefs about probabilities, so belief, not credence, is more basic. | `Bb ∧ ¬Fc` | credence |  |
+| `BELIEFFIRST` | credence | Credences are beliefs about probabilities, so belief is more basic than credence, and credence is not more basic than belief. | `Bb ∧ ¬Fc` | credence |  |
 | `NOPROBBELIEF` | credence | Agents can have credences without beliefs about probabilities. | `¬Bb` | credence |  |
 | `REASONABLEDIS` | disagreement | Epistemic peers who share their evidence can rationally disagree, so evidence can allow more than one rational attitude. | `¬Un` | epistemic peer | Rosen 2001 |
 | `PERMLUCK` | disagreement | If evidence allows more than one rational attitude, luck alone can fix which one we hold. | `¬Un → Lu` |  | White 2005 |
@@ -2249,7 +2249,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `RACIALIZED` | race | Practices that sort people by observed or imagined ancestry make real social groups, and these groups are races (social view). | `Ro` |  | Haslanger 2000; Mills 1998; Taylor 2004 |
 | `CARRIESESSENCE` | race_categories | Racial categories, as now used, rest on the belief that racial essences exist. | `Ep` | racial essences | Appiah 1996 |
 | `FALSEBELIEF` | race_categories | Categories that rest on a false belief ought not to be kept with their present meaning. | `Ep ∧ ¬Re → ¬Mr` |  |  |
-| `CONSERVE` | race_categories | Races are groups with shared histories and cultures worth keeping, so we ought to keep racial categories with their present meaning. | `Mr ∧ Kr` |  | Du Bois 1897; Outlaw 1996 |
+| `CONSERVE` | race_categories | We ought to use racial categories and keep their present meaning: races are groups with shared histories and cultures worth keeping. | `Mr ∧ Kr` |  | Du Bois 1897; Outlaw 1996 |
 | `NOREVISION` | race_categories | Racial categories cannot be freed of the belief in racial essences: that belief is part of what they mean. | `¬Rq` | racial essences | Appiah 1996 |
 | `DROPFALSE` | race_categories | If categories rest on a false belief that cannot be removed, we ought to stop using them. | `Ep ∧ ¬Re ∧ ¬Rq → ¬Kr` |  | Appiah 1996; Zack 1993 |
 | `TRACKINJUSTICE` | race_categories | Fighting racial injustice needs categories for the groups into which people are sorted by race. | `Tk` |  | Mills 1998; Taylor 2004 |
@@ -2271,7 +2271,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `CLASSPOSSIBLE` | properties | If properties are classes and distinct properties can have the same actual instances, the classes must also contain merely possible things, so modal realism is true. | `Cy ∧ Hk → Lr` | modal realism | Lewis 1986, sec. 1.5 |
 | `ACTUALISM` | properties | Only actual things exist: there are no merely possible things, so modal realism is false. | `¬Lr` | modal realism | Adams 1974; Plantinga 1976 |
 | `UNIVERSALS` | forms | Universals exist: one and the same property is had by many things. | `Ua` | universals | Plato, Republic V-VII; Armstrong 1978 |
-| `UNINSTANTIATED` | forms | Some universals have no instances, e.g. a perfect equality that no pair of sticks or stones ever has. | `Ua ∧ Uu` | universals | Plato, Phaedo 74a-c; Tooley 1977 |
+| `UNINSTANTIATED` | forms | Universals exist, and some have no instances, e.g. a perfect equality that no pair of sticks or stones ever has. | `Ua ∧ Uu` | universals | Plato, Phaedo 74a-c; Tooley 1977 |
 | `NOWHERE` | forms | A universal with no instances is in no place and at no time, so transcendent universals exist. | `Uu → Ub` | universals, transcendent universals |  |
 | `IMMANENTLOCATION` | forms | If universals exist and none is transcendent, each is wholly located in each of its instances, and so in many places at once. | `Ua ∧ ¬Ub → Wh` | universals | Armstrong 1978 |
 | `NOMULTILOCATION` | forms | Nothing can be wholly located in two places at once. | `¬Wh` |  | Lewis 1986, sec. 4.2 (discusses it) |

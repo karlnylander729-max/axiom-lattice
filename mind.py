@@ -15,7 +15,7 @@ NATURAL = next(a for a in FW_AXIOMS if a.id == "NATURAL")
 
 AXIOMS = [
     Axiom("QUALIA", "Phenomenal consciousness exists.", "Q", lambda w: w["Q"]),
-    Axiom("GAP", "Phenomenal states are not physical (zombie/knowledge arguments).",
+    Axiom("GAP", 'If phenomenal consciousness exists, mental states are non-physical (zombie and knowledge arguments).',
           "Q → N", lambda w: not w["Q"] or w["N"],
           proof="lean/AuditMind.lean: MindAudit.GAP"),
     Axiom("MENTCAUSE", "Mental states cause behaviour.", "C", lambda w: w["C"]),
@@ -24,8 +24,7 @@ AXIOMS = [
     Axiom("NOIDENTITY", "Mental properties are not identical to physical ones (multiple "
                         "realizability).", "Dp", lambda w: w["Dp"],
           sources="Putnam 1967; Fodor 1974"),
-    Axiom("EXCLUSION", "If causes compete, distinct mental causes plus closure mean "
-                       "overdetermination (also against non-reductive physicalism).",
+    Axiom("EXCLUSION", 'If causes compete, then mental causation, causal closure, and mental properties that are distinct from physical ones or non-physical together mean that behaviour is overdetermined.',
           "K ∧ C ∧ (Dp ∨ N) ∧ Pr → O",
           lambda w: not (w["K"] and w["C"] and (w["Dp"] or w["N"]) and w["Pr"]) or w["O"],
           proof="lean/Exclusion.lean: exclusion_production (fails without Pr for a "

@@ -22,8 +22,7 @@ AXIOMS = [
           lambda w: not (w["Fc"] and w["Cj"]) or not w["Cb"],
           sources="Kyburg 1961",
           proof="lean/AuditEpistemology.lean: AELottery.LOTTERYPARADOX"),
-    Axiom("BELIEFFIRST", "Credences are beliefs about probabilities, so belief, not credence, "
-          "is more basic.", "Bb ∧ ¬Fc", lambda w: w["Bb"] and not w["Fc"],
+    Axiom("BELIEFFIRST", 'Credences are beliefs about probabilities, so belief is more basic than credence, and credence is not more basic than belief.', "Bb ∧ ¬Fc", lambda w: w["Bb"] and not w["Fc"],
           proof="lean/AuditEpistemology.lean: AELottery.BELIEFFIRST"),
     Axiom("NOPROBBELIEF", "Agents can have credences without beliefs about probabilities.",
           "¬Bb", lambda w: not w["Bb"]),

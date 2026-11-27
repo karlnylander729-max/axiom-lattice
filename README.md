@@ -37,7 +37,9 @@ Open `site/index.html` in a browser, or visit the published version.
 Each claim card shows an exact reading generated from the claim's
 formula, so the text cannot drift from the logic. A back-translation
 test (`backtranslate.py`) checks that each claim's English, read alone,
-gives its formula.
+gives its formula: two independent blind readers (different models)
+formalized every claim; 820 of 837 are confirmed, and the rest are
+listed with reasons.
 
 ## Machine-checked layer
 

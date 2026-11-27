@@ -14,7 +14,7 @@ AXIOMS = [
           lambda w: w["Ps"],
           sources="Locke"),
     Axiom("FISSION", "Fission is possible.", "Fi", lambda w: w["Fi"]),
-    Axiom("BRANCH", "If continuity suffices, the original survives fission as both.",
+    Axiom("BRANCH", 'If psychological continuity suffices for survival and fission is possible, the original survives fission as both later people.',
           "Ps ∧ Fi → Ib", lambda w: not (w["Ps"] and w["Fi"]) or w["Ib"],
           proof="lean/AuditMetaphysics.lean: MetaAudit.BRANCH"),
     Axiom("ONEONE", "No one can be identical to two distinct people.", "¬Ib",
