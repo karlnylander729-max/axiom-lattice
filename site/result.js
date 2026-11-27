@@ -62,7 +62,9 @@ function claimView(atlas, route, c) {
     ${credenceBlock(route, c)}${route.decided(c) ? '' : capAlert(atlas, route, c)}
     <div class="muted">Click an underlined word to open its definition.</div>
     ${section('Exact reading', teleBlock(`<div class="muted">${segsHTML(x.readsSegs)}</div>`))}
-    <div class="muted">Generated from the formula, so it cannot drift from the logic. The wording above is a gloss.</div>    ${x.proof ? section('Machine-checked', `<div class="muted">✓ ${esc(x.proof)}</div>`) : ''}
+    <div class="muted">Generated from the formula, so it cannot drift from the logic. The wording above is a gloss.</div>
+    ${section('Statements in it', teleBlock([...new Set(atomsIn(parse(x.formula)))].map(a => row('·', 'muted', atomHTML(a))).join('')))}
+    <div class="muted">"base notions" opens the first-order definition of a statement.</div>    ${x.proof ? section('Machine-checked', `<div class="muted">✓ ${esc(x.proof)}</div>`) : ''}
     ${x.sources ? section('Discussed in', `<div class="muted">${esc(x.sources)}</div>`) : ''}
     ${section('Debate', `<div class="chips">${chip(debate.title, `app.openDebate('${debate.id}')`)}</div>`)}
     <div class="btns"><button onclick="app.back()">Back</button></div>`;

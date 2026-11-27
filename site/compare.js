@@ -35,6 +35,7 @@ function compareView(a, b, label) {
 }
 
 const CONCEPT_STATUS = { same: ['=', 'a', 'same meaning'], differ: ['≠', 'r', 'different meanings'],
+  open: ['?', 'e', 'no difference in models with up to 3 things; not proved'],
   here: ['·', 'muted', 'only on this side'], there: ['·', 'muted', 'only in the shared route'] };
 
 // Concepts of the two sides: a word both use with different meanings is a crux of words.
@@ -43,7 +44,8 @@ function conceptRows(list) {
   const rows = list.map(x => { const [m, cls, note] = CONCEPT_STATUS[x.status];
     return row(m, cls, `${esc(x.label)} <span class="muted">${x.kind} · ${note}</span>`); }).join('');
   return section('Concepts', `<div class="muted">Definitions match by name, basic concepts by text.
-    Same meaning: the formulas (for a basic concept, its link statements) are logically equivalent.</div>${rows}`);
+    Same meaning: the formulas (for a basic concept, its link statements) are logically equivalent.
+    First-order definitions are compared in small models only.</div>${rows}`);
 }
 
 function incomingView(other) {

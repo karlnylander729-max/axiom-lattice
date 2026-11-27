@@ -5,7 +5,12 @@
 // - A basic concept is a new atom: {id, text, links: [{tokens, p}]}. Its text
 //   passes the vocabulary check. Its link statements connect it to other atoms
 //   and act as premises with credence p.
-// Tokens: {atom: id} (atlas atom or basic concept), {def: id} or {op: word}.
+// Tokens: {atom: id} (atlas atom or basic concept), {def: id}, {op: word}, and
+// tokens with argument slots (fol.js): {pred: name, args} (a base notion, or '='
+// for "is the same thing as"), {q: 'every' | 'some', args: [variable]} and
+// {use: concept, i, args: [term]} (a contested concept's i-th definition).
+// A slot holds a variable, a constant of the definitions, or null (still empty).
+// A definition may keep a free variable; a statement to analyse may not.
 
 const OPS = { if: '(', then: ') →', and: '∧', or: '∨', not: '¬', '(': '(', ')': ')' };
 const NAME_RE = /^[A-Za-zà-ÿ][A-Za-zà-ÿ' -]{0,59}$/;
@@ -38,6 +43,7 @@ class Concepts {
         if (this.text(t.atom) === undefined) throw new Error('Uses a deleted concept.');
         return t.atom;
       }
+      if (t.args !== undefined) return slotText(t);
       const d = this.def(t.def);
       if (!d) throw new Error('Uses a deleted concept.');
       if (path.includes(d.id)) throw new Error('The definition uses itself (a cycle).');
@@ -54,6 +60,7 @@ class Concepts {
       expanded = this.formula(tokens, false, self ? [self] : []);
       shown = this.formula(tokens, true, []);
     } catch (e) { return { error: e.message }; }
+    if (FOL_TEXT.test(expanded)) return folTrees(expanded, shown);
     try { return { tree: parse(expanded), shown: parse(shown) }; } catch (e) { return { error: 'Not yet a complete statement.' }; }
   }
 
@@ -61,6 +68,7 @@ class Concepts {
   linkError(id, l) {
     const res = this.tree(l.tokens);
     if (res.error) return res.error;
+    if (res.fol) return 'A link statement joins atlas statements only, without base notions.';
     const atoms = atomsIn(res.tree);
     if (!atoms.includes(id)) return 'The link statement must use the concept itself.';
     if (atoms.every(a => a === id)) return 'The link statement must use another statement too.';
@@ -85,7 +93,8 @@ class Concepts {
   premise(id) { return this.premises().find(x => x.id === id); }
 
   pack() {
-    const toks = ts => ts.map(t => t.op !== undefined ? t.op : t.atom !== undefined ? '.' + t.atom : '=' + t.def);
+    const toks = ts => ts.map(t => t.op !== undefined ? t.op : t.atom !== undefined ? '.' + t.atom
+      : t.def !== undefined ? '=' + t.def : slotCode(t));
     return { d: this.defs.map(d => [d.id, d.name, toks(d.tokens)]),
              a: this.atoms.map(a => [a.id, a.text, a.links.map(l => [toks(l.tokens), percent(l.p)])]) };
   }
@@ -98,7 +107,7 @@ class Concepts {
 Concepts.unpack = function (o) {
   const arr = x => Array.isArray(x) ? x : [];
   const rows = x => arr(x).filter(Array.isArray);
-  const tok = s => s[0] === '.' ? { atom: s.slice(1) } : s[0] === '=' ? { def: s.slice(1) } : { op: s };
+  const tok = s => s[0] === '.' ? { atom: s.slice(1) } : s[0] === '=' ? { def: s.slice(1) } : slotToken(s) ?? { op: s };
   const toks = x => arr(x).filter(s => typeof s === 'string' && s).map(tok);
   const defs = rows(o?.d).map(([id, name, t]) => ({ id: String(id), name: String(name).trim(), tokens: toks(t) }));
   const atoms = rows(o?.a).map(([id, text, links]) => ({ id: String(id), text: String(text).trim(),
@@ -139,13 +148,68 @@ function saveConcepts(c) { localStorage.atlasConcepts = JSON.stringify(c.pack())
 
 let concepts = loadConcepts();
 
+// ---- Tokens with argument slots ----
+
+// The text of a first-order formula: a name directly before "(", a quantifier or "=".
+// Atom ids start with a capital letter and are followed by a space, so they never match.
+const FOL_TEXT = /[a-z0-9_]\(|\bforall\b|\bexists\b|=/;
+const SLOT_ARITY = t => t.pred === '=' ? 2 : t.pred !== undefined ? FOL.preds[t.pred]?.[0] : 1;
+const slotOk = a => a === null || VAR_RE.test(a) || FOL.consts.includes(a);
+
+// The formula text of a slot token. Throws on an unknown word or an empty slot.
+function slotText(t) {
+  const known = t.pred !== undefined ? t.pred === '=' || Object.hasOwn(FOL.preds, t.pred)
+    : t.q !== undefined ? ['every', 'some'].includes(t.q) : Boolean(FOL.concepts[t.use]?.[t.i]);
+  if (!known || t.args.length !== SLOT_ARITY(t) || !t.args.every(slotOk) || (t.q && !VAR_RE.test(t.args[0] ?? 'x'))) {
+    throw new Error('Unknown word.');
+  }
+  if (t.args.includes(null)) throw new Error('Fill the empty slots (…) first.');
+  if (t.q) return `${t.q === 'every' ? 'forall' : 'exists'} ${t.args[0]}.`;
+  if (t.pred === '=') return `${t.args[0]} = ${t.args[1]}`;
+  if (t.pred !== undefined) return `${t.pred}(${t.args.join(', ')})`;
+  return `use__${CONCEPT_NAMES.indexOf(t.use)}_${t.i}(${t.args[0]})`;
+}
+
+// Compact codes: /name(x,we) · @every(x) · %concept#i(x); '?' marks an empty slot.
+function slotCode(t) {
+  const a = t.args.map(x => x ?? '?').join(',');
+  return t.pred !== undefined ? `/${t.pred}(${a})` : t.q !== undefined ? `@${t.q}(${a})` : `%${t.use}#${t.i}(${a})`;
+}
+
+function slotToken(s) {
+  const m = typeof s === 'string' && s.match(/^([/@%])(.*)\((.*)\)$/);
+  if (!m) return null;
+  const args = m[3] ? m[3].split(',').map(a => a === '?' ? null : a) : [];
+  if (m[1] === '/') return { pred: m[2], args };
+  if (m[1] === '@') return { q: m[2], args };
+  const k = m[2].lastIndexOf('#');
+  return { use: m[2].slice(0, k), i: Number(m[2].slice(k + 1)), args };
+}
+
+// {tree, shown, fol, free} from formula texts in the first-order syntax.
+// A 0-ary name is an atom or a definition; use__k_i(t) is a contested concept.
+function folTrees(expanded, shown) {
+  const mark = f => {
+    if (f[0] === 'pred' && !f[2].length) return ['atom', f[1]];
+    const use = f[0] === 'pred' && f[1].match(/^use__(\d+)_(\d+)$/);
+    if (use) return ['use', CONCEPT_NAMES[+use[1]], +use[2], f[2][0]];
+    if (f[0] === 'pred' || f[0] === 'eq') return f;
+    if (f[0] === 'forall' || f[0] === 'exists') return [f[0], f[1], mark(f[2])];
+    return [f[0], ...f.slice(1).map(mark)];
+  };
+  try {
+    const tree = mark(folParse(expanded));
+    return { tree, shown: mark(folParse(shown)), fol: true, free: freeVars(tree) };
+  } catch (e) { return { error: 'Not yet a complete statement.' }; }
+}
+
 // ---- Comparison of two visitors' concepts (for the crux finder) ----
 // Basic concepts match by text, definitions by name. A matching pair has the
 // same meaning when the formulas are equivalent: a definition's expansion, or
 // the conjunction of a basic concept's links. Both sides' basic concepts get
 // shared ids by text, so that the formulas can be compared.
 
-const renameAtoms = (t, f) => t[0] === 'atom' ? ['atom', f(t[1])] : [t[0], ...t.slice(1).map(x => renameAtoms(x, f))];
+const renameAtoms = (t, f) => !Array.isArray(t) ? t : t[0] === 'atom' ? ['atom', f(t[1])] : t.map(x => renameAtoms(x, f));
 const equivalent = (x, y) => !satisfiable([x, notTree(y)]) && !satisfiable([notTree(x), y]);
 
 function sharedIds(a, b) {
@@ -159,11 +223,20 @@ function linksTree(c, x) {
   return trees.length ? trees.reduce((s, t) => ['and', s, t]) : null;
 }
 
-// Rows {kind, label, status}; status: 'same', 'differ', 'here' (this side only), 'there'.
+// 'same', 'differ' or (first-order, no difference found in small models) 'open'.
+function sameMeaning(s, t) {
+  if (!isFol(s) && !isFol(t)) return equivalent(s, t) ? 'same' : 'differ';
+  if (JSON.stringify(s) === JSON.stringify(t)) return 'same';
+  const iff = ['iff', folLift(s), folLift(t)];
+  return countermodel([], freeVars(iff).reduce((f, v) => ['forall', v, f], iff)).countermodel ? 'differ' : 'open';
+}
+
+// Rows {kind, label, status}; status: 'same', 'differ', 'open', 'here' (this side only), 'there'.
 function compareConcepts(a, b) {
   const ids = sharedIds(a, b), out = [];
-  const status = (x, y, tree) => !y ? 'here' : !x ? 'there' : same(tree(a, x), tree(b, y)) ? 'same' : 'differ';
-  const same = (s, t) => (!s && !t) || (s && t && equivalent(renameAtoms(s, ids(a)), renameAtoms(t, ids(b))));
+  const status = (x, y, tree) => !y ? 'here' : !x ? 'there' : meaning(tree(a, x), tree(b, y));
+  const meaning = (s, t) => !s && !t ? 'same' : !s || !t ? 'differ'
+    : sameMeaning(renameAtoms(s, ids(a)), renameAtoms(t, ids(b)));
   const defTree = (c, d) => c.tree(d.tokens).tree;
   const names = new Set([...a.defs, ...b.defs].map(d => d.name.toLowerCase()));
   for (const n of names) {

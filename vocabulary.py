@@ -50,6 +50,7 @@ since though however among why none
 """.split())
 
 PRIMITIVES = {
+    "volition": "the act or faculty of willing: choosing or trying to bring about an act",
     "ability": "the power to do something",
     "able": "having the power to do something",
     "abstract": "not in space or time and without causes or effects",

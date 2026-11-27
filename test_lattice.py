@@ -255,6 +255,195 @@ def test_site_logic():
     assert '<pre id="out">ok</pre>' in dom, dom[:2000]
 
 
+FOL_SAMPLES = [
+    "forall x. (free(x) -> wills(x))",
+    "exists y. causes(y, x) or not p and q -> r <-> s",
+    "a -> b -> c",
+    "(a -> b) -> c",
+    "not (forall x. P(x)) and (exists x y. R(x, y)) or wills(the_actual_world)",
+]
+
+
+def test_fol_parse_round_trip_and_precedence():
+    from engine.logic import Bin, Not, Pred, parse, show
+    for text in FOL_SAMPLES:
+        f = parse(text)
+        assert parse(show(f)) == f, text
+    p, q, r = Pred("p"), Pred("q"), Pred("r")
+    assert parse("not p and q or r") == Bin("or", Bin("and", Not(p), q), r)
+    assert parse("p -> q -> r") == Bin("->", p, Bin("->", q, r))
+    assert parse("p or q <-> r") == Bin("<->", Bin("or", p, q), r)
+    assert parse("∀x. ¬P(x) ∧ Q(x)") == parse("forall x. (not P(x) and Q(x))")
+
+
+def test_fol_checks_and_substitution():
+    from engine.logic import Var, check, parse, predicates_used, substitute
+    sig = {"causes": 2, "free": 1}
+    assert check(parse("forall x. exists y. causes(y, x)"), sig) == []
+    found = check(parse("causes(x) and wills(we)"), sig)
+    assert found == ["causes takes 2 argument(s), given 1",
+                     "unknown predicate wills", "free variable x"], found
+    assert predicates_used(parse("forall x. (free(x) -> p)")) == {"free": 1, "p": 0}
+    moved = substitute(parse("exists y. causes(y, x)"), "x", Var("y"))
+    assert moved == parse("exists y1. causes(y1, y)")
+
+
+def test_fol_english():
+    from engine.english import english
+    from engine.logic import parse
+    glosses = {"free": "{0} is free", "causes": "{0} causes {1}"}
+    text = english(parse("forall x. (free(x) -> exists y. causes(y, x))"), glosses)
+    assert text == ("every thing x is such that if x is free, then "
+                    "(some thing y is such that y causes x)"), text
+
+
+def test_fol_syllogism_proved_with_both_premises():
+    from engine.solver import prove
+    premises = ["forall x. (human(x) -> mortal(x))", "human(socrates)", "wise(plato)"]
+    r = prove(premises, "mortal(socrates)")
+    assert r.status == "proved" and r.support == tuple(premises[:2]), r
+
+
+def test_fol_non_consequence_is_open_with_countermodel():
+    from engine.logic import parse
+    from engine.solver import prove
+    premises = ["forall x. (human(x) -> mortal(x))", "mortal(socrates)"]
+    r = prove(premises, "human(socrates)")
+    assert r.status == "open" and r.countermodel is not None, r
+    assert not r.countermodel.satisfies(parse("human(socrates)"))
+    assert all(r.countermodel.satisfies(parse(p)) for p in premises)
+
+
+def test_fol_minimal_conflicts():
+    from engine.solver import consistent, minimal_conflicts
+    s = ["forall x. (free(x) -> uncaused(x))", "free(we)",
+         "forall x. exists y. causes(y, x)", "forall x. (uncaused(x) <-> not exists y. causes(y, x))",
+         "p"]
+    assert consistent(s)[0] is False
+    assert minimal_conflicts(s) == [tuple(s[:4])]
+    assert consistent(s[1:])[0] is True
+
+
+def test_fol_quantifier_facts():
+    from engine.solver import equivalent, prove
+    assert equivalent("forall x. (P(x) and Q(x))", "forall x. P(x) and forall x. Q(x)").status == "proved"
+    assert equivalent("forall x. (P(x) or Q(x))", "forall x. P(x) or forall x. Q(x)").status == "open"
+    assert prove(["exists x. forall y. L(x, y)"], "forall y. exists x. L(x, y)").status == "proved"
+    assert prove(["forall y. exists x. L(x, y)"], "exists x. forall y. L(x, y)").countermodel
+    assert prove([], "not exists x. forall y. (S(x, y) <-> not S(y, y))").status == "proved"
+    assert prove(["forall x. P(x)"], "not P(god)").status == "refuted"
+
+
+def _mcp_session(calls):
+    """Run the MCP server on initialize, tools/list and the tool calls; return replies by id."""
+    import json, os, subprocess, sys, tempfile
+    from pathlib import Path
+    msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize",
+             "params": {"protocolVersion": "2024-11-05", "capabilities": {},
+                        "clientInfo": {"name": "test", "version": "0"}}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}]
+    msgs += [{"jsonrpc": "2.0", "id": 10 + i, "method": "tools/call",
+              "params": {"name": name, "arguments": args}} for i, (name, args) in enumerate(calls)]
+    here = Path(__file__).parent
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {**os.environ, "AXIOM_LATTICE_CONCEPTS": str(Path(tmp) / "concepts.json")}
+        out = subprocess.run([sys.executable, str(here / "mcp_server.py")], cwd=here, env=env,
+                             input="".join(json.dumps(m) + "\n" for m in msgs),
+                             capture_output=True, text=True, timeout=120)
+    replies = [json.loads(line) for line in out.stdout.splitlines()]
+    return {r["id"]: r for r in replies}
+
+
+def _mcp_data(reply):
+    """The JSON block of a tool result."""
+    import json
+    text = reply["result"]["content"][0]["text"]
+    return json.loads(text.split("```json\n", 1)[1].rsplit("\n```", 1)[0])
+
+
+def test_mcp_server_check_and_conflicts():
+    r = _mcp_session([
+        ("check", {"premises": ["forall x. (human(x) -> mortal(x))", "human(socrates)"],
+                   "goal": "mortal(socrates)"}),
+        ("conflicts", {"sentences": ["glim(abe)", "forall x. (glim(x) -> blik(x))",
+                                     "not blik(abe)", "P(abe)"]}),
+    ])
+    assert len(r) == 4  # the notification gets no reply
+    assert r[1]["result"]["protocolVersion"] == "2024-11-05"
+    names = {t["name"] for t in r[2]["result"]["tools"]}
+    assert {"check", "conflicts", "define_concept", "compare_views", "explain"} <= names
+    check = _mcp_data(r[10])
+    assert not r[10]["result"]["isError"] and check["status"] == "proved"
+    assert len(check["support"]) == 2
+    found = _mcp_data(r[11])["conflicts"]
+    assert [[m["input"] for m in c] for c in found] == [
+        ["glim(abe)", "forall x. (glim(x) -> blik(x))", "not blik(abe)"]]
+
+
+def test_mcp_server_concepts_and_views():
+    r = _mcp_session([
+        ("define_concept", {"name": "sage", "variable": "x", "formula": "wise(x) and good(x)"}),
+        ("check", {"premises": ["sage(socrates)"], "goal": "exists y. wise(y)"}),
+        ("formalize_view", {"name": "a", "statements": ["LEEWAY", "sage(socrates)"]}),
+        ("formalize_view", {"name": "b", "statements": ["not L", "not good(socrates)"]}),
+        ("compare_views", {"a": "a", "b": "b"}),
+        ("check", {"premises": ["free(x)"], "goal": "p"}),
+    ])
+    assert _mcp_data(r[11])["status"] == "proved"
+    kinds = sorted(c["kind"] for c in _mcp_data(r[14])["conflicts"])
+    assert kinds == ["crux", "crux"]
+    assert r[15]["result"]["isError"]
+
+
+def test_fol_equality_round_trip_and_english():
+    from engine.english import english
+    from engine.logic import Eq, Func, Not, Var, check, free_vars, parse, show, substitute
+    for text in ["x = y", "a != b", "not a != b", "forall x. (x = x)",
+                 "P(f(x, g(y)), we) and godel_sentence(s) = s", "f(a1) = b1 -> R(f(f(a1)))"]:
+        f = parse(text)
+        assert parse(show(f)) == f, text
+    assert parse("x ≠ y") == parse("not x = y") == Not(Eq(Var("x"), Var("y")))
+    assert free_vars(parse("exists x. f(x) = y")) == {"y"}
+    moved = substitute(parse("exists y. R(y, x)"), "x", Func("f", (Var("y"),)))
+    assert moved == parse("exists y1. R(y1, f(y))"), show(moved)
+    assert check(parse("forall x. P(f(x, x))"), {"P": 1}, {"f": 1}) == [
+        "f takes 1 argument(s), given 2"]
+    gl = {"f": "the father of {0}", "P": "{0} is P"}
+    text = english(parse("forall x. (P(f(x)) -> x != f(x))"), gl)
+    assert text == ("every thing x is such that if the father of x is P, then "
+                    "x is not the same thing as the father of x"), text
+
+
+def test_fol_equality_facts():
+    from engine.solver import prove
+    assert prove([], "forall x. x = x").status == "proved"
+    r = prove(["alice = bob", "P(alice)", "Q(carol)"], "P(bob)")
+    assert r.status == "proved" and r.support == ("alice = bob", "P(alice)"), r
+    at_least_two, at_most_one = "exists x y. x != y", "forall x y. x = y"
+    assert prove([at_most_one], at_least_two).status == "refuted"
+    assert prove([], at_least_two).status == "open"
+
+
+def test_fol_function_terms():
+    from engine.logic import parse
+    from engine.solver import prove
+    assert prove(["forall x. P(f(x))"], "P(f(socrates))").status == "proved"
+    r = prove(["forall x. P(f(x))"], "f(socrates) = socrates")
+    assert r.status == "open" and r.countermodel is not None, r
+    m = r.countermodel
+    assert not m.satisfies(parse("f(socrates) = socrates"))
+    assert m.satisfies(parse("forall x. P(f(x))"))
+    lines = str(m).splitlines()
+    assert any(line.startswith("f: ") and "->" in line for line in lines), str(m)
+
+
+def test_primitive_functions_sound():
+    import engine.primitives as p
+    assert p.problems() == [], p.problems()
+    assert p.FUNCTIONS and all(n not in p.PREDICATES for n in p.FUNCTIONS)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -4,9 +4,9 @@
 
 const STATEMENT = 'S';  // id of the new statement among the assumptions
 
-// Ids of accepted claims linked to S through shared atoms (transitively).
-function linkedClaims(sTree, ids, trees) {
-  const atoms = new Set(atomsIn(sTree)), picked = new Set();
+// Ids of accepted claims linked to the atoms through shared atoms (transitively).
+function linkedClaims(startAtoms, ids, trees) {
+  const atoms = new Set(startAtoms), picked = new Set();
   for (let grew = true; grew;) {
     grew = false;
     for (const c of ids) {
@@ -39,7 +39,7 @@ class Analysis {
     this.p = { ...(useRoute ? route.p : {}), ...Object.fromEntries(links.map(l => [l.id, l.p])) };
     this.trees = { ...route.trees, ...Object.fromEntries(links.map(l => [l.id, l.tree])), [STATEMENT]: sTree };
     const pool = [...(useRoute ? route.accepted : []), ...links.map(l => l.id)];
-    const linked = linkedClaims(sTree, pool, this.trees);
+    const linked = linkedClaims(atomsIn(sTree), pool, this.trees);
     this.base = linked.claims;  // route claims and link statements linked to S
     this.atoms = linked.atoms;
     this.assumptions = [STATEMENT, ...this.base];

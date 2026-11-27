@@ -41,6 +41,21 @@ gives its formula: two independent blind readers (different models)
 formalized every claim; 820 of 837 are confirmed, and the rest are
 listed with reasons.
 
+## Engine: base notions and first-order logic
+
+`engine/` goes below the sentence atoms. About 600 base notions (free,
+wills, causes, knows, ought, able, …) are predicates. Most atoms have a
+definition built from them, and contested concepts (free will, person,
+God, knowledge, justice, …) have competing definitions, none
+privileged. Z3 decides consequences: each answer is proved, refuted
+(with a countermodel) or open, never a guess. `engine/layercheck.py`
+checks the first-order layer against the Lean verdicts.
+
+`mcp_server.py` lets AI agents use the engine (see `AGENTS_MCP.md`):
+search the atlas, define concepts, check inferences, find conflicts,
+formalize a view, and compare two views. The comparison lists shared
+commitments and each crux, Leibniz-style.
+
 ## Machine-checked layer
 
 `lean/` is a Lean 4 package (core Lean only). It gives atoms

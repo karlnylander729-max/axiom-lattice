@@ -3,7 +3,8 @@
 Contents: claims (axioms), debates (clusters with their positions),
 every conflict in the joint map (within and across debates), atom texts,
 term definitions, the word lists for the site's vocabulary check, and
-subfields. Run: uv run export.py
+subfields, and the first-order layer (fol(): predicates, functions,
+atom definitions, contested concepts, meaning postulates). Run: uv run export.py
 """
 import json
 from pathlib import Path
@@ -11,6 +12,10 @@ from pathlib import Path
 import joint
 import vocabulary
 from dictionary import ATOMS, TERMS
+from engine import atoms as fo
+from engine.english import english as fo_english
+from engine.logic import constants as fo_constants, parse as fo_parse
+from engine.primitives import FUNCTIONS, KINDS, LOADED_PREDICATES, PREDICATES, WORD_TO_PREDICATES
 from explanations import EXPLANATIONS
 from layout import layout
 from lattice import joint_conflicts, positions
@@ -62,7 +67,35 @@ def build():
                       for w, g in vocabulary.PRIMITIVES.items()},
             "names": vocabulary.NAMES,
             "vocab": vocab(),
-            "fields": list(SUBFIELDS)}
+            "fields": list(SUBFIELDS),
+            "fol": fol()}
+
+
+def fol():
+    """The first-order layer. preds: name -> [arity, template, gloss, words, loaded];
+    funcs: name -> [arity, template, gloss]; defs: atom -> [formula, English];
+    skipped: atom -> why it has no definition; concepts: name -> [[label, var,
+    formula, English]]; postulates: [[name, formula, English, reason]];
+    consts: the constants of the definitions, most used first; kinds: the
+    unary predicates that sort things (person, event, world, ...)."""
+    words = {}
+    for w, names in WORD_TO_PREDICATES.items():
+        for n in names:
+            words.setdefault(n, []).append(w)
+    gl = {n: row[1] for n, row in {**PREDICATES, **FUNCTIONS}.items()}
+    say = lambda f: fo_english(fo_parse(f), gl)
+    uses = {}
+    for f in fo.DEFS.values():
+        for c in fo_constants(fo_parse(f)):
+            uses[c] = uses.get(c, 0) + 1
+    return {"preds": {n: [a, t, g, words[n], int(n in LOADED_PREDICATES)]
+                      for n, (a, t, g, _) in PREDICATES.items()},
+            "funcs": {n: list(row) for n, row in FUNCTIONS.items()},
+            "defs": {a: [f, say(f)] for a, f in fo.DEFS.items()},
+            "skipped": fo.SKIPPED,
+            "concepts": {n: [[label, v, f, say(f)] for label, v, f in ds] for n, ds in fo.CONCEPTS.items()},
+            "postulates": [[n, f, say(f), why] for n, f, why in fo.POSTULATES],
+            "consts": sorted(uses, key=lambda c: (-uses[c], c)), "kinds": KINDS}
 
 
 def vocab():
