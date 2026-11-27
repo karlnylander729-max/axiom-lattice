@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>site logic tests</title></head><body>
+<pre id="out">running</pre>
+<script src="data.js"></script>
+<script src="logic.js"></script>
+<script src="crux.js"></script>
+<script src="sat.js"></script>
+<script src="engine.js"></script>
+<script src="derive.js"></script>
+<script>
+const fails = [];
+const check = (ok, msg) => { if (!ok) fails.push(msg); };
+const fw = ATLAS.debates.find(d => d.id === 'freewill');
+const fresh = () => new Route(ATLAS);
+
+// Every formula parses, and uses only the atoms of its home debate.
+for (const [id, c] of Object.entries(ATLAS.claims)) {
+  const home = ATLAS.debates.find(d => d.id === c.home);
+  const atoms = atomsIn(parse(c.formula));
+  check(atoms.every(a => home.atoms.includes(a)), `${id}: atoms outside ${c.home}`);
+}
+
+// Evaluation: the Consequence Argument's formula.
+const conseq = parse('D ∧ Kp ∧ Kl → ¬L');
+check(!evaluate(conseq, { D: true, Kp: true, Kl: true, L: true }), 'conseq false case');
+check(evaluate(conseq, { D: true, Kp: false, Kl: true, L: true }), 'conseq true case');
+
+// Exclusion and clash inside a debate.
+let r = fresh();
+['LEEWAY', 'KEEPPAST', 'KEEPLAWS', 'CONSEQ'].forEach(c => r.answer(c, true));
+check(r.excluded.DETERM, 'DETERM is excluded');
+r.answer('DETERM', true);
+check(r.clash() && r.clash().includes('DETERM'), 'accepting DETERM clashes');
+
+// Entailment and the named position.
+r = fresh();
+fw.claims.forEach(c => r.answer(c, c !== 'KEEPLAWS'));
+check(!r.clash(), 'local-miracle route is consistent');
+check(r.compatible(fw).map(p => p.name).includes('local-miracle compatibilism'), 'position named');
+check((r.entailed(fw) || []).some(([a, v]) => a === 'Kl' && v === false), 'entails not Kl');
+
+// A conflict across debates excludes its last open member.
+const cross = ATLAS.conflicts.find(k => new Set(k.map(c => ATLAS.claims[c].home)).size > 1);
+r = fresh();
+cross.slice(1).forEach(c => r.answer(c, true));
+check(r.excluded[cross[0]], 'cross-debate exclusion');
+
+// Withdraw restores the open state.
+r.withdraw(cross[1]);
+check(!r.excluded[cross[0]], 'withdraw clears exclusion');
+
+// Crux finder: local-miracle vs event-causal is one tangled crux.
+const lm = fresh();
+fw.claims.forEach(c => lm.answer(c, c !== 'KEEPLAWS'));
+const ec = positionRoute(fw, fw.positions.find(p => p.name === 'event-causal libertarianism'));
+let res = compareRoutes(lm, ec);
+check(res.diff.sort().join() === 'DETERM,GUARANTEE,KEEPLAWS', 'diff: ' + res.diff.sort().join());
+check(res.groups.length === 1, 'one crux, got ' + res.groups.length);
+
+// An unrelated disagreement elsewhere is a second, independent crux.
+const other = ATLAS.debates.find(d => d.id === 'aesthetics').claims[0];
+lm.answer(other, true); ec.answer(other, false);
+res = compareRoutes(lm, ec);
+check(res.groups.length === 2, 'two cruxes, got ' + res.groups.length);
+check(!res.forced.has(other), 'unforced rejection is a root');
+
+// Links round-trip.
+const back = decodeRoute(encodeRoute(lm));
+check([...back.accepted].sort().join() === [...lm.accepted].sort().join(), 'encode accepted');
+check([...back.rejected].sort().join() === [...lm.rejected].sort().join(), 'encode rejected');
+
+// SAT solver agrees with truth tables on every atlas formula.
+for (const [id, c] of Object.entries(ATLAS.claims)) {
+  const t = parse(c.formula), atoms = [...new Set(atomsIn(t))];
+  let any = false, all = true;
+  for (let m = 0; m < 1 << atoms.length; m++) {
+    const w = {}; atoms.forEach((a, k) => { w[a] = !!(m >> k & 1); });
+    const v = evaluate(t, w); any = any || v; all = all && v;
+  }
+  check(satisfiable([t]) === any, id + ': sat');
+  check(satisfiable([['not', t]]) === !all, id + ': sat of negation');
+}
+let bad = 0; try { parse('D ∧'); } catch (e) { bad++; } try { parse('(D'); } catch (e) { bad++; }
+check(bad === 2, 'parser rejects incomplete formulas');
+
+// Engine: "determinism is true" alone entails DETERM and fixes D.
+let an = new Analysis(parse('D'), fresh(), false);
+check(an.status() === 'contingent', 'D is contingent');
+check(an.forcedAtoms().some(r => r.atom === 'D' && r.value), 'D forced true');
+check(an.claimEffects().entailed.some(r => r.claim === 'DETERM'), 'DETERM entailed');
+
+// Engine: with leeway, fixed past, fixed laws and the Consequence Argument accepted,
+// "determinism is true" clashes; the core is those four, and steps derive not-D.
+const rt = fresh();
+['LEEWAY', 'KEEPPAST', 'KEEPLAWS', 'CONSEQ'].forEach(c => rt.answer(c, true));
+an = new Analysis(parse('D'), rt, true);
+check(an.status() === 'clash', 'clash with route');
+const core = an.clashCore();
+check(core.sort().join() === 'CONSEQ,KEEPLAWS,KEEPPAST,LEEWAY', 'clash core: ' + core.join());
+const steps = derive(core, id => an.tree(id), ['not', ['atom', 'D']]);
+const last = steps[steps.length - 1];
+check(last.why === 'modus tollens' || last.why === 'not both', 'derivation ends by a rule: ' + last.why);
+
+document.getElementById('out').textContent = fails.length ? 'FAIL\n' + fails.join('\n') : 'ok';
+</script></body></html>
