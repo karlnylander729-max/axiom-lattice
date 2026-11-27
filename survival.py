@@ -29,8 +29,7 @@ AXIOMS = [
     Axiom("REPLICACONTINUOUS", "The replica that a teletransporter builds from new cells is "
           "psychologically continuous with the person scanned.", "Tu", lambda w: w["Tu"],
           sources="Parfit 1984, ch. 10"),
-    Axiom("TELEPSYCH", "If psychological continuity suffices for survival, the person survives "
-          "teletransportation.", "Ps ∧ Tu → Tv",
+    Axiom("TELEPSYCH", 'If psychological continuity suffices for survival and the replica is psychologically continuous with the original, the person survives teletransportation.', "Ps ∧ Tu → Tv",
           lambda w: not (w["Ps"] and w["Tu"]) or w["Tv"],
           proof="lean/Experience.lean: Survival.TELEPSYCH"),
     Axiom("DUPLICATION", "A replica made while the original still lives is not the original; "
@@ -60,12 +59,10 @@ AXIOMS = [
           "Uk → Ug", lambda w: not w["Uk"] or w["Ug"],
           sources="Chalmers 2010",
           proof="lean/AuditMetaphysics.lean: MetaAudit.GRADUAL"),
-    Axiom("SAMEEND", "Both kinds of uploading end with the same kind of computer state, so whoever "
-          "survives the one survives the other.", "Ug → Ue",
+    Axiom("SAMEEND", 'Both kinds of uploading end with the same kind of computer state, so whoever survives gradual uploading also survives destructive uploading.', "Ug → Ue",
           lambda w: not w["Ug"] or w["Ue"],
           proof="lean/AuditMetaphysics.lean: MetaAudit.SAMEEND"),
-    Axiom("ANIMALUPLOAD", "If we are human animals, uploading ends us, however slow: a computer is "
-          "no animal.", "Ab → ¬Ug", lambda w: not w["Ab"] or not w["Ug"],
+    Axiom("ANIMALUPLOAD", 'If we are human animals, even gradual uploading ends us: a computer is no animal.', "Ab → ¬Ug", lambda w: not w["Ab"] or not w["Ug"],
           sources="Olson 1997",
           proof="lean/AuditMetaphysics.lean: MetaAudit.ANIMALUPLOAD"),
     Axiom("EMULATIONDIGITAL", "A computer emulation of a human brain runs on a possible digital "

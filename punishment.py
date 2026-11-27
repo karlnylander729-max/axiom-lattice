@@ -29,7 +29,7 @@ AXIOMS = [
           proof="lean/AuditEthics.lean: EthCore.SCAPEGOAT"),
     Axiom("NOSCAPEGOAT", "Punishing the innocent is never justified.", "¬Pi",
           lambda w: not w["Pi"]),
-    Axiom("NOMEANS", "Punishing merely as a means, without desert, is wrong.",
+    Axiom("NOMEANS", 'Consequentialist grounds for punishment need retributive grounds: punishing merely as a means, without desert, is wrong.',
           "Cs → Rt", lambda w: not w["Cs"] or w["Rt"],
           sources="Kant",
           proof="lean/AuditEthics.lean: EthCore.NOMEANS"),

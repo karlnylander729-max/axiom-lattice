@@ -18,13 +18,26 @@ Open `site/index.html` in a browser, or visit the published version.
 
 - **Map.** Every claim is a dot. Debates group into subfields. Zoom to
   move from subfields to debates to claim text.
-- **Route.** Answer the claims of a debate one by one. The panel shows
-  what follows, which claims are excluded, and the position reached.
+- **Route.** Give each claim of a debate a degree of belief (accept 90%,
+  lean towards 70%, undecided 50%, lean against 30%, reject 10%, or an
+  exact value). The panel shows what follows and the position reached.
+  Coherence is exact: in a set of claims that cannot all be true, the
+  doubts must add up to at least 100%.
 - **Crux finder.** Compare two routes, or a route with a named
-  position. Disagreements group into independent cruxes.
+  position. Disagreements group into independent cruxes, weighted by
+  the difference in belief.
 - **Engine.** Build a new statement from atlas terms with if/then, and,
   or, not. See what it entails and rules out, with the support of each
-  result and numbered proof steps.
+  result, a lower bound on its probability, and numbered proof steps.
+- **Own concepts.** Define new terms from atlas terms, or add a new
+  basic concept in the atlas vocabulary and link it to the atlas. The
+  engine reasons with them. They stay in the browser and travel in
+  shared links.
+
+Each claim card shows an exact reading generated from the claim's
+formula, so the text cannot drift from the logic. A back-translation
+test (`backtranslate.py`) checks that each claim's English, read alone,
+gives its formula.
 
 ## Machine-checked layer
 

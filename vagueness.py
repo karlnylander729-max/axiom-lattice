@@ -11,7 +11,7 @@ ATOMS = atoms("Gb", "Sh", "Hp", "Bi", "Sb")
 
 AXIOMS = [
     Axiom("GENBIV", "Every meaningful statement is true or false.", "Gb", lambda w: w["Gb"]),
-    Axiom("BIVSHARP", "Bivalence for 'heap' means a sharp cutoff exists.",
+    Axiom("BIVSHARP", "If bivalence holds and heaps exist, 'heap' has a sharp cutoff.",
           "Gb ∧ Hp → Sh", lambda w: not (w["Gb"] and w["Hp"]) or w["Sh"],
           sources="Williamson",
           proof="lean/AuditMetaphysics.lean: MetaAudit.BIVSHARP"),
@@ -24,7 +24,7 @@ AXIOMS = [
     Axiom("GAPSHARP", "With heaps and gaps, the line between clear and borderline cases is "
           "sharp.", "¬Gb ∧ Hp → Sb", lambda w: w["Gb"] or not w["Hp"] or w["Sb"],
           proof="lean/AuditMetaphysics.lean: MetaAudit.GAPSHARP"),
-    Axiom("HIGHERORDER", "No boundary is sharp, not even that of the borderline cases.",
+    Axiom("HIGHERORDER", 'The boundary between clear cases and borderline cases is not sharp.',
           "¬Sb", lambda w: not w["Sb"]),
 ]
 

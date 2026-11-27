@@ -39,13 +39,10 @@ AXIOMS = [
           lambda w: not w["Ku"] or w["Kv"],
           sources="Korsgaard 2009",
           proof="lean/AuditEthics.lean: EthCore.CONSTITUTIVECATEGORICAL"),
-    Axiom("SHMAGENCY", "Being constitutive of acting gives a principle no authority: one can ask "
-          "why one should act at all rather than only do something like acting; so constitution "
-          "yields no reason to be moral.", "Ku → ¬Kv", lambda w: not w["Ku"] or not w["Kv"],
+    Axiom("SHMAGENCY", 'Being constitutive of acting gives no reason to be moral: one can ask why one should act at all, rather than only do something like acting.', "Ku → ¬Kv", lambda w: not w["Ku"] or not w["Kv"],
           sources="Enoch 2006",
           proof="lean/AuditEthics.lean: EthCore.SHMAGENCY"),
-    Axiom("KANTGUIDE", "If so, the principles of practical reason form a procedure that any agent, "
-          "wise or not, can follow.", "Ku → Qp", lambda w: not w["Ku"] or w["Qp"],
+    Axiom("KANTGUIDE", 'If the principles of practical reason are constitutive of acting, they form a procedure that any agent, wise or not, can follow.', "Ku → Qp", lambda w: not w["Ku"] or w["Qp"],
           sources="Korsgaard 1996; O'Neill 1989",
           proof="lean/AuditEthics.lean: EthCore.KANTGUIDE"),
     Axiom("PRACTICALWISDOM", "Practical reason is practical wisdom: the virtuous person's ability "

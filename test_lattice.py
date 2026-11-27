@@ -230,6 +230,12 @@ def test_variant_conflicts_reduce_to_their_base():
     assert bases(found, ax) == [[], [0], []]
 
 
+def test_claims_read_as_their_formulas():
+    """Every claim's English, read alone, gives its formula, except reviewed cases."""
+    import backtranslate
+    assert not backtranslate.unexplained(), backtranslate.unexplained()
+
+
 def test_site_data_current():
     """site/data.js matches the atlas. Regenerate with: uv run export.py"""
     import json

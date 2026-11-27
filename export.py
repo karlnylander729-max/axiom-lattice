@@ -2,7 +2,8 @@
 
 Contents: claims (axioms), debates (clusters with their positions),
 every conflict in the joint map (within and across debates), atom texts,
-term definitions and subfields. Run: uv run export.py
+term definitions, the word lists for the site's vocabulary check, and
+subfields. Run: uv run export.py
 """
 import json
 from pathlib import Path
@@ -14,6 +15,7 @@ from explanations import EXPLANATIONS
 from layout import layout
 from lattice import joint_conflicts, positions
 from twins import bases
+from render import english, parse
 from report import split_label
 from subfields import FIELD, SUBFIELDS, TITLES
 from vocabulary import segments
@@ -22,7 +24,9 @@ OUT = Path(__file__).parent / "site" / "data.js"
 
 
 def claim(axiom, home):
+    reads = english(parse(axiom.formula), lambda a: ATOMS[a])
     return {"claim": axiom.claim, "segs": segments(axiom.claim), "formula": axiom.formula, "home": home,
+            "reads": reads, "readsSegs": segments(reads),
             "proof": axiom.proof, "sources": axiom.sources}
 
 
@@ -57,7 +61,14 @@ def build():
             "words": {w: {"gloss": g, "loaded": w in vocabulary.LOADED}
                       for w, g in vocabulary.PRIMITIVES.items()},
             "names": vocabulary.NAMES,
+            "vocab": vocab(),
             "fields": list(SUBFIELDS)}
+
+
+def vocab():
+    """What the site's vocabulary check needs beyond terms, words and names."""
+    return {"logical": sorted(vocabulary.LOGICAL), "function": sorted(vocabulary.FUNCTION),
+            "banned": vocabulary.BANNED, "suffixes": [list(s) for s in vocabulary.SUFFIXES]}
 
 
 if __name__ == "__main__":

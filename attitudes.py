@@ -44,8 +44,7 @@ AXIOMS = [
           "Bz → ¬Dj", lambda w: not w["Bz"] or not w["Dj"],
           proof="lean/AuditMind.lean: MindAudit.PARALYSISDISPOSITION"),
     UNCONSCIOUSCONTENT,
-    Axiom("SLEEPBELIEF", "If so, beliefs, which persist through dreamless sleep, are not states "
-          "with phenomenal character.", "Uc → ¬Hj", lambda w: not w["Uc"] or not w["Hj"],
+    Axiom("SLEEPBELIEF", 'If unconscious states can have content of their own, a belief is not a state with phenomenal character: beliefs persist through dreamless sleep.', "Uc → ¬Hj", lambda w: not w["Uc"] or not w["Hj"],
           proof="lean/AuditMind.lean: MindAudit.SLEEPBELIEF"),
 ]
 

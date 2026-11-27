@@ -1788,7 +1788,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `THEISM` | theology | God exists. | `Y` | God |  |
 | `EVIL` | theology | Evil exists. | `V` | evil |  |
 | `BESTCREATION` | theology | God creates a world that no feasible world beats. | `Y → Bc` | feasible, God |  |
-| `ALLFEASIBLE` | theology | Every possible world is feasible for an omnipotent God. | `Fe` | feasible, God, omnipotent |  |
+| `ALLFEASIBLE` | theology | Every possible world is feasible for God to create. | `Fe` | feasible, God |  |
 | `BETTERNOEVIL` | theology | Some possible world without evil beats every world with evil. | `Bw` | evil | Mackie |
 | `NOEVILIFBEST` | theology | An unbeaten creation, all worlds feasible, and a better evil-free world leave no evil. | `Bc ∧ Fe ∧ Bw → ¬V` | evil, feasible |  |
 | `INFEASIBLEFREE` | theology | Worlds are infeasible for God only through creatures' libertarian freedom. | `¬Fe → S ∧ ¬D` | feasible, God | Plantinga |
@@ -1813,7 +1813,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `PASTTRUTH` | time_fatalism | Past truths about future acts are wholly about the past. | `Ht` |  |  |
 | `ETERNAL` | time_fatalism | The future is as real as the present (block universe). | `Et` | block universe |  |
 | `ETERNALBIV` | time_fatalism | In a block universe, statements about the future are already true or false. | `Et → Bi` | block universe |  |
-| `OMNISCIENT` | time_fatalism | God foreknows every future act. | `Y → Fk` | God |  |
+| `OMNISCIENT` | time_fatalism | If God exists, God foreknows every future act. | `Y → Fk` | God |  |
 | `FOREFIX` | time_fatalism | Infallible foreknowledge that is wholly about the past, with the past kept, fixes the future. | `Fk ∧ Hb ∧ Kp → Fx` |  | Pike |
 | `PASTBELIEF` | time_fatalism | God's past beliefs are wholly about the past. | `Hb` | God |  |
 | `FIXNOLEEWAY` | time_fatalism | If no one has a choice about the future, no one could do otherwise. | `Fx → ¬L` |  |  |
@@ -1843,7 +1843,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `DESERTREQ` | punishment | Basic desert needs responsibility and source freedom. | `De → R ∧ S` | source freedom, basic desert |  |
 | `SCAPEGOAT` | punishment | Consequentialist grounds sometimes justify punishing the innocent. | `Cs → Pi` | grounds |  |
 | `NOSCAPEGOAT` | punishment | Punishing the innocent is never justified. | `¬Pi` |  |  |
-| `NOMEANS` | punishment | Punishing merely as a means, without desert, is wrong. | `Cs → Rt` | as a means | Kant |
+| `NOMEANS` | punishment | Consequentialist grounds for punishment need retributive grounds: punishing merely as a means, without desert, is wrong. | `Cs → Rt` | grounds, as a means | Kant |
 | `HARSHER` | punishment | Completed crimes deserve more punishment than failed attempts. | `Pc` | failed attempts |  |
 | `CONTROLDESERT` | punishment | If responsibility tracks only control, retributive desert cannot differ between attempt and success. | `Cp ∧ Rt → ¬Pc` | control |  |
 | `CONTROLP` | punishment | We are responsible only for what we control. | `Cp` | control | Nagel |
@@ -1894,7 +1894,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `PATTERNED` | justice | Justice needs a pattern of distribution. | `Pp` | pattern of distribution |  |
 | `LIBERTY` | justice | People may freely transfer what they justly hold. | `Li` |  |  |
 | `LIBERTYUPSETS` | justice | Free transfers upset any pattern, so keeping it needs continual interference. | `Pp ∧ Li → In` |  | Nozick |
-| `NOINTERFERE` | justice | Continual interference in people's lives is unjust. | `¬In` |  |  |
+| `NOINTERFERE` | justice | Justice does not need a pattern whose keeping needs continual interference in people's lives: such interference is unjust. | `¬(Pp ∧ In)` |  |  |
 | `VEILPATTERN` | justice | The principles chosen behind the veil are patterned. | `Vi → Pp` |  | Nozick 1974, reading Rawls |
 | `VEIL` | justice | The just principles are those chosen behind a veil of ignorance. | `Vi` | veil of ignorance | Rawls |
 | `AUTONOMY` | politics | We have a duty to act on our own moral judgment. | `Au` |  |  |
@@ -1920,12 +1920,12 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `NOVAGUE` | composition | Composition, and so existence, cannot be vague. | `¬Ve` | vague |  |
 | `ANIMALCOMP` | composition | If we are animals, composite objects exist. | `Ab → Oc` | composite objects |  |
 | `GENBIV` | vagueness | Every meaningful statement is true or false. | `Gb` |  |  |
-| `BIVSHARP` | vagueness | Bivalence for 'heap' means a sharp cutoff exists. | `Gb ∧ Hp → Sh` |  | Williamson |
+| `BIVSHARP` | vagueness | If bivalence holds and heaps exist, 'heap' has a sharp cutoff. | `Gb ∧ Hp → Sh` |  | Williamson |
 | `TOLERANCE` | vagueness | One grain never makes the difference between heap and not. | `¬Sh` |  |  |
 | `HEAPS` | vagueness | Heaps exist. | `Hp` |  |  |
 | `GENBIVFUT` | vagueness | Bivalence for every statement covers future contingents. | `Gb → Bi` | future contingents, contingent |  |
 | `GAPSHARP` | vagueness | With heaps and gaps, the line between clear and borderline cases is sharp. | `¬Gb ∧ Hp → Sb` | borderline cases |  |
-| `HIGHERORDER` | vagueness | No boundary is sharp, not even that of the borderline cases. | `¬Sb` | borderline cases |  |
+| `HIGHERORDER` | vagueness | The boundary between clear cases and borderline cases is not sharp. | `¬Sb` | borderline cases |  |
 | `BETTERTASTE` | aesthetics | Some judgments of taste are better than others (e.g. Milton over Ogilby). | `Bt` |  | Hume 1757 |
 | `BETTERFACT` | aesthetics | Better taste needs mind-independent aesthetic facts to be better about. | `Bt → Af` | mind-independent |  |
 | `FAULTLESS` | aesthetics | All aesthetic disagreement is faultless. | `Fd` | faultless |  |
@@ -2368,7 +2368,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `CHESSREPRESENT` | attitudes | If so, not every belief is a stored internal representation. | `Nx → ¬Rk` |  |  |
 | `PARALYSIS` | attitudes | A completely paralysed person, with no disposition to behave in any way, can still have beliefs. | `Bz` |  | cf. Putnam 1963 (super-Spartans, for pain) |
 | `PARALYSISDISPOSITION` | attitudes | If so, to believe is not to have a pattern of dispositions. | `Bz → ¬Dj` |  |  |
-| `SLEEPBELIEF` | attitudes | If so, beliefs, which persist through dreamless sleep, are not states with phenomenal character. | `Uc → ¬Hj` | phenomenal character |  |
+| `SLEEPBELIEF` | attitudes | If unconscious states can have content of their own, a belief is not a state with phenomenal character: beliefs persist through dreamless sleep. | `Uc → ¬Hj` | phenomenal character |  |
 | `QUANTIFIEDBELIEF` | propositions | From 'she believes everything he says' and 'he says that snow is white' it follows that she believes that snow is white. | `Qi` |  | Schiffer 2003 |
 | `PROPOSITIONSEXIST` | propositions | That inference holds only if 'that snow is white' names a thing that is said and believed: a proposition. | `Qi → Po` |  | Schiffer 2003; denied by Prior 1971 |
 | `PROPOSITIONKINDS` | propositions | If propositions exist, they are sets of possible worlds, structured abstract objects, abstract objects with no parts, or types of acts. | `Po → Wz ∨ Sn ∨ Uq ∨ Aj` | possible worlds |  |
@@ -2516,15 +2516,15 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `PHILAPRIORI` | metaphilosophy | If some philosophical knowledge is a priori, we have some a priori knowledge. | `Py → Ap` | a priori |  |
 | `NATMETHOD` | metaphilosophy | If only natural facts exist, philosophy uses only the methods of the natural sciences: there is nothing else for a priori methods to discover. | `¬Z → Mq` | a priori | Quine 1969; contested |
 | `REPLICACONTINUOUS` | survival | The replica that a teletransporter builds from new cells is psychologically continuous with the person scanned. | `Tu` | teletransporter, replica | Parfit 1984, ch. 10 |
-| `TELEPSYCH` | survival | If psychological continuity suffices for survival, the person survives teletransportation. | `Ps ∧ Tu → Tv` | psychological continuity, teletransportation |  |
+| `TELEPSYCH` | survival | If psychological continuity suffices for survival and the replica is psychologically continuous with the original, the person survives teletransportation. | `Ps ∧ Tu → Tv` | psychological continuity, teletransportation, replica |  |
 | `DUPLICATION` | survival | A replica made while the original still lives is not the original; whether a later person is the original cannot depend on whether a rival exists; so the replica is never the original. | `¬Tv` | replica | Williams 1956-57; Parfit 1984, ch. 10 (branch-line case); Wiggins 1980; Noonan 1989 (only x and y) |
 | `ANIMALTELE` | survival | If we are human animals, teletransportation ends us: the animal is destroyed. | `Ab → ¬Tv` | human animals, teletransportation | Olson 1997 |
 | `UPLOADCONSCIOUS` | survival | A computer emulation of a human brain would be conscious. | `Uk` | emulation | Chalmers 2010 |
 | `UPLOADPSYCH` | survival | If psychological continuity suffices for survival and a brain emulation would be conscious, the person survives uploading that destroys the brain. | `Ps ∧ Uk → Ue` | psychological continuity, emulation, uploading | Chalmers 2010 |
 | `UPLOADTELE` | survival | Uploading that destroys the brain is teletransportation into a computer: whoever survives it survives teletransportation. | `Ue → Tv` | teletransportation, uploading | Chalmers 2010 |
 | `GRADUAL` | survival | If a brain emulation would be conscious, the person survives uploading in which computer parts replace the neurons one at a time: no single step ends the person. | `Uk → Ug` | emulation, uploading | Chalmers 2010 |
-| `SAMEEND` | survival | Both kinds of uploading end with the same kind of computer state, so whoever survives the one survives the other. | `Ug → Ue` | uploading |  |
-| `ANIMALUPLOAD` | survival | If we are human animals, uploading ends us, however slow: a computer is no animal. | `Ab → ¬Ug` | human animals, uploading | Olson 1997 |
+| `SAMEEND` | survival | Both kinds of uploading end with the same kind of computer state, so whoever survives gradual uploading also survives destructive uploading. | `Ug → Ue` | uploading |  |
+| `ANIMALUPLOAD` | survival | If we are human animals, even gradual uploading ends us: a computer is no animal. | `Ab → ¬Ug` | human animals, uploading | Olson 1997 |
 | `EMULATIONDIGITAL` | survival | A computer emulation of a human brain runs on a possible digital computer: if the emulation would be conscious, some possible digital computer is conscious by running the right program. | `Uk → Kd` | digital computer, emulation | Chalmers 2010 |
 | `STRUCTURE` | hard_problem | Physical truths say only how things are structured and how that structure changes. | `Sz` |  | Russell 1927; Chalmers 2003 |
 | `GAPARGUMENT` | hard_problem | Truths about structure and change never a priori entail that anything is conscious; so if consciousness exists, there is an explanatory gap, and a zombie is ideally conceivable. | `Q ∧ Sz → Xh` | zombie, a priori, ideally conceivable, explanatory gap | Levine 1983; Chalmers 1995; Chalmers 2003 |
@@ -2581,8 +2581,8 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `NOCATEGORICAL` | practical_reason | If every reason depends on desire and some agents have no desire that morality serves, not everyone has a reason to be moral. | `Hm ∧ Am → ¬Kv` |  | Foot 1972; Williams 1981 |
 | `CONSTITUTIVISM` | practical_reason | The principles of practical reason get their authority from being constitutive of acting: anyone who acts at all is bound by them. | `Ku` | authority | Korsgaard 2009; Velleman 2000 |
 | `CONSTITUTIVECATEGORICAL` | practical_reason | If so, everyone has a reason to be moral, no matter what they desire, since the moral law is among those principles. | `Ku → Kv` |  | Korsgaard 2009 |
-| `SHMAGENCY` | practical_reason | Being constitutive of acting gives a principle no authority: one can ask why one should act at all rather than only do something like acting; so constitution yields no reason to be moral. | `Ku → ¬Kv` | authority | Enoch 2006 |
-| `KANTGUIDE` | practical_reason | If so, the principles of practical reason form a procedure that any agent, wise or not, can follow. | `Ku → Qp` |  | Korsgaard 1996; O'Neill 1989 |
+| `SHMAGENCY` | practical_reason | Being constitutive of acting gives no reason to be moral: one can ask why one should act at all, rather than only do something like acting. | `Ku → ¬Kv` |  | Enoch 2006 |
+| `KANTGUIDE` | practical_reason | If the principles of practical reason are constitutive of acting, they form a procedure that any agent, wise or not, can follow. | `Ku → Qp` |  | Korsgaard 1996; O'Neill 1989 |
 | `PRACTICALWISDOM` | practical_reason | Practical reason is practical wisdom: the virtuous person's ability to see what a good human life calls for in each situation. | `Wi` | virtuous, practical wisdom | Aristotle, Nicomachean Ethics VI; McDowell 1979; Foot 2001 |
 | `WISDOMCATEGORICAL` | practical_reason | If so, everyone has a reason to act as the wise person would, whatever they desire. | `Wi → Kv` |  | McDowell 1995; Foot 2001 |
 | `UNCODIFIABLE` | practical_reason | If so, no rules can guide the unwise to what practical wisdom sees. | `Wi → ¬Qp` | practical wisdom | McDowell 1979 |

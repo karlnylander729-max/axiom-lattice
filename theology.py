@@ -25,7 +25,7 @@ AXIOMS = [
     Axiom("BESTCREATION", "God creates a world that no feasible world beats.",
           "Y → Bc", lambda w: not w["Y"] or w["Bc"],
           proof="lean/AuditTheology.lean: TheoGod.BESTCREATION"),
-    Axiom("ALLFEASIBLE", "Every possible world is feasible for an omnipotent God.", "Fe",
+    Axiom("ALLFEASIBLE", 'Every possible world is feasible for God to create.', "Fe",
           lambda w: w["Fe"]),
     Axiom("BETTERNOEVIL", "Some possible world without evil beats every world with evil.", "Bw", lambda w: w["Bw"],
           sources="Mackie"),

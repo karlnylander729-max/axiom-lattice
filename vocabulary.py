@@ -1008,6 +1008,11 @@ NAMES = {
 
 WORD = re.compile(r"[a-zà-ÿ][a-zà-ÿ'-]*")
 
+# Suffix rules for lemmas: (suffix, replacement). export.py sends them to the
+# site, whose JavaScript copy of lemmas() reads them, so both use one list.
+SUFFIXES = (("ies", "y"), ("ied", "y"), ("es", ""), ("s", ""), ("ed", ""), ("ed", "e"),
+            ("ing", ""), ("ing", "e"), ("ly", ""), ("d", ""))
+
 
 def lemmas(word):
     """Candidate base forms of a word (crude English morphology)."""
@@ -1015,8 +1020,7 @@ def lemmas(word):
     if w.endswith("'s"):
         w = w[:-2]
     out = [w]
-    for suffix, repl in (("ies", "y"), ("ied", "y"), ("es", ""), ("s", ""), ("ed", ""), ("ed", "e"),
-                         ("ing", ""), ("ing", "e"), ("ly", ""), ("d", "")):
+    for suffix, repl in SUFFIXES:
         if w.endswith(suffix) and len(w) > len(suffix) + 2:
             stem = w[: -len(suffix)] + repl
             out.append(stem)

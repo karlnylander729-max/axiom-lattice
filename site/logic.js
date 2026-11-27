@@ -1,5 +1,5 @@
 // Logic of a route through the atlas: formulas, conflicts, entailment, positions.
-// The route is two sets of claim ids: accepted and rejected.
+// The route holds a credence per answered claim; accepted and rejected are derived.
 
 function parse(formula) {
   const t = formula.match(/→|∨|∧|¬|\(|\)|[A-Za-z]+/g) || [];
@@ -46,42 +46,77 @@ function atomsIn(n) {
   return n[0] === 'atom' ? [n[1]] : n.slice(1).flatMap(atomsIn);
 }
 
+// A credence p in [0, 1] per answered claim, kept to whole percents.
+// accepted = p > 0.5, rejected = p < 0.5; 50% counts as answered.
+// Coherence (Adams): the doubts 1 - p of the members of a conflict add up to at least 1.
+const percent = p => Math.round(p * 100);
+
+// Old storage {a: [...], r: [...]} becomes {id: 0.9 | 0.1}.
+function migrateStored(s) {
+  if (!Array.isArray(s.a)) return s;
+  const out = {};
+  s.a.forEach(c => { out[c] = 0.9; });
+  (s.r || []).forEach(c => { out[c] = 0.1; });
+  return out;
+}
+
 class Route {
   constructor(atlas) {
     this.atlas = atlas;
     this.trees = {};
     for (const id in atlas.claims) this.trees[id] = parse(atlas.claims[id].formula);
-    this.accepted = new Set();
-    this.rejected = new Set();
+    this.p = {};
     this.recompute();
   }
 
-  decided(c) { return this.accepted.has(c) || this.rejected.has(c); }
+  decided(c) { return c in this.p; }
 
-  answer(c, yes) {
-    this.withdraw(c);
-    (yes ? this.accepted : this.rejected).add(c);
+  // Doubt 1 - p of an answered claim, in whole percents.
+  doubt(c) { return 100 - percent(this.p[c]); }
+
+  doubts(k) { return k.reduce((sum, x) => sum + this.doubt(x), 0); }
+
+  set(c, p) {
+    this.p[c] = Math.min(1, Math.max(0, percent(p) / 100));
     this.recompute();
   }
+
+  // yes: true = accept (90%), false = reject (10%), or a credence.
+  answer(c, yes) { this.set(c, yes === true ? 0.9 : yes === false ? 0.1 : yes); }
 
   withdraw(c) {
-    this.accepted.delete(c);
-    this.rejected.delete(c);
+    delete this.p[c];
     this.recompute();
   }
 
-  // excluded[c] = a conflict whose members other than c are all accepted.
+  // caps[c] = { cap, k }: the lowest coherent upper bound on an unanswered c, in percents,
+  // from a conflict k whose other members are all answered. excluded[c] = k when cap <= 50.
   recompute() {
+    const ids = Object.keys(this.p);
+    this.accepted = new Set(ids.filter(c => this.p[c] > 0.5));
+    this.rejected = new Set(ids.filter(c => this.p[c] < 0.5));
+    this.caps = {};
     this.excluded = {};
     for (const k of this.atlas.conflicts) {
-      const open = k.filter(x => !this.accepted.has(x));
-      if (open.length === 1 && !this.excluded[open[0]]) this.excluded[open[0]] = k;
+      const open = k.filter(x => !this.decided(x));
+      if (open.length !== 1) continue;
+      const c = open[0], cap = Math.min(100, this.doubts(k.filter(x => x !== c)));
+      if (!this.caps[c] || cap < this.caps[c].cap) this.caps[c] = { cap, k };
     }
+    for (const c in this.caps) if (this.caps[c].cap <= 50) this.excluded[c] = this.caps[c].k;
   }
 
-  // A conflict all of whose members are accepted, if any.
-  clash() {
-    return this.atlas.conflicts.find(k => k.every(x => this.accepted.has(x))) || null;
+  // A fully answered conflict whose doubts add up to less than 100%, if any.
+  // With c given, only conflicts that hold c count.
+  // A conflict holding c whose members are all accepted: inconsistent as
+  // flat-out beliefs, though the credences may still be coherent.
+  inconsistentBeliefs(c) {
+    return this.atlas.conflicts.find(k => k.includes(c) && k.every(x => this.accepted.has(x))) || null;
+  }
+
+  incoherent(c) {
+    const bad = k => (c === undefined || k.includes(c)) && k.every(x => this.decided(x)) && this.doubts(k) < 100;
+    return this.atlas.conflicts.find(bad) || null;
   }
 
   // Atom values fixed by the accepted claims that speak only of this debate's atoms.
@@ -109,20 +144,18 @@ class Route {
   }
 
   save() {
-    localStorage.atlasRoute = JSON.stringify({ a: [...this.accepted], r: [...this.rejected] });
+    localStorage.atlasRoute = JSON.stringify(this.p);
   }
 
   load() {
-    const s = JSON.parse(localStorage.atlasRoute || '{"a":[],"r":[]}');
-    const known = c => c in this.atlas.claims;
-    this.accepted = new Set(s.a.filter(known));
-    this.rejected = new Set(s.r.filter(known));
+    const s = migrateStored(JSON.parse(localStorage.atlasRoute || '{}'));
+    this.p = {};
+    for (const c in s) if (c in this.atlas.claims && typeof s[c] === 'number') this.p[c] = s[c];
     this.recompute();
   }
 
   reset() {
-    this.accepted.clear();
-    this.rejected.clear();
+    this.p = {};
     this.recompute();
   }
 }

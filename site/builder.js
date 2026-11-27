@@ -1,48 +1,64 @@
 // The statement builder and its analysis (the philosophy engine).
-// A statement is a list of tokens: atoms from the atlas and the words
-// if, then, and, or, not, ( and ). Results show their support first (view A);
-// "Show steps" expands a numbered derivation (view B).
+// A statement is a list of tokens: atoms from the atlas, concepts from
+// My concepts (concepts.js) and the words if, then, and, or, not, ( and ).
+// Results show their support first (view A); "Show steps" expands a
+// numbered derivation (view B).
 
-const OPS = { if: '(', then: ') →', and: '∧', or: '∨', not: '¬', '(': '(', ')': ')' };
-
-function tokensToTree(tokens) {
-  if (!tokens.length) return { error: 'Empty statement.' };
-  const formula = tokens.map(t => t.atom || OPS[t.op]).join(' ');
-  try { return { tree: parse(formula) }; } catch (e) { return { error: 'Not yet a complete statement.' }; }
-}
+// Tokens to {tree, shown} or {error}; definitions from My concepts expand (concepts.js).
+const tokensToTree = (tokens, self) => concepts.tree(tokens, self);
 
 function tokenChips(tokens) {
-  return tokens.map(t => t.atom ? `<span class="tok atom">${esc(ATLAS.atoms[t.atom])}</span>`
-    : `<span class="tok op">${esc(t.op)}</span>`).join(' ') || '<span class="muted">No words yet.</span>';
+  const chip = t => t.op !== undefined ? `<span class="tok op">${esc(t.op)}</span>`
+    : t.def !== undefined ? `<span class="tok def">${esc(concepts.def(t.def)?.name ?? '?')}</span>`
+    : `<span class="tok atom">${esc(concepts.text(t.atom) ?? '?')}</span>`;
+  return tokens.map(chip).join(' ') || '<span class="muted">No words yet.</span>';
 }
 
-function atomResults(q) {
+// Matches for the search box: definitions and basic concepts from My concepts, then atlas atoms.
+// skip: a definition not to offer (the one being edited).
+function atomResults(q, skip) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return '';
-  const hits = Object.entries(ATLAS.atoms).filter(([, text]) => words.every(w => text.toLowerCase().includes(w)));
-  return hits.slice(0, 12).map(([a, text]) => `<div class="pick" onclick="app.addAtom('${a}')">${esc(text)}</div>`).join('')
-    || '<div class="muted">No statement in the atlas matches.</div>';
+  const hit = text => words.every(w => text.toLowerCase().includes(w));
+  const mine = '<span class="muted"> · My concepts</span>';
+  const defs = concepts.defs.filter(d => d.id !== skip && hit(d.name))
+    .map(d => `<div class="pick" onclick="app.addDef('${d.id}')"><b>${esc(d.name)}</b>${mine}</div>`);
+  const own = concepts.atoms.filter(a => hit(a.text))
+    .map(a => `<div class="pick" onclick="app.addAtom('${a.id}')">${esc(a.text)}${mine}</div>`);
+  const atlas = Object.entries(ATLAS.atoms).filter(([, text]) => hit(text))
+    .map(([a, text]) => `<div class="pick" onclick="app.addAtom('${a}')">${esc(text)}</div>`);
+  return [...defs, ...own, ...atlas].slice(0, 12).join('') || '<div class="muted">No statement in the atlas matches.</div>';
 }
 
-function builderView(tokens, useRoute, saved) {
-  const res = tokensToTree(tokens);
-  const preview = res.tree ? teleBlock(`<div class="claim">${english(ATLAS, res.tree)}</div>`) : `<div class="muted">${res.error}</div>`;
+// The part every builder shares: tokens, word buttons, search and the reading.
+function builderCore(tokens, skip) {
+  const res = tokensToTree(tokens, skip);
+  const preview = res.tree ? teleBlock(`<div class="claim">${english(ATLAS, res.shown)}</div>`) : `<div class="muted">${res.error}</div>`;
   const ops = Object.keys(OPS).map(o => `<button onclick="app.addOp('${o}')">${esc(o)}</button>`).join('');
-  const list = saved.map((s, i) => `<div class="pick" onclick="app.loadStatement(${i})">${esc(s.text)}</div>`).join('');
-  return `${back('Atlas', 'app.home()')}<div class="k">Build a statement</div>
-    <div class="muted">Join statements from the atlas with if/then, and, or, not. Example: if «determinism is true» then not «we could have done otherwise».</div>
-    <div class="toks">${tokenChips(tokens)}</div>
+  return `<div class="toks">${tokenChips(tokens)}</div>
     <div class="btns wrap">${ops}<button onclick="app.popToken()">⌫</button><button onclick="app.clearTokens()">Clear</button></div>
     <input class="search" placeholder="Search the atlas for a statement…" oninput="app.searchAtoms(this.value)">
     <div id="atomResults"></div>
-    ${section('Reads as', preview)}
+    ${section('Reads as', preview)}`;
+}
+
+function builderView(tokens, useRoute, saved) {
+  const ok = tokensToTree(tokens).tree, links = concepts.premises().length;
+  const list = saved.map((s, i) => `<div class="pick" onclick="app.loadStatement(${i})">${esc(s.text)}</div>`).join('');
+  return `${back('Atlas', 'app.home()')}<div class="k">Build a statement</div>
+    <div class="muted">Join statements from the atlas with if/then, and, or, not. Example: if «determinism is true» then not «we could have done otherwise».</div>
+    ${builderCore(tokens)}
     <label class="muted"><input type="checkbox" ${useRoute ? 'checked' : ''} onchange="app.toggleUseRoute()">
       Reason with the accepted claims of this route (${route.accepted.size})</label>
-    <div class="btns"><button class="acc" onclick="app.analyze()" ${res.tree ? '' : 'disabled'}>Analyze</button></div>
+    ${links ? `<div class="muted">The ${links} link statement${links > 1 ? 's' : ''} from My concepts always count as premises.</div>` : ''}
+    <div class="btns"><button class="acc" onclick="app.analyze()" ${ok ? '' : 'disabled'}>Analyze</button></div>
     ${list ? section('Saved statements', list) : ''}`;
 }
 
-const supportText = id => id === STATEMENT ? 'the new statement' : ATLAS.claims[id].claim;
+const plain = html => html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+const supportText = id => id === STATEMENT ? 'the new statement'
+  : Object.hasOwn(ATLAS.claims, id) ? ATLAS.claims[id].claim
+  : 'link statement: ' + plain(english(ATLAS, concepts.premise(id).shown));
 
 function stepRows(steps) {
   const why = s => s.why === 'premise' ? `premise: ${esc(supportText(s.id))}` :
@@ -63,7 +79,7 @@ const STATUS = {
   contingent: 'The statement is consistent. What follows from it:',
 };
 
-function positionRows(list) {
+function debateFitRows(list) {
   const open = list.filter(x => !x.fails.length).length;
   const note = open ? `<div class="muted">Fits every position of ${open} other debate${open > 1 ? 's' : ''} that use${open > 1 ? '' : 's'} its terms.</div>` : '';
   return note + list.filter(x => x.fails.length).map(({ debate, fits, fails }) => `<div class="def"><b>${esc(debate.title)}</b>

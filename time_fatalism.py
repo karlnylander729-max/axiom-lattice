@@ -33,7 +33,7 @@ AXIOMS = [
     Axiom("ETERNALBIV", "In a block universe, statements about the future are already true "
           "or false.", "Et → Bi", lambda w: not w["Et"] or w["Bi"],
           proof="lean/AuditMetaphysics.lean: MetaAudit.ETERNALBIV"),
-    Axiom("OMNISCIENT", "God foreknows every future act.", "Y → Fk",
+    Axiom("OMNISCIENT", 'If God exists, God foreknows every future act.', "Y → Fk",
           lambda w: not w["Y"] or w["Fk"],
           proof="lean/AuditMetaphysics.lean: MetaAudit.OMNISCIENT"),
     Axiom("FOREFIX", "Infallible foreknowledge that is wholly about the past, with the past "

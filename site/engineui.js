@@ -1,8 +1,16 @@
 // Analysis view and controller for the statement builder.
 
+// With the route in use, a result shows its floor: "at least X%" (omitted at 0% or below).
+// The conflict item's floor is for the negation of the statement.
+function floorText(an, item) {
+  const f = an.floor(item.assumptions || item.support);
+  const what = item.assumptions ? ' against the statement' : '';
+  return an.base.length && f > 0 ? ` <span class="muted">at least ${f}%${what}</span>` : '';
+}
+
 // items: every result with a support, so "Show steps" can find it by index.
-function analysisView(an, items) {
-  const add = (text, item) => resultItem(text, item, items.push(item) - 1);
+function analysisView(an, items, shown) {
+  const add = (text, item) => resultItem(text + floorText(an, item), item, items.push(item) - 1);
   const status = an.status();
   let body = `<div class="muted">${STATUS[status]}</div>`;
   if (status === 'clash') {
@@ -12,21 +20,21 @@ function analysisView(an, items) {
   }
   if (status === 'contingent') {
     const atoms = an.forcedAtoms(), { entailed, excluded } = an.claimEffects();
-    const atomText = r => `${r.value ? '' : 'Not: '}${esc(ATLAS.atoms[r.atom])}`;
+    const atomText = r => `${r.value ? '' : 'Not: '}${esc(concepts.text(r.atom))}`;
     body += section('Follows', atoms.map(r => add(atomText(r), r)).join('') +
       entailed.map(r => add(esc(ATLAS.claims[r.claim].claim), r)).join('') || '<div class="muted">Nothing beyond the statement itself.</div>');
     body += section('Rules out', excluded.map(r => add(esc(ATLAS.claims[r.claim].claim), r)).join('') || '<div class="muted">No atlas claim.</div>');
   }
-  body += section('Positions', positionRows(an.positions()));
+  body += section('Positions', debateFitRows(an.positions()));
   return `${back('Builder', 'app.openBuilder()')}<div class="k">Statement</div>
-    ${teleBlock(`<div class="claim">${english(ATLAS, an.s)}</div>`)}${body}`;
+    ${teleBlock(`<div class="claim">${english(ATLAS, shown)}</div>`)}${body}`;
 }
 
 function marksFor(items) {
   const marks = {};
   for (const it of items) {
     if (it.claim) marks[it.claim] = it.kind === 'excluded' ? COLORS.red : COLORS.gold;
-    it.support.filter(id => id !== STATEMENT).forEach(id => { marks[id] = marks[id] || COLORS.blue; });
+    it.support.filter(id => Object.hasOwn(ATLAS.claims, id)).forEach(id => { marks[id] = marks[id] || COLORS.blue; });
   }
   return marks;
 }
@@ -39,27 +47,35 @@ Object.assign(app, {
   items: [],
 
   openBuilder() {
+    app.edit = null;
     Object.assign(ui, { debate: null, question: null, selected: null, marks: null });
     app.show(builderView(app.tokens, app.useRoute, SAVED()), () => app.openBuilder());
   },
 
-  addAtom(a) { app.tokens.push({ atom: a }); app.openBuilder(); },
-  addOp(o) { app.tokens.push({ op: o }); app.openBuilder(); },
-  popToken() { app.tokens.pop(); app.openBuilder(); },
-  clearTokens() { app.tokens = []; app.openBuilder(); },
+  // The token list being built: a concept's (app.edit, see mine.js) or the statement's.
+  active() { return app.edit ? app.edit.tokens : app.tokens; },
+  addAtom(a) { app.active().push({ atom: a }); app.view(); },
+  addDef(id) { app.active().push({ def: id }); app.view(); },
+  addOp(o) { app.active().push({ op: o }); app.view(); },
+  popToken() { app.active().pop(); app.view(); },
+  clearTokens() { app.active().length = 0; app.view(); },
   toggleUseRoute() { app.useRoute = !app.useRoute; app.openBuilder(); },
 
-  searchAtoms(q) { document.getElementById('atomResults').innerHTML = atomResults(q); },
+  searchAtoms(q) {
+    const skip = app.edit?.kind === 'def' ? app.edit.id : null;
+    document.getElementById('atomResults').innerHTML = atomResults(q, skip);
+  },
 
   analyze() {
-    const { tree } = tokensToTree(app.tokens);
-    const saved = SAVED(), text = english(ATLAS, tree).replace(/<[^>]+>/g, '');
+    const { tree, shown } = tokensToTree(app.tokens);
+    if (!tree) return app.openBuilder();  // a concept it used was deleted
+    const saved = SAVED(), text = plain(english(ATLAS, shown));
     if (!saved.some(s => s.text === text)) {
       localStorage.atlasStatements = JSON.stringify([{ text, tokens: app.tokens }, ...saved].slice(0, 20));
     }
-    app.analysis = new Analysis(tree, route, app.useRoute);
+    app.analysis = new Analysis(tree, route, app.useRoute, concepts.premises());
     app.items = [];
-    app.show(analysisView(app.analysis, app.items), () => app.analyze());
+    app.show(analysisView(app.analysis, app.items, shown), () => app.analyze());
     ui.marks = marksFor(app.items);
     const first = Object.keys(ui.marks)[0];
     if (first) map.fly(map.pos.claim[first], 1.2);
@@ -73,5 +89,5 @@ Object.assign(app, {
     box.innerHTML = stepRows(derive(it.assumptions || it.support, id => an.tree(id), it.target));
   },
 
-  loadStatement(i) { app.tokens = SAVED()[i].tokens; app.openBuilder(); },
+  loadStatement(i) { app.tokens = [...SAVED()[i].tokens]; app.openBuilder(); },
 });
