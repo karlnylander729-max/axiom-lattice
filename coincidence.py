@@ -27,10 +27,7 @@ AXIOMS = [
     Axiom("MODALDIFFERENCE", "The lump of clay could survive being squashed into a ball, but the "
           "statue could not.", "Sm", lambda w: w["Sm"],
           sources="Gibbard 1975; Wiggins 1968"),
-    Axiom("MODALINDISCERNIBLE", "One and the same object cannot both have and lack a property, so "
-          "if the statue and the lump are one object yet differ in what they could survive, de re "
-          "modal statements must be about counterparts, picked out differently under different "
-          "descriptions.", "St ∧ Sm → Wb",
+    Axiom("MODALINDISCERNIBLE", 'If the statue and the lump of clay are one and the same object, and the lump could survive being squashed into a ball but the statue could not, then individuals exist in only one world and have counterparts in others.', "St ∧ Sm → Wb",
           lambda w: not (w["St"] and w["Sm"]) or w["Wb"],
           sources="Lewis 1971; Lewis 1986, sec. 4.5",
           proof="lean/AuditMetaphysics.lean: MetaAudit.MODALINDISCERNIBLE"),

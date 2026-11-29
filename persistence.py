@@ -17,7 +17,7 @@ AXIOMS = [
           "Ch", lambda w: w["Ch"]),
     Axiom("TEMPINTR", "Intrinsic change needs temporal parts or presentism.",
           "Ch → Tp ∨ Pz", lambda w: not w["Ch"] or w["Tp"] or w["Pz"],
-          sources="Lewis",
+          sources="Lewis 1986",
           proof="lean/AuditMetaphysics.lean: MetaAudit.TEMPINTR"),
     Axiom("PRESENTNOTETERNAL", "If only the present exists, the future is not as real as "
           "the present.", "Pz → ¬Et", lambda w: not w["Pz"] or not w["Et"],
@@ -28,29 +28,36 @@ AXIOMS = [
     Axiom("OCCUPANCY", "If the original survives fission as both, it needs temporal "
           "parts.",
           "Ib → Tp", lambda w: not w["Ib"] or w["Tp"]),
-    Axiom("GENUINECHANGE", "Change needs one object to have both properties.", "Ch → Sc",
+    Axiom("GENUINECHANGE", 'If objects change their intrinsic properties, change needs one single object to have incompatible properties at different times.', "Ch → Sc",
           lambda w: not w["Ch"] or w["Sc"],
           proof="lean/AuditMetaphysics.lean: MetaAudit.GENUINECHANGE"),
-    Axiom("PARTSCHANGE", "If objects perdure, only their parts have the properties, so no single "
-                         "object has both.", "Tp → ¬Sc",
+    Axiom("PARTSCHANGE", 'If objects persist by having temporal parts, change does not need one single object to have incompatible properties at different times.', "Tp → ¬Sc",
           lambda w: not w["Tp"] or not w["Sc"],
-          sources="Thomson, Haslanger",
+          sources="Thomson 1983; Haslanger 1989",
           proof="lean/AuditMetaphysics.lean: MetaAudit.PARTSCHANGE"),
 ]
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "CHANGE": "no intrinsic change",
-    "TEMPINTR": "shapes are relations to times (Mellor; adverbialism: Haslanger)",
-    "ENDURANCE": "perdurantism (Lewis, Sider)",
-    "ETERNAL": "presentist endurantism (Merricks)",
-    "PRESENTNOTETERNAL": "presentism with an equally real future",
+    "TEMPINTR": "temporary intrinsics relativized to times (relationalism: Mellor 1981; van Inwagen 1990; "
+                "adverbialism: Johnston 1987; Lowe 1988; Haslanger 1989)",
+    "ENDURANCE": "objects have temporal parts",
+    "ETERNAL": "presentist endurantism (Merricks 1999)",
     "OCCUPANCY": "the original is both, without temporal parts",
-    "GENUINECHANGE": "change is difference between temporal parts (Lewis)",
-    "PARTSCHANGE": "stage theory: the stage itself has both, via counterparts (Sider)",
+    "GENUINECHANGE": "change is difference between temporal parts",
+    "PARTSCHANGE": "change through stages that have counterparts at other times",
 }.items()}
-NAME = namer(LABELS)
+# Dropping PRESENTNOTETERNAL rejects a claim proven from the meaning of presentism: the
+# position is labelled but never named.
+NAME = namer({**LABELS, frozenset({"PRESENTNOTETERNAL"}):
+              "only the present exists, yet the future is as real as the present"})
 
+# Familiar views with more than one drop, in textbook order.
+CORES = {frozenset(k): v for k, v in [
+    ({"ENDURANCE", "GENUINECHANGE"}, "perdurantism (worm theory) (Lewis 1986; Heller 1990)"),
+    ({"ENDURANCE", "PARTSCHANGE"}, "stage theory (Sider 1996; Sider 2001; Hawley 2001)"),
+]}
 
 if __name__ == "__main__":
     report_cluster(ATOMS, AXIOMS, NAME)

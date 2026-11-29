@@ -14,7 +14,7 @@ ATOMS = atoms("Mc", "Gs", "Fn", "Ud")
 AXIOMS = [
     Axiom("KNOWOWNGODEL", "We can know that our own Gödel sentence is true.",
           "Gs", lambda w: w["Gs"],
-          sources="Lucas, Penrose"),
+          sources="Lucas 1961; Penrose 1989"),
     Axiom("SYSTEMNOGODEL", "A consistent formal system cannot prove its own Gödel sentence, so "
           "if we are one, we cannot know it.", "Mc → ¬Gs",
           lambda w: not w["Mc"] or not w["Gs"],
@@ -31,19 +31,23 @@ AXIOMS = [
           proof="lean/AuditMind.lean: MindAudit.UNDECIDABLEIFSYS"),
     Axiom("NOIGNORABIMUS", "No mathematical truth is absolutely undecidable.",
           "¬Ud", lambda w: not w["Ud"],
-          sources="Hilbert"),
+          sources="Hilbert 1900"),
 ]
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "KNOWOWNGODEL": "we cannot know our own consistency (Putnam; Benacerraf 1967)",
     "SYSTEMNOGODEL": "knowing is not proving",
-    "FUNCCOMP": "functionalism without computationalism, or we are inconsistent (Turing)",
-    "FUNCTIONALISM": "the mind is not a machine (Lucas, Penrose)",
+    "FUNCCOMP": "functionalism without computationalism, or we are inconsistent (Turing 1950)",
+    "FUNCTIONALISM": "the mind is not a machine (Lucas 1961; Penrose 1989)",
     "UNDECIDABLEIFSYS": "machines need not face undecidable truths",
     "NOIGNORABIMUS": "absolutely undecidable truths exist",
 }.items()}
 NAME = namer(LABELS)
+# Named view, keyed by the axioms it drops.
+CORES = {frozenset(k): v for k, v in [
+    ({"KNOWOWNGODEL", "NOIGNORABIMUS"}, "mechanism (Putnam 1960; Benacerraf 1967)"),
+]}
 
 
 if __name__ == "__main__":

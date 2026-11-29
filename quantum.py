@@ -41,9 +41,7 @@ AXIOMS = [
     Axiom("NOFRAME", "No preferred frame of simultaneity exists: relativity treats all frames "
           "alike.", "¬Fv", lambda w: not w["Fv"],
           sources="Einstein 1905"),
-    Axiom("PSIONTIC", "If the wave function were only information about real physical states, "
-          "then, given that systems prepared independently have independent states, quantum "
-          "predictions would fail; so it is not only information about such states.",
+    Axiom("PSIONTIC", "If the wave function describes an agent's information or degrees of belief and not a physical state, then the systems that quantum mechanics describes have no real physical states.",
           "We → ¬Os", lambda w: not w["We"] or not w["Os"],
           sources="Pusey, Barrett & Rudolph 2012",
           proof="lean/AuditScience.lean: SciQuantum.PSIONTIC"),

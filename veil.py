@@ -14,10 +14,10 @@ ATOMS = atoms("Vi", "Mx", "Ut", "Ac", "Pk", "Wf")
 AXIOMS = [
     Axiom("VEIL", "The just principles are those chosen behind a veil of ignorance.",
           "Vi", lambda w: w["Vi"],
-          sources="Rawls"),
+          sources="Rawls 1971"),
     Axiom("MAXIMIN", "Maximin is the rational rule behind the veil.", "Mx",
           lambda w: w["Mx"],
-          sources="Rawls"),
+          sources="Rawls 1971"),
     Axiom("VEILMAX", "Veil + maximin choose the difference principle, not aggregate "
           "well-being.",
           "Vi ∧ Mx → ¬Ut", lambda w: not (w["Vi"] and w["Mx"]) or not w["Ut"],
@@ -34,21 +34,33 @@ AXIOMS = [
           proof="lean/AuditSocial.lean: Justice.MAXIMINCOND"),
     Axiom("EQUIPROB", "Behind the veil, the parties can use equal probabilities.",
           "¬Pk", lambda w: not w["Pk"],
-          sources="Harsanyi"),
+          sources="Harsanyi 1953"),
 ]
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "VEIL": "justice is not what the veil chooses (Nozick)",
-    "MAXIMIN": "expected (average) utility behind the veil (Harsanyi)",
+    "VEIL": "justice is not what the veil chooses (Nozick 1974)",
+    "MAXIMIN": "the parties maximize expected (average) utility behind the veil (Harsanyi 1955)",
     "VEILMAX": "maximin behind the veil still favours aggregate well-being",
     "CONSJUST": "consequentialism with non-utilitarian justice",
     "WELFARIST": "prioritarian or egalitarian consequentialism (Parfit 1991)",
-    "ACTCONS": "justice as fairness (Rawls)",
+    "ACTCONS": "non-consequentialism",
     "MAXIMINCOND": "maximin is rational even with probabilities",
-    "EQUIPROB": "a thick veil: no probabilities (Rawls)",
+    "EQUIPROB": "a thick veil: no probabilities (Rawls 1971)",
 }.items()}
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop; a position joins the views it holds.
+CORES = {frozenset(k): v for k, v in [
+    ({"ACTCONS", "EQUIPROB"}, "justice as fairness (Rawls 1971)"),
+    ({"WELFARIST"}, "prioritarian or egalitarian consequentialism (Parfit 1991)"),
+    ({"VEIL"}, "justice is not what the veil chooses (Nozick 1974)"),
+    ({"EQUIPROB"}, "a thick veil: no probabilities (Rawls 1971)"),
+]}
+# Claims the holders of a named view reject although keeping them is consistent.
+REJECTS = {frozenset(k): frozenset(v) for k, v in [
+    ({"ACTCONS", "EQUIPROB"}, {"WELFARIST"}),  # Rawls 1971 rejects aggregate well-being as the good
+    ({"MAXIMIN"}, {"ACTCONS"}),  # Harsanyi 1977: rule utilitarianism, not act consequentialism
+]}
 
 
 if __name__ == "__main__":

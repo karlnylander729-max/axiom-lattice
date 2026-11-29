@@ -9,8 +9,7 @@ from report import namer, report_cluster
 ATOMS = atoms("Un", "Lu", "Eq", "Mg")
 
 AXIOMS = [
-    Axiom("REASONABLEDIS", "Epistemic peers who share their evidence can rationally disagree, "
-          "so evidence can allow more than one rational attitude.", "¬Un",
+    Axiom("REASONABLEDIS", 'Some evidence does not make exactly one attitude toward a proposition rational.', "¬Un",
           lambda w: not w["Un"],
           sources="Rosen 2001"),
     Axiom("PERMLUCK", "If evidence allows more than one rational attitude, luck alone can fix "
@@ -50,6 +49,15 @@ MODIFIERS = {
     "PERMSTEAD": "conciliation without uniqueness (Christensen 2016)",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views: one per answer on uniqueness, one per answer on peer disagreement.
+CORES = {frozenset(k): v for k, v in [
+    ({"REASONABLEDIS"}, "uniqueness (Feldman 2007; White 2005)"),
+    ({"PERMLUCK"}, "interpersonal permissivism (Kelly 2014; Schoenfield 2014)"),
+    ({"NOLUCK"}, "intrapersonal permissivism (Jackson 2021)"),
+    ({"SELFUNDERMINE"}, "conciliationism (Elga 2007; Christensen 2007)"),
+    ({"PERMSTEAD", "SELFUNDERMINE"}, "conciliationism without uniqueness (Christensen 2016)"),
+    ({"EQUALWEIGHT"}, "the steadfast view (Kelly 2005; van Inwagen 1996)"),
+]}
 
 
 if __name__ == "__main__":

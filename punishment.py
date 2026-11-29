@@ -29,9 +29,9 @@ AXIOMS = [
           proof="lean/AuditEthics.lean: EthCore.SCAPEGOAT"),
     Axiom("NOSCAPEGOAT", "Punishing the innocent is never justified.", "¬Pi",
           lambda w: not w["Pi"]),
-    Axiom("NOMEANS", 'Consequentialist grounds for punishment need retributive grounds: punishing merely as a means, without desert, is wrong.',
+    Axiom("NOMEANS", 'If punishment is justified by its consequences, it is also justified by retribution.',
           "Cs → Rt", lambda w: not w["Cs"] or w["Rt"],
-          sources="Kant",
+          sources="Kant 1785; Kant 1797",
           proof="lean/AuditEthics.lean: EthCore.NOMEANS"),
     Axiom("HARSHER", "Completed crimes deserve more punishment than failed attempts.", "Pc",
           lambda w: w["Pc"]),
@@ -43,19 +43,29 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "PUNISH": "no punishment is justified; quarantine instead (Pereboom, Caruso)",
-    "GROUNDS": "other grounds (expressive, restorative)",
+    "PUNISH": "no punishment is justified; quarantine instead (Pereboom 2001; Caruso 2021)",
+    "GROUNDS": "other justifications (expressive, restorative)",
     "RETDESERT": "retribution without basic desert",
     "DESERTREQ": "desert without source freedom (compatibilist desert)",
-    "SCAPEGOAT": "consequentialism that never scapegoats (Rawls 1955)",
+    "SCAPEGOAT": "consequentialism that never scapegoats",
     "NOSCAPEGOAT": "scapegoating is sometimes justified",
-    "NOMEANS": "deterrence is permissible (Bentham)",
-    "HARSHER": "attempts deserve as much as completions (Alexander & Ferzan)",
-    "CONTROLP": "reject the control principle (Williams; M. Moore)",
+    "NOMEANS": "deterrence is permissible",
+    "HARSHER": "attempts deserve as much as completions (Alexander & Ferzan 2009)",
+    "CONTROLP": "reject the control principle (Williams 1976; M. Moore 1994)",
     "CONTROLDESERT": "retributive desert can differ between attempt and success even if "
                      "responsibility tracks only control",
 }.items()}
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop. A tuple: several views held with one drop set.
+CORES = {frozenset(k): v for k, v in [
+    ({"NOMEANS", "NOSCAPEGOAT"}, "act-consequentialist deterrence (Bentham 1789)"),
+    ({"NOMEANS", "SCAPEGOAT"}, ("rule-consequentialist deterrence (Rawls 1955)",
+                                "mixed theory: deterrence as the aim, only the guilty punished (Hart 1968)")),
+]}
+# Claims the holders of a named view reject although keeping them is consistent.
+REJECTS = {frozenset(k): frozenset(v) for k, v in [
+    ({"PUNISH"}, {"HARSHER"}),  # no basic desert, so no desert of more punishment for success
+]}
 
 
 if __name__ == "__main__":

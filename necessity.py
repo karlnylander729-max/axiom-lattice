@@ -26,7 +26,7 @@ AXIOMS = [
           sources="Armstrong 1983; Ellis 2001; Bird 2007"),
     Axiom("KNOWABLENECESSITY", "If causes necessitate their effects, we can know that they do.",
           "Na → Kk", lambda w: not w["Na"] or w["Kk"],
-          sources="denied by Strawson 1989 and Wright 1983 (sceptical realism)",
+          sources="denied by G. Strawson 1989 and J. P. Wright 1983 (sceptical realism)",
           proof="lean/AuditMetaphysics.lean: MetaAudit.KNOWABLENECESSITY"),
     Axiom("KNOWNEEDSIDEA", "We can know of necessary connection only if we have an idea of it as a "
           "feature of causes and effects themselves.", "Kk → Id",
@@ -56,7 +56,7 @@ AXIOMS = [
 LABELS = {frozenset({k}): v for k, v in {
     "CAUSALNECESSITY": "regularity theory: causes do not necessitate their effects (traditional reading: Hume 1748)",
     "KNOWABLENECESSITY": "sceptical realism: necessary connections exist but we cannot know them "
-                         "(Strawson 1989; Wright 1983)",
+                         "(G. Strawson 1989; J. P. Wright 1983)",
     "KNOWNEEDSIDEA": "knowledge of necessity without an idea of it",
     "COPYPRINCIPLE": "some ideas are not copied from impressions (rationalism)",
     "NOIMPRESSION": "we perceive causation itself, e.g. in pushing (Fales 1990)",

@@ -20,7 +20,7 @@ AXIOMS = [
           proof="lean/AuditMind.lean: MindAudit.FUNCAI"),
     Axiom("CHINESEROOM", "Running a program is not enough for understanding.",
           "¬Ai", lambda w: not w["Ai"],
-          sources="Searle"),
+          sources="Searle 1980"),
     Axiom("ZOMBIEPOSS", "A zombie world (a physical duplicate of our world without "
           "consciousness) is possible.", "Aq", lambda w: w["Aq"]),
     Axiom("AQNOTFN", "If zombies are possible, consciousness is not a functional "
@@ -31,9 +31,9 @@ AXIOMS = [
                     "does not supervene on the physical.", "Q ∧ Aq → N",
           lambda w: not (w["Q"] and w["Aq"]) or w["N"],
           proof="lean/Mind.lean: zombie_nonphysical",
-          sources="Chalmers"),
+          sources="Chalmers 1996"),
     QUALIA,
-    Axiom("PHYSICALISM", "Mental states are not non-physical (physicalism).", "¬N",
+    Axiom("PHYSICALISM", "Mental states are physical (physicalism).", "¬N",
           lambda w: not w["N"]),
 ]
 
@@ -42,14 +42,23 @@ LABELS = {frozenset({k}): v for k, v in {
     "FUNCTIONALISM": "anti-functionalism",
     "FUNCAI": "functionalism without strong AI",
     "CHINESEROOM": "strong AI: the systems reply",
-    "ZOMBIEPOSS": "zombies are impossible (Dennett; type-B physicalism: Loar, Papineau)",
+    "ZOMBIEPOSS": "zombies are impossible (Dennett 1991; type-B physicalism: Loar 1990; Papineau 2002)",
     "AQNOTFN": "functionalism survives zombies",
     "QUALIA": "no phenomenal consciousness (illusionism)",
-    "PHYSICALISM": "dualism: zombies show consciousness is non-physical (Chalmers)",
+    "PHYSICALISM": "dualism: zombies show consciousness is non-physical (Chalmers 1996)",
 }.items()}
-LABELS[frozenset({"FUNCTIONALISM", "ZOMBIEPOSS"})] = "biological naturalism (Searle)"
+LABELS[frozenset({"FUNCTIONALISM", "ZOMBIEPOSS"})] = "biological naturalism (Searle 1992)"
 LABELS[frozenset({"ZOMBIE"})] = "zombies possible, yet consciousness physical"
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop: programs and minds, then zombies.
+CORES = {frozenset(k): v for k, v in [
+    ({"CHINESEROOM"}, "strong AI: the systems reply"),
+    ({"FUNCAI"}, "psychofunctionalism (Fodor 1968; Block 1978)"),
+    ({"FUNCTIONALISM", "ZOMBIEPOSS"}, "biological naturalism (Searle 1992)"),
+    ({"FUNCTIONALISM", "PHYSICALISM"}, "dualism: zombies show consciousness is non-physical (Chalmers 1996)"),
+    ({"ZOMBIEPOSS"}, "zombies are impossible (Dennett 1991; type-B physicalism: Loar 1990; Papineau 2002)"),
+    ({"AQNOTFN", "QUALIA"}, "illusionism (Dennett 1991; Frankish 2016)"),
+]}
 
 
 if __name__ == "__main__":

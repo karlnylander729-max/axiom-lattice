@@ -328,15 +328,19 @@ def Cc (m : Model) : Prop := MiddleKnowledge.Cc m.mm
 /-- Something grounds the truth of the true counterfactuals of freedom. -/
 def Gd (m : Model) : Prop := ∃ g, m.grounds g
 
-/-- One world, all feasible; `c`: placed there, the creature would do right
-(and does); God knows nothing. -/
+/-- Two worlds, the right-doing one feasible; `c`: placed there, the creature
+would do right; God knows nothing. -/
 def mkm (c : Prop) : MiddleKnowledge.Model where
-  M := { W := Unit, actual := (), better := fun _ _ => False, evil := fun _ => False,
-         feasible := fun _ => True, freeRight := fun _ => c, ccfRight := c,
-         feasible_iff := fun _ => ⟨fun _ => Iff.rfl, fun _ => trivial⟩ }
+  C := MiddleKnowledge.two fun w => w = true
+  freeRight := fun w => w = true
+  freeWrong := fun w => w = false
+  ccfRight := c
   ccfWrong := False
   knows := fun _ => False
   factive := fun _ h => h.elim
+  right_binds := fun _ _ h => h
+  wrong_binds := fun h => h.elim
+  free_both := ⟨⟨true, rfl⟩, ⟨false, Bool.noConfusion⟩⟩
 
 theorem GROUNDING_can : ∃ m : Model, Cc m → Gd m :=
   ⟨{ mm := mkm True, Ground := Unit, grounds := fun _ => True }, fun _ => ⟨(), trivial⟩⟩

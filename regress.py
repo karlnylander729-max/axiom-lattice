@@ -21,7 +21,7 @@ AXIOMS = [
     Axiom("REGRESS", "If some beliefs are justified, chains of justifying reasons end in basic "
           "beliefs, go in a circle, or go on forever.", "Js → Fo ∨ Cr ∨ Iy",
           lambda w: not w["Js"] or w["Fo"] or w["Cr"] or w["Iy"],
-          sources="Sextus Empiricus (the modes of Agrippa)",
+          sources="Sextus Empiricus c. 200 (the modes of Agrippa)",
           proof="lean/AuditEpistemology.lean: AEKnow.REGRESS"),
     Axiom("HASREASON", "A belief is justified only if the subject has a reason for it.", "Hr",
           lambda w: w["Hr"]),

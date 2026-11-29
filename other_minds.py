@@ -14,9 +14,7 @@ from report import namer, report_cluster
 ATOMS = atoms("Og", "Fn", "Bs", "Kd", "Iu", "Di", "Fr", "Fu", "Ce")
 
 AXIOMS = [
-    Axiom("ORGANIZATIONALINVARIANCE", "By the laws of nature, any system with the same "
-          "fine-grained functional organization as a conscious being is conscious: otherwise "
-          "replacing neurons one by one with chips would make experience fade unnoticed.", "Og",
+    Axiom("ORGANIZATIONALINVARIANCE", 'By the laws of nature, any system with the same fine-grained functional organization as a conscious being is conscious.', "Og",
           lambda w: w["Og"],
           sources="Chalmers 1996 (fading qualia)"),
     Axiom("FUNCTIONALORGANIZATION", "If mental states are functional roles, a functional "
@@ -81,6 +79,14 @@ MODIFIERS = {
     "CORTEXFISH": "fish have structures that do a cortex's work",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views, keyed by the axioms they drop: one per answer on computers, then on fish.
+CORES = {frozenset(k): v for k, v in [
+    ({"BIOLOGICALVIEW", "IIT"}, "strong AI (Searle 1980; Chalmers 1996)"),
+    ({"ORGANIZATIONALINVARIANCE"}, "biological naturalism (Searle 1992)"),
+    ({"BRAINSIMULATION"}, "the brain's working cannot be computed (Penrose 1989; Penrose 1994)"),
+    ({"CORTEX"}, "the subcortical view of consciousness (Merker 2007)"),
+    ({"ANALOGY"}, "fish do not feel pain (Key 2016)"),
+]}
 
 
 if __name__ == "__main__":

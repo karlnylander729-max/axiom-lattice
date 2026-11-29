@@ -60,6 +60,25 @@ LABELS = {frozenset({k}): v for k, v in {
     "CONCEPTEMP": "concept nativism (Fodor 1975, 1981)",
 }.items()}
 NAME = namer(LABELS)
+# Named views: one per answer on mathematical knowledge, one per answer on concepts.
+CORES = {frozenset(k): v for k, v in [
+    ({"MATHAP"}, "radical empiricism: mathematics is empirical (Mill 1843; Quine 1951)"),
+    ({"REVISABLE"}, "logical empiricism: mathematics is analytic (Ayer 1936)"),
+    ({"REVISABLE", "EMPIRICISM"}, "classical rationalism: some a priori knowledge is synthetic "
+                                  "(Kant 1781)"),
+    ({"ANALYTICFIXED", "APUNREV"}, "the relativized a priori (Reichenbach 1920; Carnap 1950; "
+                                   "Friedman 2001)"),
+    ({"APUNREV", "EMPIRICISM"}, "moderate rationalism (BonJour 1998)"),
+    ({"MATHKNOW"}, "mathematical fictionalism (Field 1980)"),
+    ({"CONCEPTEMP"}, "concept nativism (Fodor 1975, 1981)"),
+    ({"CONCEPTLEARN"}, "concept empiricism (Locke 1690; Prinz 2002)"),
+    ({"LEARNNATIVE"}, "concepts are acquired but not learned (Fodor 1998)"),
+]}
+
+# Classical rationalism keeps the formula of EMPIRICISM (Ap → Ad: Kant draws the
+# analytic-synthetic distinction) but rejects its text (all a priori knowledge is of
+# analytic truths). A variant core (export.variant_drops): added beside logical empiricism.
+REJECTS = {frozenset({"REVISABLE", "EMPIRICISM"}): frozenset({"EMPIRICISM"})}
 
 
 if __name__ == "__main__":

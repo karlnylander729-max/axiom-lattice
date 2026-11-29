@@ -9,7 +9,7 @@ import Theology
 One namespace `MetaAudit`, so that each atlas atom has exactly one `def`.
 Atoms already defined elsewhere are delegated to sub-models:
 `Mereology` (Ab, So, Se, Oc), `Fission` (Ib), `Time` (Et, Pz),
-`Truth` (Bi, Gb, Hp, Sh), `Causation` (Cf), `Laws` (Hl, Gv),
+`Truth` (Bi, Gb, Hp, Sh, Cl), `Causation` (Cf), `Laws` (Hl, Gv),
 `Universals` (Ub, Uu), `Theism` (Y), NoChoice's `World` (Kl).
 
 The atoms owned by `Experience` (Ps, Tv, Kd, Kk, Id, Vd, Ms) are bare
@@ -28,8 +28,10 @@ Classification: every premise is independent (two concrete models), except
 - OCCUPANCY: proven, vacuously, because `Fission.Ib` is refuted (ONEONE);
 - BIVSHARP: proven (a least-number argument down the sorites series,
   from bivalence of each heap sentence and "0 grains is no heap");
-  ID_atoms shows that Gb, Hp and Sh can each be true;
-- GAPSHARP: independent (Sb is a bare primitive here).
+  ID_atoms shows that Cl, Gb and Hp can each be true;
+- GAPSHARP: independent (Sb is a bare primitive here);
+- NOINCOMPAT: proven (incompatible A-properties are defined as never had
+  together; McTaggart's argument is MCTAGGART, As → Xa, independent).
 IDENTITYREDUCES is not here: it is `Levels.IDENTITYREDUCES` in Experience.lean.
 -/
 
@@ -61,6 +63,10 @@ structure Model where
   /-- Meaning postulate: compossible with all the facts implies compossible
   with some of them. -/
   canAll_rel : canAll → canRel
+  -- events and their A-properties (McTaggart)
+  Evt : Type
+  AProp : Type
+  hasA : Evt → AProp → Prop
   -- bare primitives (atoms of this audit)
   pL : Prop
   pUl : Prop
@@ -146,6 +152,7 @@ def Bi (m : Model) : Prop := Truth.Bi m.truth
 def Gb (m : Model) : Prop := Truth.Gb m.truth
 def Hp (m : Model) : Prop := Truth.Hp m.truth
 def Sh (m : Model) : Prop := Truth.Sh m.truth
+def Cl (m : Model) : Prop := Truth.Cl m.truth
 def Cf (m : Model) : Prop := Causation.Cf m.caus
 def Hl (m : Model) : Prop := Laws.Hl m.laws
 def Gv (m : Model) : Prop := Laws.Gv m.laws
@@ -185,6 +192,11 @@ def Gk (m : Model) : Prop := m.canRel
 /-- Gu: he cannot, since the grandfather in fact lived: killing is not
 compossible with all the facts. -/
 def Gu (m : Model) : Prop := m.lived ∧ ¬ m.canAll
+
+/-- Xa: some event has incompatible A-properties: two A-properties that nothing has
+together, and the event has both. -/
+def Xa (m : Model) : Prop :=
+  ∃ e P Q, (¬ ∃ x, m.hasA x P ∧ m.hasA x Q) ∧ m.hasA e P ∧ m.hasA e Q
 
 /-! ### Primitive atoms -/
 
@@ -274,7 +286,7 @@ theorem OCCUPANCY (m : Model) : Ib m → Tp m := fun h => (ib_false m h).elim
 /-- Walking down the series from a heap: each heap sentence is bivalent,
 so the first one that is not true is false, and the next one is true. -/
 theorem bivalent_cutoff (t : Truth.Model) (hgb : Truth.Gb t) :
-    ∀ K, t.Tr (t.heap K) → Truth.Sh t
+    ∀ K, t.Tr (t.heap K) → Truth.Cl t
   | 0, h => absurd h t.heap_zero
   | K + 1, h => by
     have ⟨hor, _⟩ := hgb _ (t.heap_meaningful K)
@@ -282,9 +294,13 @@ theorem bivalent_cutoff (t : Truth.Model) (hgb : Truth.Gb t) :
     | inl tk => exact bivalent_cutoff t hgb K tk
     | inr fk => exact ⟨K, fk, h⟩
 
-/-- BIVSHARP: bivalence and a heap give a sharp cutoff. -/
-theorem BIVSHARP (m : Model) : Gb m ∧ Hp m → Sh m :=
+/-- BIVSHARP: bivalence and a heap give a true cutoff instance. -/
+theorem BIVSHARP (m : Model) : Gb m ∧ Hp m → Cl m :=
   fun ⟨hgb, K, h⟩ => bivalent_cutoff m.truth hgb K h
+
+/-- NOINCOMPAT: incompatible A-properties are, by definition, never had together. -/
+theorem NOINCOMPAT (m : Model) : ¬Xa m :=
+  fun ⟨e, _, _, hno, hp, hq⟩ => hno ⟨e, hp, hq⟩
 
 /-! ### Concrete sub-models -/
 
@@ -305,6 +321,7 @@ def truth0 : Truth.Model where
   Entails := fun _ _ => False
   FutCont := fun _ => True
   heap := fun _ => ()
+  someCutoff := ()
   Expressible := fun _ => True
   selfRef := True
   tr_neg := fun _ => Iff.rfl
@@ -318,6 +335,7 @@ def truth0 : Truth.Model where
   entails_sound := fun _ _ => False.elim
   heap_zero := id
   heap_meaningful := fun _ => trivial
+  cutoff_intro := fun _ h _ => h.elim
 
 theorem bi_false : ¬ Truth.Bi truth0 := fun h => (h () trivial trivial).1.elim id id
 
@@ -551,6 +569,9 @@ def base : Model where
   canAll := False
   lived := False
   canAll_rel := id
+  Evt := Unit
+  AProp := Unit
+  hasA := fun _ _ => False
   pL := False
   pUl := False
   pRr := False
@@ -770,6 +791,10 @@ theorem APRESENT_can : ∃ m : Model, As m → ¬Et m := ⟨base, False.elim⟩
 theorem APRESENT_cannot : ∃ m : Model, ¬(As m → ¬Et m) :=
   ⟨{ base with pAs := True, time := timeE }, fun h => h trivial et_timeE⟩
 
+theorem MCTAGGART_can : ∃ m : Model, As m → Xa m := ⟨base, False.elim⟩
+theorem MCTAGGART_cannot : ∃ m : Model, ¬(As m → Xa m) :=
+  ⟨{ base with pAs := True }, fun h => NOINCOMPAT _ (h trivial)⟩
+
 theorem THANKGOODNESS_can : ∃ m : Model, Tg m → As m := ⟨base, False.elim⟩
 theorem THANKGOODNESS_cannot : ∃ m : Model, ¬(Tg m → As m) :=
   ⟨{ base with pTg := True }, fun h => h trivial⟩
@@ -863,9 +888,9 @@ theorem NOBOTH_cannot : ∃ m : Model, ¬¬(Gk m ∧ Gu m) :=
   ⟨{ base with canRel := True, lived := True, canAll_rel := fun _ => trivial },
     fun h => h ⟨trivial, trivial, id⟩⟩
 
-theorem NOPASTTOVISIT_can : ∃ m : Model, Tt m → ¬Pz m := ⟨base, fun h => h.elim⟩
-theorem NOPASTTOVISIT_cannot : ∃ m : Model, ¬(Tt m → ¬Pz m) :=
-  ⟨{ base with pTt := True }, fun h => h trivial (fun _ h => h.elim)⟩
+theorem NOPASTTOVISIT_can : ∃ m : Model, Pz m → ¬Tt m := ⟨base, fun _ h => h.elim⟩
+theorem NOPASTTOVISIT_cannot : ∃ m : Model, ¬(Pz m → ¬Tt m) :=
+  ⟨{ base with pTt := True }, fun h => h (fun _ h => h.elim) trivial⟩
 
 /-! ### Coincidence -/
 
@@ -971,8 +996,8 @@ theorem NEEDSRC_atoms : (∃ m : Model, R m) ∧ (∃ m : Model, S m) :=
 /-- A classical language: every heap sentence is bivalent, heap 1 is true. -/
 def classicalM : Model := { base with truth := Truth.classical }
 
-theorem BIVSHARP_atoms : (∃ m : Model, Gb m) ∧ (∃ m : Model, Hp m) ∧ (∃ m : Model, Sh m) :=
-  ⟨⟨classicalM, Truth.classical_Gb⟩, ⟨classicalM, 1, rfl⟩, ⟨classicalM, 0, rfl, rfl⟩⟩
+theorem BIVSHARP_atoms : (∃ m : Model, Cl m) ∧ (∃ m : Model, Gb m) ∧ (∃ m : Model, Hp m) :=
+  ⟨⟨classicalM, 0, rfl, rfl⟩, ⟨classicalM, Truth.classical_Gb⟩, ⟨classicalM, 1, rfl⟩⟩
 
 theorem GAPSHARP_can : ∃ m : Model, ¬Gb m ∧ Hp m → Sb m :=
   ⟨classicalM, fun h => (h.1 Truth.classical_Gb).elim⟩

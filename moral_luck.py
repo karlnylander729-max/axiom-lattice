@@ -15,7 +15,7 @@ ATOMS = atoms("Cp", "Bd", "Cd", "R", "S")
 AXIOMS = [
     Axiom("CONTROLP", "We are responsible only for what we control.", "Cp",
           lambda w: w["Cp"],
-          sources="Nagel"),
+          sources="Nagel 1979"),
     Axiom("CPBLAME", "Under the control principle, more blame needs more control.",
           "Cp ∧ Bd → Cd", lambda w: not (w["Cp"] and w["Bd"]) or w["Cd"],
           proof="lean/AuditEthics.lean: EthCore.CPBLAME"),
@@ -31,9 +31,9 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "CONTROLP": "reject the control principle (Williams; M. Moore)",
+    "CONTROLP": "reject the control principle (Williams 1976; M. Moore 1994)",
     "CPBLAME": "more blame without more control",
-    "BLAMEDIFF": "equal blame for both drivers (Zimmerman)",
+    "BLAMEDIFF": "equal blame for both drivers (Zimmerman 2002)",
     "SAMECONTROL": "the drivers' control differs after all",
     "CPSOURCE": "control without source freedom suffices (compatibilist control: Fischer)",
     "RESP": "no moral responsibility",

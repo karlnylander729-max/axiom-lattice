@@ -16,8 +16,7 @@ AXIOMS = [
           "their biology, their psychology or their place in society.", "Gx ∨ Gp ∨ Gq",
           lambda w: w["Gx"] or w["Gp"] or w["Gq"],
           proof="lean/AuditSocial.lean: Gender.GENDERREAL"),
-    Axiom("SEXGENDER", "The word 'woman' names a gender, what a society makes of sex, not a "
-          "sex; so being a woman is not just being an adult human female.",
+    Axiom("SEXGENDER", 'Being a woman or a man is not just being an adult human female or male.',
           "¬Gx", lambda w: not w["Gx"],
           sources="cf. Beauvoir 1949; Rubin 1975; denied by Byrne 2020 and Stock 2021, who keep the "
                   "sex/gender distinction"),
@@ -30,8 +29,7 @@ AXIOMS = [
     Axiom("SOCIALSHARED", "If gender is a place in society, all women share a single social "
           "position that makes them women.", "Gq → Ws", lambda w: not w["Gq"] or w["Ws"],
           proof="lean/AuditSocial.lean: Gender.SOCIALSHARED"),
-    Axiom("COMMONALITY", "Women differ so much across race, class and culture that no single "
-          "social position is shared by all of them (commonality problem).", "¬Ws",
+    Axiom("COMMONALITY", 'Not all women share a single social position that makes them women.', "¬Ws",
           lambda w: not w["Ws"],
           sources="Spelman 1988"),
 ]

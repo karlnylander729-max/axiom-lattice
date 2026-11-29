@@ -94,6 +94,17 @@ LABELS = {frozenset({k}): v for k, v in {
 }.items()}
 NAME = namer(LABELS)
 
+# Familiar views, in textbook order: what we are, then teletransportation, then uploading.
+CORES = {frozenset(k): v for k, v in [
+    ({"PSYCH", "GRADUAL"}, "animalism (Olson 1997)"),
+    ({"PSYCH", "UPLOADCONSCIOUS"}, "animalism and biological naturalism (Olson 1997; Searle 1992)"),
+    ({"ANIMAL"}, "psychological continuity view (Locke 1694; Parfit 1984)"),
+    ({"REPLICACONTINUOUS"}, "narrow psychological criterion: continuity needs its ordinary cause (Parfit 1984)"),
+    ({"DUPLICATION"}, "closest-continuer view (Nozick 1981)"),
+    ({"UPLOADCONSCIOUS"}, "biological naturalism (Searle 1992)"),
+    ({"SAMEEND", "UPLOADPSYCH"}, "only gradual uploading is survival (Chalmers 2010)"),
+]}
+
 
 if __name__ == "__main__":
     report_cluster(ATOMS, AXIOMS, NAME)

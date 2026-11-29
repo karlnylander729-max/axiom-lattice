@@ -40,20 +40,18 @@ AXIOMS = [
     Axiom("PERSONVIEW", "Only beings who are self-conscious and can reason have a right to life "
           "(personhood view).", "Pq", lambda w: w["Pq"],
           sources="Tooley 1972; Warren 1973"),
-    Axiom("PERSONFETUS", "A fetus in the first trimester is not self-conscious and cannot "
-          "reason, so on the personhood view killing it is not seriously wrong.", "Pq → ¬Kf",
+    Axiom("PERSONFETUS", "If only beings who are self-conscious and can reason have a right to "
+          "life, killing a fetus in the first trimester is not seriously wrong, since such a fetus "
+          "is not self-conscious and cannot now reason.", "Pq → ¬Kf",
           lambda w: not w["Pq"] or not w["Kf"],
           sources="Warren 1973",
           proof="lean/AuditEthics.lean: EthLives.PERSONFETUS"),
-    Axiom("PERSONINFANT", "Nor is a newborn, so on the personhood view killing a newborn is not "
-          "seriously wrong.", "Pq → ¬Iw", lambda w: not w["Pq"] or not w["Iw"],
+    Axiom("PERSONINFANT", 'If only beings who are self-conscious and can reason have a right to life, killing a healthy newborn infant is not seriously wrong.', "Pq → ¬Iw", lambda w: not w["Pq"] or not w["Iw"],
           sources="Tooley 1972",
           proof="lean/AuditEthics.lean: EthLives.PERSONINFANT"),
     Axiom("NOINFANTICIDE", "Killing a healthy newborn infant is seriously wrong.", "Iw",
           lambda w: w["Iw"]),
-    Axiom("VIOLINIST", "Unplugging a famous violinist who was attached to one's kidneys "
-          "without consent is permissible, though he dies; so a right to life does not include "
-          "a right to use another person's body.", "Bo", lambda w: w["Bo"],
+    Axiom("VIOLINIST", "A right to life does not include a right to use another person's body.", "Bo", lambda w: w["Bo"],
           sources="Thomson 1971"),
     Axiom("BODYRIGHTS", "If so, abortion after rape or failed contraception is permissible even "
           "if the fetus has a right to life, unless the woman gave it a right to use her body.",
@@ -91,8 +89,30 @@ LABELS[frozenset({"KILLWRONG", "KILLWRONGCASES"})] = (
     "(cf. Boonin 2003)")
 LABELS[frozenset({"PERMISSIBLE", "KILLWRONGCASES"})] = (
     "abortion is permissible after rape or failed contraception, even if killing the fetus is "
-    "seriously wrong, though not in general (Thomson 1971)")
+    "seriously wrong, though not in general (see Thomson 1971)")
 NAME = namer(LABELS)
+# Recognised views, keyed by the axioms they drop; a position joins the cores it is made of.
+CORES = {frozenset(k): v for k, v in [
+    ({"PERMISSIBLE", "PERSONVIEW"}, "the future-like-ours argument against abortion (Marquis 1989)"),
+    ({"BODYRIGHTS"}, "the killing versus letting die objection (Finnis 1973)"),
+    ({"PEOPLESEEDS"}, "the responsibility objection to the violinist argument (Beckwith "
+                      "2007; see Warren 1973)"),
+    ({"PERMISSIBLE", "KILLWRONGCASES"}, "an exception for rape and failed contraception, from "
+                                        "bodily rights (see Thomson 1971)"),
+    ({"KILLWRONG", "KILLWRONGCASES", "PERSONVIEW"}, (
+        "the bodily rights argument: even a right to life gives no right to use another's body "
+        "(Thomson 1971)",
+        "its extension to all early abortions (Boonin 2003)")),
+    ({"FUTURELIKEOURS", "NOINFANTICIDE"}, "the personhood view, which allows infanticide "
+                                          "(Tooley 1972)"),
+    ({"FUTURELIKEOURS", "PERSONINFANT"}, "the personhood view, with infanticide wrong for other "
+                                         "reasons (Warren 1973)"),
+    ({"PERMISSIBLE", "PERSONFETUS", "PERSONINFANT"}, "the substance view: the fetus has the root "
+                                                     "ability to reason (Lee 1996; Beckwith 2007)"),
+    ({"FLOFETUS"}, "the time-relative interest account (McMahan 2002)"),
+    ({"NOINFANTICIDE"}, "after-birth abortion: killing newborns is not seriously wrong (Tooley "
+                        "1972; Giubilini and Minerva 2013)"),
+]}
 
 
 if __name__ == "__main__":

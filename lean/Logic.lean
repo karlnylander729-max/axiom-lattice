@@ -10,7 +10,8 @@ Namespaces:
   gluts are both possible and classical logic is not built in. Results:
   the liar, the strengthened liar (Tarski: no self-referential language
   says "is not true"), the liar glut under excluded middle, explosion,
-  the sorites cutoff, bivalence for future contingents.
+  the sorites cutoff (a true instance, Cl, and the existential, Sh),
+  bivalence for future contingents.
 - `Math`: literal truth as correspondence (a statement is literally true
   iff something it is about is as it says). Formalism, logicism, factivity.
 - `Revision`, `Fitch`, `Coarse`, `ActTypes`, `Dilemma`: one axiom each.
@@ -49,6 +50,7 @@ structure Model where
   Entails : Sent → Sent → Prop -- logical consequence
   FutCont : Sent → Prop        -- a statement about a future contingent
   heap : Nat → Sent            -- "a pile of k grains is a heap"
+  someCutoff : Sent            -- "for some k, k grains are no heap and k + 1 grains are"
   -- meaning postulates: standard clauses for the primitives
   tr_neg : ∀ s, Tr (neg s) ↔ Fa s
   fa_neg : ∀ s, Fa (neg s) ↔ Tr s
@@ -61,6 +63,9 @@ structure Model where
   entails_sound : ∀ a b, Entails a b → Tr a → Tr b
   heap_zero : ¬ Tr (heap 0)
   heap_meaningful : ∀ k, Meaningful (heap k)
+  -- a true instance makes the existential true (the converse can fail: on
+  -- supervaluations "some k is the cutoff" is true while no instance is)
+  cutoff_intro : ∀ k, Fa (heap k) → Tr (heap (k + 1)) → Tr someCutoff
 
 /-- Classical bivalence for one sentence: exactly one of true, false. -/
 def Bivalent (m : Model) (s : m.Sent) : Prop :=
@@ -108,9 +113,20 @@ def Xc (m : Model) : Prop :=
 def Hp (m : Model) : Prop :=
   ∃ k, m.Tr (m.heap k)
 
-/-- Sh: a sharp cutoff: k grains are not a heap, k + 1 grains are. -/
-def Sh (m : Model) : Prop :=
+/-- Cl: a true cutoff instance: for some k, "k grains are a heap" is false
+and "k + 1 grains are a heap" is true. -/
+def Cl (m : Model) : Prop :=
   ∃ k, m.Fa (m.heap k) ∧ m.Tr (m.heap (k + 1))
+
+/-- Sh: 'heap' has a sharp cutoff: the existential sentence "for some k, k
+grains are no heap and k + 1 grains are" is true (the negation of the
+tolerance premise). It may be true with no true instance (Cl). -/
+def Sh (m : Model) : Prop :=
+  m.Tr m.someCutoff
+
+/-- INSTANCECUTOFF: a true cutoff instance makes "there is a cutoff" true. -/
+theorem INSTANCECUTOFF (m : Model) : Cl m → Sh m :=
+  fun ⟨k, hf, ht⟩ => m.cutoff_intro k hf ht
 
 theorem GENBIVFUT (m : Model) : Gb m → Bi m :=
   fun h s hm _ => h s hm
@@ -159,7 +175,7 @@ theorem NOTRIVIALITY (m : Model) : Ec m → ¬ Xc m :=
 /-- Walking down the series from a heap: excluded middle at each step
 finds the last non-heap. -/
 theorem cutoff (m : Model) (hel : El m) :
-    ∀ K, m.Tr (m.heap K) → Sh m
+    ∀ K, m.Tr (m.heap K) → Cl m
   | 0, h => absurd h m.heap_zero
   | K + 1, h => by
     have hor := (m.tr_disj _ _).1 (m.valid_sound _ (hel _ (m.heap_meaningful K)))
@@ -168,7 +184,7 @@ theorem cutoff (m : Model) (hel : El m) :
     | inr n => exact ⟨K, (m.tr_neg _).1 n, h⟩
 
 theorem SORITESLEM (m : Model) : El m ∧ Hp m → Sh m :=
-  fun ⟨hel, K, h⟩ => cutoff m hel K h
+  fun ⟨hel, K, h⟩ => INSTANCECUTOFF m (cutoff m hel K h)
 
 /-- A one-sentence language with nothing true satisfies the postulates. -/
 def trivialModel : Model where
@@ -186,6 +202,7 @@ def trivialModel : Model where
   Entails := fun _ _ => False
   FutCont := fun _ => True
   heap := fun _ => ()
+  someCutoff := ()
   Expressible := fun _ => True
   selfRef := True
   tr_neg := fun _ => Iff.rfl
@@ -199,6 +216,7 @@ def trivialModel : Model where
   entails_sound := fun _ _ h => h.elim
   heap_zero := id
   heap_meaningful := fun _ => trivial
+  cutoff_intro := fun _ h _ => h.elim
 
 /-- A four-valued (FDE) language: a sentence is a pair (told true, told
 false). Negation swaps the pair; the truth predicate is transparent. The
@@ -222,6 +240,7 @@ def fde : Model where
   Entails := fun a b => a.1 = true → b.1 = true
   FutCont := fun _ => True
   heap := fun k => (k != 0, k == 0)
+  someCutoff := (true, false)
   tr_neg := fun _ => Iff.rfl
   fa_neg := fun _ => Iff.rfl
   tr_conj := fun a b => by cases a.1 <;> cases b.1 <;> simp
@@ -233,6 +252,7 @@ def fde : Model where
   entails_sound := fun _ _ => id
   heap_zero := Bool.false_ne_true
   heap_meaningful := fun k => by cases k <;> rfl
+  cutoff_intro := fun _ _ _ => rfl
 
 /-- A classical two-valued language without self-reference (Tarski's
 object language): every sentence is bivalent, truth is transparent,
@@ -254,6 +274,7 @@ def classical : Model where
   Entails := fun a b => a = true → b = true
   FutCont := fun _ => True
   heap := fun k => k != 0
+  someCutoff := true
   tr_neg := fun s => by cases s <;> simp
   fa_neg := fun s => by cases s <;> simp
   tr_conj := fun a b => by cases a <;> cases b <;> simp
@@ -265,13 +286,15 @@ def classical : Model where
   entails_sound := fun _ _ => id
   heap_zero := Bool.false_ne_true
   heap_meaningful := fun _ => trivial
+  cutoff_intro := fun _ _ _ => rfl
 
 theorem fde_El : El fde := fun _ h => h
 theorem fde_Lm : Lm fde := ⟨trivial, rfl⟩
 theorem fde_Ts : Ts fde := fun _ => ⟨Iff.rfl, Iff.rfl⟩
 theorem fde_Xc : Xc fde := ⟨(true, true), rfl⟩
 theorem fde_Hp : Hp fde := ⟨1, rfl⟩
-theorem fde_Sh : Sh fde := ⟨0, rfl, rfl⟩
+theorem fde_Sh : Sh fde := rfl
+theorem fde_Cl : Cl fde := ⟨0, rfl, rfl⟩
 theorem classical_Gb : Gb classical := fun s _ => by cases s <;> simp [Bivalent, classical]
 theorem classical_Bi : Bi classical := fun s h _ => classical_Gb s h
 theorem classical_Ec : Ec classical := fun a _ h => by cases a <;> simp [classical] at h
@@ -299,6 +322,9 @@ theorem LIARCONTRADICTION_atoms : (∃ m : Model, El m) ∧ (∃ m : Model, Lm m
 
 theorem NOTRIVIALITY_atoms : (∃ m : Model, Ec m) ∧ (∃ m : Model, Xc m) :=
   ⟨⟨_, classical_Ec⟩, ⟨_, fde_Xc⟩⟩
+
+theorem INSTANCECUTOFF_atoms : (∃ m : Model, Cl m) ∧ (∃ m : Model, Sh m) :=
+  ⟨⟨_, fde_Cl⟩, ⟨_, fde_Sh⟩⟩
 
 theorem SORITESLEM_atoms : (∃ m : Model, El m) ∧ (∃ m : Model, Hp m) ∧ (∃ m : Model, Sh m) :=
   ⟨⟨_, fde_El⟩, ⟨_, fde_Hp⟩, ⟨_, fde_Sh⟩⟩

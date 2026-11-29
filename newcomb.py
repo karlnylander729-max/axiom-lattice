@@ -57,6 +57,14 @@ MODIFIERS = {
     "RICHERONEBOX": "riches here are not tied to the choice",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Recognised views, keyed by the axioms they drop; a position joins the cores it is made of.
+CORES = {frozenset(k): v for k, v in [
+    ({"EVIDENTIALTHEORY"}, "two boxes: causal theory of rational choice (Gibbard & Harper 1978; "
+                           "Lewis 1981; Joyce 1999)"),
+    ({"EVIDENTIALONEBOX"}, "two boxes, even on the evidential theory: the tickle defence "
+                           "(Eells 1982)"),
+    ({"RICHERCHOICE"}, "the predictor rewards irrationality (Lewis 1981)"),
+]}
 
 
 if __name__ == "__main__":

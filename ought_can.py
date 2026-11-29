@@ -12,7 +12,7 @@ ATOMS = atoms("Oi", "Gi", "Si", "Wd", "L", "Dl", "Gm")
 AXIOMS = [
     Axiom("OIC", "Ought implies can: one ought to do something only if one can do it.", "Oi",
           lambda w: w["Oi"],
-          sources="cf. Kant"),
+          sources="cf. Kant 1781"),
     Axiom("GUIDEOUGHT", "A moral ought must be able to guide the choice of the one it applies "
           "to.", "Gi", lambda w: w["Gi"]),
     Axiom("GUIDEOIC", "An ought that cannot be carried out cannot guide choice, so ought implies "
@@ -55,6 +55,20 @@ LABELS = {frozenset({k}): v for k, v in {
     "OICDILEMMA": "dilemmas with combined oughts",
 }.items()}
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop; a position joins the views it holds.
+CORES = {frozenset(k): v for k, v in [
+    ({"SELFDISABLEDOIC"}, "time-indexed ought implies can (Zimmerman 1996)"),
+    ({"AGGLOMERATION"}, "oughts do not combine (Williams 1965)"),
+    ({"DILEMMAS"}, "no genuine moral dilemmas (McConnell 1978; Conee 1982)"),
+    ({"OIC"}, "ought does not imply can (Sinnott-Armstrong 1984; Graham 2011)"),
+    ({"SELFDISABLED"}, "strict ought implies can: self-made inability cancels the ought "
+                       "(Howard-Snyder 2006)"),
+]}
+# Secondary for those who deny ought implies can: which link to guidance they give up.
+SIDE = {frozenset(k): v for k, v in [
+    ({"GUIDEOUGHT"}, "an ought need not guide"),
+    ({"GUIDEOIC"}, "an ought can guide toward the impossible"),
+]}
 
 
 if __name__ == "__main__":

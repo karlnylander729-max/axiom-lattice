@@ -52,6 +52,16 @@ MODIFIERS = {
     "CLUSTERRACE": "genetic clusters exist but are not races",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Recognised views, keyed by the axioms they drop; a position joins the cores it is made of.
+CORES = {frozenset(k): v for k, v in [
+    ({"RACIALIZED"}, "race is unreal: racialized groups exist, but they are not races "
+                     "(Appiah 1996; Zack 2002; Blum 2002)"),
+    ({"SOCIALESSENCE"}, "social constructionism: races are real social groups without essences "
+                        "(Haslanger 2000; Mills 1998; Taylor 2004)"),
+    ({"CLUSTERS"}, "genetic clusters do not match racial divisions (Serre and Pääbo "
+                   "2004)"),
+    ({"CLUSTERRACE"}, "genetic clusters exist but are not races (Glasgow 2009)"),
+]}
 
 
 if __name__ == "__main__":

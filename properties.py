@@ -48,7 +48,7 @@ AXIOMS = [
           proof="lean/AuditMetaphysics.lean: MetaAudit.RESEMBLANCEREGRESS"),
     Axiom("COEXTENSION", "Some distinct properties have exactly the same actual instances: having "
           "a heart and having a kidney.", "Hk", lambda w: w["Hk"],
-          sources="Quine 1953 (the example); Lewis 1986"),
+          sources="Quine 1951 (the example); Lewis 1986"),
     Axiom("CLASSPOSSIBLE", "If properties are classes and distinct properties can have the same "
           "actual instances, the classes must also contain merely possible things, so modal "
           "realism is true.", "Cy ∧ Hk → Lr",
@@ -57,7 +57,7 @@ AXIOMS = [
           proof="lean/AuditMetaphysics.lean: MetaAudit.CLASSPOSSIBLE"),
     Axiom("ACTUALISM", "Only actual things exist: there are no merely possible things, so modal "
           "realism is false.", "¬Lr", lambda w: not w["Lr"],
-          sources="Adams 1974; Plantinga 1976"),
+          sources="R. M. Adams 1974; Plantinga 1976"),
 ]
 
 # Core views, keyed by the axioms they drop; modifiers for other drops.

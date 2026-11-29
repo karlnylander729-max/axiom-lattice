@@ -10,17 +10,24 @@ from report import namer, report_cluster
 
 ETERNAL = next(a for a in time_fatalism.AXIOMS if a.id == "ETERNAL")
 
-ATOMS = atoms("Tr", "As", "Et", "Tg")
+ATOMS = atoms("Tr", "As", "Xa", "Et", "Tg")
 
 AXIOMS = [
     Axiom("TIMEREAL", "Time is real.", "Tr", lambda w: w["Tr"]),
     Axiom("NEEDSA", "Real time needs change, and change needs A-properties.",
           "Tr → As", lambda w: not w["Tr"] or w["As"],
-          sources="McTaggart",
+          sources="McTaggart 1908",
           proof="lean/AuditMetaphysics.lean: MetaAudit.NEEDSA"),
-    Axiom("ACONTRA", "A-properties are contradictory, so none are real.", "¬As",
-          lambda w: not w["As"],
-          sources="McTaggart"),
+    Axiom("ACONTRA", "No A-property (being past, present or future) is an objective feature "
+          "of events.", "¬As", lambda w: not w["As"],
+          sources="McTaggart 1908; Russell 1903; Mellor 1998"),
+    Axiom("MCTAGGART", "If events had objective A-properties, some event would have "
+          "incompatible ones.", "As → Xa", lambda w: not w["As"] or w["Xa"],
+          sources="McTaggart 1908; Dummett 1960; Mellor 1998",
+          proof="lean/AuditMetaphysics.lean: MetaAudit.MCTAGGART"),
+    Axiom("NOINCOMPAT", "No event has incompatible A-properties.", "¬Xa",
+          lambda w: not w["Xa"],
+          proof="lean/AuditMetaphysics.lean: MetaAudit.NOINCOMPAT"),
     Axiom("BETERNAL", "Without an objective present, all times are equally real.",
           "¬As → Et", lambda w: w["As"] or w["Et"],
           proof="lean/AuditMetaphysics.lean: MetaAudit.BETERNAL"),
@@ -33,7 +40,7 @@ AXIOMS = [
           "Tg", lambda w: w["Tg"]),
     Axiom("THANKGOODNESS", "Such relief needs A-properties.", "Tg → As",
           lambda w: not w["Tg"] or w["As"],
-          sources="Prior",
+          sources="Prior 1959",
           proof="lean/AuditMetaphysics.lean: MetaAudit.THANKGOODNESS"),
 ]
 
@@ -41,7 +48,9 @@ AXIOMS = [
 LABELS = {frozenset({k}): v for k, v in {
     "TIMEREAL": "time is unreal (McTaggart)",
     "NEEDSA": "B-theory: change without A-properties (Russell, Mellor)",
-    "ACONTRA": "A-theory: the paradox fails (Prior)",
+    "ACONTRA": "A-theory: A-properties are objective (Prior)",
+    "MCTAGGART": "McTaggart's argument fails",
+    "NOINCOMPAT": "some event has incompatible A-properties",
     "APRESENT": "A-theory with all times real (moving spotlight: Skow)",
     "BETERNAL": "no objective present, yet only the present exists",
     "ETERNAL": "presentism or growing block",
@@ -50,6 +59,18 @@ LABELS = {frozenset({k}): v for k, v in {
 }.items()}
 NAME = namer(LABELS)
 
+# Familiar views, in textbook order: is time real, then the A/B debate, then the relief.
+# A B-theorist may also reject McTaggart's argument: with ACONTRA accepted, that rejection is
+# about the argument as a principle, and the site still matches the B-theory.
+CORES = {frozenset(k): v for k, v in [
+    ({"TIMEREAL"}, "time is unreal (McTaggart 1908)"),
+    ({"NEEDSA"}, "B-theory: change without A-properties (Russell 1903; Mellor 1998)"),
+    ({"ACONTRA", "MCTAGGART", "ETERNAL"},
+     "dynamic A-theory: presentism or growing block (Prior 1967; Broad 1923; Tooley 1997)"),
+    ({"ACONTRA", "MCTAGGART", "APRESENT"},
+     "moving spotlight theory (Skow 2015; Cameron 2015; Sullivan 2012; see Broad 1923)"),
+    ({"THANKGOODNESS"}, "tenseless relief: token-reflexive truth conditions (Mellor 1981)"),
+]}
 
 if __name__ == "__main__":
     report_cluster(ATOMS, AXIOMS, NAME)

@@ -37,8 +37,7 @@ AXIOMS = [
           lambda w: not (w["Pm"] and w["Hn"] and w["Ck"]) or w["Sj"],
           sources="Ayer 1940; Robinson 1994",
           proof="lean/AuditMind.lean: PerceptAudit.FROMHALLUCINATION"),
-    Axiom("NOSENSEDATA", "Not in every perceptual experience is what we are directly conscious "
-          "of a mind-dependent object (sense data).", "¬Sj", lambda w: not w["Sj"]),
+    Axiom("NOSENSEDATA", 'In some perceptual experiences, what we are directly conscious of is not a mind-dependent object (a sense datum).', "¬Sj", lambda w: not w["Sj"]),
     Axiom("NAIVENOSENSEDATA", "If perceived objects partly make up veridical perception, then in "
           "that perception we are directly conscious of them, not of sense data.", "Nk → ¬Sj",
           lambda w: not w["Nk"] or not w["Sj"],
@@ -95,6 +94,18 @@ MODIFIERS = {
     "INVERTEDNEEDSQ": "an inverted spectrum without phenomenal consciousness",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views, keyed by the axioms they drop: what perception is, then phenomenal character.
+CORES = {frozenset(k): v for k, v in [
+    ({"COMMONFACTOR"}, LABELS[frozenset({"COMMONFACTOR"})]),
+    ({"NAIVEREALISM", "NOSENSEDATA"}, LABELS[frozenset({"NAIVEREALISM", "NOSENSEDATA"})]),
+    ({"NAIVEREALISM", "FROMHALLUCINATION"}, LABELS[frozenset({"NAIVEREALISM", "FROMHALLUCINATION"})]),
+    ({"INVERTEDSPECTRUM"}, "representationalism: phenomenal character is fixed by content (Harman 1990; "
+                           "Tye 1995; Dretske 1995)"),
+    ({"INVERTEDQUALIA"}, "representationalism: inverted experiences differ in what they represent"),
+    ({"TRANSPARENCY"}, "qualia theory: experiences have qualities beyond their content (Peacocke "
+                       "1983; Block 1990)"),
+    ({"TRANSPARENTCONTENT"}, "qualia theory that accepts transparency"),
+]}
 
 
 if __name__ == "__main__":

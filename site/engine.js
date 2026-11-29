@@ -72,6 +72,14 @@ class Analysis {
 
   clashCore() { return unsatCore(this.base, i => this.tree(i), [this.s]); }
 
+  // The view already entails S: a minimal support among the base, or null.
+  // Not for a tautology (logic alone gives it) or a clash.
+  alreadyFollows() {
+    if (!this.base.length || this.status() !== 'contingent') return null;
+    const neg = [notTree(this.s)];
+    return this.unsat(this.base, neg) ? unsatCore(this.base, i => this.tree(i), neg) : null;
+  }
+
   forcedAtoms() {
     const out = [];
     for (const a of [...this.atoms].sort()) {
@@ -83,25 +91,36 @@ class Analysis {
     return out;
   }
 
-  // Atlas claims S (with the base) entails or excludes.
+  // Atlas claims S (with the base) entails or excludes. byDefault: entailed conditionals
+  // whose condition S refutes; their support and steps are those of the failed condition.
   claimEffects() {
-    const entailed = [], excluded = [];
+    const entailed = [], excluded = [], byDefault = [];
     for (const c of candidateClaims(this.atoms)) {
       if (this.base.includes(c)) continue;
-      const yes = this.supportFor(this.tree(c));
-      if (yes) entailed.push({ claim: c, kind: 'entailed', target: this.tree(c), support: yes });
+      const yes = this.supportFor(this.tree(c)), fails = yes && this.failedCondition(this.tree(c));
+      if (fails) byDefault.push({ claim: c, kind: 'byDefault', target: notTree(this.tree(c)[1]), support: fails });
+      else if (yes) entailed.push({ claim: c, kind: 'entailed', target: this.tree(c), support: yes });
       const no = this.supportFor(notTree(this.tree(c)));
       if (no) excluded.push({ claim: c, kind: 'excluded', target: notTree(this.tree(c)), support: no });
     }
-    return { entailed, excluded };
+    return { entailed, excluded, byDefault };
+  }
+
+  // "if A, then B" true only because its condition fails: S with the base entails
+  // not-A (the support for that) and does not entail B. Else null.
+  failedCondition(target) {
+    if (target[0] !== 'imp' || this.unsat(this.assumptions, [notTree(target[2])])) return null;
+    return this.supportFor(notTree(target[1]));
   }
 
   // For each debate using S's own atoms: which positions S is compatible with.
+  // own: the debate holds every atom of S (the statement's own debate).
   positions() {
-    const own = new Set(atomsIn(this.s));
-    return ATLAS.debates.filter(d => d.atoms.some(a => own.has(a))).map(d => {
+    const atoms = [...new Set(atomsIn(this.s))], set = new Set(atoms);
+    return ATLAS.debates.filter(d => d.atoms.some(a => set.has(a))).map(d => {
       const ok = p => satisfiable([this.s, ...d.claims.filter(c => !p.drop.includes(c)).map(c => this.tree(c))]);
-      return { debate: d, fits: d.positions.filter(ok), fails: d.positions.filter(p => !ok(p)) };
+      return { debate: d, fits: d.positions.filter(ok), fails: d.positions.filter(p => !ok(p)),
+               own: atoms.every(a => d.atoms.includes(a)) };
     });
   }
 }

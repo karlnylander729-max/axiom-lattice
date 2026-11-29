@@ -30,13 +30,19 @@ AXIOMS = [
 LABELS = {frozenset({k}): v for k, v in {
     "DCT": "morality is independent of God's commands",
     "COMMANDARBITRARY": "modified divine command theory: obligations from a good God's commands (Adams)",
-    "NOTARBITRARY": "morality is arbitrary (voluntarism: Ockham)",
+    "NOTARBITRARY": "morality is arbitrary (voluntarism: Ockham c. 1320)",
     "DCTGOD": "divine command theory without God",
-    "DCTKNOW": "metaphysics, not epistemology: we know morality without knowing its source (Adams)",
+    "DCTKNOW": "metaphysics, not epistemology: we know morality without knowing its source (R. M. Adams 1999)",
     "ATHEISTKNOW": "atheists lack moral knowledge",
     "KCNOATHEIST": "atheists know God's commands without knowing they are God's",
 }.items()}
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop; a position joins the views it holds.
+CORES = {frozenset(k): v for k, v in [
+    ({"COMMANDARBITRARY", "DCTKNOW"}, "modified divine command theory (R. M. Adams 1999)"),
+    ({"NOTARBITRARY"}, "morality is arbitrary (voluntarism: Ockham c. 1320)"),
+    ({"DCTKNOW"}, "metaphysics, not epistemology: we know morality without knowing its source (R. M. Adams 1999)"),
+]}
 
 
 if __name__ == "__main__":

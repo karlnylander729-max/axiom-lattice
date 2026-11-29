@@ -104,7 +104,10 @@ DEFS = {
     "Jk": f"forall x p. (knows(x, p) <-> ({jb('x', 'p')} and true(p)))",
     "Nl": (f"forall x p. (knows(x, p) <-> ({jb('x', 'p')} and true(p) and "
            "forall q. (infers(x, p, q) -> true(q))))"),
-    "An": "exists c. forall x p. (knows(x, p) <-> (believes(x, p) and true(p) and applies(c, p)))",
+    # the further condition c applies to x's believing p (that_believes(x, p)), so it can
+    # depend on the knower as well as the proposition (e.g. x's justification for p)
+    "An": ("exists c. forall x p. (knows(x, p) <-> (believes(x, p) and true(p) and "
+           "applies(c, that_believes(x, p))))"),
     "Ks": "state(knowing) and mental(knowing)",
     # justification
     "Ji": ("forall x y p. (((forall q. ((exists r. (reflection(r) and owns(x, r) and justifies(r, q))) "
@@ -345,7 +348,8 @@ DEFS = {
            "and perceives(y, x)))"),
     "Yp": (f"exists g. (exists_at(g, the_actual_world) and {f(GODLIKE, 'g')} and forall x. "
            "((physical(x) and not exists c. (creature(c) and perceives(c, x))) -> perceives(g, x)))"),
-    "Kt": "exists p q x. (knows(we, p) and about(p, q) and intrinsic(q, x))",
+    "Kt": ("exists p q x. (exists u w. (actual(u) and accessible(u, w) and "
+           "holds_at(that_knows(we, p), w)) and about(p, q) and intrinsic(q, x))"),
     "Kx": ("forall p x. ((knows(we, p) and about(p, x)) -> (appears(we, p) and "
            "exists l t. (place(l) and located(x, l) and time(t))))"),
     "Ty": "knows(we, things_in_themselves_cause_our_sensations)",
@@ -360,6 +364,7 @@ SKIPPED = {
     "Bh": "same as Bl: truth of a knowledge sentence relative to speaker, assessor and stakes",
     "Ns": "same as Bl: 'stakes make no difference' needs the six-place knowledge-truth relation",
     "Rx": "assessment-relative truth: true takes one argument; no relativised truth predicate",
+    "Xo": "truth of a knowledge sentence relative to a speaker context: true takes one argument (see Bl)",
     "Sr": "approximate truth has no primitive; true(t) would over-say",
     "Pf": "approximate truth has no primitive (see Sr)",
     "Lq": "linear dynamics versus collapse has no primitive",
@@ -442,26 +447,26 @@ CONCEPTS = {
         ("infallible justification", "p",
          "(believes(we, p) and true(p) and exists j. (justifies(j, p) and owns(we, j) and "
          "forall w. ((world(w) and exists_at(j, w)) -> holds_at(p, w))))"),
-        ("knowledge first: knowing is primitive", "p", "knows(we, p)"),
+        ("knowledge first: knowing is primitive (no analysis: it uses knowing itself)", "p",
+         "knows(we, p)"),
     ],
     "justification": [
-        ("access internalism: a justifier the subject can access", "p",
-         "exists j. (justifies(j, p) and access(we, j))"),
+        ("access internalism: support the subject can access", "p",
+         "exists j. (supports(j, p) and access(we, j))"),
         ("evidentialism: possessed evidence supports it", "p",
          "exists e. (supports(e, p) and owns(we, e))"),
         ("process reliabilism: a reliable process produced it", "p",
          "exists q. (process(q) and reliable(q) and causes(q, p))"),
         ("coherentism: membership in a mutually supporting system of beliefs", "p",
          "exists s. (system(s) and part_of(p, s) and forall q. (part_of(q, s) -> (believes(we, q) "
-         "and exists r. (part_of(r, s) and supports(r, q)))))"),
-        ("foundationalism: basic, or supported by a justified belief", "p",
-         "(basic(p) or exists q. (reason(q, p) and believes(we, q) and "
-         "exists j. justifies(j, q)))"),
+         "and exists r. (part_of(r, s) and not r = q and supports(r, q)))))"),
+        ("foundationalism: basic, or supported by a basic belief (one step of the chain only)", "p",
+         "(basic(p) or exists q. (reason(q, p) and believes(we, q) and basic(q)))"),
     ],
     "truth": [
         ("correspondence to a fact", "p", "exists x. (fact(x) and corresponds(p, x))"),
-        ("deflationary: holding at the actual world, nothing more", "p",
-         "exists w. (actual(w) and holds_at(p, w))"),
+        ("deflationary: to be true is just to hold; being true has no further, substantive nature",
+         "p", "(exists w. (actual(w) and holds_at(p, w))) and not substantive(being_true)"),
         ("epistemic: accepted at the ideal end of inquiry", "p",
          "exists i. (inquiry(i) and perfect(i) and complete(i) and accept(i, p))"),
         ("coherence with a consistent system of beliefs", "p",
@@ -469,15 +474,18 @@ CONCEPTS = {
          "and exists w. (world(w) and forall q. (part_of(q, s) -> holds_at(q, w))))"),
     ],
     "meaningful": [
-        ("verifiability: some experience bears on it", "s",
-         "exists e. (empirical(e) and (supports(e, s) or exists n. (opposite(n, s) and supports(e, n))))"),
-        ("truth conditions: it holds at some worlds and not others", "s",
-         "exists w v. (world(w) and world(v) and holds_at(s, w) and not holds_at(s, v))"),
+        ("verifiability: some experience bears on it, or its meaning alone settles it (analytic)", "s",
+         "(exists e. (empirical(e) and (supports(e, s) or exists n. (opposite(n, s) and supports(e, n))))) "
+         "or exists w m. (part_of(w, s) and means(w, m) and (grounds(m, s) or "
+         "exists n. (opposite(n, s) and grounds(m, n))))"),
+        ("truth conditions: there is a condition under which it is true (it holds at exactly "
+         "the worlds where that condition holds)", "s",
+         "exists c. (condition(c, s) and forall w. (world(w) -> (holds_at(s, w) <-> holds_at(c, w))))"),
         ("use: a community uses it", "s", "exists c. (community(c) and uses(c, s))"),
         ("picture: it depicts a situation by sharing its form", "s",
          "exists x g. (situation(x) and depicts(s, x) and form(g, s) and form(g, x))"),
         ("speaker intention: someone uses it intending to convey something", "s",
-         "exists x p y. (uses(x, s) and intends(x, p) and conveys(x, p, y))"),
+         "exists x p y. (uses(x, s) and intends(x, p) and conveys(s, p, y))"),
     ],
     "a priori": [
         ("justified by reflection", "p",
@@ -485,7 +493,7 @@ CONCEPTS = {
         ("independent of experience", "p",
          "(knows(we, p) and not exists e. (empirical(e) and justifies(e, p)))"),
         ("true in virtue of meaning (analytic)", "p",
-         "(knows(we, p) and exists w m. (means(w, m) and grounds(m, p)))"),
+         "(knows(we, p) and exists w m. (part_of(w, p) and means(w, m) and grounds(m, p)))"),
         ("unrevisable by experience", "p", f"(knows(we, p) and not {f(REVISABLE, 'p')})"),
     ],
 }

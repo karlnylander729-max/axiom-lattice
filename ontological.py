@@ -76,10 +76,25 @@ LABELS = {frozenset({k}): v for k, v in {
                        "(Anselm; cf. Plantinga 1974)",
     "MODALSYMMETRY": "a maximally great being possibly fails to exist, yet exists, against S5",
     "GREATISGOD": "a maximally great being is not God",
-    "GODNONNAT": "naturalistic theism",
+    "GODNONNAT": "naturalistic theism (see Spinoza 1677)",
     "NATONLY": "non-natural facts exist: God is not a natural being",
 }.items()}
 NAME = namer(LABELS)
+
+# Familiar views, in textbook order: the classical argument, the modal argument, then theism.
+CORES = {frozenset(k): v for k, v in [
+    ({"REALPREDICATE"}, "existence is not a real predicate (Kant 1781)"),
+    ({"ISLANDPARODY"}, "the parody fails: islands have no intrinsic maximum (Plantinga 1974)"),
+    ({"POSSIBLENOGREAT"}, "modal ontological argument: a maximally great being exists necessarily (Hartshorne 1962; Plantinga 1974)"),
+    ({"POSSIBLEGREAT"}, "ontological disproof: a maximally great being is impossible (Findlay 1948)"),
+    ({"MODALONTOLOGICAL"}, "modal logic S5 does not hold for what is possible and necessary (Salmon 1989)"),
+    ({"NATONLY"}, "supernatural theism (Swinburne 1977)"),
+    # Summa Theologiae I q.2 a.1 ad 2: not everyone who hears "God" grasps that it means
+    # something than which nothing greater can be thought; God's existence is not evident to us.
+    ({"GREATESTIDEA", "NATONLY", "POSSIBLENOGREAT"},
+     "God exists, but the idea of God is not understood well enough for this proof (Aquinas c. 1270)"),
+    ({"GODNONNAT"}, "naturalistic theism (see Spinoza 1677)"),
+]}
 
 
 if __name__ == "__main__":

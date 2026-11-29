@@ -1,0 +1,607 @@
+{
+"domain": [
+"e0",
+"e1"
+],
+"names": {
+"one_box": "e1",
+"chooser": "e0",
+"two_box": "e0",
+"predictor": "e0",
+"predictor_is_reliable": "e0",
+"evidential_expected_value": "e0",
+"expected_wealth": "e0",
+"the_actual_world": "e0",
+"the_past": "e1"
+},
+"arity": {
+"true": 1,
+"ought": 2,
+"deserves": 2,
+"judges": 2,
+"motivates": 2,
+"accept": 2,
+"wrong": 1,
+"permissible": 1,
+"right": 1,
+"better": 2,
+"worse": 2,
+"leads": 2,
+"consequence": 2,
+"belongs": 2,
+"owns": 2,
+"guilty": 1,
+"innocent": 1,
+"option": 2,
+"state": 1,
+"causes": 2,
+"outcome": 1,
+"holds_at": 2,
+"reliable": 1,
+"knows": 2,
+"maximizes": 2,
+"world": 1,
+"actual": 1,
+"accessible": 2,
+"act": 1,
+"available": 2,
+"does": 2,
+"event": 1,
+"behaviour": 2,
+"effect_of": 2,
+"later": 2,
+"before": 2,
+"smaller": 2,
+"larger": 2,
+"includes": 2,
+"part_of": 2,
+"offspring": 2,
+"parent": 2,
+"supernatural": 1,
+"natural": 1,
+"animal": 1,
+"material": 1,
+"cell": 1,
+"lump": 1,
+"instance": 2,
+"mental": 1,
+"conscious": 1,
+"physical": 1,
+"exists_at": 2,
+"functional": 1,
+"believes": 2,
+"system": 1,
+"formal": 1,
+"proves": 2,
+"mathematical": 1,
+"statement": 1,
+"reason": 2,
+"about": 2,
+"justifies": 2,
+"depends": 2,
+"mind": 1,
+"human": 1,
+"finite": 1,
+"opposite": 2,
+"sentence": 1,
+"person": 1,
+"proposition": 1,
+"time": 1,
+"number": 1,
+"agent": 1
+},
+"holds": {
+"true": [
+[
+"e1"
+]
+],
+"ought": [],
+"deserves": [],
+"judges": [],
+"motivates": [],
+"accept": [],
+"wrong": [],
+"permissible": [],
+"right": [],
+"better": [],
+"worse": [],
+"leads": [],
+"consequence": [],
+"belongs": [
+[
+"e0",
+"e0"
+],
+[
+"e0",
+"e1"
+],
+[
+"e1",
+"e0"
+],
+[
+"e1",
+"e1"
+]
+],
+"owns": [
+[
+"e0",
+"e0"
+],
+[
+"e0",
+"e1"
+],
+[
+"e1",
+"e0"
+],
+[
+"e1",
+"e1"
+]
+],
+"guilty": [],
+"innocent": [],
+"option": [
+[
+"e0",
+"e0"
+],
+[
+"e0",
+"e1"
+],
+[
+"e1",
+"e0"
+],
+[
+"e1",
+"e1"
+]
+],
+"state": [
+[
+"e1"
+]
+],
+"causes": [
+[
+"e0",
+"e1"
+]
+],
+"outcome": [],
+"holds_at": [
+[
+"e1",
+"e0"
+],
+[
+"e1",
+"e1"
+]
+],
+"reliable": [],
+"knows": [],
+"maximizes": [],
+"world": [
+[
+"e0"
+]
+],
+"actual": [
+[
+"e0"
+]
+],
+"accessible": [
+[
+"e0",
+"e0"
+]
+],
+"act": [],
+"available": [],
+"does": [],
+"event": [],
+"behaviour": [],
+"effect_of": [
+[
+"e1",
+"e0"
+]
+],
+"later": [],
+"before": [],
+"smaller": [],
+"larger": [],
+"includes": [],
+"part_of": [],
+"offspring": [],
+"parent": [],
+"supernatural": [],
+"natural": [],
+"animal": [],
+"material": [],
+"cell": [],
+"lump": [],
+"instance": [
+[
+"e0",
+"e0"
+],
+[
+"e0",
+"e1"
+],
+[
+"e1",
+"e0"
+],
+[
+"e1",
+"e1"
+]
+],
+"mental": [
+[
+"e0"
+],
+[
+"e1"
+]
+],
+"conscious": [
+[
+"e0"
+],
+[
+"e1"
+]
+],
+"physical": [
+[
+"e0"
+],
+[
+"e1"
+]
+],
+"exists_at": [
+[
+"e1",
+"e0"
+]
+],
+"functional": [],
+"believes": [],
+"system": [],
+"formal": [],
+"proves": [
+[
+"e0",
+"e0"
+],
+[
+"e0",
+"e1"
+],
+[
+"e1",
+"e1"
+]
+],
+"mathematical": [],
+"statement": [],
+"reason": [],
+"about": [],
+"justifies": [
+[
+"e0",
+"e0"
+],
+[
+"e0",
+"e1"
+],
+[
+"e1",
+"e0"
+],
+[
+"e1",
+"e1"
+]
+],
+"depends": [],
+"mind": [],
+"human": [],
+"finite": [],
+"opposite": [],
+"sentence": [
+[
+"e0"
+]
+],
+"person": [],
+"proposition": [],
+"time": [],
+"number": [],
+"agent": []
+},
+"funcs": {
+"that_ought": [
+[
+[
+"e0",
+"e0"
+],
+"e0"
+],
+[
+[
+"e0",
+"e1"
+],
+"e0"
+],
+[
+[
+"e1",
+"e0"
+],
+"e0"
+],
+[
+[
+"e1",
+"e1"
+],
+"e0"
+]
+],
+"that_deserves": [
+[
+[
+"e0",
+"e0"
+],
+"e0"
+],
+[
+[
+"e0",
+"e1"
+],
+"e0"
+],
+[
+[
+"e1",
+"e0"
+],
+"e0"
+],
+[
+[
+"e1",
+"e1"
+],
+"e0"
+]
+],
+"that_judges": [
+[
+[
+"e0",
+"e0"
+],
+"e0"
+],
+[
+[
+"e0",
+"e1"
+],
+"e0"
+],
+[
+[
+"e1",
+"e0"
+],
+"e0"
+],
+[
+[
+"e1",
+"e1"
+],
+"e0"
+]
+],
+"that_motivates": [
+[
+[
+"e0",
+"e0"
+],
+"e0"
+],
+[
+[
+"e0",
+"e1"
+],
+"e0"
+],
+[
+[
+"e1",
+"e0"
+],
+"e0"
+],
+[
+[
+"e1",
+"e1"
+],
+"e0"
+]
+],
+"that_accept": [
+[
+[
+"e0",
+"e0"
+],
+"e0"
+],
+[
+[
+"e0",
+"e1"
+],
+"e0"
+],
+[
+[
+"e1",
+"e0"
+],
+"e0"
+],
+[
+[
+"e1",
+"e1"
+],
+"e0"
+]
+],
+"that_knows": [
+[
+[
+"e0",
+"e0"
+],
+"e0"
+],
+[
+[
+"e0",
+"e1"
+],
+"e0"
+],
+[
+[
+"e1",
+"e0"
+],
+"e0"
+],
+[
+[
+"e1",
+"e1"
+],
+"e0"
+]
+],
+"that_believes": [
+[
+[
+"e0",
+"e0"
+],
+"e0"
+],
+[
+[
+"e0",
+"e1"
+],
+"e0"
+],
+[
+[
+"e1",
+"e0"
+],
+"e0"
+],
+[
+[
+"e1",
+"e1"
+],
+"e0"
+]
+],
+"godel_sentence": [
+[
+[
+"e0"
+],
+"e0"
+],
+[
+[
+"e1"
+],
+"e0"
+]
+],
+"conjunction_of": [
+[
+[
+"e0",
+"e0"
+],
+"e0"
+],
+[
+[
+"e0",
+"e1"
+],
+"e0"
+],
+[
+[
+"e1",
+"e0"
+],
+"e0"
+],
+[
+[
+"e1",
+"e1"
+],
+"e1"
+]
+],
+"nobody_knows": [
+[
+[
+"e0"
+],
+"e1"
+],
+[
+[
+"e1"
+],
+"e1"
+]
+]
+}
+}

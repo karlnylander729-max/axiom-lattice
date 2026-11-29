@@ -17,7 +17,7 @@ AXIOMS = [
     Axiom("RPPRECEDES", "The readiness-potential starts before the reported time of "
                    "conscious choice.",
           "Lb", lambda w: w["Lb"],
-          sources="Libet"),
+          sources="Libet 1983"),
     Axiom("RPINITIATES", "So the readiness potential, not the conscious choice, "
           "starts our acts.",
           "Lb → ¬Cw", lambda w: not w["Lb"] or not w["Cw"],
@@ -38,8 +38,8 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "RPPRECEDES": "the timing reports are unreliable (Banks & Isham)",
-    "RPINITIATES": "the readiness potential is not a choice (Mele; Schurger: neural noise)",
+    "RPPRECEDES": "the timing reports are unreliable (Banks & Isham 2009)",
+    "RPINITIATES": "the readiness potential is not a choice (Mele 2009; Schurger 2012: neural noise)",
     "CONSCIOUSWILL": "conscious choices do not start our acts",
     "SOURCE": "no source freedom",
     "SOURCEWILL": "source freedom without conscious start or veto",
@@ -49,6 +49,7 @@ LABELS = {frozenset({k}): v for k, v in {
 LABELS |= {frozenset(k): v for k, v in [
     ({"CONSCIOUSWILL", "VETONEURO"}, "conscious will acts only by veto (free won't: Libet 1999)"),
     ({"CONSCIOUSWILL", "SOURCE"}, "conscious will is an illusion (Wegner 2002)"),
+    ({"CONSCIOUSWILL", "SOURCEWILL"}, "free will without a conscious start (Dennett 2003)"),
 ]}
 NAME = namer(LABELS)
 

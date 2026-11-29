@@ -13,11 +13,18 @@ Conventions used below:
 - that_ought(x, a) and that_deserves(x, y) (primitives.FUNCTIONS) are
   the propositions that x ought to do a and that x deserves y: the
   content of a moral judgment, and a desert fact with grounds.
-- "can"/"would" are mostly read as actual (non-modal) claims; this
-  under-says modal force but never adds content.
+- "can"/"would" are mostly read as claims about the things of the domain,
+  which include possible agents and acts (as in defs_being); where the
+  modal force is the point of the claim (M, hypothetical consent), it is
+  stated over worlds with the that_* propositions.
+- "God" is never a constant: GOD(g) is an actual God-like being, and a
+  definition about God quantifies over one (as in defs_being).
 """
 
+from .defs_being import leeway, reasons_responsive
 from .defs_knowing import GODLIKE
+
+GOD = "(exists_at({0}, the_actual_world) and " + GODLIKE + ")"
 
 # --- shared fragments (plain text, inlined into the sentences) -------------
 
@@ -132,7 +139,8 @@ DEFS = {
 
     # --- metaethics, normativity ---
     "B": "forall x j. (judges(x, j) and moral(j)) -> believes(x, j)",
-    "M": "forall x j. (judges(x, j) and moral(j)) -> motivates(j, x)",
+    "M": ("forall w. accessible(the_actual_world, w) -> forall x j. (moral(j) and"
+          " holds_at(that_judges(x, j), w)) -> holds_at(that_motivates(j, x), w)"),
     "E": "exists x p. person(x) and knows(x, p) and moral(p)",
     "T": ("exists f. fact(f) and moral(f) and objective(f)"
           " and forall t. attitude(t) -> not depends(f, t)"),
@@ -143,10 +151,11 @@ DEFS = {
     "Wk": "exists r a y. reason(r, a) and admire(a, y) and not worth(y, admiration)",
 
     # --- God and morality ---
-    "Dc": ("exists_at(god, the_actual_world) and " + GODLIKE.format("god") +
-           " and forall x a. (duty(x, a) <-> commands(god, x, a))"),
+    "Dc": ("exists g. " + GOD.format("g") +
+           " and forall x a. (duty(x, a) <-> commands(g, x, a))"),
     "Kc": ("forall x p. (knows(x, p) and moral(p)) ->"
-           " exists q. knows(x, q) and about(q, god)"),
+           " exists q g y b. knows(x, q) and " + GOD.format("g") +
+           " and commands(g, y, b) and about(q, b)"),
     "Ka": ("exists x p. person(x) and believes(x, there_is_no_god)"
            " and knows(x, p) and moral(p)"),
 
@@ -358,12 +367,29 @@ POSTULATES = [
     ("the proposition that x deserves y",
      "forall x y. (true(that_deserves(x, y)) <-> deserves(x, y))",
      "primitives.FUNCTIONS: that_deserves(x, y) is true just when x deserves y"),
+    ("the proposition that x judges y",
+     "forall x y. (true(that_judges(x, y)) <-> judges(x, y))",
+     "primitives.FUNCTIONS: that_judges(x, y) is true just when x judges y"),
+    ("the proposition that x motivates y",
+     "forall x y. (true(that_motivates(x, y)) <-> motivates(x, y))",
+     "primitives.FUNCTIONS: that_motivates(x, y) is true just when x motivates y"),
+    ("the proposition that x accepts y",
+     "forall x y. (true(that_accept(x, y)) <-> accept(x, y))",
+     "primitives.FUNCTIONS: that_accept(x, y) is true just when x accepts y"),
     ("wrong_not_permissible", "forall a. wrong(a) -> not permissible(a)",
      "'wrong' and 'permissible' are contradictories on every theory"),
     ("right_permissible", "forall a. right(a) -> permissible(a)",
      "what is morally right is morally allowed"),
     ("better_asymmetric", "forall x y. better(x, y) -> not better(y, x)",
      "'better than' is asymmetric (transitivity is disputed, asymmetry is not)"),
+    ("worse is the converse of better", "forall x y. (worse(x, y) <-> better(y, x))",
+     "primitives: 'x is worse than y' says that y is better than x"),
+    ("lead is the converse of consequence", "forall x y. (leads(x, y) <-> consequence(y, x))",
+     "primitives: 'x leads to y' says that y is a consequence of x"),
+    ("belong is the converse of own", "forall x y. (belongs(x, y) <-> owns(y, x))",
+     "primitives: 'x belongs to y' says that y owns x"),
+    ("guilty and innocent exclude each other", "forall x. not (guilty(x) and innocent(x))",
+     "primitives: 'innocent' means not guilty of a crime"),
     ("newcomb_case",
      "option(one_box, chooser) and option(two_box, chooser) and "
      + DOMINATES.format(o1="two_box", o2="one_box"),
@@ -378,14 +404,16 @@ POSTULATES = [
 
 CONCEPTS = {
     "moral responsibility": [
-        ("leeway: could have done otherwise", "x",
-         "exists a b. does(x, a) and able(x, b) and not does(x, b)"),
+        ("leeway: could have done otherwise", "x", leeway("x")),
         ("source: acts issue from a free will", "x",
          "free(x) and exists a. does(x, a) and wills(x, a)"),
-        ("reasons-responsiveness", "x",
-         "exists a r. does(x, a) and reason(r, a) and responds(x, r)"),
-        ("control over outcomes", "x",
-         "forall e. responsible(x, e) -> able(x, e)"),
+        ("reasons-responsiveness: the acting mechanism would refrain given a sufficient reason",
+         "x", reasons_responsive("x")),
+        ("control over outcomes: for each outcome of its acts, one available act guarantees it"
+         " and another rules it out", "x",
+         "exists a. does(x, a) and forall a e. (does(x, a) and outcome(e) and causes(a, e)) -> exists b c. (available(b, x)"
+         " and available(c, x) and forall w. (world(w) -> ((holds_at(b, w) -> holds_at(e, w))"
+         " and (holds_at(c, w) -> not holds_at(e, w)))))"),
     ],
     "harm": [
         ("harm as causing pain", "a",
@@ -393,15 +421,19 @@ CONCEPTS = {
         ("harm as thwarting a desire", "a",
          "exists y d. desires(y, d) and prevents(a, d)"),
         ("harm as injury", "a",
-         "exists y i. injury(i) and victim(y, a) and causes(a, i)"),
-        ("harm as making someone worse off", "a", "exists y. harms(a, y)"),
+         "exists y i. injury(i) and causes(a, i) and victim(y, i)"),
+        ("harm as making someone worse off: depriving someone of a good", "a",
+         "exists y g. good(g) and deprives(a, y, g)"),
     ],
     "justice of a society": [
         ("equality", "s",
          "society(s) and forall y z. (member(y, s) and member(z, s)) -> not better_off(y, z)"),
         ("utility", "s", "society(s) and maximizes(s, aggregate_well_being)"),
-        ("entitlement: all holdings justly acquired or transferred", "s",
-         "society(s) and forall y h. (member(y, s) and owns(y, h)) -> instance(h, just_holding)"),
+        ("entitlement: each holding came by gift, exchange or one's own labour"
+         " (the last step of its history only)", "s",
+         "society(s) and forall y h. (member(y, s) and owns(y, h)) -> ((exists z. gives(z, h, y))"
+         " or (exists g. exchanges(y, g, h))"
+         " or (exists l. labour(l) and does(y, l) and derives(h, l)))"),
         ("contract behind a veil of ignorance", "s",
          "society(s) and exists p x. party(x, veil) and chooses(x, p) and corresponds(s, p)"),
         ("desert: each gets what each deserves", "s",
@@ -409,16 +441,18 @@ CONCEPTS = {
     ],
     "desert of income": [
         ("desert by market contribution", "x",
-         "forall i. (income(i, x) and exists m. market(m) and source(m, i)) -> deserves(x, i)"),
-        ("desert by effort, not luck", "x",
-         "forall i. (income(i, x) and exists t. skill(t, x) and innate(t) and source(t, i))"
-         " -> not deserves(x, i)"),
+         "forall i. income(i, x) -> exists m. market(m) and source(m, i)"),
+        ("desert by effort, not luck: income comes from one's own labour, not innate talent", "x",
+         "forall i. income(i, x) -> (exists l. labour(l) and does(x, l) and source(l, i))"
+         " and not (exists t. skill(t, x) and innate(t) and source(t, i))"),
     ],
     "consent to an act": [
         ("actual acceptance by all affected", "a",
          "forall y. (person(y) and affect(a, y)) -> accept(y, a)"),
-        ("hypothetical: all affected would gain", "a",
-         "forall y. (person(y) and affect(a, y)) -> benefits(a, y)"),
+        ("hypothetical: all affected would accept it if asked under fair conditions", "a",
+         "forall y. (person(y) and affect(a, y)) -> exists s. situation(s) and fair(s) and"
+         " about(s, a) and forall w. (world(w) and close(w, the_actual_world) and holds_at(s, w))"
+         " -> holds_at(that_accept(y, a), w)"),
         ("tacit: no affected citizen objects", "a",
          "forall y. (person(y) and affect(a, y)) -> not rejects(y, a)"),
     ],
@@ -433,19 +467,33 @@ CONCEPTS = {
          "exists x. engages(y, x) and exists z. cares(x, z) and about(y, z)"),
     ],
     "person (bearer of a right to life)": [
-        ("self-conscious reasoner", "x",
-         "conscious(x) and exists r. reasoning(r) and able(x, r)"),
+        ("self-conscious reasoner: conscious, aware of itself, able to reason", "x",
+         "conscious(x) and (exists t. thought(t) and instance(x, t) and about(t, x))"
+         " and exists r. reasoning(r) and able(x, r)"),
         ("living human being", "x", "human(x) and alive(x)"),
         ("being with a future like ours", "x",
-         "exists f. resembles(f, our_future) and exists a. deprives(a, x, f)"),
+         "exists f. resembles(f, our_future) and owns(x, f)"),
     ],
     "woman": [
         ("biological: adult human female", "x", "adult(x) and human(x) and female(x)"),
-        ("psychological: identifies as a woman", "x", "ascribes(x, womanhood, x)"),
+        ("psychological: identifies with the social position based on perceived female sex", "x",
+         "exists p. " + WOMAN_POSITION.format(p="p") + " and ascribes(x, p, x)"),
         ("social: holds a position based on perceived female sex", "x",
          "exists p. " + WOMAN_POSITION.format(p="p") + " and located(x, p)"),
         ("hierarchy: subordinated for perceived female sex", "x",
-         "exists p z. " + WOMAN_POSITION.format(p="p") + " and located(x, p) and subordinates(z, x)"),
+         "exists p q z. " + WOMAN_POSITION.format(p="p") + " and located(x, p) and "
+         + MAN_POSITION.format(p="q") + " and located(z, q) and subordinates(z, x)"),
+    ],
+    "man": [
+        ("biological: adult human male", "x", "adult(x) and human(x) and male(x)"),
+        ("psychological: identifies with the social position based on perceived male sex", "x",
+         "exists p. " + MAN_POSITION.format(p="p") + " and ascribes(x, p, x)"),
+        ("social: holds a position based on perceived male sex", "x",
+         "exists p. " + MAN_POSITION.format(p="p") + " and located(x, p)"),
+        ("hierarchy: privileged for perceived male sex", "x",
+         "exists p q. " + MAN_POSITION.format(p="p") + " and located(x, p) and "
+         + WOMAN_POSITION.format(p="q") + " and forall z. located(z, q) ->"
+         " exists y. located(y, p) and subordinates(y, z)"),
     ],
     "virtuous agent": [
         ("wisdom without vice", "x", VIRTUOUS.format(x="x")),

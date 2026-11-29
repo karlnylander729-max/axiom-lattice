@@ -63,7 +63,7 @@ LABELS = {frozenset({k}): v for k, v in {
                       "permissible harm: Kamm 2007)",
     "DOUBLEEFFECT": "no doctrine of double effect",
     "LOOPCASE": "turning in the loop case is wrong",
-    "LOOPMEANS": "in the loop the harm is foreseen, not intended (triple effect: Kamm 2007)",
+    "LOOPMEANS": "double effect allows turning in the loop case",
     "DDEINTENT": "the doctrine tests the structure of the act, not the agent's intention",
     "NOINTENT": "intentions bear on permissibility (Quinn 1989)",
     "SELFCOST": "one may impose a cost one would not bear oneself",
@@ -71,7 +71,25 @@ LABELS = {frozenset({k}): v for k, v in {
     "DDENOTAC": "the doctrine inside consequentialism (consequentializing)",
 }.items()}
 NAME = namer(LABELS)
-
+# Named views, keyed by the axioms they drop, in textbook order. A view's source holds its
+# key verdicts (turning, pushing, the loop, intention); no name joins a view whose holder
+# rejects one of them. SIDE: the answer to the self-sacrifice argument (Thomson 2008), which
+# every position that keeps SWITCH must give; it is shown as a second line, not in the name.
+CORES = {frozenset(k): v for k, v in [
+    ({"LOOPCASE", "NOINTENT"}, "the doctrine of double effect (Aquinas c. 1270; Quinn 1989)"),
+    ({"DDEINTENT", "LOOPMEANS"}, "the doctrine of triple effect (Kamm 2007)"),
+    ({"DDEINTENT", "LOOPCASE"}, "the means principle (Tadros 2016)"),
+    ({"DOUBLEEFFECT", "TROLLEYPROBLEM"}, "another principle separates the cases (negative duties "
+     "outweigh positive duties: Foot 1967; redirecting a threat: Thomson 1985; permissible harm: "
+     "Kamm 2007)"),
+    ({"DOUBLEEFFECT", "NOPUSH"}, "pushing is permissible too (the consequentialist answer: "
+     "Greene 2013; Singer 2005)"),
+    ({"DOUBLEEFFECT", "SWITCH"}, "a bystander may not turn the trolley (Thomson 2008)"),
+]}
+SIDE = {frozenset(k): v for k, v in [
+    ({"SELFCOST"}, "one may impose a cost one would not bear oneself"),
+    ({"NOSACRIFICE"}, "a bystander must be willing to sacrifice himself"),
+]}
 
 if __name__ == "__main__":
     report_cluster(ATOMS, AXIOMS, NAME)

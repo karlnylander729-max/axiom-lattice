@@ -44,6 +44,20 @@ LABELS = {frozenset({k}): v for k, v in {
     "GODNEED": "meaning without God (naturalism about meaning)",
 }.items()}
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop: the objective-value answer, the subjective one and
+# the theistic one.
+CORES = {frozenset(k): v for k, v in [
+    ({"COSMICNEED", "NOOBJVALUE"}, "objectivism, including the hybrid view: meaning needs "
+                                   "engagement with things of objective value (Wolf 2010; "
+                                   "Metz 2013)"),
+    ({"COSMICNEED", "NOTSISYPHUS"}, "subjectivism: meaning comes from loving what one does "
+                                    "(Taylor 1970)"),
+    ({"COSMIC", "NOOBJVALUE"}, "the theistic view: God gives life objective and cosmic "
+                               "meaning (Cottingham 2003)"),
+]}
+# Extra claims the holders reject: the secular views deny that a meaningful life needs God.
+REJECTS = {frozenset({"COSMICNEED", "NOOBJVALUE"}): frozenset({"GODNEED"}),
+           frozenset({"COSMICNEED", "NOTSISYPHUS"}): frozenset({"GODNEED"})}
 
 
 if __name__ == "__main__":

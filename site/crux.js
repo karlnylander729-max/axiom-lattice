@@ -12,10 +12,14 @@ const CONFLICTS_OF = {};
 for (const k of ATLAS.conflicts) for (const c of k) (CONFLICTS_OF[c] = CONFLICTS_OF[c] || []).push(k);
 
 // Link code: entries ID:t joined by '.', t = credence in tenths; a trailing '+' adds 5%.
+// ID:d is a dropped principle (Reject on a principle). Old links have no 'd': material rejections.
+// A trailing 'a' marks an answer set from a coherence prompt (Route.adjusted).
 function encodeRoute(r) {
   return Object.keys(r.p).map(c => {
+    const a = r.adjusted.has(c) ? 'a' : '';
+    if (r.dropped(c)) return `${c}:d${a}`;
     const pc = percent(r.p[c]);
-    return `${c}:${Math.floor(pc / 10)}${pc % 10 >= 5 ? '+' : ''}`;
+    return `${c}:${Math.floor(pc / 10)}${pc % 10 >= 5 ? '+' : ''}${a}`;
   }).join('.');
 }
 
@@ -30,19 +34,26 @@ function decodeRoute(code) {
   const r = new Route(ATLAS);
   if (code.includes('~')) decodeOldRoute(r, code);
   else for (const entry of code.split('.')) {
-    const m = entry.match(/^(.+):(\d+)(\+?)$/);
+    const m = entry.match(/^(.+):(\d+)(\+?)(a?)$/), d = entry.match(/^(.+):d(a?)$/);
     if (m) r.p[m[1]] = Math.min(1, (Number(m[2]) + (m[3] ? 0.5 : 0)) / 10);
+    if (d && d[1] in ATLAS.claims) r.setDrop(d[1]);
+    if (m?.[4] || d?.[2]) r.adjusted.add((m || d)[1]);
   }
   for (const c in r.p) if (!(c in ATLAS.claims)) delete r.p[c];
+  r.adjusted.forEach(c => { if (!(c in r.p)) r.adjusted.delete(c); });
   r.recompute();
   return r;
 }
 
-// The route that holds a named position of a debate: keep all (100%), drop its drop set (0%).
+// The route that holds a named position of a debate: keep all (100%), drop its drop set
+// (a literal at 0%; a principle as a dropped principle, as the atlas drops axioms). Marked as a
+// position: its stances read "accepts" / "rejects" (panel.js positionWord).
 function positionRoute(d, p) {
   const r = new Route(ATLAS);
   d.claims.forEach(c => { r.p[c] = p.drop.includes(c) ? 0 : 1; });
+  p.drop.forEach(c => { if (!isLiteral(r.trees[c])) r.drops.add(c); });
   r.recompute();
+  r.position = true;
   return r;
 }
 
@@ -104,4 +115,62 @@ function compareRoutes(a, b) {
   const oneSided = Object.keys(ATLAS.claims).filter(c => a.decided(c) !== b.decided(c));
   return { groups, forced, diff, weight: c => weight(a, b, c), total,
     bothAccept: both('accepted'), bothReject: both('rejected'), oneSided };
+}
+
+// ---- Roles inside a crux (presentation only; the groups above stay as they are) ----
+
+// The disagreements in crux g whose acceptance forces the rejection of c.
+const forcedBy = (res, g, c) => [...forcers(res.a.rejected.has(c) ? res.a : res.b, c)].filter(x => g.includes(x));
+
+// For each node, the nodes that force it directly or through others. by(c): the direct forcers.
+function upstream(nodes, by) {
+  const up = {};
+  for (const c of nodes) {
+    const seen = new Set(), stack = [...by(c)];
+    while (stack.length) {
+      const x = stack.pop();
+      if (!seen.has(x)) { seen.add(x); stack.push(...by(x)); }
+    }
+    up[c] = seen;
+  }
+  return up;
+}
+
+// The role of each claim of crux g: {c: {role, from, with, to}}. Forcing is read as a graph,
+// and claims that force one another (a cycle) stand or fall together, so no "follows from"
+// runs in a circle. linked: a principle its rejecter drops with no answer forcing it; it is
+// a root only when every claim of the crux is one. root: no other claim forces it (with: the
+// claims it stands or falls with, role 'together'). follows: other claims force it (from).
+function cruxRoles(res, g) {
+  const by = Object.fromEntries(g.map(c => [c, forcedBy(res, g, c)]));
+  const weak = c => !by[c].length && (res.a.rejected.has(c) ? res.a : res.b).dropped(c);
+  const linked = g.every(weak) ? [] : g.filter(weak), rest = g.filter(c => !linked.includes(c));
+  const up = upstream(rest, c => by[c].filter(x => rest.includes(x))), out = {};
+  for (const c of rest) {
+    const peers = rest.filter(x => x !== c && up[c].has(x) && up[x].has(c));
+    const above = [...up[c]].filter(x => x !== c && !peers.includes(x)), direct = above.filter(x => by[c].includes(x));
+    const role = above.length ? 'follows' : peers.length ? 'together' : 'root';
+    out[c] = { role, from: direct.length ? direct : above, with: peers };
+  }
+  for (const c of linked) out[c] = { role: 'linked', to: g.filter(x => by[x].includes(c)) };
+  return out;
+}
+
+// The smallest atlas conflict that splits the two routes: each member accepted by at least one
+// side, and on each side some disputed members only that side accepts. {a, b, shared} or null.
+// Ties go to the larger gap in credence. roots: when given, only conflicts that hold one of them.
+function minimalSplit(res, roots = null) {
+  const { a, b } = res, diff = new Set(res.diff);
+  let best = null;
+  for (const k of ATLAS.conflicts) {
+    if (roots && !k.some(c => roots.includes(c))) continue;
+    if (!k.every(c => a.accepted.has(c) || b.accepted.has(c))) continue;
+    const onlyA = k.filter(c => !b.accepted.has(c)), onlyB = k.filter(c => !a.accepted.has(c));
+    if (!onlyA.length || !onlyB.length || ![...onlyA, ...onlyB].every(c => diff.has(c))) continue;
+    const size = onlyA.length + onlyB.length, gap = [...onlyA, ...onlyB].reduce((s, c) => s + res.weight(c), 0);
+    if (!best || size < best.size || (size === best.size && gap > best.gap)) {
+      best = { a: onlyA, b: onlyB, shared: k.filter(c => a.accepted.has(c) && b.accepted.has(c)), size, gap };
+    }
+  }
+  return best;
 }

@@ -28,8 +28,7 @@ AXIOMS = [
           lambda w: w["Ey"] and not w["Hv"],
           sources="Thomasson 2015; Schiffer 2003",
           proof="lean/AuditMetaphysics.lean: MetaAudit.EASY"),
-    Axiom("EASYCOMPOSITES", "If so, composite objects exist: there is a table, and a table is "
-          "a composite object.", "Ey → Oc", lambda w: not w["Ey"] or w["Oc"],
+    Axiom("EASYCOMPOSITES", 'If existence questions can be answered by trivial inferences from ordinary truths, some composite objects exist.', "Ey → Oc", lambda w: not w["Ey"] or w["Oc"],
           sources="Thomasson 2007",
           proof="lean/AuditMetaphysics.lean: MetaAudit.EASYCOMPOSITES"),
     Axiom("UNOBSERVABLE", "No possible observation could tell us whether composite objects "

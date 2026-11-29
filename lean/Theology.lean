@@ -276,44 +276,121 @@ theorem MODALSYMMETRY_atoms : (∃ m : Model, Gz m) ∧ (∃ m : Model, Mb m) :=
 
 end Theism
 
-/-! ## Middle knowledge needs true counterfactuals of freedom
+/-! ## Middle knowledge, feasibility and transworld depravity
 
 The counterfactuals of creaturely freedom for the Molinist situation: "placed
 there, the creature would freely do right" (`ccfRight`) and "... would freely
 do wrong" (`ccfWrong`). The anti-Molinist says neither is true, so the two
 are separate primitives. Middle knowledge is God's knowledge of which one
-holds, and knowledge is factive. -/
+holds, and knowledge is factive.
+
+Feasibility: a true counterfactual binds what God can bring about. If the
+creature would do right, no feasible world has it freely doing otherwise; if
+it would do wrong, no feasible world has it freely doing right. The creature
+is free in the libertarian sense: both choices occur in some possible world
+(`free_both`). So any true counterfactual makes some world infeasible
+(CCFINFEAS); transworld depravity is not needed for that. Transworld
+depravity does a different job: every feasible world holds moral evil
+(`Tw`), so no feasible world has moral good without moral evil (TWDNOGOOD). -/
 
 namespace MiddleKnowledge
 
 structure Model where
-  M : Molinist
+  C : Creation
+  freeRight : C.W → Prop           -- in w, the creature freely does right (moral good)
+  freeWrong : C.W → Prop           -- in w, some creature freely does wrong (moral evil)
+  ccfRight : Prop                  -- placed there, the creature would freely do right
   ccfWrong : Prop                  -- placed there, the creature would freely do wrong
   knows : Prop → Prop              -- God knows p (before creating)
   factive : ∀ p, knows p → p       -- knowledge is factive
+  right_binds : ccfRight → ∀ w, C.feasible w → freeRight w
+  wrong_binds : ccfWrong → ∀ w, C.feasible w → ¬ freeRight w
+  free_both : (∃ w, freeRight w) ∧ (∃ w, ¬ freeRight w)
 
 /-- God has middle knowledge: God knows which counterfactual of freedom holds. -/
-def Mk (m : Model) : Prop := m.knows m.M.ccfRight ∨ m.knows m.ccfWrong
+def Mk (m : Model) : Prop := m.knows m.ccfRight ∨ m.knows m.ccfWrong
 
 /-- True counterfactuals of creaturely freedom exist. -/
-def Cc (m : Model) : Prop := m.M.ccfRight ∨ m.ccfWrong
+def Cc (m : Model) : Prop := m.ccfRight ∨ m.ccfWrong
+
+/-- Every possible world is feasible for God. -/
+def Fe (m : Model) : Prop := m.C.AllFeasible
+
+/-- Transworld depravity, in the form the defense uses: every feasible world
+holds moral evil. -/
+def Tw (m : Model) : Prop := ∀ w, m.C.feasible w → m.freeWrong w
+
+/-- Some feasible world has moral good and no moral evil. -/
+def Fw (m : Model) : Prop := ∃ w, m.C.feasible w ∧ m.freeRight w ∧ ¬ m.freeWrong w
 
 theorem MKCCF (m : Model) : Mk m → Cc m
   | .inl h => .inl (m.factive _ h)
   | .inr h => .inr (m.factive _ h)
 
-/-- The creature would do right, God knows it, and every world is feasible. -/
+/-- Any true counterfactual of freedom makes some world infeasible. -/
+theorem CCFINFEAS (m : Model) : Cc m → ¬ Fe m
+  | .inl h, hall => by
+    obtain ⟨w, hw⟩ := m.free_both.2
+    exact hw (m.right_binds h w (hall w))
+  | .inr h, hall => by
+    obtain ⟨w, hw⟩ := m.free_both.1
+    exact m.wrong_binds h w (hall w) hw
+
+theorem TWDNOGOOD (m : Model) : Tw m → ¬ Fw m :=
+  fun h ⟨w, hf, _, hn⟩ => hn (h w hf)
+
+/-- Two worlds: in `true` the creature freely does right, in `false` it
+freely does wrong. -/
+def two (feasible : Bool → Prop) : Creation :=
+  { W := Bool, actual := true, better := fun _ _ => False, evil := fun w => w = false, feasible }
+
+/-- The creature would do right, God knows it, and only the right-doing world
+is feasible. -/
 def molinist : Model where
-  M := { W := Unit, actual := (), better := fun _ _ => False,
-         evil := fun _ => False, feasible := fun _ => True,
-         freeRight := fun _ => True, ccfRight := True,
-         feasible_iff := fun _ => ⟨fun _ => ⟨fun _ => trivial, fun _ => trivial⟩,
-           fun _ => trivial⟩ }
+  C := two fun w => w = true
+  freeRight := fun w => w = true
+  freeWrong := fun w => w = false
+  ccfRight := True
   ccfWrong := False
   knows := id
   factive := fun _ h => h
+  right_binds := fun _ _ h => h
+  wrong_binds := fun h => h.elim
+  free_both := ⟨⟨true, rfl⟩, ⟨false, Bool.noConfusion⟩⟩
+
+/-- No true counterfactuals of freedom; every world is feasible. -/
+def openModel : Model where
+  C := two fun _ => True
+  freeRight := fun w => w = true
+  freeWrong := fun w => w = false
+  ccfRight := False
+  ccfWrong := False
+  knows := fun _ => False
+  factive := fun _ h => h.elim
+  right_binds := fun h => h.elim
+  wrong_binds := fun h => h.elim
+  free_both := ⟨⟨true, rfl⟩, ⟨false, Bool.noConfusion⟩⟩
+
+/-- The creature would do wrong; only the wrong-doing world is feasible. -/
+def depraved : Model where
+  C := two fun w => w = false
+  freeRight := fun w => w = true
+  freeWrong := fun w => w = false
+  ccfRight := False
+  ccfWrong := True
+  knows := id
+  factive := fun _ h => h
+  right_binds := fun h => h.elim
+  wrong_binds := fun _ _ h hr => Bool.noConfusion (h.symm.trans hr)
+  free_both := ⟨⟨true, rfl⟩, ⟨false, Bool.noConfusion⟩⟩
 
 theorem MKCCF_atoms : (∃ m : Model, Cc m) ∧ (∃ m : Model, Mk m) :=
   ⟨⟨molinist, .inl trivial⟩, ⟨molinist, .inl trivial⟩⟩
+
+theorem CCFINFEAS_atoms : (∃ m : Model, Cc m) ∧ (∃ m : Model, Fe m) :=
+  ⟨⟨molinist, .inl trivial⟩, ⟨openModel, fun _ => trivial⟩⟩
+
+theorem TWDNOGOOD_atoms : (∃ m : Model, Fw m) ∧ (∃ m : Model, Tw m) :=
+  ⟨⟨molinist, true, rfl, rfl, Bool.noConfusion⟩, ⟨depraved, fun _ h => h⟩⟩
 
 end MiddleKnowledge

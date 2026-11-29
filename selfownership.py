@@ -52,6 +52,14 @@ MODIFIERS = {
     "LOTTERY": "talents are deserved",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Recognised views, keyed by the axioms they drop; a position joins the cores it is made of.
+CORES = {frozenset(k): v for k, v in [
+    ({"REDISTRIBUTE", "LOTTERYASSET"}, "libertarianism: talents are one's own, deserved or not "
+                                       "(Nozick 1974)"),
+    ({"TAXLABOUR"}, "left-libertarianism: self-owners may be taxed for their use of natural "
+                    "resources (Steiner 1994; Otsuka 2003)"),
+    ({"LOTTERYASSET"}, "talents are one's own, deserved or not (Nozick 1974)"),
+]}
 
 
 if __name__ == "__main__":

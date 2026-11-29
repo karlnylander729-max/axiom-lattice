@@ -13,14 +13,11 @@ AXIOMS = [
     Axiom("SOMEBASIC", "Some normative concept is more basic than all the others.",
           "Rf ∨ Vf ∨ Of ∨ Tf", lambda w: w["Rf"] or w["Vf"] or w["Of"] or w["Tf"],
           proof="lean/AuditEthics.lean: EthCore.SOMEBASIC"),
-    Axiom("BUCKPASSING", "Being good is having features that give reasons to respond in "
-          "favour, so value is not the most basic.", "¬Vf", lambda w: not w["Vf"],
+    Axiom("BUCKPASSING", 'The concept of value is not the most basic normative concept.', "¬Vf", lambda w: not w["Vf"],
           sources="Scanlon 1998"),
-    Axiom("OUGHTREASON", "What one ought to do is what one has most reason to do, so ought is "
-          "not the most basic.", "¬Of", lambda w: not w["Of"],
+    Axiom("OUGHTREASON", 'The concept of ought is not the most basic normative concept.', "¬Of", lambda w: not w["Of"],
           sources="Parfit 2011; Scanlon 2014"),
-    Axiom("REASONEXPLAIN", "A reason is a fact that explains why one ought, so reasons are not "
-          "the most basic.", "¬Rf", lambda w: not w["Rf"],
+    Axiom("REASONEXPLAIN", 'The concept of a reason is not the most basic normative concept.', "¬Rf", lambda w: not w["Rf"],
           sources="Broome 2004; Broome 2013"),
     Axiom("WRONGKIND", "A demon who will punish us unless we admire him gives us reason to "
           "admire him, though he is not admirable.", "Wk", lambda w: w["Wk"],
@@ -30,7 +27,7 @@ AXIOMS = [
           lambda w: not w["Wk"] or not w["Rf"],
           sources="cf. Chappell 2012; McHugh & Way 2016",
           proof="lean/AuditEthics.lean: EthCore.WKRFIT"),
-    Axiom("FITACTS", "Fit concerns attitudes, not acts, so it cannot ground what we ought to do.",
+    Axiom("FITACTS", 'The concept of fittingness is not the most basic normative concept.',
           "¬Tf", lambda w: not w["Tf"]),
     Axiom("CONSPRIORITY", "Act consequentialism defines the right from the good, so ought is "
           "not the most basic.", "Ac → ¬Of", lambda w: not w["Ac"] or not w["Of"],
@@ -52,6 +49,12 @@ MODIFIERS = {
     "WKRFIT": "the right kind of reasons marked out without fit (Schroeder 2010)",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views, keyed by the axioms they drop: two reasons-first replies to the wrong kind of reasons.
+CORES = {frozenset(k): v for k, v in [
+    ({"REASONEXPLAIN", "WKRFIT"}, "reasons-first (Scanlon 1998; Schroeder 2021)"),
+    ({"REASONEXPLAIN", "WRONGKIND"}, "reasons-first: the demon gives a reason only to desire to admire "
+                                     "him (Parfit 2011)"),
+]}
 
 
 if __name__ == "__main__":

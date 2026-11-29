@@ -21,7 +21,7 @@ ATOMS = atoms("Ex", "Pa", "Aw", "Ea", "Wt", "X")
 AXIOMS = [
     Axiom("EXTERNALISM", "Thought content depends on the environment.",
           "Ex", lambda w: w["Ex"],
-          sources="Putnam, Burge"),
+          sources="Putnam 1975; Burge 1979"),
     Axiom("PRIVACCESS", "We know our own thought contents a priori.", "Pa",
           lambda w: w["Pa"]),
     Axiom("EXAPRIORI", "If externalism is true, it is knowable a priori.", "Ex → Ea",
@@ -49,7 +49,7 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "EXTERNALISM": "internalism about content (McKinsey: against strong anti-individualism)",
+    "EXTERNALISM": "internalism about content (McKinsey 1991: against strong anti-individualism)",
     "PRIVACCESS": "externalism defeats a priori self-knowledge",
     "EXAPRIORI": "externalism is known only empirically",
     "WATERCONDITIONAL": "a priori externalism gives no a priori water conditional "
@@ -61,6 +61,14 @@ LABELS = {frozenset({k}): v for k, v in {
     "NOBIV": "we know we are not brains in vats (Putnam)",
 }.items()}
 NAME = namer(LABELS)
+# Named views: transmission failure blocks both a priori arguments; the Dry Earth reply
+# keeps self-knowledge and externalism and blocks the water conditional.
+CORES = {frozenset(k): v for k, v in [
+    ({"APRIORIWATER", "SEMANTICNOBIV"}, "transmission failure (Wright 2000; Davies 2003)"),
+    ({"SEMANTICNOBIV", "WATERCONDITIONAL"},
+     "compatibilism about self-knowledge: the Dry Earth reply, no a priori water conditional "
+     "(McLaughlin & Tye 1998; Brown 2004)"),
+]}
 
 
 if __name__ == "__main__":

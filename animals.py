@@ -34,14 +34,11 @@ AXIOMS = [
     Axiom("MAKESDIFF", "Eating meat is wrong only if one's buying makes a difference to how "
           "many animals suffer.", "Wm → Df", lambda w: not w["Wm"] or w["Df"],
           proof="lean/AuditEthics.lean: EthLives.MAKESDIFF"),
-    Axiom("NODIFF", "A single person's buying makes no difference to how many animals are "
-          "farmed.", "¬Df", lambda w: not w["Df"],
+    Axiom("NODIFF", "A single person's buying meat makes no difference to how many animals suffer.", "¬Df", lambda w: not w["Df"],
           sources="cf. Budolfson 2019"),
-    Axiom("FLOANIMALS", "Many animals have valuable futures too, so if the wrong of killing is "
-          "the loss of a valuable future, killing animals for meat is wrong. This reads 'a "
-          "future like ours' as any valuable future.", "Fl → Wm",
+    Axiom("FLOANIMALS", 'If killing a being is seriously wrong when it deprives the being of a future like ours, eating meat is wrong for those who can live healthy lives without it.', "Fl → Wm",
           lambda w: not w["Fl"] or w["Wm"],
-          sources="cf. Marquis 1989",
+          sources="cf. Marquis 1989; bridge: reads 'a future like ours' as any valuable future",
           proof="lean/AuditEthics.lean: EthLives.FLOANIMALS"),
     Axiom("VEGANBRIDGE", "Egg and dairy farming also causes much suffering and kills male "
           "chicks and calves, so if eating meat is wrong, so is eating eggs and dairy.",
@@ -56,8 +53,8 @@ LABELS = {
     frozenset({"OMNIVORE", "VEGANBRIDGE"}): "vegetarianism",
     frozenset({"SUFFERCOUNTS", "MARGINALCASES"}): "omnivorism: only human suffering counts "
                                                   "directly (human-kind view: Cohen 1986; "
-                                                  "contractualism: Carruthers 1992; cf. "
-                                                  "Williams 2006)",
+                                                  "Williams 2006; contractualism: Carruthers "
+                                                  "1992)",
     frozenset({"SUFFERCOUNTS", "HUMANSTATUS"}): "omnivorism: only rational beings count directly",
     frozenset({"FACTORYFARMS"}): "omnivorism: most meat comes without much suffering",
     frozenset({"NONECESSITY"}): "omnivorism: meat is necessary for health",
@@ -68,6 +65,19 @@ MODIFIERS = {
     "NODIFF": "a purchase may make a difference (expected difference: Kagan 2011)",
     "FLOANIMALS": "killing animals is not the wrong",
 }
+# Named views against eating meat, keyed by the axioms they drop: why one purchase matters.
+# SIDE: the diet that goes with it (eggs and dairy, or not).
+CORES = {frozenset(k): v for k, v in [
+    ({"OMNIVORE", "NODIFF"}, "the expected-difference argument: eating meat is wrong, since one "
+                             "purchase may make a difference (Singer 1975; Norcross 2004; "
+                             "Kagan 2011)"),
+    ({"OMNIVORE", "MAKESDIFF"}, "the rights view: eating meat is wrong even if one purchase "
+                                "changes nothing (Regan 1983)"),
+]}
+SIDE = {frozenset(k): v for k, v in [
+    ({"LACTOOVO"}, "veganism: eggs and dairy are wrong too"),
+    ({"VEGANBRIDGE"}, "vegetarianism: eggs and dairy may be permissible"),
+]}
 NAME = namer(LABELS, MODIFIERS)
 
 

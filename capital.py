@@ -46,13 +46,33 @@ LABELS = {frozenset({k}): v for k, v in {
     "DEATHDESERT": "deserved death may not be imposed by the state",
     "DESERTBASIC": "desert of death without basic desert",
     "WRONGFULEXEC": "an error-free system is possible",
-    "IRREVERSIBLE": "the risk of error is acceptable, as in all punishment",
+    "IRREVERSIBLE": "the risk of error is acceptable, as in all punishment (van den Haag 1986)",
     "DETERRENT": "better deterrence is not established (National Research Council 2012)",
     "CONSEQPUNISH": "punishment is not justified by its consequences",
     "DETERCAP": "deterrence does not license killing",
 }.items()}
 NAME = namer(LABELS)
-
+# Recognised views, keyed by the axioms they drop; a position joins the cores it is made of.
+# Retributivism here is the abolitionist kind (Reiman); the retentionist kind has its own core.
+CORES = {frozenset(k): v for k, v in [
+    ({"CONSEQPUNISH", "IRREVERSIBLE"}, "retributivist retentionism: murderers deserve death, and "
+                                       "the risk of error does not forbid it (Kant 1797; "
+                                       "Primoratz 1989)"),
+    ({"IRREVERSIBLE"}, "the risk of error is acceptable, as in all punishment (van den Haag "
+                       "1986)"),
+    ({"CAPITAL"}, "abolitionism (Bedau 1987; Reiman 1985)"),
+    ({"CONSEQPUNISH"}, "retributivism: punishment is justified by desert, not by its "
+                       "consequences (Reiman 1985; see Kant 1797; see Moore 1997)"),
+    ({"DESERVEDEATH"}, "murderers deserve severe punishment, not death (Nathanson 1987)"),
+    ({"DEATHDESERT"}, "murderers may deserve death, yet the state may not execute them "
+                      "(Reiman 1985)"),
+    ({"DETERRENT"}, "better deterrence is not established (National Research Council 2012)"),
+    ({"DETERCAP"}, "a mixed theory: punishment aims at good consequences, but deterrence does not "
+                   "license killing (see Hart 1968)"),
+]}
+# The retributivist retentionist also rejects consequentialist grounds: a variant core (its
+# key holds its own extra) beside the maximal position that drops only IRREVERSIBLE.
+REJECTS = {frozenset({"CONSEQPUNISH", "IRREVERSIBLE"}): frozenset({"CONSEQPUNISH"})}
 
 if __name__ == "__main__":
     report_cluster(ATOMS, AXIOMS, NAME)

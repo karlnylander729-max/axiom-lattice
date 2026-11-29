@@ -40,7 +40,7 @@ def _term(t, glosses):
     if isinstance(t, Func):
         args = [_term(a, glosses) for a in t.args]
         if t.name in glosses:
-            return glosses[t.name].format(*args)
+            return glosses[t.name].format(*object_form(glosses[t.name], args))
         return f"{t.name}({', '.join(args)})"
     return t.name if isinstance(t, Var) else t.name.replace("_", " ")
 
@@ -67,10 +67,19 @@ def agree(template, first):
     return f"{head} {verb}{space}{tail}"
 
 
+def object_form(template, args):
+    """'we' in an object place reads 'us': '{0} is available to {1}' -> 'available to us'.
+    A place is a subject place when it opens the template or follows 'that '."""
+    def subject(k):
+        at = template.find("{%d}" % k)
+        return at == 0 or template[:at].endswith("that ")
+    return ["us" if a == "we" and not subject(k) else a for k, a in enumerate(args)]
+
+
 def _atom(f, glosses):
     args = [_term(t, glosses) for t in f.args]
     if f.name in glosses:
-        return agree(glosses[f.name], args[0] if args else "").format(*args)
+        return agree(glosses[f.name], args[0] if args else "").format(*object_form(glosses[f.name], args))
     return f"{f.name}({', '.join(args)})" if args else f.name
 
 

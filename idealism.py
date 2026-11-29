@@ -43,7 +43,7 @@ AXIOMS = [
           lambda w: w["Oo"] or not w["Up"] or w["Yp"],
           sources="Berkeley 1713",
           proof="lean/AuditEpistemology.lean: AEKnow.PERCEIVEDBYGOD"),
-    Axiom("NOPERCEIVER", "No mind perceives the objects that no creature perceives.", "¬Yp",
+    Axiom("NOPERCEIVER", 'God does not perceive the objects that no creature perceives.', "¬Yp",
           lambda w: not w["Yp"]),
     Axiom("PERCEIVERISGOD", "If God perceives the objects that no creature perceives, God exists: "
           "only an omniscient mind perceives every such object.", "Yp → Y",
@@ -72,6 +72,11 @@ MODIFIERS = {
     "NATONLY": "non-natural facts exist: God is not a natural being",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views: the two recognised forms of idealism.
+CORES = {frozenset(k): v for k, v in [
+    ({"MINDINDEPENDENCE", "NATONLY", "NOPERCEIVER"}, "theistic idealism (Berkeley 1710, 1713)"),
+    ({"MINDINDEPENDENCE", "PERCEIVEDBYGOD"}, "phenomenalism (Mill 1865; Ayer 1940)"),
+]}
 
 
 if __name__ == "__main__":

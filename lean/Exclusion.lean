@@ -6,9 +6,12 @@ distinct mental state also causes it, the effect is overdetermined. It is
 not. So mental causes are physical (or epiphenomenal).
 
 Two readings of "cause":
-- Production: a cause is an actual sufficient condition. Two distinct
-  actual sufficient conditions of one effect overdetermine it. On this
-  reading the exclusion step is valid (`exclusion_production`).
+- Production (sufficiency; the exclusion principle's reading, atom Pr):
+  a cause is an actual sufficient condition. Two distinct actual
+  sufficient conditions of one effect overdetermine it. On this reading
+  the exclusion step is valid (`exclusion_production`). This is not
+  Hall's (2004) production concept, on which both overdeterminers are
+  causes.
 - Difference-making: x causes e iff e occurs, and in the closest world
   where x fails, e fails. A concrete multiple-realization model satisfies
   closure (a sufficient physical condition), mental causation and

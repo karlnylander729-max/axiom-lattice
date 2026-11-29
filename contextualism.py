@@ -2,9 +2,11 @@
 
 Imports NOBIV (atom X) from epistemology: contextualism answers the
 skeptic by letting 'we know we are not brains in vats' be true in
-ordinary contexts (CXANSWER). An invariantist who keeps the low-stakes
-verdict knows an ordinary fact, so by closure knows that we are not
-brains in vats (INVARIANTANSWER), or must deny closure. Run: uv run contextualism.py
+ordinary contexts (CXANSWER, atom Xo), while in skeptical contexts the
+denial NOBIV is true, so contextualists keep it. An invariantist who keeps
+the low-stakes verdict knows an ordinary fact, so by closure knows that we
+are not brains in vats (INVARIANTANSWER), or must deny closure.
+Run: uv run contextualism.py
 """
 import epistemology
 from dictionary import atoms
@@ -13,7 +15,7 @@ from report import namer, report_cluster
 
 NOBIV = next(a for a in epistemology.AXIOMS if a.id == "NOBIV")
 
-ATOMS = atoms("Bl", "Bh", "Ns", "Cx", "Rx", "Dr", "X")
+ATOMS = atoms("Bl", "Bh", "Ns", "Cx", "Rx", "Dr", "X", "Xo")
 
 AXIOMS = [
     Axiom("LOWBANK", "When little is at stake, 'I know the bank will be open' is true.", "Bl",
@@ -38,8 +40,9 @@ AXIOMS = [
           proof="lean/AuditEpistemology.lean: AEKnow.CXNODISAGREE"),
     Axiom("NOASSESSREL", "The truth of a sentence does not depend on the context of the one who "
           "assesses it.", "¬Rx", lambda w: not w["Rx"]),
-    Axiom("CXANSWER", "If contextualism is true, then in ordinary contexts we know we are not "
-          "brains in vats.", "Cx → X", lambda w: not w["Cx"] or w["X"],
+    Axiom("CXANSWER", "If the content of 'knows' differs with the context of the speaker, then "
+          "in an ordinary context a speaker says something true with 'we know we are not brains "
+          "in vats'.", "Cx → Xo", lambda w: not w["Cx"] or w["Xo"],
           sources="Cohen 1988; DeRose 1995; Lewis 1996",
           proof="lean/AuditEpistemology.lean: AEKnow.CXANSWER"),
     NOBIV,
@@ -64,13 +67,20 @@ LABELS = {
     frozenset({"NOASSESSREL"}): "relativism about knowledge sentences (MacFarlane 2005)",
 }
 MODIFIERS = {
-    "NOBIV": "answers the skeptic: we know we are not brains in vats (Cohen 1988; "
-             "DeRose 1995; Moore 1939; Pryor 2000)",
+    "NOBIV": "answers the skeptic: we know we are not brains in vats (Moore 1939; Pryor 2000)",
     "INVARIANTANSWER": "closure fails: ordinary knowledge without knowing we are not brains in "
                        "vats (Dretske 1970; Nozick 1981)",
-    "CXANSWER": "context does not answer the skeptic",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views: one per answer to the bank cases, one per answer to the skeptic.
+CORES = {frozenset(k): v for k, v in [
+    ({"DISAGREE"}, "contextualism: the speakers talk past each other (Cohen 1988; DeRose 1995; "
+                   "Lewis 1996)"),
+    ({"HIGHBANK"}, "moderate invariantism: the denial is false but apt (Rysiew 2001; Brown 2006)"),
+    ({"PURISM"}, "interest-relative invariantism (Hawthorne 2004; Stanley 2005)"),
+    ({"NOBIV"}, "common-sense knowledge answers the skeptic (Moore 1939; Pryor 2000)"),
+    ({"INVARIANTANSWER"}, "closure denial (Dretske 1970; Nozick 1981)"),
+]}
 
 
 if __name__ == "__main__":

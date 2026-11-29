@@ -32,14 +32,11 @@ AXIOMS = [
           lambda w: not w["Hf"] or (not w["Nw"] and not w["Ke"]),
           sources="Carruthers 1989; denied by Rosenthal 2005",
           proof="lean/AuditMind.lean: MindAudit.HOTEXCLUDES"),
-    Axiom("NEWBORNS", "Newborn human infants are conscious: the brain structures that support "
-          "consciousness in adults already work at birth.", "Nw", lambda w: w["Nw"],
+    Axiom("NEWBORNS", 'Newborn human infants are conscious.', "Nw", lambda w: w["Nw"],
           sources="Lagercrantz & Changeux 2009"),
-    Axiom("CATS", "Cats are conscious: they have brains much like ours and behave as we do in "
-          "pain.", "Ke", lambda w: w["Ke"],
+    Axiom("CATS", 'Cats are conscious.', "Ke", lambda w: w["Ke"],
           sources="Low et al. 2012 (Cambridge Declaration on Consciousness)"),
-    Axiom("INSECTS", "Insects are conscious: structures in their brains build an integrated model "
-          "of the world and the body, as the midbrain does in ours.", "Bu", lambda w: w["Bu"],
+    Axiom("INSECTS", 'Insects are conscious.', "Bu", lambda w: w["Bu"],
           sources="Barron & Klein 2016"),
     Axiom("SMALLBRAINS", "Insect brains do not have enough neurons to support consciousness.",
           "Bx", lambda w: w["Bx"],
@@ -47,18 +44,15 @@ AXIOMS = [
     Axiom("SMALLNOTCONSCIOUS", "If so, insects are not conscious.", "Bx → ¬Bu",
           lambda w: not w["Bx"] or not w["Bu"],
           proof="lean/AuditMind.lean: MindAudit.SMALLNOTCONSCIOUS"),
-    Axiom("PLANTS", "Plants are conscious: they sense, combine signals and learn, as animals do.",
+    Axiom("PLANTS", 'Plants are conscious.',
           "Vp", lambda w: w["Vp"],
           sources="Calvo 2017"),
-    Axiom("NERVOUSSYSTEM", "Only beings with a nervous system are conscious; plants and computer "
-          "programs have none.", "¬Vp ∧ ¬Aa", lambda w: not w["Vp"] and not w["Aa"],
+    Axiom("NERVOUSSYSTEM", 'Plants are not conscious, and no computer program that exists now, such as a large language model, is conscious.', "¬Vp ∧ ¬Aa", lambda w: not w["Vp"] and not w["Aa"],
           sources="Taiz et al. 2019",
           proof="lean/AuditMind.lean: MindAudit.NERVOUSSYSTEM"),
-    Axiom("AISPEECH", "Some computer programs that exist now, such as large language models, are "
-          "conscious: they talk about their experiences as we do.", "Aa", lambda w: w["Aa"],
+    Axiom("AISPEECH", 'Some computer programs that exist now, such as large language models, are conscious.', "Aa", lambda w: w["Aa"],
           sources="discussed in Chalmers 2023"),
-    Axiom("AIINDICATORS", "No computer program that exists now is conscious: none has the global "
-          "workspace or the recurrent processing that the leading theories name.", "¬Aa",
+    Axiom("AIINDICATORS", 'No computer program that exists now is conscious.', "¬Aa",
           lambda w: not w["Aa"],
           sources="Butlin et al. 2023; Chalmers 2023"),
     Axiom("PROGRAMDIGITAL", "Computer programs that exist now run on digital computers: if one "
@@ -91,6 +85,17 @@ LABELS = {frozenset({k}): v for k, v in {
 LABELS[frozenset({"NEWBORNS", "CATS"})] = ("higher-order theory: newborns and cats are not "
                                            "conscious (Carruthers 1989)")
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop: newborns and cats, insects, plants, programs.
+CORES = {frozenset(k): v for k, v in [
+    ({"HIGHERORDERTHOUGHT"}, "first-order theory of consciousness (Dretske 1995; Tye 1995; Block 2011)"),
+    ({"HOTEXCLUDES"}, "higher-order thought theory (Rosenthal 2005)"),
+    ({"NEWBORNS", "CATS"}, "higher-order theory: newborns and cats are not conscious (Carruthers 1989)"),
+    ({"SMALLBRAINS"}, "small brains suffice for consciousness (Barron & Klein 2016)"),
+    ({"INSECTS"}, "insects are not conscious (Adamo 2016)"),
+    ({"PLANTS"}, "plants are not conscious (Taiz 2019)"),
+    ({"NERVOUSSYSTEM"}, "plant consciousness (Calvo 2017)"),
+    ({"AISPEECH"}, "no computer program that exists now is conscious (Butlin 2023; Chalmers 2023)"),
+]}
 
 
 if __name__ == "__main__":

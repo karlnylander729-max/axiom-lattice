@@ -12,10 +12,10 @@ ATOMS = atoms("Kw", "X", "W", "T", "Z")
 
 AXIOMS = [
     Axiom("EXTKNOW", "We know we have hands.", "Kw", lambda w: w["Kw"]),
-    Axiom("KCLOSURE", "Knowledge is closed under known entailment.", "Kw → X",
+    Axiom("KCLOSURE", 'If we know ordinary facts about the external world, we know we are not brains in vats.', "Kw → X",
           lambda w: not w["Kw"] or w["X"],
           proof="lean/AuditEpistemology.lean: AEKnow.KCLOSURE"),
-    Axiom("NOBIV", "We cannot know we are not brains in vats.", "¬X",
+    Axiom("NOBIV", "We do not know we are not brains in vats.", "¬X",
           lambda w: not w["X"]),
     Axiom("EPISTREAL", "Epistemic reasons exist (denying them undermines itself).", "W",
           lambda w: w["W"]),
@@ -41,6 +41,15 @@ MODIFIERS = {
     "NATONLY": "epistemic non-naturalism (Cuneo)",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views: one per answer to skepticism, one per answer on epistemic reasons.
+CORES = {frozenset(k): v for k, v in [
+    ({"EXTKNOW"}, "external-world skepticism (Unger 1975; see Stroud 1984)"),
+    ({"KCLOSURE"}, "closure denial (Dretske 1970; Nozick 1981)"),
+    ({"NOBIV"}, "common-sense knowledge answers the skeptic (Moore 1939; Pryor 2000)"),
+    ({"EPISTREAL"}, "epistemic error theory (Olson 2014; Streumer 2017)"),
+    ({"EPNONNAT"}, "epistemic naturalism (Quine 1969; Kornblith 2002)"),
+    ({"NATONLY"}, "epistemic non-naturalism (Cuneo 2007)"),
+]}
 
 
 if __name__ == "__main__":

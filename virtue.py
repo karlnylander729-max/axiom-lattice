@@ -49,15 +49,14 @@ AXIOMS = [
           "to prevent more violations of it by others.", "Ri → Mz",
           lambda w: not w["Ri"] or w["Mz"],
           proof="lean/AuditEthics.lean: EthCore.CONSTRMIN"),
-    Axiom("PARADOX", "If violating a constraint is bad, it cannot be wrong to violate it once "
-          "to prevent more violations (paradox of deontology).", "¬Mz",
+    Axiom("PARADOX", 'It is never wrong to violate a constraint to prevent more violations of the same constraint by others.', "¬Mz",
           lambda w: not w["Mz"],
           sources="Scheffler 1982; Kagan 1989"),
 ]
 
 # Core views, keyed by the axioms they drop; modifiers for other drops.
 LABELS = {
-    frozenset({"VIRTUERIGHT", "DEONTOLOGY"}): "consequentialism (Sidgwick)",
+    frozenset({"VIRTUERIGHT", "DEONTOLOGY"}): "consequentialism (Sidgwick 1907)",
     frozenset({"VIRTUERIGHT", "ACTCONS"}): "deontology (Kant, Ross)",
     frozenset({"DEONTOLOGY", "ACTCONS"}): "virtue ethics (Hursthouse 1999; cf. Anscombe 1958)",
     frozenset({"VIRTUERIVAL"}): "virtue ethics combined with a rival account",
@@ -76,6 +75,14 @@ MODIFIERS = {
     "PARADOX": "constraints are about what one does, not what happens (agent-relativity)",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views, keyed by the axioms they drop; a position joins the views it holds.
+CORES = {frozenset(k): v for k, v in [
+    ({"ACTCONS", "VIRTUERIGHT", "PARADOX"}, "deontology with agent-relative constraints (Nagel 1986; Kamm 2007)"),
+    ({"VIRTUERIGHT", "CONSTRNOTAC", "PARADOX"}, "agent-relative consequentialism (Sen 1982; Portmore 2011)"),
+    # Hursthouse's reply to the guidance objection; the self-improvement objection is Johnson 2003.
+    ({"ACTCONS", "DEONTOLOGY", "NOGUIDE", "SELFIMPROVE"}, "virtue ethics: virtue rules guide acts "
+                                                         "(Hursthouse 1991; Hursthouse 1999)"),
+]}
 
 
 if __name__ == "__main__":

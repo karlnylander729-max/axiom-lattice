@@ -56,12 +56,20 @@ LABELS = {frozenset({k}): v for k, v in {
     "DEVIANTNOSUFF": "deviant chains are not reason-caused in the relevant sense",
     "AKRASIA": "no weakness of will (Socrates, Hare)",
     "WANTMOST": "we can act against our strongest desire (Holton 2009)",
-    "JUDGEWANT": "judgment and desire can come apart (Watson; Mele 1987)",
+    "JUDGEWANT": "judgment and desire can come apart (Watson 1977; Mele 1987)",
     "NOAKRASIAPRINC": "akrasia despite P1 and P2: prima facie vs unconditional judgments (Davidson 1970)",
     "JUDGEMOTIV": "judgment-desire connection without moral motivation",
     "INTERNAL": "moral judgments do not necessarily motivate (motivational externalism)",
 }.items()}
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop; a position joins the views it holds.
+CORES = {frozenset(k): v for k, v in [
+    ({"CAUSALANALYSIS"}, "the causal theory of acting for reasons (Davidson 1963; Davidson 1973)"),
+    ({"AKRASIA"}, "weakness of will is impossible (Plato c. 380 BC; Hare 1963)"),
+    ({"NOAKRASIAPRINC"}, "akrasia despite P1 and P2: prima facie vs unconditional judgments (Davidson 1970)"),
+    ({"JUDGEWANT"}, "judgment and desire can come apart (Watson 1977; Mele 1987)"),
+    ({"WANTMOST"}, "we can act against our strongest desire (Holton 2009)"),
+]}
 
 
 if __name__ == "__main__":

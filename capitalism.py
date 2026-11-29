@@ -12,9 +12,7 @@ from report import namer, report_cluster
 ATOMS = atoms("Sl", "Ay", "Xp", "Ow", "Sd")
 
 AXIOMS = [
-    Axiom("CALCULATION", "Without private property in the means of production, no market "
-          "prices for them exist, so planners cannot calculate how to use resources well; "
-          "socialism is not achievable on a large scale.", "¬Ay", lambda w: not w["Ay"],
+    Axiom("CALCULATION", 'Socialism is not achievable on a large scale.', "¬Ay", lambda w: not w["Ay"],
           sources="Mises 1920; Hayek 1945"),
     Axiom("PREFERACHIEVABLE", "We ought to prefer socialism only if it is achievable on a large "
           "scale.", "Sl → Ay", lambda w: not w["Sl"] or w["Ay"],
@@ -73,6 +71,19 @@ MODIFIERS = {
     "EXPLOITATION": "the case rests on equality and community, not on exploitation",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Recognised views, keyed by the axioms they drop; a position joins the cores it is made of.
+CORES = {frozenset(k): v for k, v in [
+    ({"CALCULATION"}, "market socialism: socialism with markets is achievable (Lange 1936; "
+                      "Roemer 1994)"),
+    ({"PREFERACHIEVABLE"}, "socialism as an ideal, even if it is not now achievable "
+                           "(cf. Cohen 2009)"),
+    ({"EXPLOITATION"}, "the case for socialism rests on equality and community, not on "
+                       "exploitation (Cohen 2009)"),
+    ({"EXPLOITOWN"}, "exploitation wrongs workers because the means of production are unequally "
+                     "owned, not because of self-ownership (Roemer 1982; Cohen 1995)"),
+    ({"CONSENTINGADULTS"}, "self-ownership does not rule out socialism, given joint ownership "
+                           "of the world (Cohen 1995)"),
+]}
 
 
 if __name__ == "__main__":

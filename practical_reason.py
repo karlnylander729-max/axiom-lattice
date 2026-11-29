@@ -48,8 +48,7 @@ AXIOMS = [
     Axiom("PRACTICALWISDOM", "Practical reason is practical wisdom: the virtuous person's ability "
           "to see what a good human life calls for in each situation.", "Wi", lambda w: w["Wi"],
           sources="Aristotle, Nicomachean Ethics VI; McDowell 1979; Foot 2001"),
-    Axiom("WISDOMCATEGORICAL", "If so, everyone has a reason to act as the wise person would, "
-          "whatever they desire.", "Wi → Kv", lambda w: not w["Wi"] or w["Kv"],
+    Axiom("WISDOMCATEGORICAL", 'If practical reason is practical wisdom, everyone has a reason to be moral, no matter what they desire.', "Wi → Kv", lambda w: not w["Wi"] or w["Kv"],
           sources="McDowell 1995; Foot 2001",
           proof="lean/AuditEthics.lean: EthCore.WISDOMCATEGORICAL"),
     Axiom("UNCODIFIABLE", "If so, no rules can guide the unwise to what practical wisdom sees.",
@@ -88,6 +87,16 @@ LABELS[frozenset({"CONSTITUTIVISM", "PRACTICALWISDOM"})] = (
     "instrumentalism: every reason depends on desire, so the amoralist has no reason to be moral "
     "(Hume 1739; Williams 1981)")
 NAME = namer(LABELS)
+# Recognised views, keyed by the axioms they drop; a position joins the cores it is made of.
+CORES = {frozenset(k): v for k, v in [
+    ({"PRACTICALWISDOM", "SHMAGENCY"}, "constitutivism: the nature of acting binds every agent "
+                                       "to the moral law (Kant 1785; Korsgaard 2009)"),
+    ({"CONSTITUTIVISM", "PROCEDURENEEDED"}, "practical wisdom: the wise see what the good life "
+                                            "calls for, and no rule guides the unwise there "
+                                            "(McDowell 1979; Foot 2001)"),
+    ({"INSTRUMENTALISM"}, "reasons externalism: some reasons do not depend on desire "
+                          "(Nagel 1970; Parfit 2011)"),
+]}
 
 
 if __name__ == "__main__":

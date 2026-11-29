@@ -19,7 +19,7 @@ AXIOMS = [
           "Ft → Dg ∨ Mv", lambda w: not w["Ft"] or w["Dg"] or w["Mv"],
           proof="lean/AuditTheology.lean: TheoGod.EXPLAIN"),
     Axiom("NOMULTIVERSE", "There is no multiverse.", "¬Mv", lambda w: not w["Mv"]),
-    Axiom("DESIGNGOD", "If the universe was designed, God exists (contested).", "Dg → Y",
+    Axiom("DESIGNGOD", 'If the universe was designed, God exists.', "Dg → Y",
           lambda w: not w["Dg"] or w["Y"],
           sources="denied by Hume 1779, Dialogues V, XI (Philo)",
           proof="lean/AuditTheology.lean: TheoGod.DESIGNGOD"),
@@ -30,11 +30,11 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "FINETUNED": "no real fine-tuning",
-    "EXPLAIN": "fine-tuning needs no further explanation (observation selection: Sober)",
+    "EXPLAIN": "fine-tuning needs no further explanation (observation selection: Sober 2003)",
     "NOMULTIVERSE": "multiverse explanation",
     "DESIGNGOD": "designer that is not God (Hume 1779)",
     "GODNONNAT": "naturalistic theism",
-    "NATONLY": "design argument (Swinburne, Collins)",
+    "NATONLY": "design argument (Swinburne 2004; Collins 2009)",
 }.items()}
 NAME = namer(LABELS)
 

@@ -134,6 +134,7 @@ ATOM_STATUS = {
     "Ve": ("thesis", "Vague existence; Lewis and Sider deny it."),
     "Gb": _d("Logic", "Truth.Gb"),
     "Sh": _d("Logic", "Truth.Sh"),
+    "Cl": _d("Logic", "Truth.Cl"),
     "Hp": _d("Logic", "Truth.Hp"),
     # aesthetics, fine-tuning, truth, causation
     "Af": _d("AuditScience", "SciMain.Af"),
@@ -182,6 +183,7 @@ ATOM_STATUS = {
     "Ie": ("normative", "A statement about epistemic justification."),
     "Tr": ("thesis", "The reality of time; McTaggart denies it."),
     "As": ("thesis", "The A-theory of time."),
+    "Xa": _d("AuditMetaphysics", "MetaAudit.Xa"),
     # theology on primitives, Molinism
     "Bc": _d("Theology", "Creation.Perfect"),
     "Fe": _d("Theology", "Creation.AllFeasible"),
@@ -190,7 +192,8 @@ ATOM_STATUS = {
     "Cc": _d("Theology", "MiddleKnowledge.Cc"),
     "Gd": _d("AuditTheology", "TheoGrounding.Gd"),
     "Hc": _d("NoChoice", "World.AboutPast"),
-    "Tw": ("thesis", "Transworld depravity; Lean's `depravity` is a model, not a definition."),
+    "Tw": ("thesis", "Transworld depravity; Lean's `MiddleKnowledge.Tw` states only its upshot (every feasible world holds moral evil)."),
+    "Fw": _d("Theology", "MiddleKnowledge.Fw"),
     "Ne": ("empirical", "That earthquakes and disease cause suffering is observed."),
     "Fa": ("posit", "Fallen non-human free creatures are a posit of Plantinga's defense."),
     "Gr": _d("Theology", "Creation.Gratuitous"),
@@ -246,6 +249,7 @@ ATOM_STATUS = {
     "Cx": _d("Reasons", "Bank.Cx"),
     "Rx": _d("Reasons", "Bank.Rx"),
     "Dr": ("thesis", "A statement about disagreement data, read off speakers' behaviour and judgments."),
+    "Xo": ("thesis", "A verdict on what an anti-skeptical knowledge sentence says in ordinary contexts."),
     # a priori knowledge and concepts
     "Ap": _d("Reasons", "APriori.Ap"),
     "Ad": ("thesis", "The analytic-synthetic distinction; Quine denies it."),
@@ -740,11 +744,13 @@ AXIOM_KIND = {
     # vagueness
     "GENBIV": PREMISE,
     "BIVSHARP": ("proven", "Follows from the Lean definitions of its atoms."),
-    "TOLERANCE": PREMISE, "HEAPS": PREMISE,
+    "INSTANCECUTOFF": ("proven", "A true instance makes the existential true: the Lean truth model's meaning postulate for 'some number is the cutoff'."),
+    "NOCUTOFF": PREMISE, "TOLERANCE": PREMISE, "HEAPS": PREMISE,
     "GENBIVFUT": ("proven", "An instance of a universal statement, since future contingents are meaningful statements."),
     "GAPSHARP": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "HIGHERORDER": PREMISE,
     # aesthetics
     "BETTERTASTE": PREMISE, "BETTERFACT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "FAULTLESS": PREMISE,
+    "BETTERFAULT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "FAULTNOFACT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "AESTHNONNAT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # fine-tuning
     "FINETUNED": PREMISE, "EXPLAIN": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOMULTIVERSE": PREMISE,
@@ -805,13 +811,15 @@ AXIOM_KIND = {
     "IBEIND": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # McTaggart
     "TIMEREAL": PREMISE, "NEEDSA": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "ACONTRA": PREMISE,
+    "MCTAGGART": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "NOINCOMPAT": PROVEN,
     "BETERNAL": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "APRESENT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "RELIEFPAST": PREMISE, "THANKGOODNESS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # Molinism
     "MIDDLEKNOW": PREMISE,
     "MKCCF": ("proven", "Middle knowledge is knowledge of counterfactuals of freedom, and knowledge is factive."),
-    "TRANSWORLD": PREMISE, "CCFINFEAS": PROVEN, "GROUNDING": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "TRANSWORLD": PREMISE, "TWDNOGOOD": PROVEN, "GOODFEASIBLE": PREMISE, "CCFINFEAS": PROVEN, "GROUNDING": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "NOGROUNDS": PREMISE, "HARDCCF": PREMISE, "HARDCCFFIX": PROVEN,
     # analysis of knowledge
     "FALLIBLE": PREMISE, "GETTIERCASE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "BARNCASE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "ANTILUCK": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),

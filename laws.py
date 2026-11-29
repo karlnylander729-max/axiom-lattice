@@ -16,9 +16,9 @@ KEEPLAWS = Axiom("KEEPLAWS", "No available act leads to a world where our laws f
 AXIOMS = [
     KEEPLAWS,
     Axiom("SUMMARYLAWS", "Laws only summarize what happens.", "Hl", lambda w: w["Hl"],
-          sources="Lewis"),
-    Axiom("SUMMARYCHOICE", "If laws are summaries, we could act so that they would be different.", "Hl → ¬Kl", lambda w: not w["Hl"] or not w["Kl"],
-          sources="Beebee & Mele",
+          sources="Lewis 1973"),
+    Axiom("SUMMARYCHOICE", 'If laws only summarize what happens and do not govern it, some available act leads to a world where our laws of nature fail.', "Hl → ¬Kl", lambda w: not w["Hl"] or not w["Kl"],
+          sources="Beebee & Mele 2002",
           proof="lean/AuditMetaphysics.lean: MetaAudit.SUMMARYCHOICE"),
     Axiom("GOVERNING", "Laws govern what happens (by necessitation, or as primitive laws).", "Gv",
           lambda w: w["Gv"],
@@ -34,14 +34,20 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "KEEPLAWS": "we could act so that a law would be broken (local miracles: Lewis 1981; Beebee & Mele)",
-    "SUMMARYLAWS": "governing laws (Armstrong, Maudlin)",
-    "GOVERNING": "laws as summaries of what happens (Lewis)",
+    "KEEPLAWS": "we could act so that a law would be broken (local miracles: Lewis 1981; Beebee & Mele 2002)",
+    "SUMMARYLAWS": "governing laws (Armstrong 1983; Maudlin 2007)",
+    "GOVERNING": "laws as summaries of what happens (Lewis 1973)",
     "SUMMARYCHOICE": "summary laws we still cannot act against",
     "RIVALS": "laws both summarize and govern",
     "GOVKEEP": "governing laws we could act against",
 }.items()}
 NAME = namer(LABELS)
+
+# Familiar views: what laws are, then whether we could act against them.
+CORES = {frozenset(k): v for k, v in [
+    ({"GOVERNING"}, "laws as summaries of what happens (Lewis 1973)"),
+    ({"KEEPLAWS"}, "we could act so that a law would be broken (local miracles: Lewis 1981; Beebee & Mele 2002)"),
+]}
 
 
 if __name__ == "__main__":

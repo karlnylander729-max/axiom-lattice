@@ -1,26 +1,39 @@
 * { box-sizing: border-box; }
+/* Headings keep the look of the classes on them (.k, .name). */
+h1, h2, h3 { font: inherit; margin: 0; }
+/* Buttons that look like text: defined words, text links, search results. */
+:where(button.w, button.linklike, button.pick) { background: none; border: 0; border-radius: 0; padding: 0; margin: 0;
+  font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
+.linklike { color: #7a9cff; font-size: 12.5px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Inside a line, hidden text stays inline: an absolute box is block-level, so copied or
+   read-out text (innerText) would break the line around it (round 23). */
+span.sr-only { position: static; display: inline-block; margin: -1px; vertical-align: top; clip-path: inset(50%); }
+:focus-visible { outline: 2px solid #f0d68a; outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+h1.clash-head { font-weight: 700; }
 body { margin: 0; background: #07090d; color: #d9dce2; font: 14px/1.5 -apple-system, Helvetica, sans-serif;
        display: flex; height: 100vh; overflow: hidden; }
 #map { flex: 1; height: 100vh; min-width: 0; display: block; }
 #panel { width: 390px; background: #0e1118; border-left: 1px solid #1d2230; overflow-y: auto; padding: 20px; }
-#hint { position: absolute; left: 14px; bottom: 12px; color: #4d5464; font-size: 12px; pointer-events: none; }
-.k { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #5f6676; margin: 18px 0 6px; }
+#hint { position: absolute; left: 14px; bottom: 12px; color: #8a92a2; font-size: 12px; pointer-events: none; }
+.k { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #8a92a2; margin: 18px 0 6px; }
 .k:first-child { margin-top: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { background: #161a24; border: 1px solid #252b3a; color: #c3c8d2; border-radius: 14px; padding: 3px 10px;
-        cursor: pointer; font-size: 12.5px; }
+        cursor: pointer; font-size: 12.5px; text-transform: inherit; letter-spacing: inherit; }
 .chip:hover { border-color: #f0d68a; color: #f0d68a; }
 .claim { font-size: 17px; color: #eef0f4; margin: 6px 0 10px; }
 .btns { display: flex; gap: 8px; margin: 12px 0; }
-button { background: #161a24; border: 1px solid #2c3345; color: #d9dce2; border-radius: 6px; padding: 7px 16px;
+button:where(:not(.w, .linklike, .pick)) { background: #161a24; border: 1px solid #2c3345; color: #d9dce2; border-radius: 6px; padding: 7px 16px;
          cursor: pointer; font: inherit; }
-button:hover { border-color: #f0d68a; }
+button:where(:not(.w, .linklike, .pick)):hover { border-color: #f0d68a; }
 button.acc { border-color: #4f9f74; }
 button.rej { border-color: #a55a5a; }
 .row { display: flex; gap: 8px; margin: 3px 0; font-size: 13px; }
 .row .m { width: 14px; flex: none; text-align: center; }
 .a { color: #6fcf97; } .r { color: #e57373; } .e { color: #f0d68a; }
-.muted { color: #727a8a; font-size: 12.5px; }
+.muted { color: #8a92a2; font-size: 12.5px; }  /* AA: 5.4:1 or more on the dark panels */
 .muted a { color: #7a9cff; cursor: pointer; }
 .def { background: #131722; border-radius: 6px; padding: 8px 10px; margin: 6px 0; font-size: 12.5px; }
 .def b { color: #a9b9ff; }
@@ -66,8 +79,251 @@ textarea.text { font: inherit; height: 70px; }
 .w.opener.open::before { content: '▾ base notions'; }
 .mono { font-family: Menlo, monospace; font-size: 11px; word-break: break-word; }
 .tag { font-size: 10.5px; color: #e0a96b; border: 1px solid #6b5a2a; border-radius: 8px; padding: 0 6px; }
-.side { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
-.side > .def { flex: 0 0 215px; }
+.side { display: flex; flex-wrap: wrap; gap: 8px; }
+.side > .def { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
 .model { background: #10141c; border-radius: 6px; padding: 6px 9px; font-size: 12.5px; margin: 4px 0; }
+.why-fails { margin: 4px 0; font-size: 13px; }
+.progress { margin: 4px 0; }
+.progress button { margin-left: 6px; }
 details summary { cursor: pointer; margin: 4px 0; }
 select { background: #161a24; color: #d9dce2; border: 1px solid #2c3345; border-radius: 6px; font: inherit; padding: 3px; }
+.nuance { display: contents; }
+.nuance[hidden] { display: none; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.legend { margin: 8px 0; }
+#map { touch-action: none; }
+.plain { margin-bottom: 2px; }
+details.fold > summary { font-size: 11.5px; }
+details.fold .tb { font-size: 12.5px; color: #aeb4c0; }
+.chain { margin: 6px 0; color: #eef0f4; }
+ul.clash-list { margin: 4px 0; padding-left: 20px; }
+ul.clash-list li { margin: 2px 0; }
+.payoff > div { margin: 4px 0; }
+.payoff .name .tag { font-size: 10.5px; font-weight: 400; vertical-align: middle; }
+.midway { border-left: 2px solid #4f9f74; }
+.qcards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qcard { text-align: left; padding: 10px 12px; font-size: 14px; color: #eef0f4; }
+/* Folds under their own heading (a heading inside a summary is hidden from VoiceOver). */
+.advanced-head { margin-top: 24px; }
+details.advanced > summary, details.folded > summary { margin: 0 0 6px; font-size: 12.5px; color: #8a92a2; cursor: pointer; }
+body.light details.advanced > summary, body.light details.folded > summary { color: #3a4152; }
+.lesson > .k { margin-top: 0; }
+.share-answers label { font-weight: 600; }
+ul.plan { margin: 4px 0; padding-left: 20px; font-size: 12.5px; }
+button.pick { display: block; width: 100%; text-align: left; background: none; border: none; color: inherit; font-size: 13px; }
+button.pick:focus-visible, .qcard:focus-visible { outline: 2px solid #f0d68a; }
+button.big { font-size: 15px; padding: 10px 18px; }
+.small { font-size: 11px; }
+.variant-tag { font-size: 12px; color: #8a92a2; font-weight: 400; }
+body.light .variant-tag { color: #3f4757; }
+.w[data-kind="word"], .w[data-kind="name"] { border-bottom-color: transparent; }
+.w[data-kind="word"]:hover, .w[data-kind="name"]:hover, .w[data-kind="word"]:focus, .w[data-kind="name"]:focus,
+.w[data-kind="word"].open, .w[data-kind="name"].open { border-bottom-color: #3a4152; }
+
+details.more > summary { margin: 2px 0; }
+.btns.inline { display: inline-flex; margin: 0 0 0 6px; vertical-align: middle; }
+.btns.inline button { padding: 1px 8px; font-size: 12px; }
+.tally { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #1d2230; margin: 5px 0 2px; }
+.tally span { display: block; height: 100%; }
+.tally .a { background: #4f9f74; } .tally .a2 { background: #8fcfaa; } .tally .u { background: #727a8a; }
+.tally .r2 { background: #e0a0a0; } .tally .r { background: #a55a5a; }
+body.light #themeToggle[aria-pressed="true"] { border-color: #a86f00; font-weight: 600; }
+/* The buttons over the map (theme, projector mode, map). A bar of their own above the panel when the map
+   is hidden, in projector mode and on phones, so they never cover the back button. */
+#tools { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 410px); }
+#tools button { padding: 4px 10px; font-size: 12px; background: rgba(22, 26, 36, .9); }
+#projectorToggle[aria-pressed="true"] { border-color: #f0d68a; font-weight: 600; }
+body.light #projectorToggle[aria-pressed="true"] { border-color: #a86f00; }
+body.nomap #map, body.projector #map, body.nomap #hint, body.projector #hint, body.projector #mapToggle { display: none; }
+body.nomap, body.projector { flex-direction: column; }
+body.nomap #tools, body.projector #tools { position: static; order: -1; max-width: none; padding: 8px 8px 0; }
+body.nomap #panel, body.projector #panel { width: 100%; flex: 1; min-height: 0; border-left: none; }
+/* Calculemus, the builder and My concepts (body.wide, input.js showWide): a wider panel on wide screens. */
+@media (min-width: 1200px) {
+  body.wide:not(.nomap):not(.projector) #panel { width: 45%; }
+  body.wide:not(.nomap):not(.projector) #tools { max-width: calc(55% - 20px); }
+}
+/* A claim's formula and the definitions of its statements, under «Precise wording». */
+.formula code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; overflow-wrap: anywhere; }
+.formula .def { margin: 6px 0; }
+/* The View button collapses the theme and projector buttons on phones only. */
+#viewMenu { display: none; }
+#viewItems { display: contents; }
+/* Projector mode: the panel's text and controls 1.4 times as large. */
+body.projector #panel { zoom: 1.4; }
+
+/* Light theme (for projectors): light, high contrast (body.light; toggled by #themeToggle, kept in localStorage). */
+body.light { background: #ffffff; color: #111827; font-size: 15px; }
+body.light #panel { background: #f7f8fa; border-left-color: #c5cad6; }
+body.light #hint { color: #4d5464; }
+body.light .k { color: #3a4152; }
+body.light .chip { background: #eef0f5; border-color: #aab2c2; color: #111827; }
+body.light .chip:hover, body.light button:where(:not(.w, .linklike, .pick)):hover { border-color: #a86f00; color: #7a5200; }
+body.light .claim, body.light .chain, body.light .q, body.light .qcard { color: #000000; }
+body.light button:where(:not(.w, .linklike, .pick)), body.light #tools button { background: #eef0f5; border-color: #8a93a8; color: #111827; }
+body.light button.acc { border-color: #1b7a45; } body.light button.rej { border-color: #c62828; }
+body.light .a { color: #1b7a45; } body.light .r { color: #b71c1c; } body.light .e { color: #7a5200; }
+body.light .muted { color: #3f4757; }
+body.light .muted a, body.light a.more, body.light .linklike { color: #1f4fd1; }
+body.light :focus-visible { outline-color: #1f4fd1; }
+body.light .def, body.light .box, body.light .model, body.light .toks { background: #eceff4; color: #111827; }
+body.light .def b, body.light .box b { color: #1f3a9e; }
+body.light .alert { background: #fdecec; border-color: #c62828; }
+body.light .alert.soft { background: #fff7e0; border-color: #a86f00; }
+body.light .name { color: #6b4700; }
+body.light .atom { color: #22336e; }
+body.light .w { border-bottom-color: #1f4fd1; }
+body.light .w:hover, body.light .w.open { color: #1f3a9e; }
+body.light .tag { color: #6b4700; border-color: #a86f00; }
+body.light textarea.link, body.light textarea.text, body.light input.search, body.light select { background: #ffffff; color: #111827; border-color: #8a93a8; }
+body.light .pick:hover { background: #e3e9ff; color: #111827; }
+body.light .rest { background: #e3e6ec; }
+body.light details.fold .tb { color: #2a3140; }
+body.light .tok.atom { background: #dfe6ff; color: #1c2a66; }
+body.light .tally { background: #d9dde5; }
+
+/* Phones: the panel takes the full width and scrolls; the map is a strip at the top. */
+@media (max-width: 700px) {
+  body { flex-direction: column; height: 100dvh; }
+  #map { flex: none; width: 100%; height: 28vh; border-bottom: 1px solid #1d2230; }
+  body.nomap #map { display: none; }
+  #panel { width: 100%; flex: 1; min-height: 0; border-left: none; padding: 14px; overflow-x: hidden; overflow-wrap: anywhere; }
+  #hint { display: none; }
+  #tools { position: static; order: -1; max-width: none; padding: 6px 8px; }
+  #viewMenu { display: inline-block; }
+  #viewItems { display: none; }
+  #tools.open #viewItems { display: contents; }
+  .btns { flex-wrap: wrap; }
+  button:where(:not(.w, .linklike, .pick)), .chip, select, input.search { min-height: 40px; }
+  .chip { display: inline-flex; align-items: center; padding: 4px 12px; }
+  details > summary { padding: 11px 0; margin: 0; }
+  .qcards { grid-template-columns: 1fr; }
+  input[type="range"] { flex: 1; min-width: 0; height: 40px; }
+  .claim { font-size: 16px; }
+}
+
+/* Calculemus: the numbered crux list, notes, and the brief (print-friendly). */
+ol.cruxes { margin: 6px 0; padding-left: 0; list-style: none; }
+textarea.note { height: 50px; margin-top: 6px; }
+pre.brief { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.brief h2, .present h2 { font-size: 16px; font-weight: 600; margin: 16px 0 4px; }
+.brief h3, .brief h4 { font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
+.present h3 { font-size: 14px; font-weight: 600; margin: 8px 0 2px; }
+.present-reasons li { font-size: 13px; margin: 2px 0; }
+.variant-line { margin-top: 2px; }
+.nearest-line { font-size: 13px; margin-top: 2px; }
+.brief ul, .brief ol, .present ul { padding-left: 20px; margin: 4px 0; }
+.present .why { color: #aeb4c0; font-style: italic; }
+.present-debate { margin: 10px 0; }
+
+/* Progress badges, Continue, Undo, position changes, the dense comparison table. */
+.badge { font-size: 10.5px; color: #9aa3b8; border: 1px solid #2c3345; border-radius: 8px; padding: 0 5px; margin-left: 4px; }
+.badge.full { color: #6fcf97; border-color: #4f9f74; }
+.row.continue { align-items: center; justify-content: space-between; }
+.row.continue button, .row.compared button { padding: 2px 10px; white-space: nowrap; min-width: 4.5em; flex: none; }
+.badge { white-space: nowrap; display: inline-block; }
+.qcard .via { display: block; }
+.pos-version { display: block; }
+details.versions > summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+details.versions[open] > summary { white-space: normal; }
+details.version { margin-left: 12px; }
+details.extras > summary { cursor: pointer; }
+details.extras[open] > summary .show { display: none; }
+.row.compared { justify-content: space-between; }
+.undo .btns { margin: 6px 0 0; }
+ul.changes { padding-left: 18px; margin: 4px 0; font-size: 12.5px; }
+table.dense { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 8px 0; }
+table.dense th, table.dense td { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid #252b3a; }
+table.dense th[scope="row"] { font-weight: 400; }
+table.dense caption { text-align: left; }
+/* Wide screens: the claim column takes most of the comparison table. */
+@media (min-width: 1200px) { table.dense th.claim-col { width: 60%; } }
+label.file { display: block; margin: 6px 0; }
+body.light .badge { color: #3f4757; border-color: #8a93a8; }
+body.light .badge.full { color: #1b7a45; border-color: #1b7a45; }
+body.light table.dense th, body.light table.dense td { border-bottom-color: #c5cad6; }
+#hint.covered { visibility: hidden; }
+@media (max-height: 560px) { #hint { display: none; } }
+
+@media print {
+  #map, #tools, #hint, .btns, .k .chip, .undo, .shift { display: none !important; }
+  body, #panel { display: block; width: auto; height: auto; overflow: visible; background: #fff; color: #000; border: none; }
+  #panel * { color: #000 !important; background: none !important; }
+  pre.brief { color: #000; font-size: 11pt; }
+  .brief, .present { font-size: 11pt; }
+  .present-debate, .brief li { break-inside: avoid; }
+  details > summary { display: none; }
+}
+.btns.change { margin: 4px 0 0; }
+.btns.change button { font-size: 12px; padding: 2px 8px; }
+
+/* Prose with glossary terms (terms.js prose): an opened definition goes on its own line. */
+span.tb > .tx { display: block; }
+span.tb > .tx:empty { display: none; }
+details.short { display: inline; }
+details.short > summary { display: inline; margin: 0; }
+details.short[open] > summary { display: list-item; }
+.zero .linklike { font-size: inherit; text-decoration: underline; }
+.hubq { margin-top: 4px; }
+.keyterms .def { margin: 4px 0; }
+.nw { white-space: nowrap; }
+/* A position: a named one's name as the headline, its plain line, then what it gives up (small). */
+.pos-name, .pos-plain, .pos-gives { display: block; }
+.pos-name { font-weight: 600; }
+.pos-big .pos-name, .pos-big .pos-label { font-size: 19px; color: #f0d68a; font-weight: 600; }
+body.light .pos-big .pos-name, body.light .pos-big .pos-label { color: #6b4700; }
+.pos-label.variant { font-weight: 400; }
+/* Round 14: neutral bound box, room above the claim counter, variant folds, held-back changes. */
+.def.bound { border: 1px solid #2c3345; }
+.claim-count { margin-top: 16px; }
+details.variant-more { display: inline; }
+details.variant-more > summary { display: inline; }
+details.variant-more[open] > summary { display: list-item; }
+details.variant-more .pos-gives { display: block; }
+.closest .muted { font-weight: 400; font-size: 13px; }
+/* A claim mentioned again on a page: its short handle, a button that shows the full text. */
+button.mention { font-size: inherit; color: inherit; border-bottom: 1px dotted currentColor; text-align: left; }
+body.light button.mention { color: inherit; }
+/* Comparison: answers never break inside a word; below 480px each row stacks (compare.js denseTable). */
+table.dense td.answer { white-space: nowrap; }
+@media (max-width: 480px) {
+  table.dense thead { display: none; }
+  table.dense tr { display: block; padding: 4px 0; border-bottom: 1px solid #252b3a; }
+  table.dense th[scope="row"], table.dense td { display: inline; border: 0; padding: 0; }
+  table.dense th[scope="row"] { display: block; }
+  table.dense td.answer::before { content: attr(data-who) ": "; }
+  table.dense td.answer + td.answer::before { content: " · " attr(data-who) ": "; }
+}
+body.light table.dense tr { border-bottom-color: #c5cad6; }
+.compare-legend .key { white-space: nowrap; margin-right: 10px; }
+/* Open contradictions (view.js contradictionBadge), the landing of each debate, the nearest named position. */
+.badge.clash { color: #e57373; border-color: #a55a5a; }
+h1 .badge { text-transform: none; letter-spacing: normal; font-weight: 400; vertical-align: middle; }
+body.light .badge.clash { color: #a12a2a; border-color: #a12a2a; }
+.stand .landing, .def .landing { margin-top: 2px; }
+.nearest-named { font-size: 19px; color: #f0d68a; margin-bottom: 2px; }
+.nearest-named .muted { font-weight: 400; font-size: 13px; }
+body.light .nearest-named { color: #7a5200; }
+ul.pressure-list { margin: 2px 0; padding-left: 20px; }
+button.secondary { font-size: 12.5px; padding: 4px 10px; border-color: #252b3a; color: #aeb4c0; }
+.share-row { align-items: center; margin: 4px 0; }
+.share-row input.search { flex: 1 1 140px; width: auto; margin: 0; }
+details.debate-q > summary.oneline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A readable line length when the map is hidden or in projector mode. */
+body.nomap #panel, body.projector #panel { padding-inline: max(20px, calc((100% - 75ch) / 2)); }
+/* The tooltip of a debate on the map (input.js showTip): its name and question. */
+#maptip { position: fixed; z-index: 20; max-width: 280px; padding: 6px 9px; border-radius: 6px; pointer-events: none;
+  background: #161a24; border: 1px solid #3a4258; color: #e6e8ee; font-size: 12.5px; line-height: 1.35; }
+#maptip[hidden] { display: none; }
+#maptip b { display: block; margin-bottom: 2px; }
+body.light #maptip { background: #ffffff; border-color: #8a93a8; color: #111827; }
+/* The Continue row's state ("Done: <position>") wraps as one piece, so no gap opens in it. */
+.row.continue .state { display: inline-block; }
+/* The comparison's headline, and its mechanics in a closed fold. */
+.headline { margin: 6px 0 8px; }
+details.worked-out { margin: 10px 0; }
+/* Round 29: the panel takes at least half the width below 1100px (laptops at 125%, tablets). */
+@media (min-width: 701px) and (max-width: 1100px) {
+  #panel { width: 50%; }
+  #tools { max-width: calc(50% - 20px); }
+}

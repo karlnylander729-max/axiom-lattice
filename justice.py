@@ -21,19 +21,18 @@ AXIOMS = [
           proof="lean/AuditSocial.lean: Justice.BASES"),
     Axiom("LOTTERY", "No one deserves their natural talents.", "¬Dt",
           lambda w: not w["Dt"],
-          sources="Rawls"),
-    Axiom("BASICINCOME", "Deserving income is a case of basic desert (contested).", "Dd → De",
+          sources="Rawls 1971"),
+    Axiom("BASICINCOME", 'If people deserve their market income, basic desert exists.', "Dd → De",
           lambda w: not w["Dd"] or w["De"],
           proof="lean/AuditSocial.lean: Justice.BASICINCOME"),
     Axiom("PATTERNED", "Justice needs a pattern of distribution.", "Pp", lambda w: w["Pp"]),
     Axiom("LIBERTY", "People may freely transfer what they justly hold.", "Li",
           lambda w: w["Li"]),
-    Axiom("LIBERTYUPSETS", "Free transfers upset any pattern, so keeping it needs continual "
-                  "interference.", "Pp ∧ Li → In",
+    Axiom("LIBERTYUPSETS", "If justice needs a pattern of distribution and people may freely transfer what they justly possess, keeping the pattern needs continual interference with what people hold and transfer.", "Pp ∧ Li → In",
           lambda w: not (w["Pp"] and w["Li"]) or w["In"],
-          sources="Nozick",
+          sources="Nozick 1974",
           proof="lean/AuditSocial.lean: Justice.LIBERTYUPSETS"),
-    Axiom("NOINTERFERE", "Justice does not need a pattern whose keeping needs continual interference in people's lives: such interference is unjust.", "¬(Pp ∧ In)",
+    Axiom("NOINTERFERE", "Either justice does not need a pattern of distribution, or keeping the pattern does not need continual interference with what people hold and transfer.", "¬(Pp ∧ In)",
           lambda w: not (w["Pp"] and w["In"])),
     Axiom("VEILPATTERN", "The principles chosen behind the veil are patterned.",
           "Vi → Pp", lambda w: not w["Vi"] or w["Pp"],
@@ -45,11 +44,11 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "MERIT": "income is not a matter of desert",
-    "BASES": "desert need not go all the way down (Nozick)",
+    "BASES": "desert need not go all the way down (Nozick 1974)",
     "LOTTERY": "talents are deserved",
     "BASICINCOME": "pre-institutional but non-basic desert (Miller, Sher)",
     "PATTERNED": "justice needs no pattern of distribution",
-    "LIBERTY": "transfers are not simply free (Cohen)",
+    "LIBERTY": "transfers are not simply free (Cohen 1995)",
     "LIBERTYUPSETS": "patterns kept without continual interference "
                      "(background justice: Rawls 1993)",
     "NOINTERFERE": "interference for justice is acceptable",
@@ -63,6 +62,23 @@ LABELS |= {frozenset(k): v for k, v in [
     ({"MERIT", "PATTERNED", "VEIL"}, "entitlement theory (Nozick 1974)"),
 ]}
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop; a position joins the views it holds.
+CORES = {frozenset(k): v for k, v in [
+    ({"MERIT", "LIBERTYUPSETS"}, "justice as fairness: undeserved income, patterns kept by background institutions (Rawls 1971, 1993)"),
+    ({"MERIT", "PATTERNED", "VEIL"}, "entitlement theory (Nozick 1974)"),
+    ({"PATTERNED", "VEIL"}, "entitlement theory (Nozick 1974)"),
+    ({"BASES"}, "desert need not go all the way down (Nozick 1974)"),
+    ({"MERIT"}, "legitimate expectations, not desert (Rawls 1971)"),
+    ({"LIBERTY"}, "transfers are not simply free (Cohen 1995)"),
+    ({"LIBERTYUPSETS"}, "patterns kept without continual interference (background justice: Rawls 1993)"),
+    ({"MERIT", "NOINTERFERE"}, "the egalitarian reply: keeping a pattern needs interference, and "
+                               "the interference is justified (Cohen 1977)"),
+]}
+# Claims the holders of a named view reject although keeping them is consistent.
+REJECTS = {frozenset(k): frozenset(v) for k, v in [
+    # Rawls's reply to Nozick: the principles govern the basic structure (pure procedural justice)
+    ({"MERIT", "LIBERTYUPSETS"}, {"VEILPATTERN"}),
+]}
 
 
 if __name__ == "__main__":

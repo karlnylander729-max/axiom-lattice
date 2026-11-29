@@ -70,6 +70,7 @@ appears 2 appear,look,seem | it appears to {0} that {1}
 applies 2 apply | {0} applies to {1}
 arises 1 arise | {0} arises
 arrives 1 arrive | {0} arrives
+argument 1 argument | {0} is an argument
 art 1 art | {0} is a work of art
 ascribes 3 ascribe | {0} ascribes {1} to {2}
 asserts 2 assert | {0} asserts {1}
@@ -637,6 +638,8 @@ wrong 1 wrong | {0} is wrong
 young 1 young | {0} is young
 allows 2 allow | {0} allows {1}
 approves 2 approve | {0} approves of {1}
+endorses 2 endorse | {0} endorses {1}
+would_endorse_on_reflection 2 reflective | {0} would endorse {1} on reflection
 concrete 1 concrete | {0} is concrete
 extends 2 extend | {0} extends {1}
 praises 3 praise | {0} praises {1} for {2}
@@ -645,6 +648,22 @@ lump 1 lump | {0} is a lump
 limited 1 limited | {0} is limited
 cognitive 1 cognitive | {0} is cognitive
 game 1 game | {0} is a game
+mother 2 mother | {0} is the mother of {1}
+grandmother 2 grandmother | {0} is a grandmother of {1}
+offspring 2 offspring | {0} is an offspring of {1}
+dead 1 dead | {0} is dead
+negative 1 negative | {0} is negative
+unpleasant 1 unpleasant | {0} is unpleasant
+supernatural 1 supernatural | {0} is supernatural
+disapproves 2 disapprove | {0} disapproves of {1}
+guilty 1 guilty | {0} is guilty
+effect_of 2 effect | {0} is an effect of {1}
+leads 2 lead | {0} leads to {1}
+includes 2 include | {0} includes {1}
+belongs 2 belong | {0} belongs to {1}
+later 2 later | {0} is later than {1}
+worse 2 worse | {0} is worse than {1}
+smaller 2 smaller | {0} is smaller than {1}
 """
 
 _ADVERB = "adverb or degree word"
@@ -660,6 +679,7 @@ NOT_PREDICATES = {
     "knowingly": _ADVERB, "mainly": _ADVERB, "overall": _ADVERB, "privately": _ADVERB,
     "seriously": _ADVERB, "simply": _ADVERB, "still": _ADVERB, "systematically": _ADVERB,
     "well": _ADVERB, "wholly": _ADVERB, "forever": "adverb: a quantifier over future times",
+    "defense": "kind of argument (an argument for possibility): use argument",
     "huge": "degree word: very large", "beyond": "preposition-like",
     "onto": "preposition-like", "regardless": "connective-like (without depending on)",
     "unless": "connective-like: if not", "further": "connective-like (additional)",
@@ -682,11 +702,10 @@ NOT_PREDICATES = {
     "incompatible": _DEFINED + "cannot all hold (no accessible world where all hold)",
     "consistent": _DEFINED + "possibly all true",
     "conflict": _DEFINED + "cannot all hold",
-    # converses of a listed predicate
-    "effect": "converse of causes", "lead": "converse of consequence",
-    "consist": "converse of composes", "include": "converse of part_of",
-    "belong": "converse of owns", "later": "converse of before",
-    "worse": "converse of better", "smaller": "converse of larger",
+    # converses are predicates with a meaning postulate (effect_of, leads, includes,
+    # belongs, later, worse, smaller, offspring); "consist" has two senses
+    "consist": "two senses: 'consist of' is the converse of composes; 'consist in' "
+               "(to be nothing other than) is identity or reduces",
     # superlatives and other defined comparatives
     "best": _DEFINED + "better than all others", "greatest": _DEFINED + "better than all others",
     "worst": _DEFINED + "worse than all others", "smallest": _DEFINED + "smaller than all others",
@@ -698,7 +717,7 @@ NOT_PREDICATES = {
     "justly": _DEFINED + "just", "unreliable": _DEFINED + "not reliable",
     "unobservable": _DEFINED + "not possibly observed",
     "unobserved": _DEFINED + "not observed", "non-human": _DEFINED + "not human",
-    "infinite": _DEFINED + "not finite", "irreducible": _DEFINED + "does not reduce",
+    "infinite": _DEFINED + "not finite", "subjective": _DEFINED + "not objective", "irreducible": _DEFINED + "does not reduce",
     "independent": _DEFINED + "does not depend", "distant": _DEFINED + "not close",
     "special": _DEFINED + "not ordinary", "refutable": _DEFINED + "possibly shown false",
     "knowable": _DEFINED + "possibly known", "provable": _DEFINED + "possibly proved",
@@ -782,6 +801,75 @@ FUNCTIONS = {
                    "the content of a moral judgment that one ought to act (Au)"),
     "that_deserves": (2, "the proposition that {0} deserves {1}",
                       "a desert fact, so its grounds can be stated (De)"),
+    "that_judges": (2, "the proposition that {0} judges {1}",
+                    "lets 'necessarily, whoever judges j is motivated' range over worlds (M)"),
+    "that_motivates": (2, "the proposition that {0} motivates {1}",
+                       "lets motivation hold at a world (M: internalism's necessity)"),
+    "that_accept": (2, "the proposition that {0} accepts {1}",
+                    "lets acceptance hold at a world (hypothetical consent: would accept)"),
+}
+
+# Every constant of the definitions, concepts and postulates → a short label for display.
+CONSTANT_LABELS = {
+    "acting": "acting (agency as such)", "admiration": "admiration",
+    "aggregate_well_being": "the total well-being of all", "animal_suffering": "animal suffering",
+    "aristotle_taught_alexander": "that Aristotle taught Alexander", "arithmetic": "arithmetic",
+    "being_moral": "being moral", "being_true": "the property of being true",
+    "biv": "that we are brains in vats", "buying": "buying (a kind of act)",
+    "capital_punishment": "capital punishment", "capitalism": "capitalism",
+    "causes_necessitate_effects": "that causes necessitate their effects",
+    "ch": "the continuum hypothesis", "chess_program": "the chess program",
+    "chooser": "the chooser in Newcomb's problem",
+    "concept_of_fittingness": "the concept of fittingness",
+    "concept_of_ought": "the concept of ought", "concept_of_reason": "the concept of a reason",
+    "concept_of_value": "the concept of value", "eating": "eating (a kind of act)",
+    "ending_gender_injustice": "ending gender injustice",
+    "evidential_expected_value": "evidential expected value", "expected_wealth": "expected wealth",
+    "externalism": "the thesis of content externalism",
+    "first_trimester": "the first trimester of pregnancy", "folk_psychology": "folk psychology",
+    "following_maximin": "following the maximin rule", "footbridge_push": "the footbridge push",
+    "gender_terms": "gender terms", "geometry": "geometry", "god": "God",
+    "good_life": "the good life", "hesperus_is_hesperus": "that Hesperus is Hesperus",
+    "hesperus_is_phosphorus": "that Hesperus is Phosphorus",
+    "induction": "induction (a kind of inference)",
+    "infinitely_many_things_exist": "that infinitely many things exist",
+    "intuition": "sensible intuition", "just_holding": "a just holding", "justice": "justice",
+    "killing_driver": "the driver who kills a child", "know_word": "the word 'know'",
+    "knowing": "knowing",
+    "last_human_destroying_all_life": "the last human's act of destroying all remaining life",
+    "legitimacy": "legitimate authority", "life_imprisonment": "life imprisonment",
+    "logic": "logic", "loop_turn": "turning the trolley in the loop case",
+    "lucky_driver": "the driver who by luck kills no one", "manhood": "manhood",
+    "mathematics": "mathematics", "meat_free_diet": "a meat-free diet", "morality": "morality",
+    "natural_selection": "natural selection", "not_biv": "that we are not brains in vats",
+    "not_plugging_in": "not plugging into the experience machine",
+    "now": "now (the present time)", "one_box": "taking one box", "otto": "Otto",
+    "ottos_notebook": "Otto's notebook", "our_future": "a future like ours",
+    "peer_disagreement": "peer disagreement", "perceived_ancestry": "perceived ancestry",
+    "perceived_female_sex": "perceived female sex", "perceived_male_sex": "perceived male sex",
+    "philosophy": "philosophy", "picture_theory": "the picture theory of meaning",
+    "predictor": "the predictor in Newcomb's problem",
+    "predictor_is_reliable": "that the predictor is reliable",
+    "present_gender_categories": "gender categories as now used",
+    "present_racial_categories": "racial categories as now used",
+    "quantum_mechanics": "quantum mechanics",
+    "queen_out_early": "that it ought to move its queen out early",
+    "racial_essentialism": "the belief that racial essences exist",
+    "racial_injustice": "racial injustice",
+    "set_of_reals": "the concept of a set of real numbers", "sleeping_beauty": "Sleeping Beauty",
+    "snow_is_white": "that snow is white", "socialism": "socialism", "space": "space",
+    "switch_turn": "turning the trolley in the switch case", "that_god_exists": "that God exists",
+    "the_actual_world": "the actual world", "the_coin": "the coin", "the_past": "the past",
+    "the_replica": "the replica", "the_scanned": "the scanned person",
+    "the_squashing": "the squashing of the clay into a ball",
+    "the_traveller": "the time traveller", "there_is_no_god": "that there is no God",
+    "things_in_themselves_cause_our_sensations": "that things in themselves cause our sensations",
+    "this_universe": "this universe", "time_order": "time", "trolley_case": "the trolley case",
+    "turning_onto_self": "turning the trolley onto oneself", "two_box": "taking both boxes",
+    "untruth": "the property of being untrue", "veil": "the veil of ignorance",
+    "water_exists": "that water exists",
+    "water_thoughts_need_water": "that if we have thoughts about water, water exists",
+    "wave_function": "the wave function", "we": "we", "womanhood": "womanhood",
 }
 
 # Every source word (inflections and synonyms too) → the predicate names it gives.

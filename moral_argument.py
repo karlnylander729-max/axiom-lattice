@@ -22,14 +22,13 @@ ATOMS = atoms("T", "Bm", "Y", "Z")
 AXIOMS = [
     Axiom("MORALFACTS", "Some moral facts hold independently of human attitudes: some acts are "
           "wrong whatever anyone believes or desires.", "T", lambda w: w["T"],
-          sources="Adams 1999; Evans 2013"),
-    Axiom("MORALGROUND", "If so, either God makes these facts hold, or they are brute necessary "
-          "truths.", "T → Y ∨ Bm", lambda w: not w["T"] or w["Y"] or w["Bm"],
-          sources="Adams 1999; Evans 2013",
+          sources="R. M. Adams 1999; Evans 2013"),
+    Axiom("MORALGROUND", 'If moral facts hold independently of human attitudes, then God exists or these facts are brute necessary truths: nothing outside them makes them hold.', "T → Y ∨ Bm", lambda w: not w["T"] or w["Y"] or w["Bm"],
+          sources="R. M. Adams 1999; Evans 2013",
           proof="lean/AuditTheology.lean: TheoGod.MORALGROUND"),
     Axiom("NOBRUTEMORALS", "Moral facts are not brute: their authority over us needs something "
           "that makes them hold.", "¬Bm", lambda w: not w["Bm"],
-          sources="Adams 1999; Evans 2013; denied by Wielenberg 2014"),
+          sources="R. M. Adams 1999; Evans 2013; denied by Wielenberg 2014"),
     GODNONNAT,
     NATONLY,
 ]
@@ -41,8 +40,8 @@ LABELS = {frozenset({k}): v for k, v in {
                    "Brink 1989)",
     "NOBRUTEMORALS": "godless normative realism: moral facts are brute necessary truths "
                      "(Wielenberg 2014)",
-    "GODNONNAT": "naturalistic theism",
-    "NATONLY": "moral argument for God: God makes moral facts hold (Adams 1999; Evans 2013)",
+    "GODNONNAT": "naturalistic theism (see Spinoza 1677)",
+    "NATONLY": "moral argument for God: God makes moral facts hold (R. M. Adams 1999; Evans 2013)",
 }.items()}
 NAME = namer(LABELS)
 

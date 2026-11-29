@@ -61,6 +61,14 @@ MODIFIERS = {
                            "& Aizawa 2001)",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views, keyed by the axioms they drop.
+CORES = {frozenset(k): v for k, v in [
+    ({"OTTO"}, "embedded cognition (Rupert 2004)"),
+    ({"COUPLINGCONSTITUTES"}, "coupling is not constitution (Adams & Aizawa 2001)"),
+    ({"COUPLINGCONSTITUTES", "FUNCTIONALPARITY"},
+     "coupling is not constitution, and a like role is not enough for a like state "
+     "(Adams & Aizawa 2001; Adams & Aizawa 2008)"),
+]}
 
 
 if __name__ == "__main__":

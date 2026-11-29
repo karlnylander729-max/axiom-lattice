@@ -16,7 +16,7 @@ AXIOMS = [
           sources="Rudner 1953; denied by Jeffrey 1956"),
     Axiom("ALLRISKY", "Every hypothesis, if wrongly accepted, could do practical harm.", "¬Pu",
           lambda w: not w["Pu"],
-          sources="Douglas 2009"),
+          sources="Rudner 1953"),
     Axiom("PURERESEARCH", "Some hypotheses, e.g. in pure research, would do no practical harm if "
           "wrongly accepted.", "Pu", lambda w: w["Pu"],
           sources="Hempel 1965"),
@@ -61,6 +61,15 @@ MODIFIERS = {
     "TOXICLADEN": "costs fix a policy, not an acceptance",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named value-free views, keyed by the axioms they drop. Both read the toxicology case as a
+# policy choice (TOXICLADEN dropped), not as an acceptance.
+CORES = {frozenset(k): v for k, v in [
+    ({"ACCEPTANCE", "PURERESEARCH", "TOXICLADEN"},
+     "the value-free ideal: scientists give probabilities, and others choose what to do "
+     "(Jeffrey 1956)"),
+    ({"INDUCTIVERISK", "PURERESEARCH", "TOXICLADEN"},
+     "the value-free ideal: only epistemic standards fix how much evidence is enough (Levi 1960; Betz 2013)"),
+]}
 
 
 if __name__ == "__main__":

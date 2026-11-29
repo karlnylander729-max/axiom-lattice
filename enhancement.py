@@ -70,6 +70,15 @@ LABELS = {frozenset({k}): v for k, v in {
     "PARITYENH": "intensive education wrongs children too (Sandel 2007)",
 }.items()}
 NAME = namer(LABELS)
+# Recognised views, keyed by the axioms they drop; a position joins the cores it is made of.
+CORES = {frozenset(k): v for k, v in [
+    ({"AUTHORSHIP", "GIFTEDNESS"}, "procreative beneficence, extended to enhancement "
+                                   "(Savulescu 2001; Savulescu 2005)"),
+    ({"BENEFICENCE", "PARITYENH"}, "the ethic of giftedness (Sandel 2004; Sandel 2007)"),
+    ({"NOPRINCIPLEDLINE"}, "a principled line between therapy and enhancement (Sandel 2007)"),
+    ({"BENEFICENCE", "EDUCATIONPARITY", "NOPRINCIPLEDLINE"}, "the argument from authorship "
+                                                             "(Habermas 2003)"),
+]}
 
 
 if __name__ == "__main__":

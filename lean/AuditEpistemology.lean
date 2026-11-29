@@ -67,6 +67,7 @@ structure Model where
   ie : Prop                      -- Ie, owned by AuditScience
   xe : Prop                      -- our experiences alone favour not-BIV over BIV
   dr : Prop                      -- the speakers in different contexts disagree
+  xo : Prop                      -- 'we know we are not BIVs' is true in an ordinary context
   bank : Bank.Model
   perc : Perception.Model
   sk : Skeptic.Model
@@ -110,6 +111,7 @@ def Ie (m : Model) : Prop := m.ie
 def Xe (m : Model) : Prop := m.xe
 def Xr (m : Model) : Prop := ∃ b, m.notBiv b ∧ m.reliable b ∧ m.justified b ∧ ¬ m.favoured b
 def Dr (m : Model) : Prop := m.dr
+def Xo (m : Model) : Prop := m.xo
 def Oo (m : Model) : Prop := m.mindIndep
 def Up (m : Model) : Prop := ∃ o, m.unperceived o ∧ m.persists o
 def Yp (m : Model) : Prop :=
@@ -266,6 +268,7 @@ def base : Model where
   ie := False
   xe := False
   dr := False
+  xo := False
   bank := bank0
   perc := perc0
   sk := sk0
@@ -444,10 +447,10 @@ theorem CXNODISAGREE_can : ∃ m : Model, Cx m → ¬Dr m :=
 theorem CXNODISAGREE_cannot : ∃ m : Model, ¬(Cx m → ¬Dr m) :=
   ⟨{ base with bank := bankCx, dr := True }, fun h => h cxBank trivial⟩
 
-theorem CXANSWER_can : ∃ m : Model, Cx m → X m :=
+theorem CXANSWER_can : ∃ m : Model, Cx m → Xo m :=
   ⟨base, fun h => (notCxBase h).elim⟩
-theorem CXANSWER_cannot : ∃ m : Model, ¬(Cx m → X m) :=
-  ⟨{ base with bank := bankCx }, fun h => let ⟨_, _, hk⟩ := h cxBank; hk⟩
+theorem CXANSWER_cannot : ∃ m : Model, ¬(Cx m → Xo m) :=
+  ⟨{ base with bank := bankCx }, fun h => h cxBank⟩
 
 theorem INVARIANTANSWER_can : ∃ m : Model, Bl m ∧ ¬Cx m ∧ ¬Rx m → X m :=
   ⟨mK, fun _ => ⟨true, trivial, trivial⟩⟩

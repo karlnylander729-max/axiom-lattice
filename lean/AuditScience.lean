@@ -276,6 +276,11 @@ theorem FAULTNOFACT_can : ∃ m : Model, Fd m → ¬ Af m :=
 theorem FAULTNOFACT_cannot : ∃ m : Model, ¬ (Fd m → ¬ Af m) :=
   ⟨base, fun h => h (fun _ => trivial) ⟨(), trivial⟩⟩
 
+theorem BETTERFAULT_can : ∃ m : Model, Bt m → ¬ Fd m :=
+  ⟨{ base with faultless := fun _ => False }, fun _ h => h ()⟩
+theorem BETTERFAULT_cannot : ∃ m : Model, ¬ (Bt m → ¬ Fd m) :=
+  ⟨base, fun h => h ⟨(), (), trivial⟩ (fun _ => trivial)⟩
+
 theorem AESTHNONNAT_can : ∃ m : Model, Af m → Z m := ⟨base, fun _ => trivial⟩
 theorem AESTHNONNAT_cannot : ∃ m : Model, ¬ (Af m → Z m) :=
   ⟨{ base with nonNatural := False }, fun h => h ⟨(), trivial⟩⟩

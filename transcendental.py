@@ -28,8 +28,7 @@ AXIOMS = [
     Axiom("GEOMETRY", "We have a priori knowledge of the geometry of space.", "Gw",
           lambda w: w["Gw"],
           sources="Kant 1781, B40-41"),
-    Axiom("GEOMETRYIDEAL", "If so, space is a form of intuition: only what our own minds "
-          "contribute could be known a priori to hold of everything we meet.", "Gw → Ik",
+    Axiom("GEOMETRYIDEAL", 'If we have a priori knowledge of the geometry of space, space and time are forms of intuition.', "Gw → Ik",
           lambda w: not w["Gw"] or w["Ik"],
           sources="Kant 1783, sec. 9-13",
           proof="lean/AuditEpistemology.lean: AEKant.GEOMETRYIDEAL"),

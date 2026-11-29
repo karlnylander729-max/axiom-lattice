@@ -1,98 +1,282 @@
 // Controller: connects the route, the map and the panel.
 const panel = document.getElementById('panel');
-const route = new Route(ATLAS);
-route.load();
+const route = new Route(ATLAS);  // loaded in input.js, once every script is in (load needs sat.js, engine.js)
 const ui = { debate: null, question: null, clash: null, selected: null, other: null, crux: null, marks: null,
-             openField: f => app.openField(f), openDebate: id => app.openDebate(id) };
+             openField: f => app.openField(f), openDebate: id => app.openDebate(id), countOwn: !!localStorage.atlasCountOwn };
 const map = new AtlasMap(document.getElementById('map'), ATLAS, route, ui);
 const byId = Object.fromEntries(ATLAS.debates.map(d => [d.id, d]));
-const isSimple = c => /^¬?[A-Za-z]+$/.test(ATLAS.claims[c].formula);
+const homeClaims = d => d.claims.filter(c => ATLAS.claims[c].home === d.id);
+
+// Page routes: the hash of each page (#/home, #/debate/freewill, …) and what opens it again.
+// Back and Forward (popstate) and a loaded link with such a hash open the page by its route.
+const ROUTES = {
+  home: () => app.home(),
+  field: f => ATLAS.fields.includes(f) ? app.openField(f) : app.home(),
+  debate: id => byId[id] ? app.openDebate(id) : app.home(),
+  overview: id => byId[id] ? app.openOverview(id) : app.home(),
+  essay: id => byId[id] ? app.openEssayBrief(id) : app.home(),
+  hub: key => HUBS.some(h => h[0] === key) ? app.openHub(key) : app.home(),
+  term: t => Object.hasOwn(ATLAS.terms, t) ? app.openTerm(t) : app.home(),
+  claim: c => Object.hasOwn(ATLAS.claims, c) ? app.showClaim(c) : app.home(),
+  view: () => app.openView(),
+  build: () => app.openBuilder(),
+  analysis: () => app.lastAnalysis ? app.showAnalysis(...app.lastAnalysis) : app.openBuilder(),
+  notions: () => app.openNotions(),
+  concepts: () => app.openContested(),
+  postulates: () => app.openPostulates(),
+  mine: (part, id) => part === 'edit' && app.edit ? app.openEdit() : part === 'compare' ? app.openDefConnect(id) : app.openMine(),
+  class: () => app.openClass(),
+  share: () => app.share(),
+  shared: () => ui.other ? app.showShared() : app.home(),
+  compare: () => ui.other ? app.compare() : app.reopenComparison(),
+  brief: () => ui.other || restoreComparison() ? app.printBrief() : app.home(),
+  present: () => app.present(),
+  'present-shared': () => ui.other ? app.presentShared() : app.home(),
+};
+
+// nav.ready: the first page is up (input.js); before that, pages do not change the address.
+// nav.popping: a page opens from Back or Forward, so it adds no history entry.
+const nav = { ready: false, popping: false };
+
+// The pages a debate or its overview can be opened from, so its back button returns there.
+const FROM_PAGES = ['home', 'field', 'hub', 'overview', 'term', 'shared', 'debate'];
+const pageKind = path => path.slice(2).split('/')[0];
 
 const app = {
   view: () => app.home(),
+  path: '',
+  // The search typed on the home page; where each debate and overview page was opened from:
+  // {route of the page: {path, query}} (panel.js debateBack).
+  query: '',
+  from: {},
 
-  show(html, view) {
-    panel.innerHTML = html;
+  // Shows a page. view: what shows it again (app.back); path: its route (ROUTES), pushed to the
+  // history when it is new. A new page puts the focus on its h1; the same page shown again
+  // keeps the focus on the same control when it is still there.
+  // A permalink's concepts (engineui.js openPermalink) hold for its own page only.
+  show(html, view, path) {
+    app.job?.stop();  // a page's searches in progress (engineui.js runSteps)
+    app.job = null;
+    if (ui.ownConcepts && !app.keepLinked) {
+      concepts = ui.ownConcepts;
+      ui.ownConcepts = null;
+    }
+    const same = !path || path === app.path, key = same && focusKey(document.activeElement);
+    panel.innerHTML = app.shiftBlock() + html;
     panel.scrollTop = 0;
     if (view) app.view = view;
+    if (path) app.go(path);
+    showMap();
+    showHint();
+    showWide(app.path);
+    const el = findByKey(key);
+    el?.focus();
+    if (!el || document.activeElement !== el) focusHeading();  // gone, or hidden (closed More options)
   },
 
-  home() {
+  // Before a debate or overview page (path) opens: when the page shown now is a hub, the search,
+  // a field, a debate, an overview or a term page, the new page keeps it for its back button.
+  // A return to the page the current one was opened from keeps that page's own back target.
+  enter(path) {
+    if (path === app.path || !FROM_PAGES.includes(pageKind(app.path)) || app.from[app.path]?.path === path) return;
+    app.from[path] = { path: app.path, query: pageKind(app.path) === 'home' ? app.query : '' };
+  },
+
+  // Records the route of the page shown; a new one becomes a history entry.
+  go(path) {
+    app.path = path;
+    if (nav.ready && !nav.popping && path !== location.hash) history.pushState(null, '', location.href.split('#')[0] + path);
+  },
+
+  // Opens the page of a hash: a route (#/…), a shared view (#route=…) or a deep link; else the home page.
+  openPath(hash) {
+    nav.popping = true;
+    try {
+      const [name, ...args] = hash.slice(2).split('/').map(decodeURIComponent);
+      if (hash.startsWith('#/') && Object.hasOwn(ROUTES, name)) ROUTES[name](...args);
+      else if (parseShared(hash).route) app.loadShared(parseShared(hash));
+      else if (deepLink(hash, ATLAS) || hash.startsWith('#analyze=')) app.openDeepLink(hash);
+      else app.home();
+    } finally {
+      nav.popping = false;
+    }
+  },
+
+  // q: a search to show again (the back button of a page opened from the search).
+  home(q = '') {
     app.ownEdit = null;
+    app.query = q;
     Object.assign(ui, { debate: null, question: null, clash: null, selected: null, marks: null });
     map.fly(map.centre(), map.fit());
-    app.show(homeView(ATLAS, route), () => app.home());
+    app.show(homeView(ATLAS, route), () => app.home(app.query), '#/home');
+  },
+
+  // The back button of a debate or overview page (path): the page it was opened from.
+  returnFrom(path) {
+    const from = app.from[path];
+    if (pageKind(from.path) === 'home') return app.home(from.query);
+    const [name, ...args] = from.path.slice(2).split('/').map(decodeURIComponent);
+    ROUTES[name](...args);
   },
 
   openField(f) {
     Object.assign(ui, { debate: null, question: null, selected: null });
     map.fly(map.pos.field[f], 0.75);
-    app.show(fieldView(ATLAS, route, f), () => app.openField(f));
+    app.show(fieldView(ATLAS, route, f), () => app.openField(f), '#/field/' + encodeURIComponent(f));
   },
 
   openDebate(id) {
+    app.enter('#/debate/' + id);
+    markOpened(id);
     Object.assign(ui, { debate: byId[id], clash: null, selected: null });
-    map.fly(map.pos.debate[id], 1.8);
+    map.focusOn(homeClaims(byId[id]), [id]);
     app.next();
   },
 
-  // Simple claims first, then the conditionals that connect them.
   next() {
-    const d = ui.debate, order = [...d.claims.filter(isSimple), ...d.claims.filter(c => !isSimple(c))];
+    const order = claimOrder(ui.debate);
     ui.question = order.find(c => !route.decided(c)) || null;
     if (!ui.question) return app.finish();
-    app.show(questionView(ATLAS, route, d, ui.question), () => app.next());
+    app.show(questionView(ATLAS, route, ui.debate, ui.question), () => app.next(), '#/debate/' + ui.debate.id);
+  },
+
+  // Shows claim c of the open debate again, answered or not (to change the answer).
+  ask(c) {
+    ui.question = c;
+    app.show(questionView(ATLAS, route, ui.debate, c), () => app.ask(c), '#/debate/' + ui.debate.id);
   },
 
   // Sets a credence, then checks coherence for the conflicts that hold the claim.
   answer(p) {
     const c = ui.question;
+    app.begin(c, 'Back to the question', () => app.ask(c), () => {
+      ui.notice = p !== 0.5 ? route.inconsistentBeliefs(c) : null;
+      ui.clash = ui.notice?.ids || null;
+      (ui.notice ? SOUND.clash : route.p[c] >= 0.5 ? SOUND.accept : SOUND.reject)();
+      app.next();
+      app.announceStep();
+    });
+    ui.pending.answering = true;  // changes in other debates wait for the result page
+    app.change(c, p);
+  },
+
+  // After an answer: the next claim and the number of positions still open, or the end of the debate.
+  announceStep() {
+    const d = ui.debate, comp = route.compatible(d, ownExtra(route, d));
+    const open = `${positionCount(comp, d.positions)} fit the answers.`;
+    const notice = ui.notice ? 'As flat-out beliefs, these answers cannot all be right. ' : '';
+    if (!ui.question) return announce(app.withShift(`${notice}All claims answered. ${open}`));
+    announce(app.withShift(`${notice}${app.claimStep()} ${open}`));
+  },
+
+  // "Claim 3 of 16: <text>" for the open claim of the debate.
+  claimStep() {
+    const d = ui.debate, i = claimOrder(d).indexOf(ui.question) + 1;
+    return `Claim ${i} of ${d.claims.length}: ${claimText(ui.question)}`;
+  },
+
+  // After a clash closes (resolved, or undone): the alert region empties, so the same clash is said
+  // again if it comes back; the focus goes to the Accept button of the claim on the page (a debate's
+  // question, a claim card). text: said in the polite region when the next page says nothing.
+  clashClosed(text) {
+    document.getElementById('alert').textContent = '';
+    const c = pageKind(app.path) === 'claim' ? ui.selected : pageKind(app.path) === 'debate' ? ui.question : null;
+    const button = c && [...panel.querySelectorAll('button.acc')].find(b => b.getAttribute('aria-label') === 'Accept: ' + claimText(c));
+    button?.focus();
+    if (text) announce(text);
+  },
+
+  // A change that may need resolving: back() restores the answers, done() goes on.
+  begin(c, label, back, done) {
+    ui.pending = { c, label, changes: [], back, done, last: null };
+  },
+
+  // Records the old credence, sets the new one, then goes on or shows the clash.
+  // also: a change made to resolve a clash; the answer is then marked as adjusted.
+  change(c, p, also = false) {
+    ui.pending.changes.push([c, route.answerOf(c), route.adjusted.has(c)]);
     app.setCredence(c, p);
-    if (route.incoherent(c)) return app.incoherent(c);
-    ui.notice = p > 0.5 ? route.inconsistentBeliefs(c) : null;
-    ui.clash = ui.notice;
-    (ui.notice ? SOUND.clash : p >= 0.5 ? SOUND.accept : SOUND.reject)();
-    app.next();
+    if (also) {
+      route.adjusted.add(c);
+      route.save();
+    }
+    const k = route.incoherent(c) || route.incoherent(ui.pending.c);
+    if (k) return app.incoherent(k, also);
+    const done = ui.pending.done, clashed = ui.pending.last !== null;
+    app.afterChange(ui.pending.changes);
+    ui.pending = null;
+    ui.clash = null;
+    ui.lead = clashed ? 'Clash resolved.' : null;
+    done();
+    if (clashed) app.clashClosed(ui.lead);
+    ui.lead = null;
   },
 
   setCredence(c, p) {
     route.set(c, p);
     route.save();
-    map.ripple(c, p > 0.5 ? COLORS.gold : p < 0.5 ? COLORS.red : COLORS.dim);
+    const q = route.p[c];
+    map.ripple(c, q > 0.5 ? COLORS.gold : q < 0.5 ? COLORS.red : COLORS.dim);
   },
 
-  incoherent(c) {
-    ui.clash = route.incoherent(c);
+  // also: the clash follows a change made to resolve another one (or the same, if not yet resolved).
+  incoherent(k, also) {
+    const key = [...k.ids].sort().join(), state = !also ? '' : key === ui.pending.last ? 'still' : 'also';
+    ui.pending.last = key;
+    ui.clash = k.ids;
     SOUND.clash();
-    app.show(incoherentView(ATLAS, route, ui.clash));
+    app.show(incoherentView(ATLAS, route, k, state));
+    document.getElementById('alert').textContent = '';
+    alertText(`${clashHead(route, k, state)} ${plain(clashChain(ATLAS, k, route).replace(/<\/li>/g, '. ')).replace(/\s+/g, ' ').trim()}`);
   },
 
-  // Lowers one member of the incoherent conflict; continues once no conflict holding it is incoherent.
+  // Changes one answer of the incoherent conflict; continues once nothing clashes.
   resolve(c, p) {
-    app.setCredence(c, p);
-    ui.clash = null;
-    if (route.incoherent(c)) return app.incoherent(c);
-    SOUND.reject();
-    if (ui.selected) return app.showClaim(ui.selected);
-    app.next();
+    app.change(c, p, true);
   },
 
-  // From the claim card's range input.
+  // Undoes every change since the answer that led to the clash.
+  undoAnswer() {
+    const { changes, back } = ui.pending;
+    for (const [c, p, adjusted] of changes.reverse()) {
+      route.restore(c, p);
+      if (adjusted) route.adjusted.add(c);
+    }
+    route.recompute();
+    route.save();
+    Object.assign(ui, { pending: null, clash: null, notice: null });
+    back();
+    const step = pageKind(app.path) === 'debate' && ui.question && panel.querySelector('.claim-count') ? ' ' + app.claimStep() : '';
+    app.clashClosed(changes.length ? `Last answer undone.${step}` : 'Nothing changed.');
+  },
+
+  // From the claim card's buttons and range input.
   setExact(c, p) {
-    app.setCredence(c, p);
-    if (route.incoherent(c)) return app.incoherent(c);
-    app.showClaim(c);
+    app.begin(c, 'Back to the claim', () => app.showClaim(c), () => {
+      SOUND.accept();
+      app.showClaim(c);
+      announce(app.withShift(`Answered: ${answerWord(route, c)}.`));
+    });
+    app.change(c, p);
   },
 
+  // Opens the clash behind a rejected claim that the other answers entail (result view).
+  fixTension(c) {
+    app.begin(c, 'Back to the results', () => app.finish(), () => app.finish());
+    app.incoherent(route.incoherent(c), false);
+  },
+
+  // The result page; changes held back for other debates show on it once.
   finish() {
     SOUND.done();
-    map.fly(map.pos.debate[ui.debate.id], 0.9);
-    app.show(resultView(ATLAS, route, ui.debate), () => app.show(resultView(ATLAS, route, ui.debate)));
+    map.focusOn(homeClaims(ui.debate), [ui.debate.id]);
+    app.show(resultView(ATLAS, route, ui.debate), () => app.show(resultView(ATLAS, route, ui.debate)), '#/debate/' + ui.debate.id);
+    ui.laterShifts = null;
   },
 
   showClaim(c) {
     ui.selected = c;
-    app.show(claimView(ATLAS, route, c));
+    app.show(claimView(ATLAS, route, c), null, '#/claim/' + c);
   },
 
   back() {
@@ -101,14 +285,11 @@ const app = {
   },
 
   withdraw(c) {
+    const old = route.answerOf(c);
     route.withdraw(c);
     route.save();
+    app.afterChange([[c, old]]);
     app.showClaim(c);
-  },
-
-  reset() {
-    route.reset();
-    route.save();
-    app.home();
+    announce(app.withShift('Answer withdrawn.'));
   },
 };

@@ -17,8 +17,11 @@ Conventions:
   proposition), our laws are the laws that hold actually, and an
   available act leads to the worlds where it is done.
 - Theism follows lean/Theology.lean: a feasible world is one available to
-  God; maximal greatness is God-likeness with existence in every world
-  accessible from the world in question.
+  a God-like being; maximal greatness is God-likeness with existence in
+  every world accessible from the world in question.
+- "God" is never a constant: a definition about God quantifies over an
+  actual God-like being (_god), so it either says that one exists or is
+  conditional on one existing. Rejecting God's existence leaves no referent.
 """
 
 A = "the_actual_world"
@@ -72,12 +75,18 @@ def _godlike(g):
             f"not (exists a7. (does({g}, a7) and wrong(a7))))")
 
 
+def _god(g):
+    """g is an actual God-like being."""
+    return f"(exists_at({g}, {A}) and {_godlike(g)})"
+
+
 def _max_great(b, w):
     return f"({_godlike(b)} and (forall v7. (accessible({w}, v7) -> exists_at({b}, v7))))"
 
 
-def _feasible(w):
-    return f"(world({w}) and available({w}, god))"
+def _feasible(w, g):
+    """w is a world that the God-like being g can bring about."""
+    return f"(world({w}) and available({w}, {g}))"
 
 
 def _has_evil(w):
@@ -115,8 +124,9 @@ def _bivalent(s):
 
 
 def _contingent(e):
-    return (f"((exists w5. (world(w5) and holds_at({e}, w5))) and "
-            f"(exists w5. (world(w5) and not holds_at({e}, w5))))")
+    """Possibly e holds and possibly it does not."""
+    return (f"((exists w5. (accessible({A}, w5) and holds_at({e}, w5))) and "
+            f"(exists w5. (accessible({A}, w5) and not holds_at({e}, w5))))")
 
 
 def _integrated(x):
@@ -125,9 +135,9 @@ def _integrated(x):
             f"(part_of(y5, {x}) and not part_of({x}, y5) and intrinsic(i5, y5)))))")
 
 
-def _god_belief_fixes(a):
-    """God's belief that a holds wherever a holds: infallibility (if God believes a, then a)."""
-    return f"(forall w4. (world(w4) and holds_at(that_believes(god, {a}), w4) -> holds_at({a}, w4)))"
+def _god_belief_fixes(a, g):
+    """g's belief that a holds wherever a holds: infallibility (if g believes a, then a)."""
+    return f"(forall w4. (world(w4) and holds_at(that_believes({g}, {a}), w4) -> holds_at({a}, w4)))"
 
 
 def _can_know(x, p):
@@ -169,6 +179,27 @@ def _kills_grandfather(a, x):
             f"conception(c3, f3) and kills({a}, g3) and before({a}, c3)))")
 
 
+def leeway(x):
+    """x could have done otherwise: for an act x does, some other act was available
+    to x in that same situation, and doing it rules the first act out."""
+    return (f"exists a s. (does({x}, a) and situation(s) and context(s, a) and exists b. "
+            f"(act(b) and available(b, {x}) and context(s, b) and "
+            f"(forall w. (world(w) and holds_at(b, w) -> not holds_at(a, w)))))")
+
+def reasons_responsive(x):
+    """x acts, and each of x's acts comes from a mechanism that would refrain given a
+    sufficient reason: at some possible world with that reason, the mechanism runs
+    and the act is not done (Fischer and Ravizza)."""
+    return (f"exists a. does({x}, a) and forall a. (does({x}, a) -> exists m. (mechanism(m) and "
+            f"derives(a, m) and exists w r n. (accessible({A}, w) and opposite(n, a) and reason(r, n) "
+            f"and sufficient(r, n) and holds_at(r, w) and holds_at(m, w) and not holds_at(a, w))))")
+
+
+def _thinkable(x):
+    """Someone can think of x: some (possible) thinker understands it."""
+    return f"(exists z7. understands(z7, {x}))"
+
+
 _NO_CHOICE_PAST_LAWS = (
     f"(holds_at(the_past, {A}) and forall x. not (exists b. (act(b) and available(b, x) and "
     f"(forall w. (world(w) and holds_at(b, w) -> not (holds_at(the_past, w) and {_our_laws('w')}))))))")
@@ -184,12 +215,12 @@ DEFS = {
            "(forall w. (world(w) and holds_at(a, w) -> holds_at(the_past, w))))"),
     "Kl": (f"forall x a. (available(a, x) and act(a) -> "
            f"(forall w. (world(w) and holds_at(a, w) -> {_our_laws('w')})))"),
-    "L": f"exists a. (does(we, a) and {_can_falsify('we', 'a')})",
+    "L": leeway("we"),
     "Ul": (f"(exists a. does(we, a)) and forall a. (does(we, a) -> not ({_NO_CHOICE_PAST_LAWS} and "
            f"(forall w. (world(w) and holds_at(the_past, w) and {_our_laws('w')} -> holds_at(a, w)))))"),
     "Fx": f"forall x e. (event(e) and before(now, e) and holds_at(e, {A}) -> not {_can_falsify('x', 'e')})",
     "Rr": ("forall a. (does(we, a) -> exists m. (mechanism(m) and derives(a, m) and "
-           "exists w r n. (world(w) and opposite(n, a) and reason(r, n) and sufficient(r, n) and "
+           f"exists w r n. (accessible({A}, w) and opposite(n, a) and reason(r, n) and sufficient(r, n) and "
            "holds_at(r, w) and holds_at(m, w) and not holds_at(a, w))))"),
     "G": ("exists x e. (agent(x) and causes(x, e) and "
           "not (exists c. (event(c) and causes(c, e) and reduces(x, c))))"),
@@ -199,10 +230,10 @@ DEFS = {
     "Bi": (f"forall s e. (statement(s) and {_meaningful('s')} and about(s, e) and event(e) and "
            f"before(now, e) and {_contingent('e')} -> {_bivalent('s')})"),
     "Gb": f"forall s. (statement(s) and {_meaningful('s')} -> {_bivalent('s')})",
-    "Fk": (f"forall a. (act(a) and before(now, a) and holds_at(a, {A}) -> (knows(god, a) and "
-           f"holds_at(that_believes(god, a), {A}) and before(that_believes(god, a), a) and "
-           f"{_god_belief_fixes('a')}))"),
-    "Hb": f"forall a. (act(a) and does(we, a) -> {_about_past('that_believes(god, a)')})",
+    "Fk": (f"exists g. ({_god('g')} and forall a. (act(a) and before(now, a) and holds_at(a, {A}) -> "
+           f"(knows(g, a) and holds_at(that_believes(g, a), {A}) and "
+           f"{_god_belief_fixes('a', 'g')})))"),
+    "Hb": f"forall g a. ({_god('g')} and act(a) and does(we, a) -> {_about_past('that_believes(g, a)')})",
     # --- laws, causation, necessity, sufficient reason --------------------
     "Hl": ("(exists l. law(l)) and forall l. (law(l) -> "
            "(exists e. summarizes(l, e)) and not (exists e. governs(l, e)))"),
@@ -219,8 +250,8 @@ DEFS = {
           "exists p. (physical(p) and causes(p, e) and sufficient(p, e)))"),
     "Pd": "forall f. (fact(f) -> exists e. explains(e, f))",
     "Xn": "forall e f. (fact(f) and explains(e, f) -> (forall w. (world(w) and holds_at(e, w) -> holds_at(f, w))))",
-    "Cu": f"exists f. (fact(f) and holds_at(f, {A}) and exists w. (world(w) and not holds_at(f, w)))",
-    "Nb": "exists x. forall w. (world(w) -> exists_at(x, w))",
+    "Cu": f"exists f. (fact(f) and holds_at(f, {A}) and exists w. (accessible({A}, w) and not holds_at(f, w)))",
+    "Nb": f"exists x. forall w. (accessible({A}, w) -> exists_at(x, w))",
     "Qr": (f"exists e x y. (measures(x, y) and outcome(e) and consequence(e, x) and holds_at(e, {A}) "
            "and not (exists c. (before(c, e) and determines(c, e))))"),
     # --- composition, coincidence, persistence, time ----------------------
@@ -373,30 +404,36 @@ DEFS = {
     "V": _has_evil(A),
     "Ne": (f"exists e. ((pain(e) or wrong(e)) and holds_at(e, {A}) and "
            "not (exists x a. (human(x) and chooses(x, a) and causes(a, e))))"),
-    "Bc": f"{_feasible(A)} and forall v. ({_feasible('v')} -> not better(v, {A}))",
-    "Fe": f"forall w. (accessible({A}, w) -> {_feasible('w')})",
+    "Bc": (f"exists g. ({_god('g')} and {_feasible(A, 'g')} and "
+           f"forall v. ({_feasible('v', 'g')} -> not better(v, {A})))"),
+    "Fe": f"forall g. ({_god('g')} -> forall w. (accessible({A}, w) -> {_feasible('w', 'g')}))",
     "Bw": (f"exists v. (accessible({A}, v) and not {_has_evil('v')} and "
            f"(forall w. (world(w) and {_has_evil('w')} -> better(v, w))))"),
-    "Gr": (f"exists e. ((pain(e) or wrong(e)) and holds_at(e, {A}) and exists v. ({_feasible('v')} "
-           f"and better(v, {A}) and not holds_at(e, v)))"),
+    "Gr": (f"exists e. ((pain(e) or wrong(e)) and holds_at(e, {A}) and forall g. ({_god('g')} -> "
+           f"exists v. ({_feasible('v', 'g')} and better(v, {A}) and not holds_at(e, v))))"),
     "Fa": ("forall e. ((pain(e) or wrong(e)) and holds_at(e, the_actual_world) and "
            "not (exists x a. (human(x) and chooses(x, a) and causes(a, e))) -> "
            "exists x a. (creature(x) and not human(x) and free(x) and chooses(x, a) and causes(a, e)))"),
-    "Nr": "exists x. (person(x) and not believes(x, that_god_exists) and not resists(x, god))",
+    "Nr": ("exists x. (person(x) and not believes(x, that_god_exists) and "
+           "not resists(x, that_god_exists))"),
     "Dg": "exists x. designs(x, this_universe)",
     "Bm": ("forall f. (fact(f) and moral(f) and not (exists a. (attitude(a) and depends(f, a))) -> "
            "(forall w. (world(w) -> holds_at(f, w))) and not (exists g. (grounds(g, f) and not moral(g))))"),
     "Es": ("forall e. (knows(we, e) -> not supports(e, that_god_exists) and "
            "not (exists n. (opposite(n, that_god_exists) and supports(e, n))))"),
-    "Gg": "exists g. (understands(we, g) and not (exists x. better(x, g)))",
-    "Eo": "forall x. (understands(we, x) and not real(x) -> exists y. better(y, x))",
+    "Gg": f"exists g. (understands(we, g) and not (exists x. (better(x, g) and {_thinkable('x')})))",
+    "Eo": f"forall x. (understands(we, x) and not real(x) -> exists y. (better(y, x) and {_thinkable('y')}))",
     "Xi": "exists i. (island(i) and real(i) and not (exists j. (island(j) and better(j, i))))",
     # --- Molinism ---------------------------------------------------------
     "Cc": f"exists c. ({_ccf('c')} and true(c))",
-    "Mk": (f"(exists c. ({_ccf('c')} and knows(god, c))) and "
-           f"forall c. ({_ccf('c')} and true(c) -> knows(god, c))"),
-    "Tw": (f"forall w. ({_feasible('w')} -> exists a x. (act(a) and wrong(a) and holds_at(a, w) and "
-           "creature(x) and free(x) and chooses(x, a)))"),
+    "Mk": (f"exists g. ({_god('g')} and (exists c. ({_ccf('c')} and knows(g, c))) and "
+           f"forall c. ({_ccf('c')} and true(c) -> knows(g, c)))"),
+    "Tw": (f"forall g w. ({_god('g')} and {_feasible('w', 'g')} -> exists a x. (act(a) and wrong(a) "
+           "and holds_at(a, w) and creature(x) and free(x) and chooses(x, a)))"),
+    "Fw": (f"exists g w. ({_god('g')} and {_feasible('w', 'g')} and (exists a x. (act(a) and "
+           "not wrong(a) and holds_at(a, w) and creature(x) and free(x) and chooses(x, a))) and "
+           "not (exists a x. (act(a) and wrong(a) and holds_at(a, w) and creature(x) and free(x) and "
+           "chooses(x, a))))"),
     "Gd": f"forall c. ({_ccf('c')} and true(c) -> exists g. grounds(g, c))",
     "Hc": f"forall c. ({_ccf('c')} and true(c) -> {_about_past('c')})",
 }
@@ -414,11 +451,13 @@ SKIPPED = {
     "Gy": "a claim about general relativity's equations; no primitive for them",
     # time, persistence, composition
     "As": "A-properties (pastness, presentness) as objective features: basic thesis",
+    "Xa": "incompatible A-properties of an event: A-properties have no primitive (see As)",
     "Tg": "normative (rational relief)",
     "Ch": "change in intrinsic properties needs time-indexed instantiation (a function such as stage(x, t) would take the perdurantist side)",
     "Sc": "change needs time-indexed instantiation (see Ch)",
     "Ve": "vague composition: 'whether things compose' is not a term",
     "Sb": "higher-order vagueness: no primitive for borderline cases",
+    "Cl": "the truth of one cutoff statement 'n grains make a heap': the first-order layer is classical, so it cannot keep this apart from Sh",
     # modality and metaontology
     "Pw": "a methodological thesis about modal theorizing",
     "Ef": "a methodological thesis about ersatz worlds",
@@ -498,6 +537,18 @@ POSTULATES = [
      "an act is an event"),
     ("acts are behaviour", "forall x a. (does(x, a) -> behaviour(a, x))",
      "an act an agent does is behaviour of that agent (Lean: actBehaviour)"),
+    ("effect is the converse of cause", "forall x y. (effect_of(x, y) <-> causes(y, x))",
+     "primitives: 'x is an effect of y' says that y causes x"),
+    ("later is the converse of earlier", "forall x y. (later(x, y) <-> before(y, x))",
+     "primitives: 'x is later than y' says that y is earlier than x"),
+    ("smaller is the converse of larger", "forall x y. (smaller(x, y) <-> larger(y, x))",
+     "primitives: 'x is smaller than y' says that y is larger than x"),
+    ("include is the converse of part", "forall x y. (includes(x, y) <-> part_of(y, x))",
+     "primitives: 'x includes y' says that y is part of x"),
+    ("offspring is the converse of parent", "forall x y. (offspring(x, y) <-> parent(y, x))",
+     "primitives: 'x is an offspring of y' says that y is a parent of x"),
+    ("the supernatural is not natural", "forall x. (supernatural(x) -> not natural(x))",
+     "primitives: 'supernatural' means beyond nature; it leaves open whether anything is"),
     ("the past is actual", f"holds_at(the_past, {A})",
      "the_past names the actual past"),
     ("animals are material", "forall x. (animal(x) -> material(x))",
@@ -536,32 +587,27 @@ POSTULATES = [
 ]
 
 
-_CF = (lambda x: "exists a. (does({0}, a) and exists b. (act(b) and available(b, {0}) and "
-                 "(forall w. (world(w) and holds_at(b, w) -> not holds_at(a, w)))))".format(x))
-
 CONCEPTS = {
     "free will": [
-        ("leeway: could have done otherwise", "x", _CF("x")),
+        ("leeway: could have done otherwise", "x", leeway("x")),
         ("ultimacy: acts not necessitated by an unchosen past and laws", "x",
          f"exists a. does(x, a) and forall a. (does(x, a) -> not (forall w. (world(w) and "
          f"holds_at(the_past, w) and {_our_laws('w')} -> holds_at(a, w))))"),
         ("reasons-responsiveness: the acting mechanism would refrain given a sufficient reason", "x",
-         "forall a. (does(x, a) -> exists m. (mechanism(m) and derives(a, m) and "
-         "exists w r n. (world(w) and opposite(n, a) and reason(r, n) and sufficient(r, n) and "
-         "holds_at(r, w) and holds_at(m, w) and not holds_at(a, w))))"),
+         reasons_responsive("x")),
         ("agent causation: the agent itself causes its acts", "x",
          "agent(x) and forall a. (does(x, a) -> causes(x, a))"),
         ("acting from one's will: what one does, one wills", "x",
          "agent(x) and forall a. (does(x, a) -> wills(x, a))"),
     ],
     "person": [
-        ("psychological view: a thinker whose mental life continues", "x",
-         "thinks(x) and exists y. continuous(y, x)"),
+        ("psychological view: a thinker whose identity over time consists in psychological "
+         "continuity", "x", "thinks(x) and forall y. ((y = x) <-> continuous(y, x))"),
         ("animalism: a human animal", "x", "human(x) and animal(x)"),
         ("soul view: an immaterial thinker", "x", "thinks(x) and not material(x)"),
     ],
     "physical": [
-        ("identity: is itself physical", "x", "physical(x)"),
+        ("identity: is itself physical (the base notion, not analysed further)", "x", "physical(x)"),
         ("supervenience: exists wherever the physical facts are the same",
          "x", f"forall w v. (world(w) and world(v) and {_phys_dup('w', 'v')} -> "
               "(exists_at(x, w) <-> exists_at(x, v)))"),
@@ -572,7 +618,8 @@ CONCEPTS = {
         ("classical theism: omnipotent, omniscient, wholly good, necessary and uncreated", "x",
          f"{_godlike('x')} and (forall w. (world(w) -> exists_at(x, w))) and "
          "not (exists y. creates(y, x))"),
-        ("perfect being: nothing is or could be better", "x", "not (exists y. better(y, x))"),
+        ("perfect being: nothing is or could be better", "x",
+         f"forall w. (accessible({A}, w) -> not (exists y. (exists_at(y, w) and better(y, x))))"),
         ("maximal greatness: God-like and existing in every possible world", "x",
          _max_great("x", A)),
         ("designer: the one who designed this universe", "x", "designs(x, this_universe)"),
@@ -594,14 +641,18 @@ CONCEPTS = {
         ("higher-order thought: has thoughts about its own conscious states", "x",
          "exists s t. (instance(x, s) and mental(s) and thought(t) and instance(x, t) and about(t, s))"),
         ("integrated information: has information that no proper part has", "x", _integrated("x")),
-        ("phenomenal: has a state with phenomenal character", "x",
-         f"exists s c. (instance(x, s) and {_pchar('c', 's')})"),
+        ("phenomenal: feels an intrinsic quality of one of its mental states", "x",
+         "exists s c. (instance(x, s) and mental(s) and property(c) and intrinsic(c, s)"
+         " and feels(x, c))"),
         ("cortical: an animal with a cortex", "x",
          "animal(x) and exists c. (cortex(c) and part_of(c, x))"),
     ],
     "property": [
-        ("universal: one and the same in all its instances", "u", _univ("u")),
-        ("trope: a particular property", "u", "property(u) and individual(u)"),
+        ("universal: one and the same in all its instances", "u",
+         "general(u) and forall x. (instance(x, u) -> intrinsic(u, x))"),
+        ("trope: a particular quality of exactly one thing", "u",
+         "individual(u) and exists x. (instance(x, u) and intrinsic(u, x) and"
+         " forall y. (instance(y, u) -> y = x))"),
         ("class: the set of its instances", "u",
          "set(u) and forall x. (instance(x, u) <-> member(x, u))"),
     ],

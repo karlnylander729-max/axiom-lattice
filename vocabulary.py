@@ -67,7 +67,9 @@ PRIMITIVES = {
     "allow": "to let something happen",
     "alternative": "another possible choice",
     "apply": "of a word, to be true of a thing",
+    "argument": "premises given in support of a conclusion",
     "approve": "to judge something favourably",
+    "endorse": "to approve of something after reflection",
     "ascribe": "to say that a thing has a property",
     "assign": "to give a value to something",
     "associate": "to connect in the mind",
@@ -149,6 +151,7 @@ PRIMITIVES = {
     "creature": "a created being with a mind",
     "crime": "an act that the law forbids",
     "death": "the end of life",
+    "defense": "an argument that something is possible or consistent, not that it is true",
     "define": "to say exactly what a word means or what a thing is",
     "deny": "to say that something is not true",
     "depend": "to be determined by",
@@ -374,6 +377,7 @@ PRIMITIVES = {
     "reference": "the relation between a word and the thing it stands for",
     "referent": "the thing a word stands for",
     "reflection": "careful thought",
+    "reflective": "such that one would approve of something after reflection, whether or not one has reflected",
     "refrain": "to not do something",
     "refutable": "able to be shown false",
     "regardless": "without depending on",
@@ -943,6 +947,17 @@ PRIMITIVES = {
     "mainly": "as the chief factor; more than anything else",
     "positive": "in favour of something; the opposite of negative",
     "rape": "sex forced on a person against their will",
+    # counterparts of existing base notions (2026-11-27 symmetry audit)
+    "mother": "a female parent",
+    "grandmother": "the mother of one's parent",
+    "offspring": "a living thing produced by its parents in reproduction",
+    "dead": "whose life has ended",
+    "negative": "against something; the opposite of positive",
+    "unpleasant": "giving pain; the opposite of pleasant",
+    "supernatural": "beyond nature and its laws",
+    "subjective": "depending on some mind; the opposite of objective",
+    "disapprove": "to hold an attitude against something; the opposite of approve",
+    "guilty": "having committed a crime",
 }
 
 LOADED = {

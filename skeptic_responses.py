@@ -95,6 +95,18 @@ LABELS = {frozenset({k}): v for k, v in {
     "ACCESSNOPROCESS": "access internalism that lets a process alone justify",
 }.items()}
 NAME = namer(LABELS)
+# Named views: responses that grant experience alone does not favour the real world.
+CORES = {frozenset(k): v for k, v in [
+    ({"BESTEXPLANATION", "JUSTIFIEDNOTBIV"}, "external-world skepticism (Unger 1975; see Stroud 1984)"),
+    ({"BESTEXPLANATION", "NOTRANSMISSION"}, "dogmatism (Pryor 2000; Pryor 2004)"),
+    ({"BESTEXPLANATION", "NOPROCESSALONE"}, "epistemic externalism (Goldman 1979; Sosa 1999)"),
+    ({"BESTEXPLANATION", "EVIDENCENOTRUST"}, "entitlement to trust (Wright 2004)"),
+    ({"BESTEXPLANATION", "EVIDENTIALISM"}, "pragmatism about belief (Rinard 2017; Rinard 2018)"),
+]}
+
+# Entitlement is a warrant to trust, not a justified belief (Wright 2004): its holders reject
+# JUSTIFIEDNOTBIV although keeping it is consistent.
+REJECTS = {frozenset({"BESTEXPLANATION", "EVIDENCENOTRUST"}): frozenset({"JUSTIFIEDNOTBIV"})}
 
 
 if __name__ == "__main__":

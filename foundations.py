@@ -28,12 +28,10 @@ AXIOMS = [
           "every number has a successor.", "La → Lo", lambda w: not w["La"] or w["Lo"],
           sources="Frege 1884; Russell 1919, ch. 13",
           proof="lean/AuditScience.lean: SciFound.LOGICINFINITY"),
-    Axiom("LOGICNOEXISTENCE", "Logic alone proves the existence of nothing: the first logicist system "
-          "was inconsistent, and an axiom of infinity is not a law of logic.", "¬Lo",
+    Axiom("LOGICNOEXISTENCE", 'Logic alone does not prove that infinitely many things exist.', "¬Lo",
           lambda w: not w["Lo"],
-          sources="Russell 1902 (letter to Frege); Russell 1919; Boolos 1997"),
-    Axiom("FORMALISM", "Mathematics is a game played with symbols by rules; its statements are not "
-          "about anything, so not about sets or structures.", "Fg ∧ ¬Nt ∧ ¬Us",
+          sources="Russell 1919, ch. 13; Boolos 1997"),
+    Axiom("FORMALISM", 'Mathematics is a game played with symbols by rules, and its statements are not about anything. Not every mathematical object is a set, and mathematics is not about structures.', "Fg ∧ ¬Nt ∧ ¬Us",
           lambda w: w["Fg"] and not w["Nt"] and not w["Us"],
           sources="Heine 1872; Thomae 1898 (game formalism, as attacked by Frege 1903); "
                   "cf. Hilbert 1926 (for the ideal part); cf. Curry 1951",
@@ -41,9 +39,7 @@ AXIOMS = [
     Axiom("LOGICNOTGAME", "Arithmetic is not both part of logic and a game about nothing: laws of "
           "logic are literally true.", "¬(La ∧ Fg)", lambda w: not (w["La"] and w["Fg"]),
           sources="Frege 1903, §86-137 (against formalism)"),
-    Axiom("INTUITIONISM", "A mathematical statement is true only if it has a constructive proof: "
-          "mathematical objects are mental constructions, so they are not sets and mathematics is "
-          "not a game about nothing.", "Ko ∧ ¬Fg ∧ ¬Nt",
+    Axiom("INTUITIONISM", 'A mathematical statement is true only if it has a constructive proof. Mathematics is not a game played with symbols by rules whose statements are about nothing, and not every mathematical object is a set.', "Ko ∧ ¬Fg ∧ ¬Nt",
           lambda w: w["Ko"] and not w["Fg"] and not w["Nt"],
           sources="Brouwer 1908; Heyting 1930",
           proof="lean/AuditScience.lean: SciFound.INTUITIONISM"),
@@ -63,8 +59,7 @@ AXIOMS = [
     Axiom("NOFACT", "No fact fixes which sets the numbers are: rival ways of building them from "
           "sets serve arithmetic equally well.", "¬Wo", lambda w: not w["Wo"],
           sources="Benacerraf 1965"),
-    Axiom("STRUCTURALISM", "Mathematics is about structures: a number is a place in a "
-          "structure, not a set or a mental construction.", "Us ∧ ¬Nt ∧ ¬Ko",
+    Axiom("STRUCTURALISM", 'Mathematics is about structures: a number is a place in a structure. Not every mathematical object is a set, and some mathematical statements are true without a constructive proof.', "Us ∧ ¬Nt ∧ ¬Ko",
           lambda w: w["Us"] and not w["Nt"] and not w["Ko"],
           sources="Benacerraf 1965; Resnik 1997; Shapiro 1997",
           proof="lean/AuditScience.lean: SciFound.STRUCTURALISM"),
@@ -112,9 +107,15 @@ LABELS |= {frozenset(k): v for k, v in [
      "set-theoretic reduction: a fact fixes which sets the numbers are"),
     ({"LOGICNOEXISTENCE", "FORMALISM", "INTUITIONISM", "SETFOUNDATION", "STRUCTURALISM"},
      "neo-logicism: numbers are logical objects that abstraction introduces "
-     "(Wright 1983; Hale & Wright 2001)"),
+     "(C. Wright 1983; Hale & Wright 2001)"),
 ]}
 NAME = namer(LABELS)
+# Named doctrines that also reject logicism, keyed by the axioms they drop.
+CORES = {frozenset(k): LABELS[frozenset(k - {"LOGICISM"})] for k in [
+    {"LOGICISM", "FORMALISM", "LEM", "SETFOUNDATION", "STRUCTURALISM"},
+    {"LOGICISM", "FORMALISM", "INTUITIONISM", "STRUCTURALISM", "WHICHSETS"},
+    {"LOGICISM", "FORMALISM", "INTUITIONISM", "STRUCTURALISM", "NOFACT"},
+]}
 
 
 if __name__ == "__main__":

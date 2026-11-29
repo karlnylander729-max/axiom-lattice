@@ -50,7 +50,7 @@ AXIOMS = [
 # Core views, keyed by the axioms they drop; modifiers for other drops.
 LABELS = {
     frozenset({"PSR"}): "brute facts: some facts have no explanation (Hume 1779; van Inwagen 1983)",
-    frozenset({"CONTINGENCY"}): "necessitarianism: no fact is contingent (Spinoza; Della Rocca "
+    frozenset({"CONTINGENCY"}): "necessitarianism: no fact is contingent (Spinoza 1677; Della Rocca "
                                 "2010)",
     frozenset({"NECESSITATION", "NONECESSARYBEING"}): "sufficient reason with explanations that "
         "do not necessitate, and a necessary being (cosmological argument: Pruss 2006)",

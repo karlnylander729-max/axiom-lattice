@@ -49,6 +49,11 @@ LABELS = {frozenset({k}): v for k, v in {
     "VIRTUEUNCODIFIABLE": "codifiable virtue",
 }.items()}
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop; a position joins the views it holds.
+CORES = {frozenset(k): v for k, v in [
+    ({"GENERALISM"}, "particularism (Dancy 2004)"),
+    ({"PATTERNS"}, "the shapelessness thesis (McDowell 1981)"),
+]}
 
 
 if __name__ == "__main__":

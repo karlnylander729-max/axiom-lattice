@@ -24,9 +24,7 @@ AXIOMS = [
           "Pl → ¬Lw", lambda w: not w["Pl"] or not w["Lw"],
           sources="Dworkin 1967",
           proof="lean/AuditSocial.lean: Law.PRINCIPLESNOTSOCIAL"),
-    Axiom("RADBRUCH", "A statute made in the proper way but so unjust as to be intolerable is "
-          "not valid law (Radbruch formula); so whether a statute is law can depend on its "
-          "moral value, whatever officials accept.", "¬Lw", lambda w: not w["Lw"],
+    Axiom("RADBRUCH", 'What the law is does not depend on social facts alone: the moral value of a rule can matter to whether it is law even where no accepted social rule makes it matter.', "¬Lw", lambda w: not w["Lw"],
           sources="Radbruch 1946; Alexy 2002"),
     Axiom("LEXINIUSTA", "No unjust rule is valid law (lex iniusta non est lex); so whether a "
           "rule is law depends on its moral value.", "¬Lw ∧ ¬Uj",
@@ -80,6 +78,20 @@ MODIFIERS = {
                         "moral reasoning",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Recognised views, keyed by the axioms they drop.
+CORES = {frozenset(k): v for k, v in [
+    ({"POSITIVISM", "LEXINIUSTA", "AUTHORITYSOURCES"}, "law as integrity (Dworkin 1986)"),
+    ({"POSITIVISM", "LEXINIUSTA", "PRINCIPLES"}, "the argument from injustice: extreme injustice "
+                                                 "is not law (Radbruch 1946; Alexy 2002)"),
+    ({"PRINCIPLES", "RADBRUCH", "LEXINIUSTA", "DISAGREENOTSOCIAL"},
+     "exclusive positivism (Raz 1979; Shapiro 2011)"),
+    ({"PRINCIPLES", "RADBRUCH", "LEXINIUSTA", "THEORYDISAGREE"},
+     "exclusive positivism: the disagreement is about what the law ought to be (Leiter 2009)"),
+    ({"PRINCIPLESNOTSOCIAL", "RADBRUCH", "LEXINIUSTA", "AUTHORITYSOURCES", "DISAGREENOTSOCIAL"},
+     "inclusive positivism (Hart 1961; Hart 1994; Waluchow 1994; Coleman 2001)"),
+    ({"PRINCIPLESNOTSOCIAL", "RADBRUCH", "LEXINIUSTA", "LAWAUTHORITY", "DISAGREENOTSOCIAL"},
+     "inclusive positivism: law need not say of itself that it has legitimate authority (Kramer 1999)"),
+]}
 
 
 if __name__ == "__main__":

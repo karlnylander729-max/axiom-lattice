@@ -50,6 +50,15 @@ LABELS = {frozenset({k}): v for k, v in {
     "NOECOFASCISM": "people may be sacrificed for ecosystems",
 }.items()}
 NAME = namer(LABELS)
+# Recognised views, keyed by the axioms they drop.
+CORES = {frozenset(k): v for k, v in [
+    ({"LANDETHIC", "LASTMAN"}, "anthropocentrism (Passmore 1974)"),
+    ({"LANDETHIC", "LASTMANVALUE"}, "environmental virtue ethics (Hill 1983)"),
+    ({"ANTHROPOCENTRISM", "LANDETHIC"}, "moral extensionism (Singer 1975; Regan 1983; Taylor 1986)"),
+    ({"ANTHROPOCENTRISM", "NOECOFASCISM"}, "the land ethic (Leopold 1949; Callicott 1980)"),
+    ({"ANTHROPOCENTRISM", "HOLISMSACRIFICE"}, "the land ethic, with duties to people first "
+                                              "(Callicott 1999)"),
+]}
 
 
 if __name__ == "__main__":

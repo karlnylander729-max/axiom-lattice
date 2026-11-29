@@ -59,6 +59,17 @@ MODIFIERS = {
     "OIC": "ought does not imply can",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Recognised views, keyed by the axioms they drop; a position joins the cores it is made of.
+CORES = {frozenset(k): v for k, v in [
+    ({"IDEOLOGY"}, "ideal theory comes first: it sets the standard for correcting oppression "
+                   "(Rawls 1971; Simmons 2010; Shelby 2016)"),
+    ({"NEEDIDEAL"}, "comparisons need no ideal, but choosing a path of reform does "
+                    "(Simmons 2010)"),
+    ({"OICFEASIBLE"}, "principles of justice are not directives, so they need not be achievable "
+                      "(Cohen 2003; Cohen 2008)"),
+    ({"COMPLIANCE"}, "that people will not comply does not show that they cannot (Estlund 2020)"),
+    ({"OIC"}, "ought does not imply can (Sinnott-Armstrong 1984; Graham 2011)"),
+]}
 
 
 if __name__ == "__main__":

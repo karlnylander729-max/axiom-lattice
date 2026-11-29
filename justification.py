@@ -71,6 +71,12 @@ MODIFIERS = {
     "ACCESSKIDS": "a weak access condition that young children meet",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views: refined forms of reliabilism, and access internalism.
+CORES = {frozenset(k): v for k, v in [
+    ({"ACCESSJ", "CLAIRVOYREL"}, "reliabilism with a no-defeater condition (Goldman 1979)"),
+    ({"ACCESSJ", "DEMONREL"}, "normal-worlds reliabilism (Goldman 1986)"),
+    ({"RELIABILISM", "ACCESSKIDS"}, "access internalism (Chisholm 1977; BonJour 1985)"),
+]}
 
 
 if __name__ == "__main__":

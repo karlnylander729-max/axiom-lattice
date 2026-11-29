@@ -58,7 +58,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "PARALYSISDISPOSITION": "dispositional: dispositions to feel and think count too "
                             "(Schwitzgebel 2002)",
     "UNCONSCIOUSCONTENT": "phenomenal: standing beliefs are only dispositions to conscious "
-                          "thought (cognitive phenomenology: Strawson 1994; Kriegel 2011; cf. Pitt 2004)",
+                          "thought (cognitive phenomenology: G. Strawson 1994; Kriegel 2011; cf. Pitt 2004)",
     "SLEEPBELIEF": "phenomenal view that admits beliefs during dreamless sleep",
     "BELIEFNATURE": "beliefs exist but have some other nature",
 }.items()}
@@ -67,6 +67,18 @@ MODIFIERS = {
     "ELIMINATION": "a false folk theory can still refer",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views, keyed by the axioms they drop: what a belief is, then folk psychology.
+CORES = {frozenset(k): v for k, v in [
+    ({"CHESSPROGRAM"}, LABELS[frozenset({"CHESSPROGRAM"})]),
+    ({"CHESSREPRESENT"}, LABELS[frozenset({"CHESSREPRESENT"})]),
+    ({"PARALYSIS"}, LABELS[frozenset({"PARALYSIS"})]),
+    ({"PARALYSISDISPOSITION"}, LABELS[frozenset({"PARALYSISDISPOSITION"})]),
+    ({"UNCONSCIOUSCONTENT"}, LABELS[frozenset({"UNCONSCIOUSCONTENT"})]),
+    ({"BELIEFNATURE"}, "interpretationism: to believe is to be best interpreted as believing "
+                       "(Dennett 1987; Davidson 1984)"),
+    ({"FOLKFALSE"}, "folk psychology is largely true (Horgan & Woodward 1985; Fodor 1987)"),
+    ({"ELIMINATION"}, "a false folk theory can still refer (Stich 1996)"),
+]}
 
 
 if __name__ == "__main__":

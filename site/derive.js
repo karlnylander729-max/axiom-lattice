@@ -58,7 +58,12 @@ class Derivation {
   fireImplies(r, ante, cons) {
     let grew = false;
     const ok = ante && this.allKnown(ante);
-    if (ok && cons) cons.forEach(([a, v]) => { grew = this.learn(a, v, 'modus ponens', [r.step, ...ok]) || grew; });
+    if (ok && cons && cons.length === 1) grew = this.learn(cons[0][0], cons[0][1], 'modus ponens', [r.step, ...ok]);
+    if (ok && cons && cons.length > 1 && !this.allKnown(cons)) {
+      const both = this.add({ tree: r.tree[2], why: 'modus ponens', from: [r.step, ...ok] });
+      cons.forEach(([a, v]) => this.learn(a, v, 'and-elimination', [both]));
+      grew = true;
+    }
     if (ante && cons && cons.length === 1) grew = this.tollens(r, ante, cons[0]) || grew;
     return grew;
   }
@@ -93,9 +98,16 @@ class Derivation {
       for (const r of this.rules) grew = this.fire(r) || grew;
     }
     const lits = literals(target), done = lits && this.allKnown(lits);
-    if (done && lits.length === 1) return this.steps;
-    this.add({ tree: target, why: done ? 'together' : 'truth-table check of the premises', from: done || [] });
-    return this.steps;
+    if (done && lits.length === 1) return this.needed(done[0]);
+    return this.needed(this.add({ tree: target, why: done ? 'together' : 'truth-table check of the premises', from: done || [] }));
+  }
+
+  // The premises and the steps that step `last` rests on, renumbered; `last` ends the list.
+  needed(last) {
+    const keep = new Set(this.rules.map(r => r.step)), visit = n => { if (!keep.has(n) || n === last) { keep.add(n); this.steps[n - 1].from.forEach(visit); } };
+    visit(last);
+    const order = [...keep].filter(n => n !== last).sort((a, b) => a - b).concat(last), num = new Map(order.map((n, i) => [n, i + 1]));
+    return order.map(n => ({ ...this.steps[n - 1], from: this.steps[n - 1].from.map(k => num.get(k)) }));
   }
 }
 

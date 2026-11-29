@@ -60,8 +60,8 @@ LABELS = {
                                            "without luck cases",
     frozenset({"FALLIBLE"}): "justified true belief with infallible justification",
     frozenset({"BARNCASE", "JTB"}): "no false lemmas: no fake-barn cases (cf. Clark 1963)",
-    frozenset({"JTB", "NOFALSELEMMA"}): "another analysis, e.g. safety, sensitivity or virtue "
-                                       "(Nozick 1981; Sosa 1999; Zagzebski 1996)",
+    frozenset({"JTB", "NOFALSELEMMA"}): "another analysis, e.g. reliability, sensitivity, safety "
+                                       "or virtue",
     frozenset({"JTB", "NOFALSELEMMA", "ANALYSABLE"}): "knowledge first: knowledge has no "
                                                      "analysis (Williamson 2000)",
 }
@@ -72,6 +72,21 @@ MODIFIERS = {
     "EXTKNOW": "external-world skepticism",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views: each analysis that knowing is not itself a mental state; skeptic answers.
+CORES = {frozenset(k): v for k, v in [
+    ({"ANTILUCK", "KMENTAL"}, "the justified true belief analysis (Hetherington 2001; "
+                              "Weatherson 2003)"),
+    ({"BARNCASE", "JTB", "KMENTAL"}, "the no-false-lemmas analysis (Clark 1963)"),
+    # The atoms do not tell these four analyses apart: each keeps the fake-barn verdict.
+    ({"JTB", "NOFALSELEMMA", "KMENTAL"}, (
+        "reliabilism about knowledge (Goldman 1967; Goldman 1976)",
+        "the sensitivity analysis (Nozick 1981)",
+        "the safety analysis (Sosa 1999; Pritchard 2005)",
+        "virtue epistemology (Zagzebski 1996)")),
+    ({"FALLIBLE", "KMENTAL"}, "infallibilism (Dutant 2016)"),
+    ({"EXTKNOW"}, "external-world skepticism (Unger 1975)"),
+    ({"INFALLSKEP"}, "epistemological disjunctivism (McDowell 1982; Pritchard 2012)"),
+]}
 
 
 if __name__ == "__main__":

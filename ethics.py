@@ -36,18 +36,34 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "ACTCONS": "non-consequentialism (Kant, Ross)",
+    "ACTCONS": "non-consequentialism (Kant 1785; Ross 1930)",
     "DEMAND": "act consequentialism is undemanding in practice",
-    "NODEMAND": "morality is very demanding (Singer, Kagan)",
-    "FOOTBRIDGE": "act consequentialism forbids pushing once side effects count",
-    "NOPUSH": "pushing is permissible (Greene)",
+    "NODEMAND": "morality is very demanding (Singer 1972; Kagan 1989)",
+    "FOOTBRIDGE": "act consequentialism forbids pushing",
+    "NOPUSH": "pushing is permissible (Greene 2013)",
     "CONSTRAINTS": "no agent-relative constraints",
     "CONSTRFB": "constraints that allow pushing",
-    "CONSTRNOTAC": "constraints inside consequentialism (consequentializing: Portmore)",
+    "CONSTRNOTAC": "constraints inside consequentialism (consequentializing: Portmore 2011)",
     "PUNCONS": "consequentialism without consequentialist punishment",
 }.items()}
 NAME = namer(LABELS)
-
+# Named views, keyed by the axioms they drop; a position joins the views it holds.
+# Act consequentialism forbids pushing for one of two reasons: its side effects are bad
+# (no constraints), or constraints sit inside the ranking of outcomes (consequentializing).
+# SIDE: how demanding morality is, which every act-consequentialist position must answer.
+CORES = {frozenset(k): v for k, v in [
+    ({"CONSTRAINTS", "NOPUSH"}, "act consequentialism: pushing is permissible (Sidgwick 1907; "
+     "Smart 1973; Greene 2013)"),
+    ({"ACTCONS"}, "non-consequentialism (Kant 1785; Ross 1930)"),
+    ({"CONSTRAINTS", "FOOTBRIDGE"}, "act consequentialism: pushing is wrong once its side "
+     "effects count"),
+    ({"CONSTRNOTAC", "FOOTBRIDGE"}, "consequentializing: constraints inside the ranking of "
+     "outcomes forbid pushing (Portmore 2011)"),
+]}
+SIDE = {frozenset(k): v for k, v in [
+    ({"NODEMAND"}, "morality is very demanding (Singer 1972; Kagan 1989)"),
+    ({"DEMAND"}, "act consequentialism is undemanding in practice"),
+]}
 
 if __name__ == "__main__":
     report_cluster(ATOMS, AXIOMS, NAME)

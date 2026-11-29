@@ -28,8 +28,8 @@ AXIOMS = [
     Axiom("NOBOTH", "No one both can and cannot do the same thing: 'can' is not relative to which "
           "facts are held fixed.", "¬(Gk ∧ Gu)", lambda w: not (w["Gk"] and w["Gu"]),
           proof="lean/AuditMetaphysics.lean: MetaAudit.NOBOTH"),
-    Axiom("NOPASTTOVISIT", "If only the present exists, there is no past to travel to.",
-          "Tt → ¬Pz", lambda w: not w["Tt"] or not w["Pz"],
+    Axiom("NOPASTTOVISIT", "If only the present exists, time travel into the past is impossible.",
+          "Pz → ¬Tt", lambda w: not w["Pz"] or not w["Tt"],
           sources="Grey 1999; contested: Keller & Nelson 2001",
           proof="lean/AuditMetaphysics.lean: MetaAudit.NOPASTTOVISIT"),
 ]

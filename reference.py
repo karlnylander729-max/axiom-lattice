@@ -19,7 +19,7 @@ AXIOMS = [
     Axiom("MODALARG", "If 'Aristotle' meant 'the teacher of Alexander', Aristotle could not "
                       "have failed to teach Alexander.", "Ds → ¬Md",
           lambda w: not w["Ds"] or not w["Md"],
-          sources="Kripke",
+          sources="Kripke 1980",
           proof="lean/AuditLanguage.lean: LangRef.MODALARG"),
     Axiom("MODALINTUIT", "Aristotle might not have taught Alexander.", "Md",
           lambda w: w["Md"]),
@@ -45,7 +45,7 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "DESCRIPT": "anti-descriptivism (Kripke 1980)",
-    "MODALARG": "rigidified or two-dimensional descriptivism (Plantinga 1978; Jackson 1998; Chalmers)",
+    "MODALARG": "rigidified or two-dimensional descriptivism (Plantinga 1978; Jackson 1998; Chalmers 1996)",
     "MODALINTUIT": "Aristotle necessarily taught Alexander",
     "CAUSALREF": "neither descriptions nor causal chains",
     "CAUSALMEANING": "causal reference with a sense beyond the referent (Evans, McDowell)",
@@ -53,6 +53,12 @@ LABELS = {frozenset({k}): v for k, v in {
     "MEANINGNOINFO": "the difference is pragmatic: guises (Salmon, Soames)",
 }.items()}
 NAME = namer(LABELS)
+# Named views: anti-descriptivist positions with a recognised name.
+CORES = {frozenset(k): v for k, v in [
+    ({"DESCRIPT", "MEANINGNOINFO"}, "direct reference theory (Kaplan 1989; Salmon 1986; "
+                                    "Soames 2002)"),
+    ({"DESCRIPT", "CAUSALMEANING"}, "object-dependent senses (Evans 1982; McDowell 1977)"),
+]}
 
 
 if __name__ == "__main__":

@@ -67,6 +67,14 @@ LABELS = {frozenset({k}): v for k, v in {
     "NATMETHOD": "metaphysical naturalism with its own a priori method in philosophy",
 }.items()}
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop: philosophy's method, then intuition variation.
+CORES = {frozenset(k): v for k, v in [
+    ({"INTUITIONAPRIORI"}, "anti-exceptionalism about philosophy (Williamson 2007)"),
+    ({"METHODNATURALISM"}, LABELS[frozenset({"METHODNATURALISM"})]),
+    ({"NATURALEMPIRICAL"}, "naturalism with a priori knowledge (Goldman 1999; Rey 1998)"),
+    ({"VARIATION"}, "intuitions about cases are stable across cultures (Nagel 2012; Machery 2017)"),
+    ({"VARIATIONDEFEATS"}, "the expertise defence (Williamson 2011; Ludwig 2007)"),
+]}
 
 
 if __name__ == "__main__":

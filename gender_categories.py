@@ -62,6 +62,21 @@ MODIFIERS = {
                          "women",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views, keyed by the axioms they drop, each stated as its holders would state it.
+CORES = {frozenset(k): v for k, v in [
+    ({"AMELIORATE", "INCLUSION"}, "the ordinary concept is sex-based: 'woman' means adult human "
+                                  "female, and that meaning ought to be kept (Byrne 2020; "
+                                  "Stock 2021)"),
+    ({"KEEPMEANING", "HIERARCHY"}, "inclusive revision: an ameliorative concept that counts "
+                                   "trans women as women (Jenkins 2016)"),
+    ({"KEEPMEANING", "LIVEDCATEGORIES", "INCLUSION"}, "ameliorative replacement: an ameliorative "
+                                                      "concept should replace the ordinary one, "
+                                                      "aiming at a society without gender "
+                                                      "(Haslanger 2000)"),
+]}
+# The sex-based view keeps the present meaning and holds that an acceptable concept need not
+# count trans women as women: a variant core (its key holds its own extra).
+REJECTS = {frozenset({"AMELIORATE", "INCLUSION"}): frozenset({"INCLUSION"})}
 
 
 if __name__ == "__main__":

@@ -50,8 +50,7 @@ AXIOMS = [
           proof="lean/AuditMind.lean: MindAudit.CONCEIVEPOSSIBLE"),
     _get(machine_minds, "ZOMBIE"),
     _get(machine_minds, "PHYSICALISM"),
-    Axiom("NOINTRINSICNATURES", "Consciousness does not rest on intrinsic natures of physical "
-          "things that physics leaves out.", "¬Mm", lambda w: not w["Mm"]),
+    Axiom("NOINTRINSICNATURES", 'Either physical things have no intrinsic natures that physics does not describe, or consciousness does not rest on these natures.', "¬Mm", lambda w: not w["Mm"]),
     Axiom("METAPROBLEM", "Our judgments that consciousness is hard to explain have a complete "
           "physical and functional explanation in which consciousness plays no part (the "
           "meta-problem has a solution; contested).", "Qm", lambda w: w["Qm"],
@@ -89,13 +88,33 @@ LABELS = {frozenset({k}): v for k, v in {
                           "physical things (Russell 1927; Goff 2017)",
     "METAPROBLEM": "our judgments about consciousness have no complete functional explanation",
     "DEBUNKING": "a functional explanation of our judgments does not debunk them "
-                 "(Chalmers 2018)",
+                 "(see Chalmers 2018)",
     "NOREASONNOQ": "consciousness exists though our judgments give no reason to believe it",
     "PHENOMENALCONCEPTS": "the gap needs no explanation by phenomenal concepts",
     "MASTERARGUMENT": "phenomenal concept strategy: phenomenal concepts explain the gap in "
                       "physical terms (Loar 1990; Papineau 2002; Balog 2012)",
 }.items()}
 NAME = namer(LABELS)
+# Named views, keyed by the axioms they drop.
+CORES = {frozenset(k): v for k, v in [
+    ({"GAPARGUMENT"}, LABELS[frozenset({"GAPARGUMENT"})]),
+    ({"CONCEIVEPOSSIBLE"}, LABELS[frozenset({"CONCEIVEPOSSIBLE"})]),
+    ({"CONCEIVEPOSSIBLE", "PHENOMENALCONCEPTS"},
+     "brute-identity physicalism: zombies conceivable but not possible, and the identity needs no "
+     "explanation (Block & Stalnaker 1999)"),
+    ({"MASTERARGUMENT"}, LABELS[frozenset({"MASTERARGUMENT"})]),
+    ({"PHYSICALISM"}, LABELS[frozenset({"PHYSICALISM"})]),
+    ({"METAPROBLEM", "PHYSICALISM"},
+     "interactionist dualism: consciousness plays a part in causing our judgments about it "
+     "(Popper & Eccles 1977)"),
+    ({"NOINTRINSICNATURES"}, LABELS[frozenset({"NOINTRINSICNATURES"})]),
+]}
+# Secondary: who keeps consciousness and the meta-problem's solution must reject the
+# debunking step. Chalmers 2018 states the meta-problem ("see"), so it holds none of the
+# main views above.
+SIDE = {frozenset(k): v for k, v in [
+    ({"DEBUNKING"}, LABELS[frozenset({"DEBUNKING"})]),
+]}
 
 
 if __name__ == "__main__":

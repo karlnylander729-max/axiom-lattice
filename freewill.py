@@ -40,7 +40,7 @@ AXIOMS = [
           proof=f"{PRIMITIVES}: no_ultimacy"),
     Axiom("SOURCEULT", "Source freedom needs ultimacy.", "S → Ul",
           lambda w: not w["S"] or w["Ul"],
-          sources="Kane, Pereboom",
+          sources="Kane 1996; Pereboom 2001",
           proof="lean/AuditMetaphysics.lean: MetaAudit.SOURCEULT"),
     Axiom("REASONSRESP", "Our acts issue from reasons-responsive mechanisms.", "Rr",
           lambda w: w["Rr"],
@@ -85,16 +85,41 @@ LABELS = {frozenset({k}): v for k, v in {
 LABELS |= {frozenset(k): v for k, v in [
     ({"KEEPLAWS"}, "local-miracle compatibilism (Lewis 1981)"),
     ({"KEEPPAST"}, "backtracking compatibilism"),
-    ({"NATURAL", "DETERM"}, "agent-causal libertarianism (Chisholm, O'Connor)"),
-    ({"GUARANTEE", "DETERM"}, "event-causal libertarianism (Kane)"),
+    ({"NATURAL", "DETERM"}, "agent-causal libertarianism (Chisholm 1964; O'Connor 2000)"),
+    ({"GUARANTEE", "DETERM"}, "event-causal libertarianism (Kane 1996)"),
     ({"LUCK", "DETERM"}, "libertarianism that rejects the luck objection"),
     ({"CONSEQ", "SOURCEULT"}, "classical compatibilism: conditional analysis (Moore, Ayer)"),
-    ({"LEEWAY", "PAP", "SOURCEULT"}, "semicompatibilism (Fischer & Ravizza)"),
-    ({"SOURCE", "RESP", "SOURCERR", "DETERM"}, "hard incompatibilism, if indeterminism (Pereboom)"),
+    ({"LEEWAY", "PAP", "SOURCEULT"}, "semicompatibilism (Fischer & Ravizza 1998)"),
+    ({"SOURCE", "RESP", "SOURCERR", "DETERM"}, "hard incompatibilism, if indeterminism (Pereboom 2001)"),
     ({"LEEWAY", "SOURCE", "RESP", "SOURCERR"}, "hard incompatibilism or hard determinism (Pereboom; d'Holbach)"),
-    ({"LEEWAY", "SOURCE", "PAP", "NEEDSRC", "SOURCERR"}, "responsibility without metaphysical freedom, neutral on determinism (P.F. Strawson)"),
+    ({"LEEWAY", "SOURCE", "PAP", "NEEDSRC", "SOURCERR"}, "responsibility without metaphysical freedom, neutral on determinism (P. F. Strawson 1962)"),
 ]}
 NAME = namer(LABELS)
+
+# Familiar views in textbook order (hard determinism, compatibilism, libertarianism,
+# hard incompatibilism); export lists positions they name first, in this order.
+CORES = {frozenset(k): v for k, v in [
+    ({"LEEWAY", "SOURCE", "RESP", "SOURCERR"}, "hard determinism (d'Holbach 1770; Spinoza 1677)"),
+    ({"CONSEQ", "SOURCEULT"}, "classical compatibilism (conditional analysis: Hobbes 1651; Hume 1748; Moore 1912; Ayer 1954)"),
+    ({"NATURAL", "DETERM"}, "agent-causal libertarianism (Chisholm 1964; O'Connor 2000)"),
+    ({"GUARANTEE", "DETERM"}, "event-causal libertarianism (Kane 1996)"),
+    ({"SOURCE", "RESP", "SOURCERR", "DETERM"}, "hard incompatibilism, if indeterminism (Pereboom 2001)"),
+]}
+
+# The side each named view takes on whether free will or responsibility is compatible with
+# determinism (the site's compare page groups the nearest positions by it).
+FAMILIES = {frozenset(k): v for k, v in [
+    ({"CONSEQ", "SOURCEULT"}, "compatibilist"),
+    ({"KEEPLAWS"}, "compatibilist"),
+    ({"KEEPPAST"}, "compatibilist"),
+    ({"LEEWAY", "PAP", "SOURCEULT"}, "compatibilist"),
+    ({"LEEWAY", "SOURCE", "PAP", "NEEDSRC", "SOURCERR"}, "compatibilist"),
+    ({"LEEWAY", "SOURCE", "RESP", "SOURCERR"}, "incompatibilist"),
+    ({"NATURAL", "DETERM"}, "incompatibilist"),
+    ({"GUARANTEE", "DETERM"}, "incompatibilist"),
+    ({"LUCK", "DETERM"}, "incompatibilist"),
+    ({"SOURCE", "RESP", "SOURCERR", "DETERM"}, "incompatibilist"),
+]}
 
 
 if __name__ == "__main__":

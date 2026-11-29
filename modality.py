@@ -17,10 +17,10 @@ AXIOMS = [
           "Pw", lambda w: w["Pw"]),
     Axiom("ERSATZFAIL", "Abstract (ersatz) worlds cannot do the work.", "Ef",
           lambda w: w["Ef"],
-          sources="Lewis"),
+          sources="Lewis 1986"),
     Axiom("CONCRETEWORLDS", "So possible worlds are concrete universes.", "Pw ∧ Ef → Lr",
           lambda w: not (w["Pw"] and w["Ef"]) or w["Lr"],
-          sources="Lewis",
+          sources="Lewis 1986",
           proof="lean/AuditMetaphysics.lean: MetaAudit.CONCRETEWORLDS"),
     Axiom("MRMULTIVERSE", "If modal realism is true, a multiverse exists.", "Lr → Mv",
           lambda w: not w["Lr"] or w["Mv"],
@@ -39,9 +39,9 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "POSSWORLDS": "modal primitivism (Forbes)",
-    "ERSATZFAIL": "ersatzism (Plantinga, Adams)",
-    "CONCRETEWORLDS": "world-talk without concrete worlds (modal fictionalism: Rosen)",
+    "POSSWORLDS": "modal primitivism (Forbes 1989)",
+    "ERSATZFAIL": "ersatzism (Plantinga 1974; R. M. Adams 1974)",
+    "CONCRETEWORLDS": "world-talk without concrete worlds (modal fictionalism: Rosen 1990)",
     "MRMULTIVERSE": "modal realism without a physical multiverse (Lewis)",
     "NOMULTIVERSE": "modal realism read as a physical multiverse",
     "WORLDBOUND": "modal realism with trans-world individuals",
@@ -49,6 +49,12 @@ LABELS = {frozenset({k}): v for k, v in {
     "DERE": "de re modality is not about the individual",
 }.items()}
 NAME = namer(LABELS)
+
+# Familiar forms of modal realism (the rival theories are LABELS-named).
+CORES = {frozenset(k): v for k, v in [
+    ({"COUNTERPARTNOTSELF", "MRMULTIVERSE"}, "modal realism with counterparts (Lewis 1986)"),
+    ({"MRMULTIVERSE", "WORLDBOUND"}, "modal realism with overlap (McDaniel 2004)"),
+]}
 
 
 if __name__ == "__main__":

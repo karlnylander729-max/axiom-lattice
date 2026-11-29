@@ -78,7 +78,7 @@ LABELS = {frozenset({k}): v for k, v in {
                          "contraction or cut, that fails (Zardini 2011; Ripley 2013)",
     "NOTRIVIALITY": "trivialism: every statement is true (Kabay 2010)",
     "HEAPS": "no heaps (nihilism about vague objects: Unger 1979)",
-    "TOLERANCE": "unknowable sharp cutoffs (epistemicism: Williamson 1994)",
+    "TOLERANCE": "the tolerance premise is false: 'heap' has a sharp cutoff",
     "SORITESLEM": "excluded middle without a sharp cutoff",
     "EXCEPTIONALISM": "anti-exceptionalism: logic is revised as science is, and may stay classical "
                       "(Quine 1951; Williamson 2017; Hjortland 2017)",
@@ -86,6 +86,18 @@ LABELS = {frozenset({k}): v for k, v in {
     "REVISABLE": "some truths cannot be revised, the laws of logic among them (Putnam 1978)",
 }.items()}
 NAME = namer(LABELS)
+# Named views: one per answer to the liar, to the sorites, and to revising logic.
+CORES = {frozenset(k): v for k, v in [
+    ({"TSCHEMA"}, "the hierarchy of truth predicates (Tarski 1933)"),
+    ({"EXPLOSION"}, "dialetheism (Priest 2006)"),
+    ({"LIARCONTRADICTION"}, "substructural theories of truth (Zardini 2011; Ripley 2013)"),
+    ({"NOTRIVIALITY"}, "trivialism (Kabay 2010)"),
+    ({"TOLERANCE"}, ("epistemicism (Williamson 1994)", "supervaluationism (Fine 1975; Keefe 2000)")),
+    ({"HEAPS"}, "nihilism about vague objects (Unger 1979)"),
+    ({"REVISABLE"}, "exceptionalism about logic (Frege 1893)"),
+    ({"EXCEPTIONALISM"}, "anti-exceptionalism about logic (Quine 1951; Williamson 2017; "
+                         "Hjortland 2017)"),
+]}
 
 
 if __name__ == "__main__":

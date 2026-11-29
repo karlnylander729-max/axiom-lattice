@@ -55,6 +55,18 @@ MODIFIERS = {
     "OUTLAWSELECTION": "outlaw genes are favoured among chromosomes, not as genes",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Named views, keyed by the axioms they drop: the gene's-eye view, then organisms, then
+# several levels. Multilevel selection is a variant core: its holders share the gene view's
+# drop of BOOKKEEPING (outlaw genes are selected as genes) and also reject REPLICATORS.
+CORES = {frozenset(k): v for k, v in [
+    ({"BOOKKEEPING"}, LABELS[frozenset({"BOOKKEEPING"})]),
+    ({"GENECONTEXT"}, LABELS[frozenset({"GENECONTEXT"})]),
+    ({"OUTLAWSELECTION", "REPLICATORS"}, "organisms: units of selection need not be copied, only "
+                                         "interact with the environment (Mayr 1997; see Hull 1980)"),
+    ({"BOOKKEEPING", "REPLICATORS"}, "multilevel selection: selection acts on genes, on organisms "
+                                     "and on groups (Sober & Wilson 1998; Okasha 2006)"),
+]}
+REJECTS = {frozenset({"BOOKKEEPING", "REPLICATORS"}): frozenset({"REPLICATORS"})}
 
 
 if __name__ == "__main__":

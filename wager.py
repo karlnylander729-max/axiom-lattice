@@ -61,6 +61,18 @@ LABELS = {frozenset({k}): v for k, v in {
 }.items()}
 NAME = namer(LABELS)
 
+# Familiar views, in textbook order: the wager, the will to believe, evidentialism,
+# reformed epistemology, then the many-gods objection.
+CORES = {frozenset(k): v for k, v in [
+    ({"EVIDENTIALISM", "MANYGODS"}, "the wager argument succeeds (Pascal 1670)"),
+    ({"EVIDENTIALISM", "WAGERVALUE"}, "the will to believe (James 1896)"),
+    ({"WILLTOBELIEVE"}, "evidentialism (Clifford 1877)"),
+    ({"MANYGODS", "VALUERATIONAL", "WILLTOBELIEVE"}, "evidentialism (Clifford 1877)"),
+    ({"EVIDENCEONLY"}, "reformed epistemology (Plantinga 1983)"),
+    ({"EVIDENCEONLY", "MANYGODS", "VALUERATIONAL"}, "reformed epistemology (Plantinga 1983)"),
+    ({"WAGERVALUE"}, "the many-gods objection succeeds (Diderot 1746; Mackie 1982)"),
+]}
+
 
 if __name__ == "__main__":
     report_cluster(ATOMS, AXIOMS, NAME)

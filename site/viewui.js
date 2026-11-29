@@ -3,6 +3,10 @@
 
 let myStatements = loadOwn(concepts);
 
+// The optional name of this view (shown in comparisons and class mode), at most NAME_MAX characters.
+const NAME_MAX = 30;
+let myViewName = cleanText(localStorage.atlasViewName, NAME_MAX);
+
 const myView = () => ({ route, concepts, own: myStatements });
 const otherView = () => ({ route: ui.other, concepts: ui.otherConcepts || new Concepts(), own: ui.otherOwn || [] });
 
@@ -11,28 +15,42 @@ const otherView = () => ({ route: ui.other, concepts: ui.otherConcepts || new Co
 function assertBlock() {
   const p = app.ownEdit ? myStatements[app.ownEdit.index]?.p ?? 0.9 : 0.9;
   return section('My view', `<div class="muted">Assert this statement as part of this view, at a credence of 55–100%.
-      The view's coherence check and debates then count it.</div>
-    <div class="row"><span>Credence</span><input id="assertP" type="range" min="55" max="100" step="5" value="${percent(p)}"
-      oninput="this.nextElementSibling.textContent = this.value + '%'"><span>${pct(p)}</span></div>
+      The view's check that the answers fit together then counts it. Debates count it only with «Also count what this view's own statements imply» on.</div>
+    <div class="row"><span aria-hidden="true">Credence</span>${slider(percent(p), 55, 'id="assertP"')}</div>
     <div class="btns"><button class="acc" onclick="app.assertStatement()">${app.ownEdit ? 'Replace in my view' : 'Add to my view'}</button></div>`);
 }
 
 // ---- My view ----
 
-function acceptedRows(r) {
-  const ids = [...r.accepted].sort((x, y) => r.p[y] - r.p[x]);
-  const item = c => `<div class="pick" onclick="app.showClaim('${c}')">${esc(ATLAS.claims[c].claim)} <span class="muted">${pct(r.p[c])}</span></div>`;
-  const more = ids.length > 10 ? `<details><summary class="muted">${ids.length - 10} more</summary>${ids.slice(10).map(item).join('')}</details>` : '';
-  return ids.slice(0, 10).map(item).join('') + more || '<div class="muted">None yet. Answer the debates of the atlas.</div>';
+// One answer: a link to its claim card, the answer in words, and «Change answer» with the five steps.
+function answerRow(r, c) {
+  const steps = LEVELS.map(([p, label, cls]) =>
+    `<button class="${cls}" onclick="app.quickAnswer('${c}', ${p === 0.1 ? `'${DROP}'` : p})" ${about(label, c)}>${label}</button>`).join('');
+  return `<div class="def">${pageLink(`#/claim/${c}`, `app.showClaim('${c}')`, esc(claimText(c)))}
+    <span class="muted"${answerTitle(r, c)}>${answerWord(r, c)}</span>
+    <div class="btns wrap change"><button type="button" aria-expanded="false" onclick="toggleNuance(this)" ${about('Change answer', c)}>Change answer</button>
+      <span class="nuance" hidden>${steps}</span></div></div>`;
+}
+
+// The answers by group (answerGroups, view.js: the same counts as the summary); the most confident
+// first, ten shown per group.
+function answerRows(r) {
+  const one = c => answerRow(r, c);
+  const html = Object.entries(answerGroups(r)).map(([name, ids]) => section(name, ids.length &&
+    `<div class="muted">${name === 'Rejected' ? rejectCount(r, ids) : countText(ids.length, 'claim', 'claims')}</div>${ids.slice(0, 10).map(one).join('')}${moreFold(ids.slice(10), one)}`, 3)).join('');
+  return html || '<div class="muted">None yet. Answer the debates of the atlas.</div>';
 }
 
 function ownRows(list) {
-  return list.map((s, i) => `<div class="def">${teleBlock(`<div class="claim">${english(ATLAS, concepts.tree(s.tokens).shown)}</div>`)}
-    <div class="row"><input type="range" min="55" max="100" step="5" value="${percent(s.p)}"
-      oninput="this.nextElementSibling.textContent = this.value + '%'" onchange="app.setOwnP(${i}, this.value / 100)"><span>${pct(s.p)}</span></div>
-    <div class="btns"><button onclick="app.editOwn(${i})">Edit</button>
-      <button class="rej" onclick="app.dropOwn(${i})">Remove</button></div></div>`).join('')
-    || '<div class="muted">None yet. Build a statement, analyze it, then add it to this view.</div>';
+  return list.map((s, i) => {
+    const html = english(ATLAS, concepts.tree(s.tokens).shown), named = label => ` aria-label="${esc(label + ': ' + plain(html))}"`;
+    return `<div class="def">${teleBlock(`<div class="claim">${html}</div>`)}
+    <textarea class="text" maxlength="${WHY_MAX}" placeholder="Rationale (optional): why this view asserts it"${named('Rationale for')}
+      oninput="app.setOwnWhy(${i}, this.value)">${esc(s.why || '')}</textarea>
+    <div class="row">${slider(percent(s.p), 55, `onchange="app.setOwnP(${i}, this.value / 100)"`, 'Credence: ' + plain(html))}</div>
+    <div class="btns"><button onclick="app.editOwn(${i})"${named('Edit')}>Edit</button>
+      <button class="rej" onclick="app.dropOwn(${i})"${named('Remove')}>Remove</button></div></div>`;
+  }).join('') || '<div class="muted">None yet. Build a statement, analyze it, then add it to this view.</div>';
 }
 
 function conceptLine(c) {
@@ -41,95 +59,171 @@ function conceptLine(c) {
     <div class="btns"><button onclick="app.openMine()">My concepts</button></div>`;
 }
 
-const KIND_WORD = { accept: 'accepts', reject: 'rejects', link: 'link statement', own: 'own statement' };
+// A part's stance: the answer in words for an atlas claim, else its kind and credence.
+function partStance(x) {
+  if (x.kind === 'accept') return credText(x.p);
+  if (x.kind === 'reject') return credText(1 - x.p);
+  if (x.kind === 'drop') return exactDropWord(x.id);
+  return `${x.kind === 'link' ? 'link statement' : 'own statement'}, ${pct(x.p)}`;
+}
 
+// One conflict of the coherence check. A contradiction in the one wording (contradictionItem),
+// then what its degrees of belief mean; a credence clash in its own wording (credalRow).
 function conflictRow(k) {
-  const items = k.parts.map(x => `· ${esc(x.text)} <span class="muted">${KIND_WORD[x.kind]} · ${pct(x.p)}</span>`).join('<br>');
-  const verdict = k.coherent
-    ? `As credences they are coherent: their doubts add up to ${k.doubts}%. Each can be likely while not all are true.`
-    : `As credences they are incoherent: their doubts add up to ${k.doubts}%; coherence needs at least 100%.`;
-  return `<div class="alert ${k.coherent ? 'soft' : ''}"><b>These ${k.parts.length} parts cannot all be true.</b><br>${items}
-    <div class="muted">${verdict}</div></div>`;
+  if (k.credal) return credalRow(k, k.parts.map(x => `· ${esc(x.text)} <span class="muted">${partStance(x)}</span>`).join('<br>'));
+  const verdict = k.coherent ? LOWER_NOTE
+    : 'The degrees of belief do not fit either: they say each is very likely, yet they cannot all be true.';
+  return `<div class="alert"><b>Open contradiction.</b> ${esc(contradictionItem(k))}
+    <div class="muted">${verdict}</div><details><summary class="muted">Why</summary><div class="muted">The chances that each
+    part is wrong add up to ${k.doubts}%. Coherence needs at least 100%. A contradiction stays one at any degree of belief.</div></details></div>`;
+}
+
+// Parts that can all be right as believed, with degrees of belief that leave too little doubt.
+// With one answer too weak (shortfall, panel.js), the numbers are the view's own beliefs.
+function credalRow(k, items) {
+  if (k.short) return `<div class="alert"><b>These degrees of belief do not fit together.</b><br>${items}
+    <div class="muted">${prose(shortfallText(k.route, k.short))} At least one degree of belief must change.</div></div>`;
+  return `<div class="alert"><b>These degrees of belief do not fit together.</b><br>${items}
+    <div class="muted">Taken as written, these ${k.parts.length} statements cannot all be true. So the doubts in this group must add up to
+    at least 100%. Here they add up to ${k.doubts}%. At least one degree of belief must change.</div></div>`;
 }
 
 function boundedRow(r) {
   if (!r) return '';
-  if (r.model) return row('✓', 'a', `First-order parts: consistent with the claims that share their notions. A model with ${thingsText(r.model.size)} exists, so this is definitive.`);
-  return row('?', 'e', `First-order parts: ${noneText(r, 'model')} This is not a proof of contradiction. ${NEEDS_ENGINE}`);
+  if (r.model) return row('✓', 'a', `First-order parts: consistent with the claims that share their notions. An example with ${thingsText(r.model.size)} makes them all true.`);
+  return row('?', 'e', `First-order parts: ${noneText(r, 'example that makes them all true')} Finding none is not a proof.`);
 }
 
 function coherenceRows(coh) {
-  const ok = coh.conflicts.length ? '' : row('✓', 'a', 'Propositional parts: consistent. The check is exact (SAT over the accepted and rejected claims, link statements and own statements).');
+  const later = coh.bounded ? ' Statements built from base notions get their own check below.' : '';
+  const ok = coh.conflicts.length ? '' : row('✓', 'a', `No contradiction: the accepted and rejected claims, link statements and own statements can all be true together. This check is exact.${later}`);
   return ok + coh.conflicts.map(conflictRow).join('') + boundedRow(coh.bounded);
 }
 
+// The open contradictions of a view in the one wording (contradictionHead, contradictionItem).
+// act: each answer of this browser's view gets a button to give it up (app.settle). '' for none.
+function contradictionBlock(list, name, act = false) {
+  if (!list.length) return '';
+  const item = k => `<li>${esc(contradictionItem(k))}${act ? giveUpButtons(k) : ''}</li>`;
+  return `<div class="alert contradiction"><b>${esc(contradictionHead(name, list.length))}</b>
+    <ul class="clash-list">${list.map(item).join('')}</ul>${act ? `<div class="muted">${LOWER_NOTE}</div>` : ''}</div>`;
+}
+
+// For each answer of contradiction k: «Reject «claim»» for an accepted claim, «Accept instead «claim»» for a rejected one.
+function giveUpButtons(k) {
+  const one = x => x.kind === 'accept'
+    ? `<button class="rej" onclick="app.settle('${x.id}', '${DROP}')" ${about('Reject this', x.id)}>Reject ${esc(handleQuote(x.id))}</button>`
+    : `<button class="acc" onclick="app.settle('${x.id}', 0.9)" ${about('Accept instead', x.id)}>Accept instead ${esc(handleQuote(x.id))}</button>`;
+  const xs = k.parts.filter(x => x.kind === 'accept' || x.kind === 'reject');
+  return xs.length ? `<div class="btns wrap">${xs.map(one).join('')}</div>` : '';
+}
+
+// One debate under «Where this view stands»: its title (opens it), how far it is answered when not
+// in full, where the view lands, and the debate's open contradictions.
+function standRow(v, d) {
+  const g = debateProgress(v.route, d), left = g.n < g.m ? ` <span class="muted">${debateProgressText(g)}</span>` : '';
+  return `<div class="def stand">${linkButton(`app.openDebate('${d.id}')`, esc(d.title), ` aria-label="${esc('Open: ' + d.title)}"`)}${left}
+    ${contradictionBadge(debateContradictions(v, d))}<div class="landing">${prose(landingText(v.route, d))}</div>${landingExtras(v.route, d)}</div>`;
+}
+
+// Contradictions that join debates the visitor opened, each held by no single one of them: the
+// positions reached there conflict through shared claims.
+function crossNotes(v, played) {
+  const holds = (k, d) => k.parts.some(x => d.claims.includes(x.id)), inside = (k, d) => k.parts.every(x => d.claims.includes(x.id));
+  return viewContradictions(v).map(k => [k, played.filter(d => holds(k, d))]).filter(([k, ds]) => ds.length > 1 && !ds.some(d => inside(k, d)))
+    .map(([k, ds]) => `<div class="alert soft cross">The positions reached in ${esc(listText(ds.map(d => quoted(d.title)), ds.length))}
+      conflict through shared claims: ${esc(contradictionItem(k))}</div>`).join('');
+}
+
+// «Where this view stands»: the open contradictions; then per big question each debate the visitor
+// opened, with where the view lands; debates with answers only through shared claims in a closed fold.
+function standsBlock(v) {
+  const { played, spill } = debateSplit(v.route), row = d => standRow(v, d), inHub = new Set(HUBS.flatMap(h => h[2]));
+  if (!played.length && !spill.length) return '<div class="muted">No debate answered yet.</div>';
+  const groups = [...HUBS.map(([, q, ids]) => [q, played.filter(d => ids.includes(d.id))]), ['Other debates', played.filter(d => !inHub.has(d.id))]];
+  return contradictionBlock(viewContradictions(v), nameA(), true) +
+    groups.filter(([, ds]) => ds.length).map(([q, ds]) => section(esc(q), ds.map(row).join(''), 3)).join('') + crossNotes(v, played) +
+    details(spill.map(row).join(''), `Also touched by shared claims (${spill.length})`) +
+    unnamedNote([...played, ...spill].some(d => offNamed(v.route, d)));
+}
+
 function viewPanel(v) {
-  return `${back('Atlas', 'app.home()')}<div class="k">My view</div>
-    <div class="muted">A view: the credences of the route, own statements and My concepts. It stays in this browser and travels in shared links.</div>
-    ${section('Summary', `<div class="def">${esc(viewSummary(v))}</div>`)}
-    ${section('Accepted atlas claims', acceptedRows(v.route))}
+  return `${back('Atlas', 'app.home()')}<h1 class="k">My view${contradictionBadge(viewContradictions(v))}</h1>${undoBlock()}
+    <div class="muted">A view: the answers so far, own statements and My concepts. It stays in this browser and travels in shared links.</div>
+    ${section('Where this view stands', standsBlock(v))}
+    ${section('Name', `<input class="search" maxlength="${NAME_MAX}" placeholder="A name for this view (optional)" aria-label="Name of this view"
+      value="${esc(myViewName)}" oninput="app.setViewName(this.value)">
+      <div class="muted">Comparisons and class views show this name. Shared links carry it.</div>`)}
+    ${section('Summary', `<div class="def">${esc(viewSummary(v, nameA()))}</div>`)}
+    <div class="btns"><button class="acc" onclick="app.present()">Present this view</button><button onclick="app.share()">Share this view</button></div>
+    ${section('Answers', answerRows(v.route))}
     ${section('Own statements', ownRows(v.own))}
     <div class="btns"><button onclick="app.openBuilder()">Build a statement</button></div>
     ${section('Concepts', conceptLine(v.concepts))}
     ${section('Coherence', coherenceRows(viewCoherence(v)))}
-    <div class="btns"><button onclick="app.share()">Share for a debate</button></div>`;
+    ${changesBlock()}${comparedBlock()}${manageBlock()}`;
 }
 
 // ---- Calculemus: clashes, calculations and closing lines ----
 
-const sideName = (side, label) => side === 'A' ? 'this view' : `the ${label}`;
-const KIND_PHRASE = { accept: 'acceptance of', reject: 'rejection of', link: 'link statement', own: 'statement' };
+const sideName = side => side === 'A' ? nameA() : otherName();
+const KIND_PHRASE = { accept: 'acceptance of', reject: 'rejection of', drop: 'rejection of the principle', link: 'link statement', own: 'statement' };
+const BOTH_PHRASE = { accept: 'both accept', reject: 'both reject' };
 
-// "this view's acceptance of «…»", with a note when both sides make the assertion.
-function partWho(x, label) {
-  const both = x.both ? ' (both views)' : '';
-  return `${sideName(x.side, label)}'s ${KIND_PHRASE[x.kind]} ${quoted(x.text)}${both}`;
+// "this view's acceptance of «…»"; "both accept «…»" when both sides make the assertion.
+// A dropped claim that is no if-claim reads as a plain rejection.
+function partWho(x) {
+  if (x.both) return `${BOTH_PHRASE[x.kind]} ${quoted(x.text)}`;
+  const kind = x.kind === 'drop' && !isIfClaim(x.id) ? 'reject' : x.kind;
+  return `${inSentence(sideName(x.side))}'s ${KIND_PHRASE[kind]} ${quoted(x.text)}`;
 }
 
-// A propositional tree in words; basic concepts by their text (names: shared id → text).
-function calcEnglish(t, names) {
-  if (t[0] === 'atom') return esc(ATLAS.atoms[t[1]] ?? names[t[1]] ?? t[1]);
-  const wrap = x => ['atom', 'not'].includes(x[0]) ? calcEnglish(x, names) : `(${calcEnglish(x, names)})`;
-  if (t[0] === 'not') return `not: ${wrap(t[1])}`;
-  if (t[0] === 'imp') return `if ${wrap(t[1])}, then ${wrap(t[2])}`;
-  return `${wrap(t[1])} ${t[0]} ${wrap(t[2])}`;
-}
-
-function calcSteps(clash, names, label) {
+function calcSteps(clash, names) {
   const byKey = new Map(clash.parts.map(x => [x.key, x])), goal = clash.parts[0];
-  const why = s => s.why === 'premise' ? `premise: ${esc(partWho(byKey.get(s.id), label))}`
+  const why = s => s.why === 'premise' ? `premise: ${esc(partWho(byKey.get(s.id)))}`
     : `${s.why}${s.from.length ? ' from ' + s.from.join(', ') : ''}`;
   const rows = clashSteps(clash).map(s => `<li>${calcEnglish(s.tree, names)} <span class="muted">— ${why(s)}</span></li>`);
-  rows.push(`<li>Contradiction <span class="muted">— against ${esc(partWho(goal, label))}</span></li>`);
+  rows.push(`<li>Contradiction <span class="muted">— against ${esc(partWho(goal))}</span></li>`);
   return `<ol class="steps">${rows.join('')}</ol>`;
 }
 
-// One clash: its parts by side, the calculation, and the closing line. lead: 'this crux' or 'clash 2'.
-function clashHTML(clash, calc, label, lead) {
-  const rows = clash.parts.map(x => row(x.side === 'A' ? 'A' : 'B', x.side === 'A' ? 'a' : 'e',
-    `${esc(x.text)} <span class="muted">${esc(sideName(x.side, label))} · ${KIND_WORD[x.kind]} · ${pct(x.p)}${x.both ? ' · both views' : ''}</span>`)).join('');
+// One part of a clash: its text, side and stance; an own statement shows its rationale.
+const clashPartRow = x => row('●', x.both ? 'a' : x.side === 'A' ? 'a' : 'e', `${esc(x.text)} <span class="muted">${x.both ? BOTH_PHRASE[x.kind] : `${esc(sideName(x.side))}: ${partStance(x)}`}</span>
+  ${x.why ? `<div class="muted">Rationale: ${esc(x.why)}</div>` : ''}`);
+
+// One clash: the disputed parts first, the parts both views hold folded, the calculation,
+// and the closing line over the disputed parts. lead: 'this crux' or 'clash 2'.
+function clashHTML(clash, calc, lead) {
+  const disputed = clash.parts.filter(x => !x.both), shared = clash.parts.filter(x => x.both);
   const how = clash.exact
-    ? `<details><summary class="muted">The calculation</summary>${calcSteps(clash, calc.names, label)}</details>`
-    : `<div class="muted">No model with up to ${thingsText(MAX_THINGS)} makes these all true. A larger model may exist: this is not a proof. ${NEEDS_ENGINE}</div>`;
-  const settle = clash.parts.map(x => partWho(x, label)).join('; ');
-  return `${rows}${how}<div class="muted"><b>To settle ${lead}, one side must give up one of:</b> ${esc(settle)}.</div>`;
+    ? (clashSteps(clash).length > 2 ? `<details><summary class="muted">The calculation</summary>${calcSteps(clash, calc.names)}</details>` : '')
+    : `<div class="muted">No example with up to ${thingsText(MAX_THINGS)} makes these all true. A larger one may exist: finding none is not a proof.</div>`;
+  const also = details(shared.map(clashPartRow).join(''), 'Also relies on premises both views accept');
+  return `${disputed.map(clashPartRow).join('')}${also}${how}
+    <div class="muted"><b>To settle ${lead}, one side must give up one of:</b> ${esc(disputed.map(partWho).join('; '))}.</div>`;
 }
 
-// The clashes of one atlas crux; with more than one, each needs settling.
-function atlasClashes(clashes, calc, label) {
-  if (clashes.length === 1) return clashHTML(clashes[0], calc, label, 'this crux');
-  return `<div class="muted">This crux holds ${clashes.length} clashes. Settling it needs each of them settled.</div>` +
-    clashes.map((k, j) => `<div class="def">${clashHTML(k, calc, label, `clash ${j + 1}`)}</div>`).join('');
+// The clashes of one atlas crux, without those that only restate a disagreement;
+// with more than one, each needs settling.
+function atlasClashes(clashes, calc) {
+  const list = clashes.filter(k => !k.restates);
+  if (list.length < 2) return list.map(k => clashHTML(k, calc, 'this crux')).join('');
+  return `<div class="muted">This crux holds ${list.length} clashes. Settling it needs each of them settled.</div>` +
+    list.map((k, j) => `<div class="def">${clashHTML(k, calc, `clash ${j + 1}`)}</div>`).join('');
 }
 
-function ownCruxBlock(calc, label, first) {
-  const { clashes, timedOut } = calc.own;
-  const late = timedOut ? `<div class="muted">The time limit stopped the search: ${timedOut} first-order statement${timedOut > 1 ? 's' : ''} not checked.</div>` : '';
-  const boxes = clashes.map((k, i) => `<div class="def"><b>Crux ${first + i}</b>
-    <span class="tag">${k.exact ? 'exact' : `bounded: up to ${thingsText(MAX_THINGS)}`}</span>${clashHTML(k, calc, label, 'this crux')}</div>`).join('');
-  return section('Cruxes from own statements', `<div class="muted">Minimal sets of assertions from both views that cannot all be true.
-    Each holds an own statement. Propositional ones are exact; first-order ones come from a search in small models.</div>
-    ${boxes || '<div class="muted">No clash found.</div>'}${late}`);
+// The cruxes from own statements, as items of the numbered crux list from number first.
+function ownCruxItems(calc, first) {
+  return calc.own.clashes.map((k, i) => `<li class="def"><b>Crux ${first + i}</b>
+    <span class="tag">${k.exact ? 'exact' : `bounded: up to ${thingsText(MAX_THINGS)}`}</span>
+    <div class="muted">From own statements: assertions from both views that cannot all be true.</div>
+    ${clashHTML(k, calc, 'this crux')}${noteField(calc, k.parts.map(x => x.key), `Notes for crux ${first + i}: ${k.parts[0].text}`)}</li>`).join('');
+}
+
+// First-order own statements the time limit left unchecked, or ''.
+function ownCruxNote(calc) {
+  const n = calc.own.timedOut;
+  return n ? `<div class="muted">The time limit stopped the search: ${n} first-order statement${n > 1 ? 's' : ''} not checked.</div>` : '';
 }
 
 // ---- Controller ----
@@ -141,19 +235,22 @@ Object.assign(app, {
     app.ownEdit = null;
     myStatements = checkedOwn(concepts, myStatements);
     Object.assign(ui, { debate: null, question: null, selected: null, marks: null });
-    app.show(viewPanel(myView()), () => app.openView());
+    map.focusOn([], ATLAS.debates.filter(d => debateProgress(route, d).n).map(d => d.id));
+    app.show(viewPanel(myView()), () => app.openView(), '#/view');
   },
 
   assertStatement() {
-    const s = { tokens: [...app.tokens], p: Number(document.getElementById('assertP').value) / 100 };
+    const why = app.ownEdit ? myStatements[app.ownEdit.index]?.why || '' : '';
+    const s = { tokens: [...app.tokens], p: Number(document.getElementById('assertP').value) / 100, why };
     myStatements = addOwn(concepts, myStatements, s, app.ownEdit?.index ?? -1);
     saveOwn(myStatements);
+    forgetUndo();
     SOUND.accept();
     app.openView();
   },
 
   editOwn(i) {
-    app.tokens = [...myStatements[i].tokens];
+    Object.assign(app, { tokens: [...myStatements[i].tokens], analyzed: false });
     app.openBuilder();
     app.ownEdit = { index: i };
   },
@@ -162,12 +259,43 @@ Object.assign(app, {
     if (!confirm('Remove this statement from the view?')) return;
     myStatements = removeOwn(myStatements, i);
     saveOwn(myStatements);
+    forgetUndo();
     app.openView();
+  },
+
+  setOwnWhy(i, text) {
+    myStatements[i] = { ...myStatements[i], why: cleanText(text, WHY_MAX) };
+    saveOwn(myStatements);
+    forgetUndo();
+  },
+
+  setViewName(text) {
+    myViewName = cleanText(text, NAME_MAX);
+    localStorage.atlasViewName = myViewName;
+    forgetUndo();
+  },
+
+  // The debate toggle: count the claims the own statements and links settle (panel.js countOwnBlock).
+  toggleCountOwn() {
+    ui.countOwn = !ui.countOwn;
+    localStorage.atlasCountOwn = ui.countOwn ? '1' : '';
+    app.view();
+  },
+
+  // From a contradiction block: gives up answer c (p: DROP or a credence), checked for coherence; then the same page again.
+  settle(c, p) {
+    const again = app.view;
+    app.begin(c, 'Back', again, () => {
+      again();
+      announce(app.withShift(`Answered: ${answerWord(route, c)}.`));
+    });
+    app.change(c, p);
   },
 
   setOwnP(i, p) {
     myStatements[i] = { ...myStatements[i], p };
     saveOwn(myStatements);
+    forgetUndo();
     app.openView();
   },
 });

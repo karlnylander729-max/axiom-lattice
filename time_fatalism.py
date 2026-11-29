@@ -33,14 +33,15 @@ AXIOMS = [
     Axiom("ETERNALBIV", "In a block universe, statements about the future are already true "
           "or false.", "Et → Bi", lambda w: not w["Et"] or w["Bi"],
           proof="lean/AuditMetaphysics.lean: MetaAudit.ETERNALBIV"),
-    Axiom("OMNISCIENT", 'If God exists, God foreknows every future act.', "Y → Fk",
+    Axiom("OMNISCIENT", "If God exists, God knows every future act infallibly, from outside "
+          "time or before the act.", "Y → Fk",
           lambda w: not w["Y"] or w["Fk"],
           proof="lean/AuditMetaphysics.lean: MetaAudit.OMNISCIENT"),
     Axiom("FOREFIX", "Infallible foreknowledge that is wholly about the past, with the past "
                      "kept, fixes the future.", "Fk ∧ Hb ∧ Kp → Fx",
           lambda w: not (w["Fk"] and w["Hb"] and w["Kp"]) or w["Fx"],
           proof="lean/NoChoice.lean: fatalism_primitive (fallible belief fails: fallible_fails)",
-          sources="Pike"),
+          sources="Pike 1965"),
     Axiom("PASTBELIEF", "God's past beliefs are wholly about the past.", "Hb",
           lambda w: w["Hb"]),
     Axiom("FIXNOLEEWAY", "If no one has a choice about the future, no one could do "
@@ -53,19 +54,29 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "LEEWAY": "fatalism",
-    "FIXNOLEEWAY": "reject the no-choice semantics (leeway)",
-    "KEEPPAST": "power over the past (backtracking)",
-    "BIVALENCE": "open future: no truth-values yet (Aristotle, Łukasiewicz)",
-    "TRUTHFIX": "reject the no-choice semantics (truth)",
-    "PASTTRUTH": "past truths about the future are soft facts (Ockham; Adams 1967)",
-    "ETERNAL": "presentism or growing block (Broad)",
+    "FIXNOLEEWAY": "having no choice need not rule out doing otherwise",
+    "KEEPPAST": "power over the past (backtracking: Plantinga 1986; Flint 1998)",
+    "BIVALENCE": "open future: no truth-values yet (Aristotle c. 350 BC; Łukasiewicz 1920)",
+    "TRUTHFIX": "past truths about the future take away no choice",
+    "PASTTRUTH": "past truths about the future are soft facts (Ockham c. 1320; M. M. Adams 1967)",
+    "ETERNAL": "presentism or growing block (Broad 1923)",
     "ETERNALBIV": "block universe without fixed future truths",
-    "OMNISCIENT": "open theism (Hasker)",
-    "FOREFIX": "reject the no-choice semantics (foreknowledge)",
-    "PASTBELIEF": "God's beliefs are soft facts, or not past at all (Ockham; Plantinga; Boethius)",
+    "OMNISCIENT": "open theism (Hasker 1989)",
+    "FOREFIX": "infallible foreknowledge takes away no choice",
+    "PASTBELIEF": "God's beliefs are soft facts, or not past at all (Ockham c. 1320; Plantinga 1986; Boethius c. 524)",
     "THEISM": "atheism",
 }.items()}
 NAME = namer(LABELS)
+
+# Familiar views, in textbook order: truth and time, then foreknowledge and God.
+CORES = {frozenset(k): v for k, v in [
+    ({"BIVALENCE"}, "open future: no truth-values yet (Aristotle c. 350 BC; Łukasiewicz 1920)"),
+    ({"ETERNAL"}, "presentism or growing block (Broad 1923)"),
+    ({"PASTTRUTH"}, "past truths about the future are soft facts (Ockham c. 1320; M. M. Adams 1967)"),
+    ({"OMNISCIENT"}, "open theism (Hasker 1989)"),
+    ({"PASTBELIEF"}, "God's beliefs are soft facts, or not past at all (Ockham c. 1320; Plantinga 1986; Boethius c. 524)"),
+    ({"THEISM"}, "atheism"),
+]}
 
 
 if __name__ == "__main__":
