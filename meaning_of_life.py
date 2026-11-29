@@ -1,13 +1,15 @@
 """Meaning of life cluster: subjectivism, objectivism and nihilism about
 meaning in life.
 
-Shares atom Y (God exists) with theology. Run: uv run meaning_of_life.py
+Shares atom Y (God exists) with theology. Whether a meaningful life needs God
+(atom Mj) is its own atom, so rejecting that need does not assert that God does
+not exist. Run: uv run meaning_of_life.py
 """
 from dictionary import atoms
 from lattice import Axiom
 from report import namer, report_cluster
 
-ATOMS = atoms("Ml", "Mo", "Sy", "Ci", "Y")
+ATOMS = atoms("Ml", "Mo", "Sy", "Ci", "Y", "Mj", "Vo")
 
 AXIOMS = [
     Axiom("MEANINGFUL", "Some people live a meaningful life.", "Ml", lambda w: w["Ml"]),
@@ -28,9 +30,19 @@ AXIOMS = [
     Axiom("COSMIC", "Nothing we do matters when seen against the whole universe.", "Ci",
           lambda w: w["Ci"],
           sources="cf. Nagel 1971"),
-    Axiom("GODNEED", "A meaningful life needs God.", "Ml → Y", lambda w: not w["Ml"] or w["Y"],
-          sources="cf. Tolstoy 1882; Cottingham 2003",
-          proof="lean/AuditEthics.lean: EthLife.GODNEED"),
+    Axiom("GODNEED", "A meaningful life needs God.", "Mj", lambda w: w["Mj"],
+          sources="cf. Tolstoy 1882; Cottingham 2003"),
+    Axiom("MEANINGGOD", "If a meaningful life needs God and some people live a meaningful life, "
+          "God exists.", "Mj ∧ Ml → Y", lambda w: not (w["Mj"] and w["Ml"]) or w["Y"],
+          proof="lean/AuditEthics.lean: EthLife.MEANINGGOD"),
+    Axiom("GODVALUE", "A meaningful life needs God only if objective value needs God: God "
+          "matters to meaning as the source of objective value.", "Mj → Vo",
+          lambda w: not w["Mj"] or w["Vo"],
+          sources="cf. Cottingham 2003",
+          proof="lean/AuditEthics.lean: EthLife.GODVALUE"),
+    Axiom("NOGODVALUE", "Objective value does not need God: some things would have objective "
+          "value even if God did not exist.", "¬Vo", lambda w: not w["Vo"],
+          sources="Wielenberg 2005; Wolf 2010"),
 ]
 
 # One name per response; a position joins the responses it makes.
@@ -41,23 +53,24 @@ LABELS = {frozenset({k}): v for k, v in {
     "NOOBJVALUE": "objectivism, including the hybrid view (Wolf 2010; Metz 2013)",
     "COSMICNEED": "meaning needs no cosmic significance (cf. Nagel 1971)",
     "COSMIC": "what we do matters on the cosmic scale (cf. Kahane 2014)",
-    "GODNEED": "meaning without God (naturalism about meaning)",
+    "GODNEED": "meaning does not need God",
+    "MEANINGGOD": "meaning needs the idea of God, not God's existence",
+    "GODVALUE": "God matters to meaning in another way, such as immortality or purpose",
+    "NOGODVALUE": "objective value needs God",
 }.items()}
 NAME = namer(LABELS)
 # Named views, keyed by the axioms they drop: the objective-value answer, the subjective one and
-# the theistic one.
+# the theistic one. The secular views drop GODNEED in the logic: objective value does not need
+# God, and meaning needs God only through value.
 CORES = {frozenset(k): v for k, v in [
-    ({"COSMICNEED", "NOOBJVALUE"}, "objectivism, including the hybrid view: meaning needs "
+    ({"COSMICNEED", "NOOBJVALUE", "GODNEED"}, "objectivism, including the hybrid view: meaning needs "
                                    "engagement with things of objective value (Wolf 2010; "
                                    "Metz 2013)"),
-    ({"COSMICNEED", "NOTSISYPHUS"}, "subjectivism: meaning comes from loving what one does "
+    ({"COSMICNEED", "NOTSISYPHUS", "GODNEED"}, "subjectivism: meaning comes from loving what one does "
                                     "(Taylor 1970)"),
-    ({"COSMIC", "NOOBJVALUE"}, "the theistic view: God gives life objective and cosmic "
+    ({"COSMIC", "NOOBJVALUE", "NOGODVALUE"}, "the theistic view: God gives life objective and cosmic "
                                "meaning (Cottingham 2003)"),
 ]}
-# Extra claims the holders reject: the secular views deny that a meaningful life needs God.
-REJECTS = {frozenset({"COSMICNEED", "NOOBJVALUE"}): frozenset({"GODNEED"}),
-           frozenset({"COSMICNEED", "NOTSISYPHUS"}): frozenset({"GODNEED"})}
 
 
 if __name__ == "__main__":

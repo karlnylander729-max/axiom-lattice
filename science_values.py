@@ -17,7 +17,7 @@ AXIOMS = [
     Axiom("ALLRISKY", "Every hypothesis, if wrongly accepted, could do practical harm.", "¬Pu",
           lambda w: not w["Pu"],
           sources="Rudner 1953"),
-    Axiom("PURERESEARCH", "Some hypotheses, e.g. in pure research, would do no practical harm if "
+    Axiom("PURERESEARCH", "Some hypotheses, e.g. in pure research, do no practical harm when "
           "wrongly accepted.", "Pu", lambda w: w["Pu"],
           sources="Hempel 1965"),
     Axiom("INDUCTIVERISK", "If scientists accept hypotheses, and every wrong acceptance could do "
@@ -26,7 +26,7 @@ AXIOMS = [
           lambda w: not w["Ha"] or w["Pu"] or w["Lv"],
           sources="Rudner 1953; Douglas 2000; Douglas 2009",
           proof="lean/AuditScience.lean: SciValues.INDUCTIVERISK"),
-    Axiom("PUREFREE", "Where a wrong acceptance would do no harm, non-epistemic values need not "
+    Axiom("PUREFREE", "Where a wrong acceptance does no harm, non-epistemic values need not "
           "affect every acceptance.", "Pu → ¬Lv", lambda w: not w["Pu"] or not w["Lv"],
           proof="lean/AuditScience.lean: SciValues.PUREFREE"),
     Axiom("EVERYSOME", "If non-epistemic values properly affect every acceptance, they properly "

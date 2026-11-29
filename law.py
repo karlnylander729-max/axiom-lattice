@@ -78,17 +78,19 @@ MODIFIERS = {
                         "moral reasoning",
 }
 NAME = namer(LABELS, MODIFIERS)
-# Recognised views, keyed by the axioms they drop.
+# Recognised views, keyed by the axioms they drop. The theoretical-disagreement argument
+# (Dworkin 1986) is later than Hart 1961 and Raz 1979, so they are "see" on the cores that
+# answer it; Hart 1994 (Postscript), Coleman 2001 and Shapiro 2011 reply to it.
 CORES = {frozenset(k): v for k, v in [
     ({"POSITIVISM", "LEXINIUSTA", "AUTHORITYSOURCES"}, "law as integrity (Dworkin 1986)"),
     ({"POSITIVISM", "LEXINIUSTA", "PRINCIPLES"}, "the argument from injustice: extreme injustice "
                                                  "is not law (Radbruch 1946; Alexy 2002)"),
     ({"PRINCIPLES", "RADBRUCH", "LEXINIUSTA", "DISAGREENOTSOCIAL"},
-     "exclusive positivism (Raz 1979; Shapiro 2011)"),
+     "exclusive positivism (Shapiro 2011; see Raz 1979)"),
     ({"PRINCIPLES", "RADBRUCH", "LEXINIUSTA", "THEORYDISAGREE"},
      "exclusive positivism: the disagreement is about what the law ought to be (Leiter 2009)"),
     ({"PRINCIPLESNOTSOCIAL", "RADBRUCH", "LEXINIUSTA", "AUTHORITYSOURCES", "DISAGREENOTSOCIAL"},
-     "inclusive positivism (Hart 1961; Hart 1994; Waluchow 1994; Coleman 2001)"),
+     "inclusive positivism (Hart 1994; Coleman 2001; see Hart 1961; see Waluchow 1994)"),
     ({"PRINCIPLESNOTSOCIAL", "RADBRUCH", "LEXINIUSTA", "LAWAUTHORITY", "DISAGREENOTSOCIAL"},
      "inclusive positivism: law need not say of itself that it has legitimate authority (Kramer 1999)"),
 ]}

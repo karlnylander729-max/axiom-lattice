@@ -1,8 +1,9 @@
 """Quantum mechanics cluster: the measurement problem. Encodes the
 trilemma (a complete wave function, linear dynamics, determinate
 outcomes), the preferred frame that hidden variables need, the theorem
-against an epistemic wave function, and the probability problem for
-many worlds.
+against an epistemic wave function with real states beneath it (with its
+preparation-independence assumption as a separate claim), and the
+probability problem for many worlds.
 
 Shares atom Qr (irreducible chance) with sufficient reason.
 Run: uv run quantum.py
@@ -11,7 +12,7 @@ from dictionary import atoms
 from lattice import Axiom
 from report import namer, report_cluster
 
-ATOMS = atoms("Wq", "Lq", "Dq", "Hq", "We", "Fv", "Os", "Qr", "Bq")
+ATOMS = atoms("Wq", "Lq", "Dq", "Hq", "We", "Qd", "Fv", "Os", "Qr", "Bq")
 
 AXIOMS = [
     Axiom("COMPLETE", "The wave function of a system describes all of its physical properties.",
@@ -41,10 +42,16 @@ AXIOMS = [
     Axiom("NOFRAME", "No preferred frame of simultaneity exists: relativity treats all frames "
           "alike.", "¬Fv", lambda w: not w["Fv"],
           sources="Einstein 1905"),
-    Axiom("PSIONTIC", "If the wave function describes an agent's information or degrees of belief and not a physical state, then the systems that quantum mechanics describes have no real physical states.",
-          "We → ¬Os", lambda w: not w["We"] or not w["Os"],
+    Axiom("PSIONTIC", "If the wave function describes an agent's information or degrees of "
+          "belief, not a physical state, and physical systems set up "
+          "separately have independent physical states, then the systems that quantum mechanics describes have no "
+          "real physical states.",
+          "We ∧ Qd → ¬Os", lambda w: not (w["We"] and w["Qd"]) or not w["Os"],
           sources="Pusey, Barrett & Rudolph 2012",
           proof="lean/AuditScience.lean: SciQuantum.PSIONTIC"),
+    Axiom("PREPINDEP", "Physical systems set up separately have independent physical states "
+          "(preparation independence).", "Qd", lambda w: w["Qd"],
+          sources="Pusey, Barrett & Rudolph 2012"),
     Axiom("REALSTATES", "The systems that quantum mechanics describes have real physical states.",
           "Os", lambda w: w["Os"]),
     Axiom("COLLAPSECHANCE", "If the wave function collapses, the collapse picks its outcome by "
@@ -69,8 +76,11 @@ LABELS = {
                                         "& Zanghì 1992)",
     frozenset({"COMPLETE", "REALSTATES"}): "epistemic view: the wave function is an agent's "
                                            "information, not a physical state (QBism: Fuchs 2010)",
-    frozenset({"COMPLETE", "PSIONTIC"}): "epistemic view with real states beneath it (Spekkens "
-                                         "2007; Leifer 2014)",
+    frozenset({"COMPLETE", "PREPINDEP"}): "epistemic view with real states beneath it: systems "
+                                          "set up separately need not have independent states "
+                                          "(Leifer 2014; see Spekkens 2007)",
+    frozenset({"COMPLETE", "PSIONTIC"}): "epistemic view with real states, against another "
+                                         "assumption of the theorem",
     frozenset({"COMPLETE", "FOLIATION"}): "hidden variables without a preferred frame",
     frozenset({"COMPLETE", "INCOMPLETE"}): "the wave function is incomplete, and nothing "
                                            "completes it",
@@ -82,6 +92,8 @@ LABELS = {
     frozenset({"MEASUREMENTPROBLEM"}): "no measurement problem",
 }
 NAME = namer(LABELS)
+# Labels with no sure holder: the position keeps its label but is not a named view.
+UNNAMED = {frozenset({"MEASUREMENTPROBLEM"})}
 
 
 if __name__ == "__main__":

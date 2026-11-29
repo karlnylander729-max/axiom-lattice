@@ -8,7 +8,7 @@ REASONS = {
         "read": "Moore 1939, Proof of an External World",
     },
     "KCLOSURE": {
-        "for": "Careful deduction seems to extend knowledge. Suppose someone knows p and q, and deduces p from it. It would make no sense to say they do not know p.",
+        "for": "Careful deduction seems to extend knowledge. Suppose someone knows p, knows that p entails q, and deduces q. It would make no sense to say they do not know q.",
         "against": "Tracking theories say knowledge must be sensitive to the truth. But sensitivity is not closed under known entailment. The zebra-and-mule case shows this: the belief 'it is not a painted mule' is not sensitive.",
         "read": "Dretske 1970, Epistemic Operators; Hawthorne 2004, Knowledge and Lotteries",
     },
@@ -151,6 +151,16 @@ REASONS = {
         "against": "The pragmatic vindication argues that induction will find any limiting frequency that exists. It does not assume uniformity.",
         "read": "Hume 1748, An Enquiry Concerning Human Understanding; Reichenbach 1938, Experience and Prediction",
     },
+    "CORROBORATION": {
+        "for": "We must act on some theory. A theory that has survived hard tests that its rivals failed is the rational one to act on, though no test shows it true.",
+        "against": "Without induction, past survival of tests says nothing about future success. So it gives no reason to prefer the theory for any future use.",
+        "read": "Popper 1959, The Logic of Scientific Discovery; Popper 1972, Objective Knowledge: An Evolutionary Approach",
+    },
+    "PREFERNEEDSIND": {
+        "for": "Preferring a theory for prediction means expecting it to do well in the future. Only induction links past test results to future success.",
+        "against": "A reason to prefer may be a reason to choose the theory that criticism has not yet refuted, with no claim about the future.",
+        "read": "Salmon 1981, Rational Prediction; Popper 1972, Objective Knowledge: An Evolutionary Approach",
+    },
     "IBEIND": {
         "for": "Explanatory inference goes beyond the evidence, just as induction does. So the same circularity problem applies to it.",
         "against": "Some argue that induction is a special case of inference to the best explanation. That kind of inference may have its own a priori support.",
@@ -198,7 +208,7 @@ REASONS = {
         "read": "Williamson 2000, Knowledge and its Limits",
     },
     "NOCONJANALYSIS": {
-        "for": "Suppose knowing is mental and truth is not. Then a conjunction with a non-mental part cannot be the same as a purely mental state.",
+        "for": "Suppose knowing is mental and truth is not. Knowing is factive: it entails the truth of what is known. So it cannot be belief plus truth, a conjunction with a non-mental part.",
         "against": "Externalists about content already accept mental states with external conditions. So a mental state might include truth as a part.",
         "read": "Williamson 2000, Knowledge and its Limits",
     },
@@ -341,9 +351,14 @@ REASONS = {
         "read": "Cohen 1988, How to Be a Fallibilist; DeRose 1995, Solving the Skeptical Problem; Lewis 1996, Elusive Knowledge",
     },
     "INVARIANTANSWER": {
-        "for": "Suppose the low-stakes sentence is true in an invariant sense. Then we know an ordinary fact, and closure extends this to the anti-skeptical conclusion.",
-        "against": "Those who deny closure accept the ordinary knowledge. But they deny that it extends to knowing that skeptical hypotheses are false.",
-        "read": "Hawthorne 2004, Knowledge and Lotteries; Dretske 1970, Epistemic Operators",
+        "for": "Suppose the low-stakes sentence is true, and its truth does not shift with anyone's context. Then what it says holds: the speaker knows an ordinary fact about the world.",
+        "against": "Skeptical invariantists say the low-stakes sentence is false, though useful to say. So it never gives knowledge of ordinary facts.",
+        "read": "Hawthorne 2004, Knowledge and Lotteries; Unger 1975, Ignorance",
+    },
+    "DISQUOTATION": {
+        "for": "Knowledge words seem to work like other words: if 'we know p' is true, we know p. Denying this makes ordinary reports of knowledge hard to trust.",
+        "against": "Contextualists say this step fails for words whose content shifts with context, as 'I am here' does. The ordinary sentence is true, yet the skeptic's denial is true too.",
+        "read": "Hawthorne 2004, Knowledge and Lotteries; DeRose 2009, The Case for Contextualism",
     },
     # A priori knowledge
     "MATHAP": {
@@ -353,8 +368,18 @@ REASONS = {
     },
     "EMPIRICISM": {
         "for": "Analyticity explains a priori knowledge without a mysterious faculty. We know such truths by knowing meanings.",
-        "against": "Rationalists point to synthetic a priori truths, such as 'nothing is red and green all over'. Also, the analytic-synthetic distinction is disputed.",
-        "read": "Ayer 1936, Language, Truth and Logic",
+        "against": "Rationalists point to synthetic a priori truths, such as 'nothing is red and green all over'. Kant counted mathematics among them.",
+        "read": "Ayer 1936, Language, Truth and Logic; BonJour 1998, In Defense of Pure Reason",
+    },
+    "MATHSYNTHETIC": {
+        "for": "'7 + 5 = 12' is not true only because of the meaning of '7', '5' and 'plus': we must construct the sum. So mathematics adds to what its concepts contain.",
+        "against": "Logicists and logical empiricists say mathematics follows from logic and definitions. Then it is analytic, and its a priori status needs no special faculty.",
+        "read": "Kant 1781, Critique of Pure Reason; Frege 1884, The Foundations of Arithmetic; Ayer 1936, Language, Truth and Logic",
+    },
+    "APDISTINCTION": {
+        "for": "Empiricists explain a priori knowledge by analytic truth, and Kant classifies it as analytic or synthetic. Both accounts need a principled line between the two.",
+        "against": "Some rationalists hold that reason grasps necessary truths directly. Their account of the a priori does not use the analytic-synthetic line, which Quine doubted.",
+        "read": "Quine 1951, Two Dogmas of Empiricism; BonJour 1998, In Defense of Pure Reason",
     },
     "REVISABLE": {
         "for": "Confirmation holism says statements face experience as a group. So any statement can be given up when an observation conflicts with the theory.",
@@ -408,9 +433,19 @@ REASONS = {
         "read": "Kyburg 1961, Probability and the Logic of Rational Belief",
     },
     "BELIEFFIRST": {
-        "for": "Suppose credences are beliefs with probabilistic content. Then belief-only accounts get credence without a second kind of state.",
-        "against": "Many agents have credences without any concept of probability. These views cannot explain this.",
-        "read": "Ramsey 1926, Truth and Probability",
+        "for": "Ordinary reasoning and assertion work with all-or-nothing beliefs. So belief seems to be the basic state, and degrees of confidence come from it.",
+        "against": "Degrees of confidence explain choice under risk better. On the Lockean view, belief is only credence above a threshold, so credence is more basic.",
+        "read": "Harman 1986, Change in View; Ramsey 1926, Truth and Probability",
+    },
+    "THRESHOLDBASIC": {
+        "for": "If to believe is just to have credence above a threshold, belief is built from credence. Then credence, not belief, is the more basic state.",
+        "against": "The threshold thesis may only say which beliefs go with which credences. It need not say which state is built from the other.",
+        "read": "Foley 1992, The Epistemology of Belief and the Epistemology of Degrees of Belief",
+    },
+    "BELIEFROUTE": {
+        "for": "If belief is the basic state, credence must be some kind of belief. The natural candidate is belief about probabilities. Moon & Jackson 2020 defend this belief-first view.",
+        "against": "A belief-first view may build credence from belief in another way, for example from how firmly a belief is held. Then credence need not be belief about probability.",
+        "read": "Harman 1986, Change in View; Moon & Jackson 2020, Credence: A Belief-First Approach",
     },
     "NOPROBBELIEF": {
         "for": "Children and animals act with more or less confidence, without concepts of probability.",
@@ -503,7 +538,7 @@ REASONS = {
     "GEOMETRYAPRIORI": {
         "for": "This follows trivially. Knowing geometry a priori is one case of a priori knowledge.",
         "against": "Only a denial that geometry gives knowledge would block it. A formalist view of geometry is one example.",
-        "read": "",
+        "read": "Kant 1781, Critique of Pure Reason",
     },
     "ONLYFORMS": {
         "for": "Suppose space were also a feature of things in themselves. Then its a priori necessity would hold only by a lucky match.",
@@ -574,7 +609,7 @@ REASONS = {
     "SIMPLEUNLEARNABLE": {
         "for": "Suppose propositions have no parts. Then nothing in them matches the parts we understand, so the explanation does not apply.",
         "against": "The explanation could work through sentences or concepts, which have parts. The propositions they express could still be simple.",
-        "read": "",
+        "read": "Davidson 1965, Theories of Meaning and Learnable Languages; Merricks 2015, Propositions",
     },
     "ACTSNOTTRUE": {
         "for": "Kinds of doing, such as running, are performed, not believed or asserted. Calling them true seems a category error.",
@@ -667,7 +702,7 @@ REASONS = {
     "MEANINGFIXED": {
         "for": "These candidate facts cover the options for what could make 'plus' mean addition and not quaddition.",
         "against": "Other candidates exist, such as the naturalness of properties or simplicity. They are not on the list.",
-        "read": "Kripke 1982, Wittgenstein on Rules and Private Language",
+        "read": "Kripke 1982, Wittgenstein on Rules and Private Language; Lewis 1983, New Work for a Theory of Universals",
     },
     "NORMATIVITY": {
         "for": "If a word means addition, then the answer to '68 plus 57' ought to be 125. Meaning seems to give correctness conditions.",
@@ -764,7 +799,7 @@ REASONS = {
     "NOPERCEIVER": {
         "for": "There is no independent evidence of a mind that perceives unperceived objects. Parsimony counts against positing one.",
         "against": "Suppose idealism and continued existence are both true. Then a perceiving mind is the best explanation, so there is evidence for it.",
-        "read": "",
+        "read": "Berkeley 1713, Three Dialogues between Hylas and Philonous",
     },
     "PERCEIVERISGOD": {
         "for": "Only an omniscient mind could perceive every object that no creature perceives. An omniscient mind is God.",
@@ -780,7 +815,7 @@ REASONS = {
     "TWOROUTES": {
         "for": "This is an instance of excluded middle. Either it rests on perceptual beliefs or it does not.",
         "against": "Few deny it. The disputes are about the two options.",
-        "read": "",
+        "read": "Pryor 2000, The Skeptic and the Dogmatist; Wright 2004, Warrant for Nothing",
     },
     "NOTRANSMISSION": {
         "for": "To a doubter, the common-sense proof seems to beg the question. Perceptual warrant already assumes that skeptical scenarios do not hold.",
@@ -790,7 +825,7 @@ REASONS = {
     "THREESOURCES": {
         "for": "These options cover the main candidate sources: evidence, reliability and practical entitlement.",
         "against": "Another source might be a priori justification, or the content of the concepts involved, as in semantic arguments.",
-        "read": "Wright 2004, Warrant for Nothing",
+        "read": "Wright 2004, Warrant for Nothing; White 2006, Problems for Dogmatism",
     },
     "UNDERDETERMINATION": {
         "for": "A brain in a vat would have exactly the same experiences. So the experiences cannot favour one hypothesis over the other.",
@@ -834,7 +869,7 @@ REASONS = {
         "read": "Anderson & Belnap 1975, Entailment; Priest 2006, In Contradiction",
     },
     "LIARCONTRADICTION": {
-        "for": "Excluded middle says the liar is true or not true. With the T-schema, each case leads to the other, so both hold.",
+        "for": "Excluded middle says the liar is true or false. With the T-schema, each case leads to the other, so both hold.",
         "against": "Paracomplete theories drop excluded middle for the liar. They keep transparent truth without contradiction.",
         "read": "Priest 2006, In Contradiction; Field 2008, Saving Truth from Paradox",
     },

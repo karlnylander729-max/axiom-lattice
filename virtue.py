@@ -16,7 +16,7 @@ ATOMS = atoms("Vr", "Dn", "Ac", "Ri", "Ag", "Ip", "Mz")
 
 AXIOMS = [
     Axiom("VIRTUERIGHT", "An act is right if and only if a virtuous agent would "
-          "characteristically do it in the circumstances.", "Vr", lambda w: w["Vr"],
+          "do it in the circumstances.", "Vr", lambda w: w["Vr"],
           sources="Hursthouse 1991; Hursthouse 1999"),
     Axiom("VIRTUERIVAL", "Virtue ethics rivals both other accounts: rightness rests on the "
           "virtuous agent, not on consequences or rules.", "Vr → ¬Ac ∧ ¬Dn",

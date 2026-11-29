@@ -21,12 +21,13 @@ ATOMS = {
     "N": "mental states are non-physical: they do not supervene on physical states",
     "C": "mental states cause behaviour",
     "K": "the physical world is causally closed",
-    "O": "behaviour is systematically overdetermined",
-    "Pr": "causes compete: a sufficient cause leaves no causal work for another",
+    "O": "behaviour systematically has two distinct sufficient causes, a mental one and a physical one",
+    "Od": "behaviour is systematically overdetermined in the genuine sense: each of its two causes could happen without the other and would then still bring it about",
+    "Pr": "causes compete: if an effect has a sufficient cause, every other cause of it is also a sufficient cause of it",
     "Z": "non-natural facts exist",
     "B": "moral judgments are beliefs",
     "M": "moral judgments necessarily motivate",
-    "T": "robust moral facts exist: they hold independently of human attitudes",
+    "T": "some moral facts hold independently of human attitudes: some acts are wrong no matter what anyone believes or desires",
     "E": "we have moral knowledge",
     "Y": "God exists (omnipotent, omniscient, wholly good)",
     "V": "evil exists",
@@ -39,22 +40,28 @@ ATOMS = {
     "Fk": "God knows every future act infallibly, from outside time or before the act",
     "Ht": "past truths about our future acts are wholly about the past (hard facts, not soft facts)",
     "Hb": "God's past beliefs about our acts are wholly about the past (hard facts, not soft facts)",
-    "Ps": "psychological continuity suffices for survival",
+    "Ot": "God's knowledge is in time: God holds beliefs about our acts before we do them",
+    "Ps": "psychological continuity suffices for personal identity over time",
     "Fi": "fission is possible (two later people, each completely continuous with one earlier)",
-    "Ib": "in fission, the original survives as both later people",
+    "On": "in fission, exactly one person exists before the fission (one original)",
+    "Ib": "in fission, the original is identical to both later people",
     "Mt": "fission keeps what matters in survival",
     "Ab": "we are human animals",
     "So": "we are immaterial souls",
+    "Bv": "we go where our brain goes: personal identity over time consists in having the same brain",
     "Ao": "abstract mathematical objects exist",
     "Tm": "mathematical statements are literally true",
     "Km": "we have mathematical knowledge",
     "Ix": "mathematics is indispensable to our best science",
     "Sr": "our best scientific theories are approximately true",
+    "Qs": "our best scientific theories are approximately true about the structure of the world: the mathematical relations they state",
+    "Qb": "we have good reason to believe that our best scientific theories are approximately true",
     "Pn": "punishment is sometimes justified",
     "Rt": "punishment is justified by retribution",
     "Cs": "punishment is justified by its consequences",
     "De": "basic desert exists",
     "Pi": "punishing the innocent is sometimes justified",
+    "Lt": "by a principle of retribution that does not rest on consequences, only the guilty may be punished (retribution in distribution)",
     "Ac": "act consequentialism is true",
     "Dm": "morality needs us to give away most of what we have",
     "Fb": "pushing one person to save five (footbridge) is permissible",
@@ -94,10 +101,12 @@ ATOMS = {
     "Fd": "all aesthetic disagreement is faultless",
     "Ft": "the physical constants are fine-tuned for life",
     "Dg": "the universe was designed",
-    "Mv": "a multiverse exists",
+    "Mv": "a physical multiverse exists: many universes in which the physical constants differ",
     "Lm": "the liar sentence ('this sentence is false') is meaningful",
     "Ts": "truth is transparent: 'S is true' and S can always replace each other (intersubstitutivity)",
-    "Cf": "causation is counterfactual difference-making",
+    "Cf": "causation is simple counterfactual dependence",
+    "Ww": "causation is difference-making: every cause makes a difference to its effect, in some cases only when some other facts are kept the same",
+    "Th": "causation is the transfer of a conserved quantity, such as energy, from cause to effect",
     "Pe": "in preemption cases, causes need not make a difference",
     "Pv": "an outcome is worse only if it is worse for someone (person-affecting)",
     "Wc": "choosing to conceive a child who will be worse off instead of one who will be better off is wrong",
@@ -114,8 +123,10 @@ ATOMS = {
     "Lb": "the readiness-potential starts before the reported time of conscious choice",
     "Cw": "conscious choices start our acts",
     "Mc": "human mathematical reasoning is the output of a consistent formal system",
+    "Oa": "human mathematical reasoning is the output of some formal system",
     "Gs": "we can know that our own Gödel sentence is true",
     "Vi": "the principles of justice are those chosen behind a veil of ignorance",
+    "Bj": "the principles of justice govern the basic structure of society",
     "Mx": "maximin is the rational rule behind the veil",
     "Ut": "justice needs us to maximize aggregate well-being (total or average)",
     "Wf": "the best outcome is the one with the most aggregate well-being, total or average (welfarism)",
@@ -129,6 +140,7 @@ ATOMS = {
     "Lr": "possible worlds are concrete universes like ours (modal realism)",
     "Ij": "inductive inference is justified",
     "Nj": "there is a non-circular justification of inductive inference",
+    "Qc": "passing hard tests gives a reason to prefer a theory to other theories, though no reason to believe it true",
     "Ie": "we may rely on inference to the best explanation (it is justified)",
     "Tr": "time is real",
     "As": "A-properties (being past, present, future) are objective features of events",
@@ -145,14 +157,15 @@ ATOMS = {
     "Ne": "natural evil exists",
     "Fa": "natural evil is caused by the free choices of non-human creatures",
     "Gr": "gratuitous evil exists",
+    "Uv": "for some evil, we know of no good that would justify God in allowing it",
     "Nr": "nonresistant nonbelief in God exists",
-    "Pc": "completed crimes deserve more punishment than failed attempts",
+    "Pc": "completed crimes ought to be punished more than failed attempts",
     "Sx": "being caused by a reason suffices for acting for that reason",
     "Dv": "some behaviour is caused by a reason through a deviant causal chain",
     "Ak": "weakness of will (akrasia) happens: people freely act against their judgment of what is best",
     "Wn": "when free, we always do what we most desire",
     "Jw": "judging an act better is the same as desiring to do it more",
-    "Pp": "justice needs a pattern of distribution, e.g. equality",
+    "Pp": "justice needs what people hold to fit a pattern of distribution, e.g. equality",
     "Li": "people may freely transfer what they justly possess",
     "In": "keeping the pattern needs continual interference with what people hold and transfer",
     "Rv": "our language can say of a gappy sentence that it is not true",
@@ -200,12 +213,14 @@ ATOMS = {
     # a priori knowledge and concepts
     "Ap": "we have some a priori knowledge",
     "Ad": "a principled distinction exists between analytic and synthetic truths",
+    "Ys": "some a priori knowledge is of synthetic truths",
     "Im": "any statement could rationally be revised because of experience",
     "Ni": "some concepts are innate: not learned from experience",
     "Hy": "learning a concept is testing a hypothesis that already uses that concept",
     # belief and credence
-    "Fc": "belief is credence above a threshold, so credence is more basic than belief (Lockean thesis)",
-    "Bb": "credences are beliefs about probabilities, so belief is more basic than credence",
+    "Fc": "belief is credence above a threshold (Lockean thesis)",
+    "Bb": "credences are beliefs about probabilities",
+    "Bk": "belief is more basic than credence",
     "Cj": "if it is rational to believe each of two propositions, it is rational to believe their conjunction",
     "Cb": "rational beliefs are consistent: they can all be true together",
     # Sleeping Beauty
@@ -220,12 +235,13 @@ ATOMS = {
     "Mg": "epistemic peers disagree about how to respond to disagreement",
     # trolley cases and double effect
     "Sw": "turning the trolley in the switch case is permissible",
-    "Dx": "harming someone as a means can be wrong when causing the same harm as a foreseen side effect is permissible (doctrine of double effect)",
+    "Dx": "harming someone as a means can be wrong when causing the same harm as a foreseen side effect is permissible (means principle, part of the doctrine of double effect)",
     "Lp": "turning the trolley in the loop case is permissible",
     "It": "whether an act is permissible can depend on what the agent intends",
     "Sf": "a bystander who would not turn the trolley onto himself, were that an option, may not turn it onto the one",
+    "Da": "the duty not to kill someone outweighs the duty to save others from death, even five others (doctrine of doing and allowing)",
     # virtue ethics
-    "Vr": "an act is right if and only if a virtuous agent would characteristically do it in the circumstances (virtue ethics)",
+    "Vr": "an act is right if and only if a virtuous agent would do it in the circumstances (virtue ethics)",
     "Dn": "whether an act is right is fixed by moral rules, such as duties and constraints, that do not depend on consequences alone (deontology)",
     "Ag": "a true theory of right acts can guide the choices of agents who are not virtuous",
     "Ip": "some acts are right for an agent who is not virtuous that a virtuous agent would never do, such as trying to overcome one's own vices",
@@ -239,10 +255,11 @@ ATOMS = {
     "Df": "a single person's buying meat makes a difference to how many animals suffer",
     "Vg": "eating eggs and dairy from farmed animals is wrong",
     # abortion
-    "Bp": "abortion in the first trimester is permissible",
+    "Bp": "abortion in the first trimester is permissible in every case, for any reason",
     "Bf": "abortion in the first trimester is permissible when the pregnancy comes from rape or from sex with contraception that failed",
     "Fl": "killing a being is seriously wrong when it deprives the being of a future like ours",
     "Kf": "killing a fetus in the first trimester is seriously wrong",
+    "By": "abortion in the first trimester is permissible in most cases",
     "Pq": "only beings who are self-conscious and can reason have a right to life (personhood view)",
     "Iw": "killing a healthy newborn infant is seriously wrong",
     "Bo": "a right to life does not include a right to use another person's body",
@@ -281,6 +298,8 @@ ATOMS = {
     # meaning of life
     "Ml": "some people live a meaningful life",
     "Mo": "a meaningful life needs engagement with things of objective value",
+    "Mj": "a meaningful life needs God",
+    "Vo": "objective value needs God: nothing would have objective value if God did not exist",
     "Sy": "Sisyphus, rolling a stone up a hill forever, would live a meaningful life if he loved rolling it",
     "Ci": "nothing we do matters when seen against the whole universe",
     # well-being
@@ -347,7 +366,7 @@ ATOMS = {
     # transcendent and immanent universals
     "Ub": "transcendent universals exist",
     "Uu": "some universals have no instances",
-    "Wh": "one thing can be wholly located in many places at once",
+    "Wh": "one thing can be wholly located in two or more places at once",
     "Fs": "each of the transcendent universals has the property it is, e.g. largeness itself is large (self-predication)",
     # principle of sufficient reason
     "Pd": "every fact has an explanation (principle of sufficient reason)",
@@ -380,6 +399,7 @@ ATOMS = {
     "We": "the wave function describes an agent's information or degrees of belief, not a physical state",
     "Fv": "a preferred frame of simultaneity exists, though no observation can reveal it",
     "Os": "the systems that quantum mechanics describes have real physical states",
+    "Qd": "physical systems set up separately have independent physical states (preparation independence)",
     "Qr": "some measurement outcomes happen by irreducible chance: nothing earlier fixes them",
     "Bq": "the probabilities that quantum mechanics gives for measurement outcomes are genuine probabilities of what will happen",
     # transcendental idealism
@@ -489,14 +509,14 @@ ATOMS = {
     "Rj": "the predictor in Newcomb's problem is highly reliable, and the one who chooses knows it",
     "Wr": "a choice is rational if those who make it can be predicted to end up richer than those who do not",
     # units of selection
-    "Gj": "natural selection acts on genes",
-    "Ok": "natural selection acts on whole organisms",
+    "Gj": "some natural selection acts on genes",
+    "Ok": "some natural selection acts on whole organisms",
     "Ru": "only things passed on as exact copies over many generations can be units of selection",
     "Gh": "a gene's effect on survival and reproduction depends on the other genes it is combined with",
     "Ox": "some genes spread while they lower the survival and reproduction of the organisms that carry them (meiotic drive)",
     # values in science
     "Ha": "scientists, as scientists, accept or reject hypotheses",
-    "Pu": "some hypotheses, e.g. in pure research, would do no practical harm if wrongly accepted",
+    "Pu": "some hypotheses, e.g. in pure research, do no practical harm when wrongly accepted",
     "Lv": "non-epistemic values properly affect the acceptance of every scientific hypothesis",
     "Vl": "non-epistemic values properly affect the acceptance of some scientific hypotheses",
     "Tz": "in toxicology, how much evidence is enough to call a chemical safe depends on how bad it would be to call it safe wrongly",
@@ -589,6 +609,59 @@ ATOMS = {
     "Qx": "phenomenal concepts explain the explanatory gap, and what makes them explain it has a physical explanation",
 }
 
+# Notes shown with an atom under "Precise wording" (site) and in DICTIONARY.md. STRONGER: where the
+# atlas states an atom more strongly than its usual source does.
+STRONGER = {
+    "M": "most internalists hold a weaker form: a moral judgment motivates unless the agent is "
+         "practically irrational (defeasible internalism). The atlas states the strict form.",
+    "Fk": "it adds that God's knowledge cannot be wrong and covers every future free act. Open "
+          "theists deny that God knows future free acts. The argument for theological fatalism needs "
+          "both parts.",
+    "Tw": "the free will defense needs only that transworld depravity is possible (Plantinga 1974). "
+          "The atlas states that it holds.",
+    "Gi": "the definition from base notions says that some reason for the act guides the person, "
+          "not only that it is able to guide.",
+    "Ag": "the definition from base notions says that the theory guides every agent who is not "
+          "virtuous, not only that it can guide.",
+}
+# Other notes on one atom.
+NOTES = {
+    "In": "'continual interference' is Nozick's own strong phrase. Critics reply that fixed rules "
+          "in the background, such as taxes, can keep a pattern without continual interference.",
+    "Gj": "'acts on' has one sense for genes and organisms: the unit whose differences in fitness "
+          "selection acts on, as in the debate between Dawkins and Sober & Lewontin. Hull 1980 "
+          "separates two roles: replicators, which are copied (such as genes), and interactors, "
+          "which meet the environment (often organisms). In his terms genes can be the replicators "
+          "and organisms the interactors at the same time. The atlas does not encode this split.",
+}
+NOTES["T"] = ("realists read this in a robust sense. Quasi-realists accept the same sentence in a "
+              "minimal sense (Blackburn 1993), so the atlas lets quasi-realism keep it.")
+NOTES["Ok"] = NOTES["Gj"]
+# Atoms whose "can", "could" or "possible" speak of possible cases (possibilist atoms).
+POSSIBLE = ("Mz", "Dx", "It", "Ez", "Fj", "Cr", "Iy", "Tt", "Bs", "Kd", "Iv", "Fi")
+POSSIBLE_NOTE = ("'can', 'could' and 'possible' here speak of possible cases: the claim says that "
+                 "some possible case is like this, not that an actual case is.")
+WE_NOTE = "'we' and 'our' mean the people the claim is about: human beings in general."
+TRAVELLER_NOTE = ("'a time traveller' means one traveller in the story, the same one in both "
+                  "claims about killing the grandfather (Lewis 1976).")
+
+
+def atom_notes():
+    """{atom: [note, ...]}: the strength note first ("Stronger than the usual source: ..."),
+    then NOTES and the notes on possible cases, "we" and the time traveller."""
+    import re
+    out = {a: [f"Stronger than the usual source: {n}"] for a, n in STRONGER.items()}
+    for a, n in NOTES.items():
+        out.setdefault(a, []).append(n)
+    for a in POSSIBLE:
+        out.setdefault(a, []).append(POSSIBLE_NOTE)
+    for a, t in ATOMS.items():
+        if re.search(r"\b(we|our|us)\b", t):
+            out.setdefault(a, []).append(WE_NOTE)
+    for a in ("Gk", "Gu"):
+        out.setdefault(a, []).append(TRAVELLER_NOTE)
+    return out
+
 # Technical terms used in atom texts: term → (definition, source).
 TERMS = {
     "leeway freedom": ("The ability to do otherwise: at the time of acting, more than one "
@@ -613,7 +686,7 @@ TERMS = {
     "non-physical": ("That does not supervene on physical states.", "Kim 1984", "lean/Mind.lean: Mental.NonPhysical"),
     "causally closed": ("Every physical event that has a cause has a sufficient physical cause.",
                         "Kim 1998; Papineau 2002"),
-    "overdetermined": ("Having two distinct causes, each sufficient on its own.", "Kim 1998", "lean/Exclusion.lean: Overdetermined"),
+    "overdetermined": ("Having two distinct causes, each sufficient on its own. Overdetermined in the genuine sense: also, each cause could happen without the other and would then still bring the effect about.", "Kim 1998; Bennett 2003", "lean/Exclusion.lean: Overdetermined"),
     "non-natural facts": ("Facts that are not facts of the natural sciences and do not reduce to "
                           "them.", "Moore 1903"),
     "moral judgments": ("Sincere judgments that an act is right or wrong, or that a thing is "
@@ -685,6 +758,13 @@ TERMS = {
                 "Aristotle c. 350 BC; Davidson 1970"),
     "pattern of distribution": ("Distribution that differs as some dimension differs, e.g. "
                                 "need, merit or equality.", "Nozick 1974"),
+    "basic structure": ("The central rules of a society, such as its laws, property rules and "
+                        "markets, that together fix the rights and duties of people and how they "
+                        "share the gains of social life.", "Rawls 1971; Rawls 1993"),
+    "retribution in distribution": ("The principle that only those guilty of a crime may be "
+                                    "punished, justified because it is fair to each person, not "
+                                    "by the consequences, while punishment as a whole aims at "
+                                    "good consequences.", "Hart 1968"),
     "gappy": ("Neither true nor false.", "Kripke 1975"),
     "veto": ("Stopping an act already started, before it is carried out.", "Libet 1999"),
     "counterparts": ("Individuals in other worlds that resemble one closely enough to represent "
@@ -754,6 +834,10 @@ TERMS = {
                                  "memories, intentions, beliefs, character.", "Parfit 1984"),
     "fission": ("A case where one person's psychology continues completely in two later people, "
                 "e.g. each brain hemisphere is transplanted.", "Parfit 1984; Wiggins 1967"),
+    "personal identity over time": ("A person at one time being the same person as a person at "
+                                    "another time.", "Locke 1694; Parfit 1984"),
+    "multiple occupancy": ("The view that two people can share one body before a fission: each "
+                           "later person continues one of them.", "Lewis 1976"),
     "what matters in survival": ("What gives a person reason for special concern about their "
                                  "own future.", "Parfit 1984"),
     "human animals": ("Members of the human species, taken as biological organisms.",
@@ -810,11 +894,22 @@ TERMS = {
     "fine-tuned": ("Small changes in the physical constants would make life impossible.",
                    "Collins 2009"),
     "multiverse": ("Many universes, in which the physical constants differ.", ""),
+    "physical multiverse": ("Many physical universes, in which the physical constants differ, "
+                            "e.g. as some theories in physics predict; not the "
+                            "possible worlds of modal realism.", "Leslie 1989; Carr 2007"),
     "liar sentence": ("The sentence 'this sentence is false'.", ""),
     "intersubstitutivity": ("'S is true' and S can replace each other in any context that is "
                             "not a quotation.", "Field 2008"),
-    "difference-making": ("c makes a difference to e if, had c not happened, e would not have "
-                          "happened.", "Lewis 1973; Woodward 2003", "lean/Exclusion.lean: MakesDifference"),
+    "difference-making": ("c makes a difference to e if, had c not happened or been different, "
+                          "e would not have happened or would have been different, in some cases "
+                          "only when some other facts are kept the same.", "Lewis 2000; Woodward 2003"),
+    "simple counterfactual dependence": ("c causes e exactly when, had c not happened, e would not "
+                                         "have happened.", "Hume 1748; Lewis 1973",
+                                         "lean/Metaphysics.lean: Causation.Cf"),
+    "energy": ("A physical quantity that the laws of nature keep the same in a closed system; one "
+               "body gives some of it to another body when it moves that body.", ""),
+    "conserved quantity": ("A physical quantity whose total the laws of nature keep the same "
+                           "in a closed system, e.g. energy.", "Salmon 1984; Dowe 2000"),
     "preemption": ("A case where a backup cause would have caused the effect if the actual "
                    "cause had not.", "Lewis 1973"),
     "person-affecting": ("Outcomes are better or worse only by being better or worse for "
@@ -840,6 +935,9 @@ TERMS = {
     "welfarism": ("Only well-being matters to how good an outcome is.", "Sen 1979"),
     "internalism": ("The view that a sincere moral judgment brings with it some motivation "
                     "to act on it.", "Smith 1994"),
+    "defeasible internalism": ("The view that a sincere moral judgment brings with it some "
+                               "motivation to act on it, unless the person who makes it is not "
+                               "rational.", "Smith 1994"),
     "universals": ("Properties that are one and the same in all the things that have them.",
                    "Armstrong 1978"),
     "block universe": ("Another name for eternalism.", ""),
@@ -897,7 +995,15 @@ TERMS = {
                              "either as a goal or as a means.", ""),
     "doctrine of double effect": ("The principle that harming someone as a means to a good goal "
                                   "can be wrong when causing the same harm as a foreseen side "
-                                  "effect is permissible.", "Aquinas c. 1270; Quinn 1989; criticized by Foot 1967"),
+                                  "effect is permissible, where harming as a means is intending "
+                                  "the harm as a means.", "Aquinas c. 1270; Quinn 1989; criticized by Foot 1967"),
+    "means principle": ("The principle that harming someone as a means can be wrong when causing "
+                        "the same harm as a foreseen side effect is permissible. The doctrine of "
+                        "double effect is this principle with as a means fixed by what the agent "
+                        "intends.", "Quinn 1989; Tadros 2016"),
+    "doctrine of doing and allowing": ("The principle that it is worse to kill someone than to "
+                                       "allow someone to die, other things equal.",
+                                       "Foot 1967; Woollard 2015"),
     "virtues": ("Stable traits of character, such as honesty, courage and kindness, from which a "
                 "person acts and feels well.", "Aristotle c. 350 BC; Hursthouse 1999"),
     "virtuous": ("Having the virtues.", ""),
@@ -1150,6 +1256,9 @@ TERMS = {
                           "the probabilities of states taken given each option.", "Jeffrey 1965"),
     "units of selection": ("The things on whose differences in survival and reproduction natural "
                            "selection acts.", "Lewontin 1970"),
+    "preparation independence": ("The view that physical systems set up separately, with no causal "
+                                 "connection between them, have independent physical states.",
+                                 "Pusey, Barrett & Rudolph 2012"),
     "meiotic drive": ("The process by which a gene gets into more than half of the sex cells of "
                       "a carrier that has one copy of it.", "Burt & Trivers 2006"),
     "non-epistemic values": ("Values other than truth and the features that make a belief likely "
@@ -1247,7 +1356,7 @@ TERMS = {
     "theism": ("The view that God exists.", ""),
     "atheism": ("The view that God does not exist.", ""),
     "theodicy": ("An explanation of why God allows the evil that exists.", ""),
-    "skeptical theism": ("The view that we cannot expect to see the reasons God may have for allowing evil.", ""),
+    "skeptical theism": ("The view that we cannot expect to see the reasons God may have for allowing evil.", "Wykstra 1984; Bergmann 2001"),
     "open theism": ("The view that God exists but does not know what free creatures will freely do.", ""),
     "free will defense": ("A defense: it is possible that God has a good reason for evil, because not every world is feasible.", "Plantinga 1974"),
     "ontological argument": ("An argument that God exists from the concept of God alone, without empirical evidence.", ""),
@@ -1382,6 +1491,10 @@ def markdown(usage, axioms):
     for name, claim in ATOMS.items():
         terms = ", ".join(terms_in(claim))
         lines.append(f"| `{name}` | {claim} | {terms} | {', '.join(usage.get(name, []))} |")
+    lines += ["", "## Atom notes", "", f"- Possible cases ({', '.join(POSSIBLE)}): {POSSIBLE_NOTE}",
+              f"- Every atom with 'we', 'our' or 'us': {WE_NOTE}", f"- `Gk`, `Gu`: {TRAVELLER_NOTE}"]
+    lines += [f"- `{a}`: stronger than the usual source: {n}" for a, n in STRONGER.items()]
+    lines += [f"- `{a}`: {n}" for a, n in NOTES.items()]
     lines += ["", "## Axioms", "", "| Axiom | Cluster | Claim | Formula | Terms | Sources |",
               "|---|---|---|---|---|---|"]
     for cluster, a in axioms:

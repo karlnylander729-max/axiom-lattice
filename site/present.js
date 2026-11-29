@@ -107,7 +107,7 @@ function presentDebate(v, d) {
 
 // The sources of the named position the view holds in d, one per main view (heldByText); else ''.
 function presentHeld(r, d) {
-  const p = standing(r, d).here, text = p?.named ? heldByText(p.sources) : '';
+  const p = standing(r, d).here, text = p?.named ? holderText(p) : '';
   return text ? `<div class="muted">${esc(text)}</div>` : '';
 }
 

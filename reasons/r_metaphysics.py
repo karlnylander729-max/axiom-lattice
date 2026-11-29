@@ -110,7 +110,7 @@ REASONS = {
     },
     "NOEVILIFBEST": {
         "for": "The inference is valid. Suppose God creates an unbeaten world, and a better world without evil is feasible. Then the created world has no evil.",
-        "against": "As a logical step, it is hard to reject. Critics of the logical problem of evil reject a premise instead. Mainly they reject that every world is feasible.",
+        "against": "It rests on the definitions of an unbeaten creation, feasibility and betterness. To reject it, read the terms another way: 'better' as not strict, or 'feasible' as more than God can bring about. Most critics of the logical problem reject a premise instead, mainly that every world is feasible.",
         "read": "Mackie 1955, Evil and Omnipotence (this step is the atlas's reconstruction: Mackie argues that a wholly good being eliminates evil as far as it can, and that an omnipotent being can do anything); Plantinga 1974, God, Freedom, and Evil",
     },
     "INFEASIBLEFREE": {
@@ -126,7 +126,7 @@ REASONS = {
     "NATONLY": {
         "for": "Science gives natural explanations of more and more things. It has never needed anything non-natural. So parsimony favours naturalism.",
         "against": "Normative, mathematical and conscious facts resist natural explanation. Also, the evolutionary argument against naturalism says naturalism weakens trust in reasoning.",
-        "read": "Plantinga 1993, Warrant and Proper Function",
+        "read": "Papineau 1993, Philosophical Naturalism; Plantinga 1993, Warrant and Proper Function",
     },
     "NATEVIL": {
         "for": "Earthquakes, cancer and predation cause great suffering. No human choice causes them.",
@@ -140,7 +140,7 @@ REASONS = {
     },
     "GRATUITOUSISEVIL": {
         "for": "Gratuitous evil is a bad thing that no greater good needs. It is evil in the plainest sense.",
-        "against": "Almost no one rejects it, because the term already names an evil. The debate is about whether any gratuitous evil exists.",
+        "against": "It rests on the definition: gratuitous evil is evil that no greater good needs. To reject it, read 'gratuitous' as 'without purpose' only, so that a pointless event that harms no one would count. On the atlas's reading, the debate is about whether any gratuitous evil exists.",
         "read": "Rowe 1979, The Problem of Evil and Some Varieties of Atheism",
     },
     "NATFREE": {
@@ -155,8 +155,18 @@ REASONS = {
     },
     "GRATUITOUS": {
         "for": "The fawn case: a fawn burns in a forest fire and suffers for days. No one sees it. No greater good seems to need that suffering.",
-        "against": "Skeptical theism: human knowledge is limited. So there is no reason to expect to see the goods that justify such suffering.",
+        "against": "Skeptical theism: human knowledge is limited. So there is no reason to expect to see the goods that justify such suffering. Theists who accept that God creates the best feasible world conclude that no evil is gratuitous.",
         "read": "Rowe 1979, The Problem of Evil and Some Varieties of Atheism; Wykstra 1984, The Humean Obstacle to Evidential Arguments from Suffering",
+    },
+    "INSCRUTABLE": {
+        "for": "We have looked hard for a good that the fawn's slow death in the fire serves, and found none. Many theists grant that for some evils they cannot name the good that justifies them.",
+        "against": "Theodicies say that we do know such goods. Soul-making needs real and sometimes unexplained suffering (Hick 1966). Free choice and stable laws of nature explain the rest (Swinburne 1998).",
+        "read": "Rowe 1979, The Problem of Evil and Some Varieties of Atheism; Hick 1966, Evil and the God of Love; Swinburne 1998, Providence and the Problem of Evil",
+    },
+    "NOSEEUM": {
+        "for": "Rowe's inductive step: when a careful search for a good finds none, that is good reason to think that there is none. We infer in this way about many unseen things.",
+        "against": "Skeptical theism: we may infer that there is no good only if we would likely see the good if it existed (Wykstra's condition). God's reasons may be beyond us, as a parent's reasons are beyond an infant. The goods we know may not represent all the goods there are (Bergmann 2001).",
+        "read": "Rowe 1979, The Problem of Evil and Some Varieties of Atheism; Wykstra 1984, The Humean Obstacle to Evidential Arguments from Suffering; Bergmann 2001, Skeptical Theism and Rowe's New Evidential Argument from Evil",
     },
     "NOGRATUITOUS": {
         "for": "Suppose a better feasible world lacked some evil. Then God would create that world instead. So if God creates an unbeaten world, God allows no gratuitous evil.",
@@ -197,11 +207,11 @@ REASONS = {
     "ETERNALBIV": {
         "for": "If future events exist, statements about them have truthmakers. So these statements are already true or false.",
         "against": "In a block universe, truth is tenseless. So 'already true' adds a tensed fact, and the block view itself rejects tensed facts.",
-        "read": "",
+        "read": "Putnam 1967, Time and Physical Geometry; Sider 2001, Four-Dimensionalism",
     },
     "OMNISCIENT": {
         "for": "Omniscience means knowing all truths. If statements about future contingents are true, an omniscient God knows them, from outside time or before they happen.",
-        "against": "Open theism: future free acts are not yet true or knowable. Omniscience covers only what can be known.",
+        "against": "Open theism: even if statements about future free acts are true or false, they cannot be known. Omniscience covers only what can be known. Open theists who deny that such statements are yet true can keep this claim, since it is conditional on bivalence.",
         "read": "Hasker 1989, God, Time, and Knowledge",
     },
     "FOREFIX": {
@@ -209,9 +219,14 @@ REASONS = {
         "against": "The soft-fact view says God's belief is a soft fact about the future. The timelessness view says God is outside time, so God has no past beliefs.",
         "read": "Pike 1965, Divine Omniscience and Voluntary Action; Zagzebski 1991, The Dilemma of Freedom and Foreknowledge",
     },
+    "INTIME": {
+        "for": "God acts in history and answers prayer, so God seems to be in time. A God who knew our acts yesterday held beliefs before we act.",
+        "against": "The timeless view: God is outside time and sees all times at once in an eternal present. So God has no past beliefs about our acts, and the foreknowledge argument has no past fact to start from.",
+        "read": "Boethius c. 524, The Consolation of Philosophy, book V; Stump & Kretzmann 1981, Eternity; Wolterstorff 1975, God Everlasting",
+    },
     "PASTBELIEF": {
-        "for": "A belief is a mental state. God's state at a past time seems as fixed as any other past event.",
-        "against": "The soft-fact view: 'God believed that A will happen' entails A. So this fact depends on the future, and it is soft.",
+        "for": "A belief is a mental state. If God held a belief yesterday, that state at a past time seems as fixed as any other past event.",
+        "against": "The soft-fact view: 'God believed yesterday that A will happen' entails A. So this fact depends on the future, and it is soft, even though God's belief is in time.",
         "read": "M. M. Adams 1967, Is the Existence of God a 'Hard' Fact?; Plantinga 1986, On Ockham's Way Out; Zagzebski 1991, The Dilemma of Freedom and Foreknowledge",
     },
     "FIXNOLEEWAY": {
@@ -230,14 +245,19 @@ REASONS = {
         "against": "Some deny that one mind can divide. Others hold that our concepts cannot describe the case.",
         "read": "Parfit 1971, Personal Identity",
     },
+    "ONEORIGINAL": {
+        "for": "Before the operation, one body, one brain and one stream of thought exist. Counting one person there is the ordinary way to count.",
+        "against": "Multiple occupancy: a person is a whole made of temporal parts, joined by continuity. Before fission, two such wholes share their early parts, so two people share one body.",
+        "read": "Lewis 1976, Survival and Identity; Perry 1972, Can the Self Divide?",
+    },
     "BRANCH": {
-        "for": "Each later person is psychologically continuous with the original, just as after a single transplant. If continuity is enough, each one is the original.",
+        "for": "Each later person is psychologically continuous with the original, just as after a single transplant. If continuity is enough and the original is one person, each later person is the original.",
         "against": "Identity is one-one, so the original cannot be both people. A non-branching clause says continuity is enough only when it does not branch.",
-        "read": "Parfit 1971, Personal Identity",
+        "read": "Parfit 1971, Personal Identity; Shoemaker 1984, Personal Identity: A Materialist's Account",
     },
     "ONEONE": {
         "for": "Identity is transitive: if A is B and A is C, then B is C. But the two later people are distinct.",
-        "against": "Rejecting this claim means rejecting the atlas's reading of 'survives as both' as being identical to both later people. Identity is one-one, so on that reading the claim follows. On another reading, the original survives as one scattered person whose two parts are the later people. Multiple occupancy does not reject this claim: two people shared the body before fission, and each survives as one later person.",
+        "against": "Rejecting this claim means rejecting the atlas's reading of 'identical to both' as strict identity with each later person. Identity is one-one, so on that reading the claim follows. On another reading, the original continues as one scattered person whose two parts are the later people. Multiple occupancy does not reject this claim: two people shared the body before fission, and each is identical to one later person.",
         "read": "Lewis 1976, Survival and Identity",
     },
     "FISSIONGOOD": {
@@ -246,9 +266,34 @@ REASONS = {
         "read": "Parfit 1971, Personal Identity; Parfit 1984, Reasons and Persons",
     },
     "IDMATTERS": {
-        "for": "Concern for oneself and anticipation seem tied to being the very same person. No one anticipates the experiences of a mere copy.",
+        "for": "Only identity keeps what matters: concern for oneself and anticipation seem tied to being the very same person. No one anticipates the experiences of a mere copy. So if fission keeps what matters and the original is one person, that person must be both later people.",
         "against": "The fission argument: what matters is present in fission, but identity is not. So psychological connection, not identity, is what matters.",
-        "read": "Parfit 1984, Reasons and Persons",
+        "read": "Parfit 1984, Reasons and Persons; Johnston 1997, Human Concerns without Superlative Selves",
+    },
+    "SHAREDSTAGES": {
+        "for": "Two people can share one body only if they share parts. Before fission, they share no spatial part that the other lacks, so they share temporal parts: the stages before the split.",
+        "against": "An endurantist may count by tense: before fission, there will be two people, so 'two' holds of the later count only. On this view, no shared stages are needed.",
+        "read": "Lewis 1976, Survival and Identity; Sider 2001, Four-Dimensionalism",
+    },
+    "BRAIN": {
+        "for": "The brain is what keeps memory and character going. In a brain transplant, the person seems to go with the brain, and a copy of the mind in a new brain seems to be a copy only.",
+        "against": "The psychological view: what matters is the mind that the brain supports, so a working copy would also be the person. Animalism: the animal can lose its upper brain and live on.",
+        "read": "Nagel 1986, The View from Nowhere; McMahan 2002, The Ethics of Killing: Problems at the Margins of Life; Williams 1970, The Self and the Future",
+    },
+    "BRAINPSY": {
+        "for": "If having the same brain is what personal identity consists in, a person with my memory and character but a new brain is not me. So psychological continuity is not enough.",
+        "against": "The brain view could say that the same brain is needed only when nothing else carries the mind. Then psychological continuity through the brain is enough after all.",
+        "read": "Unger 1990, Identity, Consciousness and Value; McMahan 2002, The Ethics of Killing: Problems at the Margins of Life",
+    },
+    "ANIMALBRAIN": {
+        "for": "The transplant case: if the upper brain moves into another body, the animal stays behind, still breathing. So if we are animals, we do not go with the brain.",
+        "against": "An animalist could say that the animal goes where its brain stem goes, or that a removed brain is a small animal. Then animals do go where their brains go.",
+        "read": "Olson 1997, The Human Animal: Personal Identity without Psychology",
+    },
+    "SOULBRAIN": {
+        "for": "A soul is not physical, so moving or keeping a brain cannot by itself decide where a soul goes.",
+        "against": "A dualist could hold that God, or a law of nature, keeps each soul joined to one brain. Then the soul goes where its brain goes.",
+        "read": "Swinburne 1984, Personal Identity: The Dualist Theory",
     },
     "ANIMAL": {
         "for": "The thinking animal argument: a human animal thinks each of our thoughts. If we are not animals, then two thinkers share every thought.",
@@ -278,7 +323,7 @@ REASONS = {
     "ONEKIND": {
         "for": "Animals are material and souls are immaterial. Nothing can be both, because it would have contrary properties.",
         "against": "Hylomorphism: a human is one substance. The soul is its form, and the body is its matter. So both descriptions fit one thing.",
-        "read": "",
+        "read": "Olson 1997, The Human Animal; Oderberg 2005, Hylemorphic Dualism",
     },
     # Death
     "DEATHBAD": {
@@ -437,8 +482,8 @@ REASONS = {
     },
     "EXPLAIN": {
         "for": "By chance, a universe that allows life is very improbable. Improbable coincidences need explanation. A royal flush in every hand of cards would need one too.",
-        "against": "Observation selection effect: observers can only find a universe that allows life. So finding one needs no further explanation.",
-        "read": "Leslie 1989, Universes; White 2000, Fine-Tuning and Multiple Universes",
+        "against": "Observation selection effect: observers can only find a universe that allows life. So finding one needs no further explanation. Or the constants are a brute fact: every explanation stops somewhere.",
+        "read": "Leslie 1989, Universes; White 2000, Fine-Tuning and Multiple Universes; Sober 2003, The Design Argument",
     },
     "NOMULTIVERSE": {
         "for": "No direct evidence of other universes exists. The inverse gambler's fallacy also shows a problem. A multiverse does not explain why this universe is fine-tuned.",
@@ -457,9 +502,29 @@ REASONS = {
         "read": "Kim 1998, Mind in a Physical World; Hall 2004, Two Concepts of Causation",
     },
     "DIFFMAKING": {
-        "for": "The simple counterfactual analysis: c causes e when e would not have happened without c. It fits many ordinary cases, and scientists test causes by such differences.",
-        "against": "Preemption cases: a backup assassin would kill the victim if the first one failed. So the first shot makes no difference, but it causes the death.",
-        "read": "Hume 1748, An Enquiry Concerning Human Understanding; Lewis 1973, Causation; Woodward 2003, Making Things Happen",
+        "for": "Scientists test causes by changing one factor and keeping others the same. A cause is what makes a difference in such tests, even when a backup would act without it.",
+        "against": "The process theory: causation is a physical link between events. Some causes make no difference (two causes that are each enough), and some differences come with no link (an absence that 'causes' a death).",
+        "read": "Woodward 2003, Making Things Happen; Lewis 2000, Causation as Influence; Dowe 2000, Physical Causation",
+    },
+    "SIMPLEDEP": {
+        "for": "The simple counterfactual analysis: c causes e when e would not have happened without c. It fits many ordinary cases.",
+        "against": "Preemption cases: a backup assassin would kill the victim if the first one failed. So the first shot makes no simple difference, but it causes the death.",
+        "read": "Hume 1748, An Enquiry Concerning Human Understanding; Lewis 1973, Causation",
+    },
+    "SIMPLEISDIFF": {
+        "for": "Simple dependence is difference-making with no other fact kept the same. So if causation is simple dependence, every cause makes a difference.",
+        "against": "This follows from what the two terms mean. Rejecting it means reading 'difference-making' so that it does not include simple dependence.",
+        "read": "Woodward 2003, Making Things Happen",
+    },
+    "TRANSFER": {
+        "for": "Physics describes causes as exchanges of energy and momentum. A collision passes a conserved quantity from one ball to another, and this explains why one event brings about the other.",
+        "against": "Causation by absence: not watering a plant causes its death, but nothing passes from the absence to the plant. And in mental and social causation, no conserved quantity is clearly passed.",
+        "read": "Salmon 1984, Scientific Explanation and the Causal Structure of the World; Dowe 2000, Physical Causation",
+    },
+    "PROCESSNOTDIFF": {
+        "for": "Transfer and difference-making come apart. Two causes that are each enough both pass energy, but neither makes a difference. A cause by absence makes a difference, but passes nothing.",
+        "against": "A hybrid view: causation is transfer in physics and difference-making in general, or 'causation' has two concepts, production and dependence.",
+        "read": "Dowe 2000, Physical Causation; Hall 2004, Two Concepts of Causation",
     },
     "NOCOMPETE": {
         "for": "Proportionality: a mental cause and its physical base each make a difference, relative to different contrasts. So both are causes, and they do not compete.",
@@ -473,7 +538,7 @@ REASONS = {
     },
     "PREEMPTFAIL": {
         "for": "A preempting cause is a cause, but it makes no difference. So making a difference is not necessary for causation.",
-        "against": "Rejecting this claim means rejecting the atlas's reading of 'difference-making' as simple counterfactual dependence: the effect would not have happened without the cause. The claim follows from that definition. Interventionist and influence analyses define difference-making in a richer way. They hold some facts fixed, or count a difference to how and when the effect happens. On these readings, a preempting cause does make a difference.",
+        "against": "Rejecting this claim means rejecting the atlas's reading of 'simple counterfactual dependence': the effect would not have happened without the cause. The claim follows from that definition. Interventionist and influence analyses keep difference-making in a richer sense. They hold some facts fixed, or count a difference to how and when the effect happens. On these readings, a preempting cause does make a difference, and they reject simple dependence instead.",
         "read": "Hall 2004, Two Concepts of Causation; Paul & Hall 2013, Causation: A User's Guide",
     },
     # Persistence
@@ -490,7 +555,7 @@ REASONS = {
     "PRESENTNOTETERNAL": {
         "for": "If only present things exist, future things do not exist. So they are not as real as present things.",
         "against": "This is close to a definition, and few reject it. Some argue that 'as real as' has no clear meaning, so the debate is only about words.",
-        "read": "",
+        "read": "Markosian 2004, A Defense of Presentism",
     },
     "ENDURANCE": {
         "for": "Common sense treats a person as wholly present at each moment. A person is not a mere slice of a four-dimensional worm.",
@@ -529,7 +594,7 @@ REASONS = {
         "read": "Lewis 1986, On the Plurality of Worlds; Stalnaker 1976, Possible Worlds",
     },
     "MRMULTIVERSE": {
-        "for": "Modal realism says that many concrete universes exist besides ours. That is a multiverse in the plain sense.",
+        "for": "Modal realism says that many concrete universes exist besides ours, with every possible set of physical constants. That seems to be a physical multiverse with different constants.",
         "against": "Modal realist worlds have no causal or spatiotemporal contact with each other. So they differ from a physical multiverse that might explain fine-tuning.",
         "read": "Lewis 1986, On the Plurality of Worlds",
     },
@@ -572,7 +637,7 @@ REASONS = {
     "NOINCOMPAT": {
         "for": "Incompatible properties are properties that nothing has together. So no event has incompatible A-properties.",
         "against": "Rejecting this claim means rejecting the atlas's reading of 'incompatible' as 'never had together'. The claim follows from that definition. A dialetheist might hold that some contradictions are true.",
-        "read": "",
+        "read": "McTaggart 1908, The Unreality of Time; Dummett 1960, A Defense of McTaggart's Proof of the Unreality of Time",
     },
     "BETERNAL": {
         "for": "If no time is objectively present, nothing marks one time as more real than others. So all times are equally real.",
@@ -609,6 +674,11 @@ REASONS = {
         "for": "It seems possible that every creaturely essence would go wrong at least once. This would hold in any world God could create.",
         "against": "Nothing ensures that every possible person would do wrong somewhere. The defense needs only its possibility. Molinists such as Flint keep middle knowledge without it.",
         "read": "Plantinga 1974, The Nature of Necessity; Plantinga 1974, God, Freedom, and Evil",
+    },
+    "TWCCF": {
+        "for": "Transworld depravity says what each creature would freely do if God placed it in some situation. Such statements are counterfactuals of creaturely freedom, so if it holds, some of them are true.",
+        "against": "An open theist could read depravity as a tendency: every creature would probably go wrong. That needs no true counterfactuals of freedom.",
+        "read": "Plantinga 1974, The Nature of Necessity; Hasker 1989, God, Time, and Knowledge",
     },
     "CCFINFEAS": {
         "for": "Suppose a creature would freely do wrong in some situation. Then God cannot make a world where it freely does right there. If it would freely do right, God cannot make the world where it freely does wrong.",
@@ -1039,7 +1109,7 @@ REASONS = {
     "MORALFACTS": {
         "for": "Torture for fun seems wrong, whatever anyone believes. Moral disagreement looks like disagreement about facts.",
         "against": "The argument from queerness says that objective values would be strange. Evolutionary debunking says our moral beliefs come from processes that do not track truth.",
-        "read": "R. M. Adams 1999, Finite and Infinite Goods; Mackie 1977, Ethics: Inventing Right and Wrong",
+        "read": "R. M. Adams 1999, Finite and Infinite Goods; Shafer-Landau 2003, Moral Realism: A Defence; Mackie 1977, Ethics: Inventing Right and Wrong",
     },
     "MORALGROUND": {
         "for": "Objective moral facts either have a ground or are brute. God's nature or commands seem the main alternative to brute facts.",

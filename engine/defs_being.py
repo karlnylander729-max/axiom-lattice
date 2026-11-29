@@ -356,6 +356,7 @@ DEFS = {
     "Ph": "forall x. (physical(x) and basic(x) and concrete(x) -> conscious(x))",
     # --- Lucas-Penrose (lean/AuditMind.lean) ------------------------------
     "Mc": f"exists s. ({_formal_system('s')} and {_consistent('s')} and {_ours('s')})",
+    "Oa": f"exists s. ({_formal_system('s')} and {_ours('s')})",
     "Gs": f"forall s. ({_formal_system('s')} and {_ours('s')} -> {_can_know('we', 'godel_sentence(s)')})",
     "Ud": f"exists p. ({_math('p')} and true(p) and not {_can_know('we', 'p')})",
     # --- belief and content ----------------------------------------------
@@ -445,12 +446,17 @@ SKIPPED = {
     "Cg": "'control over an outcome' has no primitive; it is what the concepts of free will dispute",
     # laws, causation, necessity
     "Id": "Humean ideas of necessary connection: a basic thesis about the origin of concepts",
+    "Ww": "difference-making in the wide sense (some other facts kept the same): no primitive for holding facts fixed",
+    "Th": "transfer of a conserved quantity: no primitive for physical quantities",
+    "Od": "genuine overdetermination needs each cause to occur without the other in some world and still bring the effect about: no primitive for a cause occurring at a world",
     "Io": "Humean impressions: a basic thesis about the origin of concepts",
     "Rw": "'whether x rotates' would need rotating at a world; relations to other things at a world need world-relative relations, which holds_at(p, w) does not give",
     "Hh": "haecceitistic difference between worlds: basic thesis about modality",
     "Gy": "a claim about general relativity's equations; no primitive for them",
     # time, persistence, composition
     "As": "A-properties (pastness, presentness) as objective features: basic thesis",
+    "Uv": "what goods we know of, and whether a good would justify God in allowing an evil: no primitive for either",
+    "Ot": "whether God's knowledge is in time: no primitive for being in or outside time",
     "Xa": "incompatible A-properties of an event: A-properties have no primitive (see As)",
     "Tg": "normative (rational relief)",
     "Ch": "change in intrinsic properties needs time-indexed instantiation (a function such as stage(x, t) would take the perdurantist side)",
@@ -502,6 +508,8 @@ SKIPPED = {
     "Ug": "uploading scenario: gradual replacement",
     # survival and death
     "Mt": "normative (what matters)",
+    "On": "how many persons exist before a fission: multiple occupancy needs persons that share stages, and stages have no primitive",
+    "Bv": "having the same brain: no primitive for brains",
     "Db": "normative",
     "Pb": "normative",
     "Ig": "normative",

@@ -71,8 +71,12 @@ CORES = {frozenset(k): v for k, v in [
     ({"OMNIVORE", "NODIFF"}, "the expected-difference argument: eating meat is wrong, since one "
                              "purchase may make a difference (Singer 1975; Norcross 2004; "
                              "Kagan 2011)"),
+    # Regan holds veganism, so he is the holder of the vegan form only (the full key wins over
+    # the core; the vegetarian form keeps the name, without a holder).
+    ({"OMNIVORE", "MAKESDIFF", "LACTOOVO"}, "the rights view: eating meat is wrong even if one "
+                                            "purchase changes nothing (Regan 1983)"),
     ({"OMNIVORE", "MAKESDIFF"}, "the rights view: eating meat is wrong even if one purchase "
-                                "changes nothing (Regan 1983)"),
+                                "changes nothing"),
 ]}
 SIDE = {frozenset(k): v for k, v in [
     ({"LACTOOVO"}, "veganism: eggs and dairy are wrong too"),

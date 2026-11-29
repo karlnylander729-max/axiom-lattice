@@ -56,7 +56,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "WILLTOBELIEVE": "no right to believe beyond the evidence (Clifford 1877)",
     "EVIDENTIALISM": "pragmatic belief: practical reasons can make believing in God rational "
                      "(Pascal 1670; James 1896)",
-    "EVIDENCEONLY": "belief in God can be rational on grounds that are neither evidence nor "
+    "EVIDENCEONLY": "belief in God can be rational without evidence and without "
                     "practical reasons (properly basic belief: cf. Plantinga 1983)",
 }.items()}
 NAME = namer(LABELS)

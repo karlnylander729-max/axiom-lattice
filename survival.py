@@ -29,7 +29,7 @@ AXIOMS = [
     Axiom("REPLICACONTINUOUS", "The replica that a teletransporter builds from new cells is "
           "psychologically continuous with the person scanned.", "Tu", lambda w: w["Tu"],
           sources="Parfit 1984, ch. 10"),
-    Axiom("TELEPSYCH", 'If psychological continuity suffices for survival and the replica is psychologically continuous with the original, the person survives teletransportation.', "Ps ∧ Tu → Tv",
+    Axiom("TELEPSYCH", 'If psychological continuity suffices for personal identity over time and the replica is psychologically continuous with the original, the person survives teletransportation.', "Ps ∧ Tu → Tv",
           lambda w: not (w["Ps"] and w["Tu"]) or w["Tv"],
           proof="lean/Experience.lean: Survival.TELEPSYCH"),
     Axiom("DUPLICATION", "A replica made while the original still lives is not the original; "
@@ -44,8 +44,8 @@ AXIOMS = [
     Axiom("UPLOADCONSCIOUS", "A computer emulation of a human brain would be conscious.", "Uk",
           lambda w: w["Uk"],
           sources="Chalmers 2010"),
-    Axiom("UPLOADPSYCH", "If psychological continuity suffices for survival and a brain emulation "
-          "would be conscious, the person survives uploading that destroys the brain.", "Ps ∧ Uk → Ue",
+    Axiom("UPLOADPSYCH", "If psychological continuity suffices for personal identity over time and "
+          "a brain emulation would be conscious, the person survives uploading that destroys the brain.", "Ps ∧ Uk → Ue",
           lambda w: not (w["Ps"] and w["Uk"]) or w["Ue"],
           sources="Chalmers 2010",
           proof="lean/AuditMetaphysics.lean: MetaAudit.UPLOADPSYCH"),
@@ -102,7 +102,8 @@ CORES = {frozenset(k): v for k, v in [
     ({"REPLICACONTINUOUS"}, "narrow psychological criterion: continuity needs its ordinary cause (Parfit 1984)"),
     ({"DUPLICATION"}, "closest-continuer view (Nozick 1981)"),
     ({"UPLOADCONSCIOUS"}, "biological naturalism (Searle 1992)"),
-    ({"SAMEEND", "UPLOADPSYCH"}, "only gradual uploading is survival (Chalmers 2010)"),
+    # Chalmers 2010 is optimistic about gradual uploading and undecided about destructive uploading: "see".
+    ({"SAMEEND", "UPLOADPSYCH"}, "only gradual uploading is survival (see Chalmers 2010)"),
 ]}
 
 

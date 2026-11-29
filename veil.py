@@ -40,7 +40,8 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "VEIL": "justice is not what the veil chooses (Nozick 1974)",
-    "MAXIMIN": "the parties maximize expected (average) utility behind the veil (Harsanyi 1955)",
+    "MAXIMIN": "the parties maximize expected (average) utility behind the veil (Harsanyi 1955; "
+               "Harsanyi 1977)",
     "VEILMAX": "maximin behind the veil still favours aggregate well-being",
     "CONSJUST": "consequentialism with non-utilitarian justice",
     "WELFARIST": "prioritarian or egalitarian consequentialism (Parfit 1991)",
@@ -59,7 +60,8 @@ CORES = {frozenset(k): v for k, v in [
 # Claims the holders of a named view reject although keeping them is consistent.
 REJECTS = {frozenset(k): frozenset(v) for k, v in [
     ({"ACTCONS", "EQUIPROB"}, {"WELFARIST"}),  # Rawls 1971 rejects aggregate well-being as the good
-    ({"MAXIMIN"}, {"ACTCONS"}),  # Harsanyi 1977: rule utilitarianism, not act consequentialism
+    # Harsanyi 1977 (cited on the view): rule utilitarianism, not act consequentialism
+    ({"MAXIMIN"}, {"ACTCONS"}),
 ]}
 
 

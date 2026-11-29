@@ -59,7 +59,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "JUDGEWANT": "judgment and desire can come apart (Watson 1977; Mele 1987)",
     "NOAKRASIAPRINC": "akrasia despite P1 and P2: prima facie vs unconditional judgments (Davidson 1970)",
     "JUDGEMOTIV": "judgment-desire connection without moral motivation",
-    "INTERNAL": "moral judgments do not necessarily motivate (motivational externalism)",
+    "INTERNAL": "moral judgments do not necessarily motivate (motivational externalism or defeasible internalism)",
 }.items()}
 NAME = namer(LABELS)
 # Named views, keyed by the axioms they drop; a position joins the views it holds.

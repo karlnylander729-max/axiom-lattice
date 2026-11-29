@@ -23,6 +23,14 @@ realizer p1 is one with another realizer p2 of the same mental state
 (List & Menzies, Yablo: proportionality). If instead the closest world
 lacked any realizer, p1 would make a difference too.
 
+Two notions of overdetermination (Bennett 2003): two distinct sufficient
+causes (atom O, `Overdetermined`), and genuine overdetermination (atom Od):
+each cause could also occur without the other, and would then still bring
+the effect about, as in a firing squad. The link O → Od (GENUINEOVER) is
+open: in a dualist model the two causes can come apart, so it holds; in the
+realization model the physical cause cannot occur without the mental one,
+so it fails (`OverAudit.GENUINEOVER_can`, `_cannot`).
+
 Check: `lean Exclusion.lean` (no output means every proof passed).
 -/
 
@@ -32,7 +40,8 @@ Check: `lean Exclusion.lean` (no output means every proof passed).
 def Produces {W : Type} (a : W) (x e : W → Prop) : Prop :=
   x a ∧ e a ∧ ∀ w, x w → e w
 
-/-- Overdetermination: two distinct producers of one effect. -/
+/-- Two distinct producers of one effect (atom O: two distinct sufficient
+causes). Genuine overdetermination asks more: see `OverAudit.Od`. -/
 def Overdetermined {W : Type} (a : W) (e : W → Prop) : Prop :=
   ∃ x y : W → Prop, x ≠ y ∧ Produces a x e ∧ Produces a y e
 
@@ -100,3 +109,70 @@ theorem exclusion_fails_difference_making :
     ¬ MakesDifference phys behaviour closestWithoutPhys :=
   ⟨phys_sufficient, mental_makes_difference, mental_ne_phys,
    phys_does_not_make_difference⟩
+
+/-! ## Two notions of overdetermination (formula-checked, see `leancheck.py`) -/
+
+namespace OverAudit
+
+/-- Primitives: worlds, the actual world, and three conditions: the mental
+cause, the physical cause and the behaviour. No meaning postulates. -/
+structure Model where
+  W : Type
+  a : W
+  mc : W → Prop
+  pc : W → Prop
+  eff : W → Prop
+
+/-- Each of x, y can occur without the other. -/
+def Independent {W : Type} (x y : W → Prop) : Prop :=
+  (∃ w, x w ∧ ¬ y w) ∧ (∃ w, y w ∧ ¬ x w)
+
+/-- O: the behaviour has two distinct sufficient causes, a mental and a physical one. -/
+def O (m : Model) : Prop := m.mc ≠ m.pc ∧ Produces m.a m.mc m.eff ∧ Produces m.a m.pc m.eff
+/-- Od: genuine overdetermination: two sufficient causes, each of which could
+occur without the other (and, being sufficient, would then still bring the
+behaviour about). -/
+def Od (m : Model) : Prop := O m ∧ Independent m.mc m.pc
+
+/-- Dualist model: mental and physical causes vary freely; either one brings
+the behaviour about. -/
+def twin : Model where
+  W := Bool × Bool
+  a := (true, true)
+  mc w := w.1 = true
+  pc w := w.2 = true
+  eff w := w.1 = true ∨ w.2 = true
+
+/-- Realization model (Bennett): the physical cause is the realizer p1, the
+mental cause is having some realizer, so the physical cause never occurs
+without the mental one. -/
+def bennett : Model where
+  W := Realizer
+  a := actual
+  mc := mental
+  pc := phys
+  eff := behaviour
+
+theorem twin_O : O twin := by
+  refine ⟨fun h => ?_, ⟨rfl, Or.inl rfl, fun _ h => Or.inl h⟩, ⟨rfl, Or.inr rfl, fun _ h => Or.inr h⟩⟩
+  have h2 := congrFun h (true, false)
+  simp [twin] at h2
+
+theorem twin_independent : Independent twin.mc twin.pc :=
+  ⟨⟨(true, false), rfl, Bool.false_ne_true⟩, ⟨(false, true), rfl, Bool.false_ne_true⟩⟩
+
+theorem bennett_O : O bennett :=
+  ⟨mental_ne_phys, ⟨fun h => Realizer.noConfusion h, fun h => Realizer.noConfusion h, fun _ h => h⟩,
+   ⟨rfl, fun h => Realizer.noConfusion h, phys_sufficient⟩⟩
+
+theorem bennett_not_independent : ¬ Independent bennett.mc bennett.pc := by
+  intro ⟨_, w, hp, hm⟩
+  have hw : w = Realizer.p1 := hp
+  subst hw
+  exact hm (fun h => Realizer.noConfusion h)
+
+theorem GENUINEOVER_can : ∃ m : Model, O m → Od m := ⟨twin, fun h => ⟨h, twin_independent⟩⟩
+theorem GENUINEOVER_cannot : ∃ m : Model, ¬ (O m → Od m) :=
+  ⟨bennett, fun h => bennett_not_independent (h bennett_O).2⟩
+
+end OverAudit

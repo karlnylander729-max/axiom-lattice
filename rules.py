@@ -56,7 +56,9 @@ AXIOMS = [
 LABELS = {frozenset({k}): v for k, v in {
     "CONTENTDETERMINATE": "the sceptical solution: no fact fixes meaning, but a community licenses "
                           "meaning talk by conditions of assertion (Kripke 1982)",
-    "MEANINGFIXED": "meaning facts that need nothing to fix them (quietism: McDowell 1984)",
+    "MEANINGFIXED": "nothing needs to fix meaning, or something else does, such as the "
+                    "naturalness of properties (quietism: McDowell 1984; reference magnetism: "
+                    "Lewis 1983)",
     "NORMATIVITY": "use theory: meaning is not normative, so use dispositions fix it (Horwich "
                    "1998; Hattiangadi 2007)",
     "NORMDISPOSITION": "dispositions under ideal conditions meet normativity",

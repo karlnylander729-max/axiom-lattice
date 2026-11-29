@@ -58,15 +58,17 @@ CORES = {frozenset(k): v for k, v in [
     ({"CONSEQPUNISH", "IRREVERSIBLE"}, "retributivist retentionism: murderers deserve death, and "
                                        "the risk of error does not forbid it (Kant 1797; "
                                        "Primoratz 1989)"),
-    ({"IRREVERSIBLE"}, "the risk of error is acceptable, as in all punishment (van den Haag "
-                       "1986)"),
+    ({"IRREVERSIBLE"}, "deterrent retentionism: the risk of error is acceptable, as in all "
+                       "punishment (van den Haag 1986)"),
     ({"CAPITAL"}, "abolitionism (Bedau 1987; Reiman 1985)"),
     ({"CONSEQPUNISH"}, "retributivism: punishment is justified by desert, not by its "
                        "consequences (Reiman 1985; see Kant 1797; see Moore 1997)"),
-    ({"DESERVEDEATH"}, "murderers deserve severe punishment, not death (Nathanson 1987)"),
-    ({"DEATHDESERT"}, "murderers may deserve death, yet the state may not execute them "
-                      "(Reiman 1985)"),
-    ({"DETERRENT"}, "better deterrence is not established (National Research Council 2012)"),
+    ({"DESERVEDEATH"}, "proportional retributivism: murderers deserve severe punishment, not "
+                       "death (Nathanson 1987)"),
+    ({"DEATHDESERT"}, "the argument from civilization: murderers may deserve death, yet the state "
+                      "may not execute them (Reiman 1985)"),
+    ({"DETERRENT"}, "the empirical reply: better deterrence is not established (National "
+                    "Research Council 2012)"),
     ({"DETERCAP"}, "a mixed theory: punishment aims at good consequences, but deterrence does not "
                    "license killing (see Hart 1968)"),
 ]}

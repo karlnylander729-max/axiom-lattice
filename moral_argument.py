@@ -10,6 +10,7 @@ between moral realism and naturalism without God.
 Run: uv run moral_argument.py
 """
 import theology
+from metaethics import MORALFACTS
 from hub import NATONLY
 from dictionary import atoms
 from lattice import Axiom
@@ -20,9 +21,7 @@ GODNONNAT = next(a for a in theology.AXIOMS if a.id == "GODNONNAT")
 ATOMS = atoms("T", "Bm", "Y", "Z")
 
 AXIOMS = [
-    Axiom("MORALFACTS", "Some moral facts hold independently of human attitudes: some acts are "
-          "wrong whatever anyone believes or desires.", "T", lambda w: w["T"],
-          sources="R. M. Adams 1999; Evans 2013"),
+    MORALFACTS,
     Axiom("MORALGROUND", 'If moral facts hold independently of human attitudes, then God exists or these facts are brute necessary truths: nothing outside them makes them hold.', "T → Y ∨ Bm", lambda w: not w["T"] or w["Y"] or w["Bm"],
           sources="R. M. Adams 1999; Evans 2013",
           proof="lean/AuditTheology.lean: TheoGod.MORALGROUND"),

@@ -37,7 +37,6 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "PERSONAFFECT": "impersonal ethics",
-    "NONIDENTITY": "the choice is wrong despite the non-identity argument",
     "WRONGCHOICE": "the choice is not wrong (Boonin)",
     "AXIOLOGYTRADEOFF": "an axiology meeting every adequacy condition",
     "NOOTHER": "accept a sadistic or other bad conclusion (average or critical-level views)",
@@ -45,10 +44,13 @@ LABELS = {frozenset({k}): v for k, v in {
     "IMPERSONAL": "person-affecting consequentialism",
     "ACTCONS": "non-consequentialism",
 }.items()}
-# What dropping NONIDENTITY says depends on the theory of right action that comes with it.
+# What dropping NONIDENTITY says depends on the theory of right action that comes with it;
+# every position that drops it also drops ACTCONS or IMPERSONAL, so it has no label alone.
 LABELS |= {frozenset(k): v for k, v in [
-    ({"ACTCONS", "NONIDENTITY"}, "the choice is wrong though worse for no one (contractualist: Kumar 2003)"),
-    ({"IMPERSONAL", "NONIDENTITY"}, "the choice is worse in a wide person-affecting sense (Parfit 2017)"),
+    ({"ACTCONS", "NONIDENTITY"}, "the choice is wrong though the child is not worse off "
+                                 "(contractualist: Kumar 2003; wide person-affecting: Parfit 2017)"),
+    ({"IMPERSONAL", "NONIDENTITY"}, "the choice is worse in a wide person-affecting sense, "
+                                    "for an act consequentialist"),
 ]}
 NAME = namer(LABELS)
 # Named views, keyed by the axioms they drop; a position joins the views it holds.
@@ -60,8 +62,12 @@ CORES = {frozenset(k): v for k, v in [
                                     "Roberts 1998)"),
     ({"ACTCONS", "WRONGCHOICE"}, "accepting the non-identity conclusion: the choice is not "
                                  "wrong (Boonin 2014)"),
-    ({"IMPERSONAL", "NONIDENTITY"}, "the wide person-affecting view (Parfit 2017; Hare 2007)"),
-    ({"ACTCONS", "NONIDENTITY"}, "the choice is wrong though worse for no one (contractualist: Kumar 2003)"),
+    # Parfit 2017 states the wide principle; his theory of right action (Parfit 2011) is not act
+    # consequentialism, so he sits on the ACTCONS drop beside the contractualist.
+    ({"IMPERSONAL", "NONIDENTITY"}, "the wide person-affecting view in act-consequentialist form"),
+    ({"ACTCONS", "NONIDENTITY"}, ("the choice is wrong though the child is not worse off "
+                                  "(contractualist: Kumar 2003)",
+                                  "the wide person-affecting view (Parfit 2017; see Hare 2007)")),
 ]}
 # Secondary for the person-affecting views: which adequacy condition the axiology gives up.
 SIDE = {frozenset(k): v for k, v in [

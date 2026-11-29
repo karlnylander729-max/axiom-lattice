@@ -25,8 +25,8 @@ AXIOMS = [
     Axiom("ENDURANCE", "Objects are wholly present at each time they exist.", "¬Tp",
           lambda w: not w["Tp"]),
     ETERNAL,
-    Axiom("OCCUPANCY", "If the original survives fission as both, it needs temporal "
-          "parts.",
+    Axiom("OCCUPANCY", "If, in fission, the original is identical to both later people, "
+          "objects persist by having temporal parts.",
           "Ib → Tp", lambda w: not w["Ib"] or w["Tp"]),
     Axiom("GENUINECHANGE", 'If objects change their intrinsic properties, change needs one single object to have incompatible properties at different times.', "Ch → Sc",
           lambda w: not w["Ch"] or w["Sc"],

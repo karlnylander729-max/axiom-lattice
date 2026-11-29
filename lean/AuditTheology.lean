@@ -13,7 +13,7 @@ Namespaces:
 - `TheoAnselm`: Anselm's argument and Gaunilo's island.
 - `TheoGrounding`: the grounding objection to middle knowledge.
 
-Delegated atoms: `Y`, `Ne` (`Theism`), `Mb` (`Theism`), `Cc`
+Delegated atoms: `Y`, `Ne`, `Gr` (`Theism`), `Mb` (`Theism`), `Cc`
 (`MiddleKnowledge`), `Ee` (`Evidentialism`). Atoms owned by other audits
 (`S`, `D`, `Z`, `T`) are bare primitive fields.
 -/
@@ -61,9 +61,13 @@ structure Model where
   Ground : Type                     -- things outside the moral facts
   makesHold : Ground → Prop         -- g makes the robust moral facts hold
   moralNecessary : Prop             -- the robust moral facts hold necessarily
+  Good : Type                       -- goods that could justify God in allowing an evil
+  known : Good → Prop               -- we know of g
+  justifies : Good → th.Ev → Prop   -- g would justify God in allowing e
 
 def Y (m : Model) : Prop := Theism.Y m.th
 def Ne (m : Model) : Prop := Theism.Ne m.th
+def Gr (m : Model) : Prop := Theism.Gr m.th
 def S (m : Model) : Prop := m.s
 def D (m : Model) : Prop := m.d
 def Z (m : Model) : Prop := m.z
@@ -95,6 +99,10 @@ def Mv (m : Model) : Prop := ∃ u v : m.Universe, u ≠ v
 /-- The robust moral facts hold necessarily and nothing outside them makes them hold. -/
 def Bm (m : Model) : Prop := m.moralNecessary ∧ ∀ g, ¬ m.makesHold g
 
+/-- For some actual evil, we know of no good that would justify God in allowing it. -/
+def Uv (m : Model) : Prop :=
+  ∃ e, m.th.occurs e m.th.C.actual ∧ ∀ g, m.known g → ¬ m.justifies g e
+
 /-- Defaults: every extra primitive false or empty. -/
 def base (th : Theism.Model) : Model where
   th := th
@@ -114,6 +122,9 @@ def base (th : Theism.Model) : Model where
   Ground := Empty
   makesHold := fun _ => False
   moralNecessary := False
+  Good := Empty
+  known := fun _ => False
+  justifies := fun _ _ => False
 
 /-- No god, one feasible world beating the actual one. -/
 def godless : Theism.Model := theoBase False False (fun _ => True) (fun v w => v = false ∧ w = true)
@@ -155,6 +166,16 @@ theorem LOVENOHIDING_can : ∃ m : Model, Y m → ¬Nr m :=
   ⟨base godless, fun h => (no_god h).elim⟩
 theorem LOVENOHIDING_cannot : ∃ m : Model, ¬(Y m → ¬Nr m) :=
   ⟨hidden beaten, fun h => h god_beaten ⟨(), id, id⟩⟩
+
+/-- Rowe's noseeum step is open: with no evil there is nothing inscrutable; in `godEvil`
+the one natural evil is inscrutable (no good is known), yet no feasible world beats the
+actual one, so it is not gratuitous (the skeptical theist's case). -/
+theorem NOSEEUM_can : ∃ m : Model, Uv m → Gr m :=
+  ⟨base godless, fun ⟨_, h, _⟩ => h.2.elim⟩
+theorem NOSEEUM_cannot : ∃ m : Model, ¬(Uv m → Gr m) :=
+  ⟨base godEvil, fun h => by
+    obtain ⟨_, _, _, hb, _⟩ := h ⟨(), ⟨rfl, trivial⟩, fun g _ => g.elim⟩
+    exact hb⟩
 
 theorem EXPLAIN_can : ∃ m : Model, Ft m → Dg m ∨ Mv m :=
   ⟨base godless, fun h => h.elim⟩

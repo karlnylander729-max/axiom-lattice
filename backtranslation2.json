@@ -138,7 +138,7 @@
 "MERIT": "Dd",
 "BASES": "Dd → Dt",
 "LOTTERY": "¬Dt",
-"BASICINCOME": "Dd → De",
+"INCOMEDESERT": "Dd → De",
 "PATTERNED": "Pp",
 "LIBERTY": "Li",
 "LIBERTYUPSETS": "Li → In",

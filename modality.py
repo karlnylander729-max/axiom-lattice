@@ -1,7 +1,8 @@
 """Modality cluster: Lewis's modal realism vs ersatzism.
 
-Shares NOMULTIVERSE (atom Mv) with fine-tuning: concrete possible worlds
-make a multiverse. Run: uv run modality.py
+Shares NOMULTIVERSE (atom Mv, a physical multiverse of universes with varied
+constants) with fine-tuning: MRMULTIVERSE says that concrete possible worlds would be
+one; Lewis denies it (his worlds are not a physical multiverse). Run: uv run modality.py
 """
 import finetuning
 from dictionary import atoms
@@ -22,7 +23,8 @@ AXIOMS = [
           lambda w: not (w["Pw"] and w["Ef"]) or w["Lr"],
           sources="Lewis 1986",
           proof="lean/AuditMetaphysics.lean: MetaAudit.CONCRETEWORLDS"),
-    Axiom("MRMULTIVERSE", "If modal realism is true, a multiverse exists.", "Lr → Mv",
+    Axiom("MRMULTIVERSE", "If modal realism is true, a physical multiverse exists: many universes in "
+          "which the physical constants differ.", "Lr → Mv",
           lambda w: not w["Lr"] or w["Mv"],
           proof="lean/AuditMetaphysics.lean: MetaAudit.MRMULTIVERSE"),
     NOMULTIVERSE,

@@ -393,4 +393,24 @@ theorem CCFINFEAS_atoms : (∃ m : Model, Cc m) ∧ (∃ m : Model, Fe m) :=
 theorem TWDNOGOOD_atoms : (∃ m : Model, Fw m) ∧ (∃ m : Model, Tw m) :=
   ⟨⟨molinist, true, rfl, rfl, Bool.noConfusion⟩, ⟨depraved, fun _ h => h⟩⟩
 
+/-- Only the wrong-doing world is feasible, but no counterfactual of freedom is
+true: Tw here is only its upshot, so the model leaves Tw → Cc open. -/
+def depravedNoCcf : Model where
+  C := two fun w => w = false
+  freeRight := fun w => w = true
+  freeWrong := fun w => w = false
+  ccfRight := False
+  ccfWrong := False
+  knows := fun _ => False
+  factive := fun _ h => h.elim
+  right_binds := fun h => h.elim
+  wrong_binds := fun h => h.elim
+  free_both := ⟨⟨true, rfl⟩, ⟨false, Bool.noConfusion⟩⟩
+
+/-- TWCCF (Tw → Cc): a premise. Transworld depravity is stated with
+counterfactuals of freedom; Lean's Tw keeps only its upshot, so it is independent. -/
+theorem TWCCF_can : ∃ m : Model, Tw m → Cc m := ⟨molinist, fun _ => .inl trivial⟩
+theorem TWCCF_cannot : ∃ m : Model, ¬(Tw m → Cc m) :=
+  ⟨depravedNoCcf, fun h => (h fun _ (hw : _ = false) => hw).elim id id⟩
+
 end MiddleKnowledge

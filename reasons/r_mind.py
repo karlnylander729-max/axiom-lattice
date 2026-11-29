@@ -29,22 +29,27 @@ REASONS = {
     },
     "EXCLUSION": {
         "for": "Suppose a physical cause is already sufficient, and a different mental cause also acts. Then the effect has two sufficient causes, which is overdetermination.",
-        "against": "Rejecting this claim means rejecting the atlas's reading of 'causes compete' and 'overdetermined': two distinct causes that are each enough for one effect overdetermine it. On that reading, the claim follows from the definitions. A rival reading asks more of overdetermination: each cause would still bring about the effect without the other. A mental property and the physical state that realizes it fail this test, so they do not overdetermine the effect.",
+        "against": "Rejecting this claim means rejecting the atlas's reading of 'causes compete': on that reading, the claim follows from the definitions. Whether two sufficient causes amount to genuine overdetermination is a separate step (the claim that two sufficient causes overdetermine in the genuine sense).",
         "read": "Kim 1998, Mind in a Physical World; Bennett 2003, Why the Exclusion Problem Seems Intractable",
     },
     "NOOVER": {
-        "for": "Systematic overdetermination would be like a firing squad at every event, where each of many shots kills alone. Such a coincidence is hard to believe and not parsimonious.",
-        "against": "Overdetermination by a property and its realizer is not a coincidence. The two are not independent causes.",
-        "read": "Kim 1998, Mind in a Physical World",
+        "for": "Systematic genuine overdetermination would be like a firing squad at every event, where each of many shots kills alone. Such a coincidence is hard to believe and not parsimonious.",
+        "against": "Some hold that overdetermination is not so bad: a mental cause that always comes with its physical base is not a coincidence, even if the two could come apart.",
+        "read": "Kim 1998, Mind in a Physical World; Sider 2003, What's So Bad About Overdetermination?",
+    },
+    "GENUINEOVER": {
+        "for": "Two distinct causes, each enough alone, look like a firing squad: each would bring about the effect without the other. That is what overdetermination means.",
+        "against": "The counterfactual test: genuine overdetermination needs each cause to occur without the other. A mental property cannot occur without the physical state that realizes it, so the realizer and the mental property do not overdetermine their effect.",
+        "read": "Kim 2005, Physicalism, or Something Near Enough; Bennett 2003, Why the Exclusion Problem Seems Intractable",
     },
     "BRIDGE": {
         "for": "A non-physical mind that causes acts is a cause outside the physical chain of events. That is what irreducible agency means.",
-        "against": "Earlier events could cause a non-physical mental state too. Then its causation is ordinary event causation, not agency.",
+        "against": "The link is contested. Earlier events could cause a non-physical mental state too. Then its causation is ordinary event causation, not agency.",
         "read": "Chisholm 1964, Human Freedom and the Self",
     },
     "PHYSAGENT": {
         "for": "If minds are physical, every act has earlier physical events as causes. So an agent as cause adds nothing beyond those events.",
-        "against": "Emergentism says that a physical system as a whole can have new causal powers. These can include the power of an agent to cause.",
+        "against": "The link is contested. Emergentism says that a physical system as a whole can have new causal powers. These can include the power of an agent to cause.",
         "read": "O'Connor 2000, Persons and Causes",
     },
     "MINDNAT": {
@@ -97,7 +102,7 @@ REASONS = {
     "SUCCESS": {
         "for": "Science predicts eclipses, new particles and the behaviour of drugs and devices very accurately.",
         "against": "Success is often limited to a narrow domain. Theories often fail when scientists extend them to new domains.",
-        "read": "",
+        "read": "Putnam 1975, Mathematics, Matter and Method; Laudan 1981, A Confutation of Convergent Realism",
     },
     "NMA": {
         "for": "Approximate truth is the best explanation of predictive success. Without it, success would be a miracle.",
@@ -113,6 +118,26 @@ REASONS = {
         "for": "The ether theory of light, the caloric theory of heat and the phlogiston theory were successful. Yet their central terms do not refer.",
         "against": "Divide et impera: the parts of past theories that made the predictions survive in later theories. For Psillos 1999, these are the working posits; for Worrall 1989, the structure of the equations.",
         "read": "Laudan 1981, A Confutation of Convergent Realism; Worrall 1989, Structural Realism: The Best of Both Worlds?",
+    },
+    "PMIREASON": {
+        "for": "Past theories were as successful as ours and still false. So success is no good sign of truth, and we lack good reason to believe our theories.",
+        "against": "The base-rate fallacy: the rate of false theories among successful ones tells us nothing without the base rate of true theories. Also, current theories are far better tested.",
+        "read": "Laudan 1981, A Confutation of Convergent Realism; Stanford 2006, Exceeding Our Grasp",
+    },
+    "REASONTOBELIEVE": {
+        "for": "The no-miracles argument and the success of new predictions give good reason to believe our best theories.",
+        "against": "Agnosticism: empirical adequacy explains all that science needs, so the belief that theories are approximately true goes beyond our evidence.",
+        "read": "Psillos 1999, Scientific Realism: How Science Tracks Truth; van Fraassen 1980, The Scientific Image",
+    },
+    "NMASTRUCT": {
+        "for": "The equations of past theories survive theory change, as Fresnel's equations survive in Maxwell's theory of light. Success needs only this structure to be right.",
+        "against": "Selection may explain success without any truth, about structure or about content.",
+        "read": "Worrall 1989, Structural Realism: The Best of Both Worlds?",
+    },
+    "STRUCTURECONTENT": {
+        "for": "Equations say nothing without an account of what they are about. So knowledge of structure already is knowledge of the nature of things.",
+        "against": "The same equations can hold of very different things, as with light as a wave in the ether and as an electromagnetic field. So we can know structure without knowing nature.",
+        "read": "Psillos 1995, Is Structural Realism the Best of Both Worlds?; Worrall 1989, Structural Realism: The Best of Both Worlds?",
     },
     "PMI": {
         "for": "Current theories look as successful to us as past theories looked to their users. So the same inductive inference applies.",
@@ -215,7 +240,7 @@ REASONS = {
     "WILLCAUSE": {
         "for": "A conscious choice is a mental state. So if a choice starts an act, a mental state causes behaviour.",
         "against": "The conditional is trivially true. The dispute is only about whether its antecedent is true.",
-        "read": "",
+        "read": "Wegner 2002, The Illusion of Conscious Will; Mele 2009, Effective Intentions",
     },
     # Lucas-Penrose
     "KNOWOWNGODEL": {
@@ -229,9 +254,14 @@ REASONS = {
         "read": "Benacerraf 1967, God, the Devil, and Gödel",
     },
     "FUNCCOMP": {
-        "for": "Suppose mental states are functional roles of a computing brain. Then our reasoning is what some machine computes, and so a formal system.",
-        "against": "Non-computable physical processes might realize functional roles. Also, human reasoning is often inconsistent.",
-        "read": "Penrose 1989, The Emperor's New Mind",
+        "for": "Suppose mental states are functional roles of a computing brain. Then our reasoning is what some machine computes, and so the output of a formal system.",
+        "against": "Functional roles need not be computable: non-computable physical processes might realize them. Then our reasoning is the output of no formal system.",
+        "read": "Lucas 1961, Minds, Machines and Gödel; Penrose 1989, The Emperor's New Mind",
+    },
+    "CONSISTENTREASON": {
+        "for": "We take our mathematical reasoning to be sound: we accept only what we can prove, and a sound system is consistent.",
+        "against": "Human reasoning is often inconsistent, and an inconsistent system proves everything, including its own Gödel sentence. So a machine that may make mistakes escapes the argument.",
+        "read": "Lucas 1961, Minds, Machines and Gödel; Turing 1950, Computing Machinery and Intelligence",
     },
     "UNDECIDABLEIFSYS": {
         "for": "The incompleteness theorem applies to any consistent formal system. So our own system leaves some arithmetical truths unprovable for us.",
@@ -281,13 +311,18 @@ REASONS = {
     },
     "PSIONTIC": {
         "for": "Consider the theorem on independent preparations. It shows this: suppose different wave functions share some real states. Then joint measurements give outcomes that quantum mechanics forbids.",
-        "against": "The theorem assumes that independently prepared systems have independent states. Some epistemic views reject this assumption.",
+        "against": "The theorem rests on more than preparation independence: it assumes a model in which real states fix measurement probabilities. An epistemic view can reject that framework.",
         "read": "Pusey, Barrett & Rudolph 2012, On the Reality of the Quantum State; Harrigan & Spekkens 2010, Einstein, Incompleteness, and the Epistemic View of Quantum States",
+    },
+    "PREPINDEP": {
+        "for": "Two systems prepared in separate labs, with no contact, should not have correlated physical states. Science assumes such independence everywhere.",
+        "against": "Real states could be correlated across systems by a common past or by influences that relativity hides. Some epistemic views of the wave function give up this assumption.",
+        "read": "Pusey, Barrett & Rudolph 2012, On the Reality of the Quantum State; Leifer 2014, Is the Quantum State Real? An Extended Review of ψ-ontology Theorems",
     },
     "REALSTATES": {
         "for": "In experiments, particles leave tracks, carry energy and cause clicks. Real physical states best explain this.",
         "against": "Quantum Bayesian and operationalist views treat quantum mechanics as a tool for predicting experiences. They make no commitment to underlying states.",
-        "read": "",
+        "read": "Harrigan & Spekkens 2010, Einstein, Incompleteness, and the Epistemic View of Quantum States; Fuchs 2010, QBism, the Perimeter of Quantum Bayesianism",
     },
     "COLLAPSECHANCE": {
         "for": "Collapse theories make the outcome chancy to give the squared-amplitude rule. Nothing in the earlier wave function fixes which outcome comes.",
@@ -328,7 +363,7 @@ REASONS = {
     "UNIVERSEDETERMINATE": {
         "for": "In one universe, the set of reals has one size. So the statement that this size is the first uncountable one is true or false there.",
         "against": "The conditional is almost trivial. The doubt is only about whether exactly one universe exists.",
-        "read": "",
+        "read": "Martin 2001, Multiple Universes of Sets and Indeterminate Truth Values; Hamkins 2012, The Set-Theoretic Multiverse",
     },
     "PLATONISMUNIVERSE": {
         "for": "Suppose sets are real abstract objects and only one structure of them exists. Then the hypothesis is a question about that structure.",
@@ -369,7 +404,7 @@ REASONS = {
     "NOSENSEDATA": {
         "for": "Sense data are strange private objects with no place in physical space. Also, transparency suggests that we attend only to external things.",
         "against": "The argument from hallucination and the phenomenal principle seem to show something. Some mind-dependent object has the qualities that appear.",
-        "read": "",
+        "read": "Harman 1990, The Intrinsic Quality of Experience; Robinson 1994, Perception",
     },
     "NAIVENOSENSEDATA": {
         "for": "Suppose the object itself is part of the experience. Then the subject is directly conscious of the object, so no intermediate is needed.",
@@ -399,7 +434,7 @@ REASONS = {
     "INVERTEDNEEDSQ": {
         "for": "Phenomenal character is what it is like to have an experience. A difference in it can exist only if there is something it is like.",
         "against": "An illusionist can read the case as a difference in how experiences seem to introspection. There need be no real phenomenal character.",
-        "read": "",
+        "read": "Shoemaker 1982, The Inverted Spectrum; Frankish 2016, Illusionism as a Theory of Consciousness",
     },
     # Intentionality
     "INTENTIONALITY": {
@@ -501,7 +536,7 @@ REASONS = {
     "SLEEPBELIEF": {
         "for": "Beliefs continue through dreamless sleep, when there is no phenomenal character. So belief cannot be a phenomenal state.",
         "against": "A phenomenal theory may hold that belief is a disposition toward phenomenal states. Such a disposition continues through sleep.",
-        "read": "",
+        "read": "Searle 1992, The Rediscovery of the Mind; Kriegel 2011, The Sources of Intentionality",
     },
     # Extended mind
     "OTTO": {
@@ -553,7 +588,7 @@ REASONS = {
     "BRAINSIMULATION": {
         "for": "The physics of neurons is computable. So a large enough digital computer can implement the same causal organization.",
         "against": "Brain function may depend on continuous or quantum processes. Perhaps no digital computer can copy these at the right level of detail.",
-        "read": "",
+        "read": "Chalmers 1996, The Conscious Mind; Penrose 1994, Shadows of the Mind",
     },
     "ORGANIZEDCOMPUTER": {
         "for": "Suppose a computer has the brain's detailed organization. Then by organizational invariance it is conscious, as the brain is.",
@@ -614,7 +649,7 @@ REASONS = {
     "TRAGEDYPLEASURE": {
         "for": "If aesthetic experience is pleasure, every aesthetic experience is pleasant. So none is painful and not pleasant.",
         "against": "A hedonic theory can count mixed experiences as aesthetic. These are painful in part and pleasant in part.",
-        "read": "",
+        "read": "Hume 1757, Of Tragedy; Feagin 1983, The Pleasures of Tragedy",
     },
     "LITERATURE": {
         "for": "Readers appreciate the plot and ideas of a novel and the elegance of a proof. They do not appreciate the look of the letters.",
@@ -634,12 +669,12 @@ REASONS = {
     "SPECIALSTATE": {
         "for": "A special kind of experience should show itself to the subject who has it. Introspection is what reveals experiences.",
         "against": "Introspection is unreliable and may miss real kinds of experience. It also misses many features of perception.",
-        "read": "",
+        "read": "Bullough 1912, 'Psychical Distance' as a Factor in Art and an Aesthetic Principle; Dickie 1964, The Myth of the Aesthetic Attitude",
     },
     # Units of selection
     "SOMEUNIT": {
-        "for": "Debates about selection mostly treat genes and organisms as the main candidates for what selection acts on.",
-        "against": "Group selection and multilevel selection theory say that selection can also act on groups, cells or species.",
+        "for": "Natural selection acts on something. Genes and whole organisms are the main candidates, and many views accept both.",
+        "against": "Selection might act only on groups, cells or species. Then it would act on neither genes nor organisms.",
         "read": "Okasha 2006, Evolution and the Levels of Selection",
     },
     "REPLICATORS": {
@@ -658,9 +693,14 @@ REASONS = {
         "read": "Sober & Lewontin 1982, Artifact, Cause and Genic Selection",
     },
     "BOOKKEEPING": {
-        "for": "Suppose a gene's fitness is an average over contexts. Then it only summarizes selection on genotypes and is not itself a cause.",
-        "against": "Genic pluralists say that the genic and organismic descriptions are equally good. So the average still tracks real causes.",
+        "for": "Suppose a gene's fitness is an average over contexts. Then it only summarizes selection on whole genotypes, so in such cases selection acts on organisms.",
+        "against": "Genic pluralists say that the genic and organismic descriptions are equally good. So the average still tracks real causes, and selection need not act on organisms at all.",
         "read": "Sober & Lewontin 1982, Artifact, Cause and Genic Selection; Sterelny & Kitcher 1988, The Return of the Gene",
+    },
+    "NOGENESELECTION": {
+        "for": "Selection sees only phenotypes: whole bodies that survive and reproduce. A gene has no phenotype of its own apart from the body it helps build.",
+        "against": "Outlaw genes, such as meiotic drive genes, spread against the interest of their carriers. In such cases selection acts on the genes themselves.",
+        "read": "Gould 1984, Caring Groups and Selfish Genes; Mayr 1997, The Objects of Selection",
     },
     "OUTLAWGENES": {
         "for": "Meiotic drive genes and selfish genetic elements spread through populations. Yet they lower the fertility of their carriers.",
@@ -696,12 +736,12 @@ REASONS = {
     "PUREFREE": {
         "for": "If no harm follows from error, there is no non-epistemic cost to weigh. So values have no role in setting the threshold.",
         "against": "Values may still affect the choice of research topics, methods and concepts, even where error does no harm.",
-        "read": "",
+        "read": "Hempel 1965, Science and Human Values; Douglas 2009, Science, Policy, and the Value-Free Ideal",
     },
     "EVERYSOME": {
         "for": "Universal instantiation: if values affect every acceptance and some acceptance exists, they affect some.",
         "against": "The step fails only if no acceptances exist. Those who deny that scientists accept hypotheses hold exactly this.",
-        "read": "",
+        "read": "Jeffrey 1956, Valuation and Acceptance of Scientific Hypotheses",
     },
     "TOXICOLOGY": {
         "for": "In rat studies of dioxin, scientists must classify unclear tissue samples. How they classify them depends on which error they judge worse: underestimating or overestimating harm.",
@@ -844,7 +884,7 @@ REASONS = {
     "PHILAPRIORI": {
         "for": "Philosophical knowledge is knowledge. So if some of it is a priori, some of our knowledge is a priori.",
         "against": "The step is trivially valid. The dispute is about the antecedent.",
-        "read": "",
+        "read": "BonJour 1998, In Defense of Pure Reason; Williamson 2007, The Philosophy of Philosophy",
     },
     "NATMETHOD": {
         "for": "If reality contains only natural facts, only the methods that discover natural facts have anything to find.",
@@ -931,7 +971,7 @@ REASONS = {
     "SMALLNOTCONSCIOUS": {
         "for": "If consciousness needs more neurons than insects have, insects cannot be conscious.",
         "against": "The conditional is valid. The question is whether the antecedent holds.",
-        "read": "",
+        "read": "Adamo 2016, Do Insects Feel Pain?; Barron & Klein 2016, What Insects Can Tell Us about the Origins of Consciousness",
     },
     "PLANTS": {
         "for": "Plants sense light, gravity and damage, and they integrate signals. They show habituation and associative learning.",
@@ -956,7 +996,7 @@ REASONS = {
     "PROGRAMDIGITAL": {
         "for": "Present AI systems run on digital hardware. So if one is conscious, a digital computer is conscious by running a program.",
         "against": "Consciousness might come from the specific hardware, not the program. Then the same program on other hardware might not be enough.",
-        "read": "",
+        "read": "Searle 1980, Minds, Brains, and Programs; Chalmers 2023, Could a Large Language Model Be Conscious?",
     },
     "CORTEXEXCLUDES": {
         "for": "Insects, plants and programs have no cortex like ours. So the conditional follows from the premise.",

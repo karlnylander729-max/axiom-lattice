@@ -62,7 +62,7 @@ const app = {
       ui.ownConcepts = null;
     }
     const same = !path || path === app.path, key = same && focusKey(document.activeElement);
-    panel.innerHTML = app.shiftBlock() + html;
+    panel.innerHTML = onceNotes(app.shiftBlock() + html);
     panel.scrollTop = 0;
     if (view) app.view = view;
     if (path) app.go(path);

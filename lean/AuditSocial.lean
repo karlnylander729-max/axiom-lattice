@@ -51,6 +51,7 @@ structure Model where
   sl : Prop                 -- we ought to prefer socialism
   ay : Prop                 -- socialism is achievable on a large scale
   sd : Prop                 -- socialist principles are desirable
+  bs : Prop := False        -- the principles of justice govern the basic structure
 
 def Dd (m : Model) : Prop := m.dd
 def Dt (m : Model) : Prop := m.dt
@@ -80,6 +81,8 @@ def Xp (m : Model) : Prop := m.xp
 def Sl (m : Model) : Prop := m.sl
 def Ay (m : Model) : Prop := m.ay
 def Sd (m : Model) : Prop := m.sd
+/-- The principles of justice govern the basic structure of society (primitive). -/
+def Bj (m : Model) : Prop := m.bs
 
 /-- Everything false, one principle that justice does not require. -/
 def base : Model :=
@@ -99,8 +102,8 @@ theorem BASES_can : ∃ m : Model, Dd m → Dt m := ⟨base, fun h => False.elim
 theorem BASES_cannot : ∃ m : Model, ¬(Dd m → Dt m) :=
   ⟨{ base with dd := True }, fun h => h trivial⟩
 
-theorem BASICINCOME_can : ∃ m : Model, Dd m → De m := ⟨base, fun h => False.elim h⟩
-theorem BASICINCOME_cannot : ∃ m : Model, ¬(Dd m → De m) :=
+theorem INCOMEDESERT_can : ∃ m : Model, Dd m → De m := ⟨base, fun h => False.elim h⟩
+theorem INCOMEDESERT_cannot : ∃ m : Model, ¬(Dd m → De m) :=
   ⟨{ base with dd := True }, fun h => h trivial⟩
 
 theorem LIBERTYUPSETS_can : ∃ m : Model, Pp m ∧ Li m → In m :=
@@ -108,11 +111,16 @@ theorem LIBERTYUPSETS_can : ∃ m : Model, Pp m ∧ Li m → In m :=
 theorem LIBERTYUPSETS_cannot : ∃ m : Model, ¬(Pp m ∧ Li m → In m) :=
   ⟨{ base with li := True }, fun h => h ⟨fun _ hj => False.elim hj, trivial⟩⟩
 
-theorem VEILPATTERN_can : ∃ m : Model, Vi m → Pp m :=
+theorem VEILSTRUCTURE_can : ∃ m : Model, Vi m → Bj m :=
+  ⟨{ base with bs := True }, fun _ => trivial⟩
+theorem VEILSTRUCTURE_cannot : ∃ m : Model, ¬(Vi m → Bj m) :=
+  ⟨base, fun h => h (fun _ => Iff.rfl)⟩
+
+theorem STRUCTUREPATTERN_can : ∃ m : Model, Bj m → Pp m :=
   ⟨base, fun _ _ hj => False.elim hj⟩
-theorem VEILPATTERN_cannot : ∃ m : Model, ¬(Vi m → Pp m) :=
-  ⟨{ base with justOpt := fun _ => True, veilOpt := fun _ => True },
-   fun h => h (fun _ => Iff.rfl) () trivial⟩
+theorem STRUCTUREPATTERN_cannot : ∃ m : Model, ¬(Bj m → Pp m) :=
+  ⟨{ base with bs := True, justOpt := fun _ => True },
+   fun h => h trivial () trivial⟩
 
 /-- Two principles: one is best for the worst off, the other has more in total. -/
 def diverge : Model :=

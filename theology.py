@@ -7,6 +7,8 @@ its formal content is Creation.Perfect (atom Bc). Mackie's logical
 problem is then a theorem with three premises; Plantinga's free will
 defense rejects one of them (not every world is feasible), and
 infeasibility needs libertarian freedom, which links theology to free will.
+Rowe's evidential problem runs through inscrutable evil (INSCRUTABLE) and
+the noseeum step to gratuitous evil (NOSEEUM), which skeptical theism rejects.
 Shares NATONLY (atom Z) with the naturalism hub and atoms S, D with free
 will. Run: uv run theology.py
 """
@@ -17,7 +19,7 @@ from report import namer, report_cluster
 
 THEOLOGY = "lean/Theology.lean"
 
-ATOMS = atoms("Y", "V", "S", "D", "Z", "Bc", "Fe", "Bw", "Ne", "Fa", "Gr", "Nr")
+ATOMS = atoms("Y", "V", "S", "D", "Z", "Bc", "Fe", "Bw", "Ne", "Fa", "Gr", "Uv", "Nr")
 
 AXIOMS = [
     Axiom("THEISM", "God exists.", "Y", lambda w: w["Y"]),
@@ -60,6 +62,14 @@ AXIOMS = [
     Axiom("GRATUITOUS", "Some evil is gratuitous: a better feasible world lacks it "
                         "(e.g. a fawn dying slowly in a forest fire).", "Gr", lambda w: w["Gr"],
           sources="Rowe 1979, who argues only that this is probable"),
+    Axiom("INSCRUTABLE", "For some evil, we know of no good that would justify God in allowing it.", "Uv",
+          lambda w: w["Uv"],
+          sources="Rowe 1979; skeptical theists grant it (Wykstra 1984; Bergmann 2001)"),
+    Axiom("NOSEEUM", "If for some evil we know of no good that would justify God in allowing it, "
+          "some evil is gratuitous.", "Uv → Gr", lambda w: not w["Uv"] or w["Gr"],
+          sources="Rowe 1979, who holds the step probable, not certain; skeptical theism rejects it "
+                  "(Wykstra 1984; Bergmann 2001)",
+          proof="lean/AuditTheology.lean: TheoGod.NOSEEUM"),
     Axiom("NOGRATUITOUS", 'If the actual world is feasible and no feasible world beats it, no gratuitous evil exists.', "Bc → ¬Gr", lambda w: not w["Bc"] or not w["Gr"],
           proof=f"{THEOLOGY}: perfect_no_gratuitous (by definition)"),
     Axiom("HIDDEN", "Nonresistant nonbelief exists.", "Nr", lambda w: w["Nr"]),
@@ -70,7 +80,7 @@ AXIOMS = [
 
 # Core views, keyed by the axioms they drop; modifiers for other drops.
 LABELS = {
-    frozenset({"THEISM"}): "atheism (Mackie 1955; Rowe 1979; Schellenberg 1993)",
+    frozenset({"THEISM"}): "atheism (Mackie 1955; Schellenberg 1993)",
     frozenset({"NATONLY"}): "theism",
     frozenset({"GODNONNAT"}): "naturalistic theism",
 }
@@ -87,33 +97,52 @@ MODIFIERS = {
     "GRATUITOUSISEVIL": "gratuitous evil is not evil",
     "NATFREE": "natural evil serves other goods (stable laws: Swinburne 1979; soul-making: Hick 1966)",
     "NOANGELS": "natural evil comes from free non-human creatures (fallen angels)",
-    "GRATUITOUS": "no gratuitous evil (Hick 1966; Swinburne 1998)",
+    "GRATUITOUS": "no gratuitous evil",
+    "INSCRUTABLE": "we know a good that justifies God in allowing each evil",
+    "NOSEEUM": "seeing no reason for an evil does not show that it is gratuitous",
     "NOGRATUITOUS": "a best feasible world can still hold gratuitous evil",
     "HIDDEN": "all nonbelief is resistant",
     "LOVENOHIDING": "God has reasons for hiddenness",
 }
 NAME = namer(LABELS, MODIFIERS)
 
-# The main views, in textbook order: atheism (the logical problem: Mackie; the evidential
-# problem: Rowe; hiddenness: Schellenberg; one position, since an atheist keeps every premise),
-# then the answers to the logical problem. A theist must also answer which God, gratuitous
-# evil, natural evil and hiddenness: those are SIDE cores, shown as a second line. Skeptical
-# theism has no claim of its own: it says we cannot tell that any evil is gratuitous, and no
-# drop expresses that (dropping GRATUITOUS asserts that no evil is gratuitous, the
-# theodicist's claim), so it is neither a name nor a side line (ENCODING_REVIEW.md). A position with another drop (evil is unreal, the step to no evil fails,
-# no natural evil, ...) stays unnamed.
+# The main views, in textbook order: atheism (every argument succeeds: the logical problem,
+# Mackie; hiddenness, Schellenberg; an atheist keeps every premise), evidential atheism (Rowe
+# 1979 grants that the free will defense answers the logical problem: a variant core, REJECTS
+# adds ALLFEASIBLE), the three answers to the logical problem, then skeptical theism, the answer
+# to the evidential problem. Rowe's argument is the conflict {THEISM, BESTCREATION,
+# NOGRATUITOUS, INSCRUTABLE, NOSEEUM}: inscrutable evil exists; the noseeum step makes it
+# gratuitous; a perfect creation has no gratuitous evil. A theist who keeps BESTCREATION
+# rejects GRATUITOUS and either NOSEEUM (skeptical theism: Wykstra 1984; Bergmann 2001) or
+# INSCRUTABLE (we know the goods: theodicy, Hick 1966; Swinburne 1998, a SIDE core; with the
+# free will answer it is Swinburne's free will theodicy, a core). Skeptical theism always comes
+# with an answer to the logical problem, so its names read "the free will defense; skeptical
+# theism". Which God, natural evil and hiddenness are SIDE cores, shown as a
+# second line. A position with another drop (evil is unreal, the step to no evil fails, no
+# natural evil, ...) stays unnamed. M. M. Adams 1999 (horrendous evils defeated within each
+# life) has no claim yet (ENCODING_REVIEW.md).
 CORES = {frozenset(k): v for k, v in [
-    ({"THEISM"}, "atheism: the problems of evil and hiddenness succeed (Mackie 1955; Rowe 1979; "
-     "Schellenberg 1993)"),
+    ({"THEISM"}, "atheism: the problems of evil and hiddenness succeed (Mackie 1955; Schellenberg 1993)"),
+    ({"THEISM", "ALLFEASIBLE"}, "evidential atheism: the logical problem of evil fails, the evidential "
+     "problem succeeds (Rowe 1979)"),
+    # Plantinga 1974: natural evil from fallen angels; on the evidential problem the defense
+    # goes with skeptical theism. This core, listed first, makes that form the main one of "the
+    # free will defense; skeptical theism"; the {ALLFEASIBLE} core (same label) covers the others.
+    ({"ALLFEASIBLE", "NOSEEUM", "NOANGELS"}, "the free will defense (Plantinga 1974)"),
     ({"ALLFEASIBLE"}, "the free will defense (Plantinga 1974)"),
+    # We know the goods: free will, and stable laws for natural evil (Swinburne 1998).
+    ({"ALLFEASIBLE", "GRATUITOUS", "INSCRUTABLE"}, "free will theodicy (Swinburne 1998)"),
     ({"BETTERNOEVIL"}, "greater-good theodicy, such as soul-making (Hick 1966; Leibniz 1710)"),
     ({"BESTCREATION"}, "God need not create the best world (no duty to create the best: R. M. Adams 1972; "
      "no minimum of evil: van Inwagen 2006)"),
+    ({"GRATUITOUS", "NOSEEUM"}, "skeptical theism (Wykstra 1984; Bergmann 2001)"),
 ]}
+REJECTS = {frozenset({"THEISM", "ALLFEASIBLE"}): frozenset({"ALLFEASIBLE"})}
 SIDE = {frozenset(k): v for k, v in [
     ({"NATONLY"}, "not only natural facts exist"),
     ({"GODNONNAT"}, "God is part of nature (naturalistic theism)"),
-    ({"GRATUITOUS"}, "no evil is gratuitous (Hick 1966; Swinburne 1998)"),
+    ({"GRATUITOUS", "INSCRUTABLE"}, "no evil is gratuitous, and we know the goods that justify it "
+     "(Hick 1966; Swinburne 1998)"),
     ({"NATFREE"}, "natural evil serves other goods (Swinburne 1979; Hick 1966)"),
     ({"NOANGELS"}, "fallen-angel defense (Plantinga 1974)"),
     ({"LOVENOHIDING"}, "God hides for good reasons (Murray 2002; Swinburne 1998)"),

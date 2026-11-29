@@ -642,19 +642,60 @@ def test_double_effect_names():
 
 
 def test_theology_main_positions_first():
-    """Theology: atheism and the three answers to the logical problem come first, one each;
-    hiddenness and the other secondary answers are also lines, not names."""
+    """Theology: atheism, evidential atheism and the three answers to the logical problem come
+    first; skeptical theism joins an answer to the logical problem; hiddenness and the other
+    secondary answers are also lines, not names."""
     import export
     import theology
     pos = export.debate(theology)["positions"]
-    heads = [p["name"] for p in pos[:4]]
-    assert heads == ["atheism: the problems of evil and hiddenness succeed", "the free will defense",
-                     "greater-good theodicy, such as soul-making",
-                     "God need not create the best world (no duty to create the best; no minimum of evil)"], heads
-    assert all(p.get("sources") for p in pos[:4])
-    names = {p["name"] for p in pos if p.get("named")}
-    assert names == set(heads), names
+    named = list(dict.fromkeys(p["name"] for p in pos if p.get("named")))
+    want = ["atheism: the problems of evil and hiddenness succeed",
+            "evidential atheism: the logical problem of evil fails, the evidential problem succeeds",
+            "the free will defense; skeptical theism", "free will theodicy",
+            "greater-good theodicy, such as soul-making", "greater-good theodicy, such as soul-making; skeptical theism",
+            "God need not create the best world (no duty to create the best; no minimum of evil)"]
+    assert named == want, named
+    assert [p["name"] for p in pos[:7]] == want and all(p.get("sources") for p in pos[:7])
     assert not any("hidd" in p["name"] or "nonbelief" in p["name"] for p in pos[1:] if p.get("named"))
+
+
+# Encoding batch: theology evil gaps (2026-11-29).
+def test_theology_evil_gaps():
+    """Rowe's evidential argument is its own minimal conflict through inscrutable evil and the
+    noseeum step; skeptical theism rejects the step, theodicy rejects inscrutability; Rowe
+    (who grants the free will defense) holds evidential atheism; per-view sources."""
+    import export
+    import joint
+    import theology
+    from lattice import conflicts
+    from plain import PLAIN
+    from reasons import REASONS
+    ax = {a.id: a for a in theology.AXIOMS}
+    assert ax["INSCRUTABLE"].formula == "Uv" and ax["NOSEEUM"].formula == "Uv → Gr"
+    assert ax["NOSEEUM"].proof == "lean/AuditTheology.lean: TheoGod.NOSEEUM"
+    found = {frozenset(c) for c in conflicts(theology.AXIOMS, list(theology.ATOMS))}
+    assert frozenset({"THEISM", "BESTCREATION", "NOGRATUITOUS", "INSCRUTABLE", "NOSEEUM"}) in found
+    for c in ("INSCRUTABLE", "NOSEEUM"):
+        assert c in PLAIN and {"for", "against", "read"} <= set(REASONS[c]), c
+    by = {tuple(p["drop"]): p for p in export.debate(theology)["positions"] if p.get("named")}
+    rowe = by[("ALLFEASIBLE", "THEISM")]
+    assert rowe["name"].startswith("evidential atheism") and rowe["extra"] == ["ALLFEASIBLE"]
+    assert export.source_text(rowe) == "Rowe 1979" and rowe.get("plain")
+    atheism = by[("THEISM",)]
+    assert "Rowe" not in export.source_text(atheism) and "Mackie 1955" in export.source_text(atheism)
+    st = by[("ALLFEASIBLE", "GRATUITOUS", "HIDDEN", "NATONLY", "NOANGELS", "NOSEEUM")]
+    assert st["name"] == "the free will defense; skeptical theism"
+    assert {v["view"]: v["sources"] for v in st["sources"]} == {
+        "the free will defense": "Plantinga 1974", "skeptical theism": "Wykstra 1984; Bergmann 2001"}
+    hick = by[("BETTERNOEVIL", "GRATUITOUS", "INSCRUTABLE", "LOVENOHIDING", "NATFREE", "NATONLY")]
+    assert hick["name"] == "greater-good theodicy, such as soul-making"
+    assert any(a["text"].startswith("no evil is gratuitous, and we know") and "Hick 1966" in a["sources"]
+               for a in hick["also"])
+    for p in by.values():
+        assert not any("Wykstra" in a.get("sources", "") for a in p.get("also", [])), p["name"]
+    refs = export.refs([export.debate(m) for m in joint.CLUSTERS],
+                       {a.id: {"sources": a.sources} for m in joint.CLUSTERS for a in m.AXIOMS})[0]
+    assert "Bergmann 2001" in refs and "Wykstra 1984" in refs
 
 
 def test_ethics_names():
@@ -741,16 +782,18 @@ def test_hard_problem_sources():
 
 
 def test_identity_sources():
-    """Lewis 1976 only on the multiple-occupancy route (drops BRANCH and IDMATTERS, keeps
-    FISSIONGOOD), never where fission is worse; Baker 2000 only on the constitution view, whose
-    plain line does not assert psychological continuity; no repeated plain sentence."""
+    """Lewis 1976 only on the multiple-occupancy route (drops ONEORIGINAL and ENDURANCE, keeps
+    BRANCH, IDMATTERS and FISSIONGOOD), never where fission is worse; Baker 2000 only on the
+    constitution view, whose plain line does not assert psychological continuity; no repeated
+    plain sentence."""
     import export
     import identity
     named = _named(identity)
     for p in named:
         text = export.source_text(p)
         if "Lewis" in text:
-            assert {"BRANCH", "IDMATTERS"} <= set(p["drop"]) and "FISSIONGOOD" not in p["drop"], p
+            assert {"ONEORIGINAL", "ENDURANCE"} <= set(p["drop"]) and not (
+                {"FISSIONGOOD", "BRANCH", "IDMATTERS"} & set(p["drop"])), p
         for v in p.get("sources", []):
             assert ("Baker 2000" in v["sources"]) == (v["view"] == "constitution view"), p
         sentences = [x for x in p.get("plain", "").split(". ") if x]
@@ -767,7 +810,7 @@ def leancheck_ok(axiom):
 
 def test_causation_exclusion_vs_production():
     """PRODUCTION is the exclusion principle (Kim), not Hall's production; the simple
-    counterfactual definition carries DIFFMAKING and PREEMPTFAIL."""
+    counterfactual definition carries SIMPLEDEP and PREEMPTFAIL; DIFFMAKING is the wide sense."""
     import causation
     import export
     from explanations import EXPLANATIONS
@@ -777,7 +820,8 @@ def test_causation_exclusion_vs_production():
     ax = {a.id: a for a in causation.AXIOMS}
     assert "exclusion principle" in ax["PRODUCTION"].claim and "Kim" in ax["PRODUCTION"].sources
     assert "Hall's production concept, both" in REASONS["PRODUCTION"]["against"]
-    assert "Woodward" not in ax["DIFFMAKING"].sources and "Hume 1748" in ax["DIFFMAKING"].sources
+    assert "Woodward" not in ax["SIMPLEDEP"].sources and "Hume 1748" in ax["SIMPLEDEP"].sources
+    assert "Woodward 2003" in ax["DIFFMAKING"].sources and ax["DIFFMAKING"].formula == "Ww"
     assert "simple" in str(REASONS["PREEMPTFAIL"]) and leancheck_ok(ax["PREEMPTFAIL"])
     inter = [p for p in _named(causation) if "interventionist" in p["name"]]
     assert inter and all("simple" in p["name"] for p in inter), inter
@@ -788,7 +832,7 @@ def test_proven_claims_name_the_model_reading():
     reading of a named term."""
     from reasons import REASONS
     terms = {"NEEDSRC": "'source freedom'", "LUCK": "'source freedom'", "CONSEQ": "'can'",
-             "ONEONE": "'survives as both'", "PREEMPTFAIL": "'difference-making'",
+             "ONEONE": "'identical to both'", "PREEMPTFAIL": "'simple counterfactual dependence'",
              "EXCLUSION": "'causes compete'"}
     for c, t in terms.items():
         assert f"the atlas's reading of {t}" in REASONS[c]["against"], c
@@ -875,14 +919,16 @@ def test_ethics_professor_names():
     v = by(veil)
     assert v["justice as fairness"]["extra"] == ["WELFARIST"]
     assert v["the parties maximize expected (average) utility behind the veil"]["extra"] == ["ACTCONS"]
-    assert by(justice)["justice as fairness: undeserved income, patterns kept by background institutions"]["extra"] == ["VEILPATTERN"]
+    assert by(justice)["justice as fairness: undeserved income, principles for the basic structure, not a pattern of holdings"]["drop"] == ["MERIT", "PATTERNED", "STRUCTUREPATTERN"]
     pn = by(punishment)
     assert pn["no punishment is justified; quarantine instead"]["drop"] == ["HARSHER", "PUNISH"]
     assert pn["act-consequentialist deterrence"]["drop"] == ["NOMEANS", "NOSCAPEGOAT"]
     rule = [p for n, p in pn.items() if n.startswith("rule-consequentialist deterrence")]
     assert len(rule) == 1 and rule[0]["drop"] == ["NOMEANS", "SCAPEGOAT"]
-    assert {s["view"]: s["sources"] for s in rule[0]["sources"]} == {
-        "rule-consequentialist deterrence": "Rawls 1955", "mixed theory": "Hart 1968"}
+    assert {s["view"]: s["sources"] for s in rule[0]["sources"]} == {"rule-consequentialist deterrence": "Rawls 1955"}
+    mixed = [p for n, p in pn.items() if n.startswith("mixed theory")]
+    assert len(mixed) == 1 and mixed[0]["drop"] == ["NOMEANS", "NORETLIMIT"]
+    assert {s["view"]: s["sources"] for s in mixed[0]["sources"]} == {"mixed theory": "Hart 1968"}
     me = {export.source_text(p) for p in _named(metaethics) if p["name"].startswith("error theory")}
     assert me == {"Mackie 1977", "Olson 2014"}, me
     data = export.build()
@@ -908,21 +954,20 @@ def test_epistemology_professor_names():
     from reasons import REASONS
     by = lambda mod: {tuple(p["drop"]): p for p in _named(mod)}
     views = lambda p: {s["view"]: s["sources"] for s in p["sources"]}
-    ka = by(knowledge_analysis)[("JTB", "KMENTAL", "NOFALSELEMMA")]
-    assert views(ka) == {"reliabilism about knowledge": "Goldman 1967; Goldman 1976",
-                         "the sensitivity analysis": "Nozick 1981",
+    ka = by(knowledge_analysis)[("JTB", "KMENTAL", "NOBIV", "NOFALSELEMMA")]
+    assert views(ka) == {"reliabilism about knowledge": "Goldman 1976; Goldman 1979",
                          "the safety analysis": "Sosa 1999; Pritchard 2005",
                          "virtue epistemology": "Zagzebski 1996"}, views(ka)
-    cx = by(contextualism)[("DISAGREE",)]
+    cx = by(contextualism)[("DISAGREE", "DISQUOTATION")]
     assert cx["name"] == "contextualism: the speakers talk past each other"
     assert views(cx) == {"contextualism": "Cohen 1988; DeRose 1995; Lewis 1996"}
     assert not [p for p in _named(contextualism) if "contextualism" in p["name"] and "NOBIV" in p["drop"]]
     assert next(a for a in contextualism.AXIOMS if a.id == "CXANSWER").formula == "Cx → Xo"
     ap = by(apriori)
     kant = ap[("CONCEPTEMP", "EMPIRICISM", "REVISABLE")]
-    assert kant["name"].startswith("classical rationalism") and kant["extra"] == ["EMPIRICISM"]
+    assert kant["name"].startswith("classical rationalism") and "extra" not in kant
     assert views(kant)["classical rationalism"] == "Kant 1781"
-    assert ap[("CONCEPTEMP", "REVISABLE")]["name"].startswith("logical empiricism")
+    assert ap[("CONCEPTEMP", "MATHSYNTHETIC", "REVISABLE")]["name"].startswith("logical empiricism")
     ent = by(skeptic_responses)[("BESTEXPLANATION", "EVIDENCENOTRUST", "JUSTIFIEDNOTBIV")]
     assert ent["name"] == "entitlement to trust" and ent["extra"] == ["JUSTIFIEDNOTBIV"]
     nobiv = next(a for a in epistemology.AXIOMS if a.id == "NOBIV")
@@ -974,15 +1019,15 @@ def test_science_professor_names():
     by = lambda mod: {p["name"]: p for p in _named(mod)}
     views = lambda p: {s["view"]: s["sources"] for s in p["sources"]}
     ind = by(induction)
-    assert ind["inductive skepticism: neither induction nor explanatory inference is justified"]["drop"] == ["IBE", "INDUCTIONJ"]
-    assert ind["deductivism or falsificationism: science needs no inductive inference, only conjectures and tests"]["drop"] == ["IBEIND", "INDUCTIONJ"]
+    assert ind["inductive skepticism: neither induction nor explanatory inference is justified"]["drop"] == ["CORROBORATION", "IBE", "INDUCTIONJ"]
+    assert ind["deductivism or falsificationism: science needs no inductive inference, only conjectures and tests"]["drop"] == ["IBE", "INDUCTIONJ", "PREFERNEEDSIND"]
     nc = ind["induction needs no non-circular justification (rule-circular or reliabilist; dissolution)"]
     assert nc["drop"] == ["NEEDSNONCIRC"] and views(nc) == {
         "rule-circular or reliabilist": "Braithwaite 1953; Van Cleve 1984", "dissolution": "P. F. Strawson 1952"}
     pr = by(causation)["process theory: causation is a physical process, not difference-making"]
-    assert pr["drop"] == ["DIFFMAKING", "PRODUCTION"] and pr["extra"] == ["PRODUCTION"]
-    assert by(science)["constructive empiricism"]["drop"] == ["IBE", "PMI", "REALISM"]
-    assert views(by(science)["selective realism: the working parts were true (structural realism)"])["structural realism"] == "Worrall 1989"
+    assert pr["drop"] == ["DIFFMAKING", "PRODUCTION", "SIMPLEDEP"] and pr["extra"] == ["PRODUCTION"]
+    assert by(science)["constructive empiricism"]["drop"] == ["IBE", "PMI", "REALISM", "REASONTOBELIEVE"]
+    assert views(by(science)["structural realism: our best theories are approximately true about structure"])["structural realism"] == "Worrall 1989"
     vf = {p["name"].split(": ")[1]: p["drop"] for p in _named(science_values) if p["name"].startswith("the value-free ideal")}
     assert sorted(vf.values()) == [["ACCEPTANCE", "PURERESEARCH", "TOXICLADEN"], ["INDUCTIVERISK", "PURERESEARCH", "TOXICLADEN"]]
     ax = {a.id: a for m in joint.CLUSTERS for a in m.AXIOMS}
@@ -1136,8 +1181,8 @@ def test_fairness_group_b_names():
     import attitudes, extended_mind, hard_problem, language, metaphilosophy, ontological, selection
     import export
     import theology
-    want = [(selection, ["OUTLAWSELECTION", "REPLICATORS"], "organisms: units of selection", "Mayr 1997"),
-            (selection, ["BOOKKEEPING", "REPLICATORS"], "multilevel selection", "Sober & Wilson 1998"),
+    want = [(selection, ["OUTLAWSELECTION", "REPLICATORS"], "the organism view", "Mayr 1997"),
+            (selection, ["NOGENESELECTION", "REPLICATORS"], "multilevel selection", "Sober & Wilson 1998"),
             (ontological, ["GREATESTIDEA", "NATONLY", "POSSIBLENOGREAT"], "God exists, but", "Aquinas c. 1270"),
             (hard_problem, ["METAPROBLEM", "PHYSICALISM"], "interactionist dualism", "Popper & Eccles 1977"),
             (hard_problem, ["CONCEIVEPOSSIBLE", "DEBUNKING", "PHENOMENALCONCEPTS"], "brute-identity physicalism",
@@ -1153,8 +1198,8 @@ def test_fairness_group_b_names():
         p = next((p for p in _named(mod) if p["drop"] == sorted(drop)), None)
         assert p and p["name"].startswith(name) and holder in export.source_text(p) and p.get("plain"), (mod.__name__, drop, p)
     multi = next(p for p in _named(selection) if p["name"].startswith("multilevel"))
-    assert multi["extra"] == ["REPLICATORS"]
-    assert any(p["drop"] == ["BOOKKEEPING"] for p in _named(selection))
+    assert not multi.get("extra")
+    assert any(p["drop"] == ["BOOKKEEPING", "NOGENESELECTION"] for p in _named(selection))
     assert not any("Sober & Lewontin" in export.source_text(p) for p in _named(selection))
     assert not any("Chalmers 2018" in v["sources"] for p in _named(hard_problem) for v in p.get("sources", []))
     natevil = next(a for a in theology.AXIOMS if a.id == "NATEVIL")
@@ -1174,7 +1219,7 @@ GROUP_A = [  # (debate, exact drop set, name prefix, a holder in the sources)
     ("justification", ["ACCESSKIDS", "RELIABILISM"], "access internalism", "BonJour 1985"),
     ("population", ["IMPERSONAL", "NOOTHER", "WRONGCHOICE"], "narrow person-affecting", "Narveson 1967"),
     ("population", ["ACTCONS", "NOREPUGNANT", "WRONGCHOICE"], "accepting the non-identity conclusion", "Boonin 2014"),
-    ("population", ["IMPERSONAL", "NONIDENTITY", "NOREPUGNANT"], "the wide person-affecting view", "Parfit 2017"),
+    ("population", ["ACTCONS", "NONIDENTITY", "NOREPUGNANT"], "the choice is wrong though the child is not worse off", "Parfit 2017"),
     ("normative", ["REASONEXPLAIN", "WKRFIT"], "reasons-first", "Schroeder 2021"),
     ("normative", ["REASONEXPLAIN", "WRONGKIND"], "reasons-first: the demon", "Parfit 2011"),
     ("ought_can", ["GUIDEOUGHT", "OIC"], "ought does not imply can", "Graham 2011"),
@@ -1183,7 +1228,7 @@ GROUP_A = [  # (debate, exact drop set, name prefix, a holder in the sources)
     ("capital", ["CAPITAL", "DEATHDESERT", "DETERCAP"], "abolitionism", "see Hart 1968"),
     ("justice", ["MERIT", "NOINTERFERE"], "the egalitarian reply", "Cohen 1977"),
     ("enhancement", ["BENEFICENCE", "EDUCATIONPARITY", "NOPRINCIPLEDLINE"], "the argument from authorship", "Habermas 2003"),
-    ("abortion", ["BODYRIGHTS", "PERMISSIBLE", "PERSONFETUS", "PERSONINFANT"], "the killing versus letting die objection; the substance view", "Lee 1996"),
+    ("abortion", ["BODYRIGHTS", "GOODSAMARITAN", "PERMISSIBLE", "PERSONFETUS", "PERSONINFANT"], "the killing versus letting die objection; the substance view", "Lee 1996"),
     ("libet", ["CONSCIOUSWILL", "SOURCEWILL"], "free will without a conscious start", "Dennett 2003"),
 ]
 
@@ -1208,6 +1253,380 @@ def test_fairness_group_a_names():
     assert "cannot now reason" in ax["PERSONFETUS"].claim and ax["PERSONFETUS"].formula == "Pq → ¬Kf"
     assert "lives" not in ax["NOINTERFERE"].claim + ax["LIBERTYUPSETS"].claim
     assert " is irreducible agency" not in ax["BRIDGE"].claim
+
+
+
+# Encoding batch B1: knowing (2026-11-29).
+def test_encoding_b1_knowing():
+    """Textbook profiles land on their own named positions after the B1 splits: the synthetic a
+    priori (Kant vs Ayer, Carnap vs Reichenbach, BonJour), sensitivity vs the other analyses
+    (closure), contextualism without disquotation, belief first split from credences as beliefs
+    about probabilities; CXANSWER is in a conflict; the liar text; named drops."""
+    import apriori
+    import contextualism
+    import credence
+    import knowledge_analysis
+    import logic
+    import rules
+    import skeptic_responses
+    from lattice import conflicts
+    by = lambda mod: {tuple(p["drop"]): p for p in _named(mod)}
+    views = lambda p: {s["view"]: s["sources"] for s in p.get("sources", [])}
+    ap = by(apriori)
+    for drop, name, src in [
+            (("CONCEPTEMP", "EMPIRICISM", "REVISABLE"), "classical rationalism", "Kant 1781"),
+            (("CONCEPTEMP", "MATHSYNTHETIC", "REVISABLE"), "logical empiricism", "Ayer 1936"),
+            (("ANALYTICFIXED", "APUNREV", "CONCEPTEMP", "MATHSYNTHETIC"), "the relativized a priori",
+             "Carnap 1950"),
+            (("ANALYTICFIXED", "APUNREV", "CONCEPTEMP", "EMPIRICISM"), "the relativized a priori",
+             "Reichenbach 1920; Friedman 2001"),
+            ]:
+        p = ap[drop]
+        assert p["name"].startswith(name) and "extra" not in p and src in views(p).values(), p
+    ka = by(knowledge_analysis)
+    noz = ka[("JTB", "KCLOSURE", "KMENTAL", "NOFALSELEMMA")]
+    assert noz["name"] == "the sensitivity analysis" and views(noz) == {"the sensitivity analysis": "Nozick 1981"}
+    rest = ka[("JTB", "KMENTAL", "NOBIV", "NOFALSELEMMA")]
+    assert "Nozick" not in str(views(rest)) and "Sosa 1999; Pritchard 2005" in views(rest).values()
+    assert not [p for p in _named(knowledge_analysis) if p["name"] == "the sensitivity analysis"
+                and "KCLOSURE" not in p["drop"]]
+    cx = by(contextualism)
+    assert cx[("DISAGREE", "DISQUOTATION")]["name"].startswith("contextualism")
+    assert cx[("HIGHBANK", "KCLOSURE")]["name"].endswith("closure denial")
+    ax = {a.id: a for a in contextualism.AXIOMS}
+    assert ax["INVARIANTANSWER"].formula == "Bl ∧ ¬Cx ∧ ¬Rx → Kw" and "closed" not in ax["INVARIANTANSWER"].claim
+    assert any("CXANSWER" in k for k in conflicts(contextualism.AXIOMS, list(contextualism.ATOMS)))
+    cr = by(credence)
+    assert cr[("LOCKEAN", "NOPROBBELIEF")]["name"].startswith("belief first")
+    assert cr[("BELIEFFIRST", "LOCKEAN")]["name"].startswith("neither is more basic")
+    assert cr[("BELIEFFIRST", "CONJCLOSE")]["name"].startswith("credence first")
+    cax = {a.id: a for a in credence.AXIOMS}
+    assert cax["BELIEFFIRST"].formula == "Bk" and cax["LOCKEAN"].formula == "Fc"
+    liar = next(a for a in logic.AXIOMS if a.id == "LIARCONTRADICTION")
+    assert "true and false" in liar.claim and "not true" not in liar.claim
+    mf = by(rules)[("MEANINGFIXED",)]
+    assert views(mf) == {"quietism": "McDowell 1984", "reference magnetism": "Lewis 1983"}, views(mf)
+    white = by(skeptic_responses)[("BESTEXPLANATION", "THREESOURCES")]
+    assert white["name"].startswith("a priori justification") and "White 2006" in views(white).values()
+    ka_ax = {a.id: a for a in knowledge_analysis.AXIOMS}
+    assert "factive" in ka_ax["NOCONJANALYSIS"].claim and ka_ax["NOCONJANALYSIS"].formula == "Ks → ¬An"
+
+# Encoding batch B5: metaphysics (2026-11-29).
+def test_encoding_b5_metaphysics():
+    """Identity: one original, multiple occupancy with temporal parts (Lewis 1976), the brain
+    view. Causation: wide difference-making vs simple dependence, transfer. Fine-tuning: a
+    physical multiverse. Molinism: depravity needs counterfactuals. Foreknowledge: God in time
+    splits the soft-fact view from the timeless view."""
+    import export
+    import identity
+    from dictionary import ATOMS
+    from lattice import conflicts
+    from plain import PLAIN
+    from reasons import REASONS
+    new = ["ONEORIGINAL", "SHAREDSTAGES", "BRAIN", "BRAINPSY", "ANIMALBRAIN", "SOULBRAIN", "SIMPLEDEP",
+           "SIMPLEISDIFF", "TRANSFER", "PROCESSNOTDIFF", "INTIME", "TWCCF"]
+    for c in new:
+        assert c in PLAIN and {"for", "against", "read"} <= set(REASONS[c]) and REASONS[c]["read"], c
+    found = {frozenset(c) for c in conflicts(identity.AXIOMS, list(identity.ATOMS))}
+    assert frozenset({"ONEORIGINAL", "ONEONE", "FISSIONGOOD", "IDMATTERS"}) in found
+    assert frozenset({"PSYCH", "BRAIN", "BRAINPSY"}) in found
+    idn = {tuple(p["drop"]): p for p in _named(identity)}
+    lewis = idn[("ANIMAL", "BRAIN", "ENDURANCE", "ONEORIGINAL", "SOUL")]
+    assert lewis["name"].startswith("multiple occupancy") and export.source_text(lewis) == "Lewis 1976"
+    parfit = idn[("ANIMAL", "BRAIN", "BRANCH", "IDMATTERS", "SOUL")]
+    assert "Lewis" not in export.source_text(parfit) and "Parfit 1984" in export.source_text(parfit)
+    brain = idn[("ANIMAL", "FISSIONGOOD", "PSYCH", "SOUL")]
+    assert brain["name"].startswith("physical continuity view") and "McMahan 2002" in export.source_text(brain)
+    keeps_brain = [d for d in idn if "BRAIN" not in d]
+    assert keeps_brain and all({"ANIMAL", "PSYCH", "SOUL"} <= set(d) for d in keeps_brain), keeps_brain
+    assert "identical" in ATOMS["Ib"] and "survives" not in ATOMS["Ib"]
+
+
+def test_encoding_b5_causation_time():
+    """B5, part 2: causation, the physical multiverse, depravity and God in time."""
+    import causation
+    import export
+    import finetuning
+    import molinism
+    import time_fatalism
+    from dictionary import ATOMS
+    cs = {tuple(p["drop"]): p for p in _named(causation)}
+    assert cs[("PRODUCTION", "SIMPLEDEP", "TRANSFER")]["name"].startswith("interventionist")
+    assert cs[("PREEMPTION", "PRODUCTION", "SIMPLEDEP", "TRANSFER")]["extra"] == ["SIMPLEDEP"]
+    assert cs[("DIFFMAKING", "PRODUCTION", "SIMPLEDEP")]["name"].startswith("process theory")
+    ax = {a.id: a for m in (causation, finetuning, molinism, time_fatalism) for a in m.AXIOMS}
+    assert ax["SIMPLEISDIFF"].proof == "lean/Metaphysics.lean: Causation.SIMPLEISDIFF"
+    assert ATOMS["Mv"].startswith("a physical multiverse") and "physical multiverse" in ax["EXPLAIN"].claim
+    assert "brute fact" in finetuning.LABELS[frozenset({"EXPLAIN"})]
+    assert ax["TWCCF"].formula == "Tw → Cc"
+    assert not any(p["drop"] == ["GOODFEASIBLE", "MIDDLEKNOW"] for p in _named(molinism))
+    tf = {tuple(p["drop"]): p for p in _named(time_fatalism)}
+    boe, ock = tf[("INTIME", "PASTTRUTH")], tf[("PASTBELIEF", "PASTTRUTH")]
+    assert "Boethius" in export.source_text(boe) and "Ockham" not in boe["name"]
+    assert "Plantinga 1986" in export.source_text(ock) and "Boethius" not in export.source_text(ock)
+    assert ax["PASTBELIEF"].formula == "Ot → Hb" and ax["INTIME"].formula == "Y → Ot"
+
+
+# Encoding batch B3: ethics (2026-11-29).
+def test_b3_ethics_encoding():
+    """Moral realism has a direct claim and quasi-realism keeps it; doing and allowing is a claim
+    that clashes with turning; Thomson 1971 holds 'most cases', Boonin 'all early abortions';
+    secular views reject GODNEED in the logic; see-marks and holders sit where they belong."""
+    import abortion, animals, double_effect, ethics, export, meaning_of_life, metaethics, population
+    from lattice import conflicts
+    from plain import PLAIN
+    from reasons import REASONS
+    found = lambda m: {frozenset(c) for c in conflicts(m.AXIOMS, list(m.ATOMS))}
+    by = lambda m: {tuple(p["drop"]): p for p in _named(m)}
+    me = by(metaethics)
+    assert "MORALFACTS" in [a.id for a in metaethics.AXIOMS]
+    assert me[("COGNIT", "KNOWREQ", "OPENQ")]["name"].startswith("quasi-realism")
+    assert "Blackburn 1993" in export.source_text(me[("COGNIT", "KNOWREQ", "OPENQ")])
+    assert frozenset({"MORALFACTS", "NATONLY", "OPENQ"}) in found(metaethics)
+    assert "strict internalism" in next(a for a in metaethics.AXIOMS if a.id == "INTERNAL").claim
+    assert frozenset({"DDASWITCH", "DOINGALLOWING", "SWITCH"}) in found(double_effect)
+    assert not any("Foot 1967" in export.source_text(p) for p in _named(double_effect))
+    ab = by(abortion)
+    assert ab[("KILLWRONGCASES", "KILLWRONGMOST", "PERMISSIBLE", "PERSONVIEW")]["name"].startswith("the bodily rights argument")
+    assert export.source_text(ab[("KILLWRONGCASES", "KILLWRONGMOST", "PERMISSIBLE", "PERSONVIEW")]) == "Thomson 1971"
+    assert export.source_text(ab[("KILLWRONG", "KILLWRONGCASES", "KILLWRONGMOST", "PERSONVIEW")]) == "Boonin 2003"
+    assert not getattr(meaning_of_life, "REJECTS", None)
+    assert frozenset({"GODNEED", "GODVALUE", "NOGODVALUE"}) in found(meaning_of_life)
+    for p in _named(meaning_of_life):
+        assert ("GODNEED" in p["drop"]) == ("Cottingham 2003" not in export.source_text(p)), p
+    act = by(ethics)[("CONSTRAINTS", "NODEMAND", "NOPUSH")]
+    assert "see Sidgwick 1907" in export.source_text(act) and "see Smart 1973" in export.source_text(act)
+    assert frozenset({"NONIDENTITY"}) not in population.LABELS
+    for p in _named(population):
+        assert ("Parfit 2017" in export.source_text(p)) <= ("ACTCONS" in p["drop"]), p
+    for p in _named(animals):
+        assert ("Regan 1983" in export.source_text(p)) <= ("LACTOOVO" in p["drop"]), p
+    for c in ("DOINGALLOWING", "DDASWITCH", "KILLWRONGMOST", "GOODSAMARITAN", "MEANINGGOD", "GODVALUE",
+              "NOGODVALUE"):
+        assert c in PLAIN and {"for", "against", "read"} <= set(REASONS[c]), c
+
+
+# Encoding batch B2: mind and science (2026-11-29).
+def test_encoding_b2_mind_science():
+    """Textbook profiles land on their named positions after the B2 splits: preparation
+    independence (PBR), some vs all selection on genes, the two links of FUNCCOMP, two notions
+    of overdetermination (Bennett), corroboration (Popper vs Hume), the epistemic PMI and
+    structural realism (Worrall); no named main view without holders in mind; no "(contested"
+    in claim texts; plain lines and reasons for the new claims."""
+    import export
+    import induction
+    import lucas_penrose
+    import mind
+    import quantum
+    import science
+    import selection
+    from plain import PLAIN
+    from reasons import REASONS
+
+    def at(mod, drop):
+        return next(p for p in export.debate(mod)["positions"] if p["drop"] == sorted(drop))
+
+    def named(mod, drop, prefix, holder):
+        p = at(mod, drop)
+        assert p.get("named") and p["name"].startswith(prefix) and p.get("plain"), (mod.__name__, p)
+        assert holder in export.source_text(p), (mod.__name__, p)
+        return p
+    ax = {a.id: a for m in (quantum, selection, lucas_penrose, mind, induction, science) for a in m.AXIOMS}
+    assert ax["PSIONTIC"].formula == "We ∧ Qd → ¬Os" and ax["PREPINDEP"].formula == "Qd"
+    named(quantum, ["COMPLETE", "PREPINDEP"], "epistemic view with real states beneath it", "Leifer 2014")
+    assert not export.source_text(at(quantum, ["COMPLETE", "PSIONTIC"]))
+    assert ax["BOOKKEEPING"].formula == "Gh → Ok" and ax["NOGENESELECTION"].formula == "¬Gj"
+    named(selection, ["BOOKKEEPING", "NOGENESELECTION"], "the gene's-eye view", "Dawkins 1982")
+    org = named(selection, ["OUTLAWSELECTION", "REPLICATORS"], "the organism view", "Mayr 1997")
+    multi = named(selection, ["NOGENESELECTION", "REPLICATORS"], "multilevel selection", "Sober & Wilson 1998")
+    assert "see Hull 1980" in export.source_text(multi) and "Hull" not in export.source_text(org)
+    assert not any("groups" in p["name"] for p in export.debate(selection)["positions"] if "SOMEUNIT" in p["drop"])
+    assert ax["FUNCCOMP"].formula == "Fn → Oa" and ax["CONSISTENTREASON"].formula == "Oa → Mc"
+    named(lucas_penrose, ["CONSISTENTREASON"], "we are an inconsistent formal system", "Turing 1950")
+    assert not export.source_text(at(lucas_penrose, ["FUNCCOMP"]))
+    assert ax["GENUINEOVER"].formula == "O → Od" and ax["NOOVER"].formula == "¬Od"
+    named(mind, ["GAP", "GENUINEOVER"], "non-reductive physicalism, compatibilist reply", "Bennett 2003")
+    named(mind, ["GAP", "NOIDENTITY"], "reductive physicalism", "Papineau 2002")  # Kim's profile
+    named(mind, ["CLOSURE", "NATONLY", "NATURAL"], "substance dualism", "Swinburne 1986")
+    named(mind, ["BRIDGE", "CLOSURE", "NATONLY"], "interactionist dualism without agent causation", "Descartes 1641")
+    assert all(export.split_label(v if isinstance(v, str) else v[0])[1] for v in mind.CORES.values())
+    assert not any("(contested" in a.claim for a in ax.values())
+    named(induction, ["CORROBORATION", "IBE", "INDUCTIONJ"], "inductive skepticism", "Hume 1739")
+    named(induction, ["IBE", "INDUCTIONJ", "PREFERNEEDSIND"], "deductivism or falsificationism", "Popper 1972")
+    named(science, ["NMA", "PMI", "REALISM", "REASONTOBELIEVE", "STRUCTURECONTENT"], "structural realism", "Worrall 1989")
+    ce = named(science, ["IBE", "PMI", "REALISM", "REASONTOBELIEVE"], "constructive empiricism", "van Fraassen 1980")
+    assert ce["extra"] == ["PMI"] and "PMIREASON" not in ce["drop"]
+    named(science, ["PMI", "PMIREASON"], "the induction fails", "Magnus & Callender 2004")
+    assert "Worrall" not in export.source_text(at(science, ["PASTFALSE"]))
+    for c in ("PREPINDEP", "NOGENESELECTION", "CONSISTENTREASON", "GENUINEOVER", "CORROBORATION", "PREFERNEEDSIND",
+              "NMASTRUCT", "STRUCTURECONTENT", "REASONTOBELIEVE", "PMIREASON"):
+        assert c in PLAIN and {"for", "against", "read"} <= set(REASONS[c]) and REASONS[c]["read"], c
+
+
+def test_b4_political_encoding():
+    """Encoding batch B4: INCOMEDESERT, the two senses of pattern, the desert-free HARSHER,
+    Hart apart from Rawls 1955, Harsanyi 1977, idea names on capital/capitalism/race cores."""
+    import export
+    import justice
+    import punishment
+    from bibliography import TITLES
+    from lattice import conflicts
+    ax = {a.id: a for m in (justice, punishment) for a in m.AXIOMS}
+    assert "BASICINCOME" not in ax and ax["INCOMEDESERT"].formula == "Dd → De"
+    assert "VEILPATTERN" not in ax and ax["VEILSTRUCTURE"].formula == "Vi → Bj"
+    assert ax["STRUCTUREPATTERN"].formula == "Bj → Pp"
+    assert "deserve" not in ax["HARSHER"].claim and ax["SCAPEGOAT"].formula == "Cs ∧ ¬Lt → Pi"
+    found = {frozenset(c) for c in conflicts(punishment.AXIOMS, list(punishment.ATOMS))}
+    assert frozenset({"PUNISH", "GROUNDS", "SCAPEGOAT", "NORETLIMIT", "NOSCAPEGOAT", "HARSHER",
+                      "CONTROLDESERT", "CONTROLP"}) in found
+    deb = {d["id"]: d for d in export.build()["debates"]}
+    named = lambda i: {tuple(p["drop"]): p for p in deb[i]["positions"] if p.get("named")}
+    pun = named("punishment")
+    assert pun[("NOMEANS", "NOSCAPEGOAT")]["name"].startswith("act-consequentialist deterrence")
+    assert "extra" not in pun[("NOMEANS", "NOSCAPEGOAT")]
+    assert pun[("NOMEANS", "NORETLIMIT")]["name"].startswith("mixed theory")
+    assert pun[("HARSHER", "PUNISH")]["name"].startswith("no punishment is justified")
+    js = named("justice")
+    assert js[("MERIT", "PATTERNED", "STRUCTUREPATTERN")]["name"].startswith("justice as fairness")
+    assert js[("MERIT", "PATTERNED", "VEIL")]["name"].startswith("entitlement theory")
+    harsanyi = [p for p in deb["veil"]["positions"] if p.get("named") and "expected (average)" in p["name"]]
+    assert len(harsanyi) == 1 and "Harsanyi 1977" in export.source_text(harsanyi[0])
+    assert "Harsanyi 1977" in TITLES
+    for i, idea in [("capital", "deterrent retentionism"), ("capital", "the empirical reply"),
+                    ("capitalism", "the community argument for socialism"),
+                    ("capitalism", "the unequal-ownership account"), ("race", "the clinal view"),
+                    ("race", "the ordinary-concept objection")]:
+        assert any(p["name"].startswith(idea) or "; " + idea in p["name"]
+                   for p in named(i).values()), (i, idea)
+    law = named("law")
+    assert export.source_text(law[("DISAGREENOTSOCIAL", "LEXINIUSTA", "PRINCIPLES", "RADBRUCH")]) == "Shapiro 2011; see Raz 1979"
+
+
+def test_b6_housekeeping():
+    """Encoding batch B6: readings, atom notes, wording, names, seminar clashes."""
+    import dictionary
+    import export
+    import freewill
+    import joint
+    import seminar
+    import wager
+    from reasons import REASONS
+    ids = {a.id for c in joint.CLUSTERS for a in c.AXIOMS}
+    empty = sorted(c for c in ids if not REASONS.get(c, {}).get("read"))
+    assert empty == ["LITERATURE", "LITERATUREPERCEPTION"], empty
+    assert REASONS["NATONLY"]["read"].startswith("Papineau 1993, Philosophical Naturalism")
+    notes = dictionary.atom_notes()
+    for a in ["M", "Fk", "Tw", "Gi", "Ag"]:
+        assert notes[a][0].startswith("Stronger than the usual source: "), a
+    assert dictionary.POSSIBLE_NOTE in notes["Mz"] and dictionary.WE_NOTE in notes["L"]
+    assert dictionary.TRAVELLER_NOTE in notes["Gu"] and "In" in notes
+    assert export.build()["atomNotes"] == notes
+    assert "characteristically" not in dictionary.ATOMS["Vr"]
+    assert "two or more places" in dictionary.ATOMS["Wh"] and "would" not in dictionary.ATOMS["Pu"]
+    assert not any("hard incompatibilism or" in v for v in freewill.LABELS.values())
+    assert not any("grounds" in v for v in wager.LABELS.values())
+    assert set(seminar.CLASHES) == set(seminar.SEMINAR)
+
+
+def test_no_tests_after_main():
+    """A test defined after the __main__ block never runs (one was once appended there)."""
+    src = Path(__file__).read_text()
+    assert "def test_" not in src[src.index("if __name__ == " + '"__main__"'):]
+
+
+# Spot-check fixes, group Y (2026-11-29).
+def test_spot_check_group_y():
+    """Expert spot-check: selection cites no genic pluralists on the gene's-eye view and notes the
+    one sense of "acts on"; Foley lands on "rational beliefs can be inconsistent"; BonJour keeps
+    the analytic-synthetic line (variant core); concept origin is a side line; one plain line
+    for the three further analyses; Goldman 1976/1979; structural realism and constructive
+    empiricism leave REALISM open (consistent with what they keep); unsourced labels unnamed;
+    Parfit without Baker's name; joined views marked combines; the "we" note shows once."""
+    import apriori
+    import contextualism
+    import credence
+    import export
+    import identity
+    import justice
+    import knowledge_analysis
+    import quantum
+    import science
+    import selection
+    from dictionary import WE_NOTE, atom_notes
+    from lattice import worlds
+    from reasons import REASONS
+    by = lambda mod: {tuple(p["drop"]): p for p in _named(mod)}
+    gene = by(selection)[("BOOKKEEPING", "NOGENESELECTION")]
+    assert "Sterelny" not in export.source_text(gene) and "Dawkins 1982" in export.source_text(gene)
+    assert all(any("Hull 1980" in n for n in atom_notes()[a]) for a in ("Gj", "Ok"))
+    foley = by(credence)[("BELIEFFIRST", "CONJCLOSE", "CONSISTENT")]
+    assert foley["name"] == "rational beliefs can be inconsistent" and foley["extra"] == ["CONJCLOSE"]
+    assert export.source_text(foley) == "Foley 1992; Christensen 2004"
+    assert "Foley" not in export.source_text(by(credence)[("BELIEFFIRST", "CONJCLOSE")])
+    assert "Moon & Jackson" in REASONS["BELIEFROUTE"]["for"] and "Moon" not in REASONS["BELIEFROUTE"]["against"]
+    bj = by(apriori)[("APUNREV", "CONCEPTEMP", "EMPIRICISM", "REVISABLE")]
+    assert bj["name"].startswith("moderate rationalism") and bj["extra"] == ["APUNREV"]
+    assert "APDISTINCTION" not in bj["drop"] and "BonJour 1998" in export.source_text(bj)
+    assert not [p for p in _named(apriori) if "; " in p["name"] or "concept" in p["name"]]
+    assert all(len(p.get("also", [])) == 1 for p in _named(apriori))
+    rel = by(knowledge_analysis)[("JTB", "KMENTAL", "NOBIV", "NOFALSELEMMA")]
+    assert rel["plain"].count(". ") == 0 and "reliable process" in rel["plain"]
+    data = export.build()
+    assert not [t for t in (export.source_text(p) for d in data["debates"] for p in d["positions"]) if "Goldman 1967" in t]
+    assert "knows that p entails q, and deduces q" in REASONS["KCLOSURE"]["for"]
+    for key in science.SUSPENDS:
+        p = next(p for p in _named(science) if set(key) <= set(p["drop"]) and p.get("suspends"))
+        kept = [a for a in science.AXIOMS if a.id not in p["drop"]]
+        for c in p["suspends"]:
+            ax = next(a for a in science.AXIOMS if a.id == c)
+            sat = lambda want: any(all(k.holds(w) for k in kept) and ax.holds(w) == want
+                                   for w in worlds(list(science.ATOMS)))
+            assert sat(True) and sat(False), (p["name"], c)
+        assert p["suspends"] == ["REALISM"]
+    assert not [p for p in export.debate(quantum)["positions"] if p["drop"] == ["MEASUREMENTPROBLEM"] and p.get("named")]
+    assert not [p for p in _named(contextualism) if not export.source_text(p)]
+    parfit = by(identity)[("ANIMAL", "BRAIN", "BRANCH", "IDMATTERS", "SOUL")]
+    assert "constitution" not in parfit["name"] and "Baker" not in export.source_text(parfit)
+    hybrid = by(justice)[("BASES", "LIBERTY")]
+    assert hybrid.get("combines") and not by(justice)[("MERIT", "NOINTERFERE")].get("combines")
+    assert data["onceNotes"] == [WE_NOTE]
+
+
+# Spot-check fixes, group X (2026-11-29).
+def test_spot_check_group_x():
+    """Omniscience is conditional on bivalence (no open future with God knowing future acts);
+    Kim's exclusion view keeps PRODUCTION; metaethics without "robust" and without literal
+    "unnamed"; Bp is "in every case"; Plantinga holds the base free will defense and Swinburne
+    the free will theodicy; nihilism unnamed; retributivism and Feinberg named in punishment."""
+    import export, causation, time_fatalism, metaethics, abortion, theology, meaning_of_life, punishment
+    from dictionary import ATOMS, atom_notes
+    by = lambda m: {tuple(p["drop"]): p for p in export.debate(m)["positions"]}
+    ax = {a.id: a for m in (time_fatalism, causation, abortion, punishment) for a in m.AXIOMS}
+    assert ax["OMNISCIENT"].formula == "Y ∧ Bi → Fk"
+    tf = by(time_fatalism)
+    assert all(len(d) == 2 for d in tf if "BIVALENCE" in d), [d for d in tf if "BIVALENCE" in d]
+    assert "Taylor 1962" in export.source_text(tf[("LEEWAY",)])
+    kim = by(causation)[("NOCOMPETE", "SIMPLEDEP", "TRANSFER")]
+    assert kim["name"] == "exclusion: causes compete" and "Kim 1998" in export.source_text(kim)
+    assert "every other cause of it is also a sufficient cause" in ax["PRODUCTION"].claim
+    me = by(metaethics)
+    assert "robust" not in ATOMS["T"] and any("Blackburn 1993" in n for n in atom_notes()["T"])
+    assert all(p["name"] != "unnamed" for p in me.values())
+    assert not me[("BELIEFNOMOTIVE", "OPENQ")].get("named")
+    assert "for any reason" in ATOMS["Bp"] and "in every case" in ax["KILLWRONG"].claim
+    th = export.debate(theology)["positions"]
+    base = next(p for p in th if p.get("named") and p["name"] == "the free will defense; skeptical theism")
+    assert "NOANGELS" in base["drop"] and "Plantinga 1974" in export.source_text(base)
+    sw = by(theology)[("ALLFEASIBLE", "GRATUITOUS", "INSCRUTABLE", "LOVENOHIDING", "NATFREE", "NATONLY")]
+    assert sw["name"] == "free will theodicy" and sw["sources"] == [{"view": "free will theodicy", "sources": "Swinburne 1998"}]
+    for d, p in by(meaning_of_life).items():
+        assert "meaning without God" not in p["name"]
+        assert "MEANINGFUL" not in d or not p.get("named")
+    pu = by(punishment)
+    assert pu[("CONTROLP",)]["name"] == "retributivism: outcomes affect desert"
+    assert export.source_text(pu[("CONTROLP",)]) == "Kant 1797; M. Moore 1997"
+    assert "Feinberg 1965" in export.source_text(pu[("GROUNDS",)])
+    assert ax["NOMEANS"].formula == "Cs → Rt" and "deserves it" in ax["NOMEANS"].claim
 
 
 if __name__ == "__main__":

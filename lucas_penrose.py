@@ -1,5 +1,11 @@
 """Lucas-Penrose cluster: does Gödel's theorem show minds are not machines?
 
+The step from functionalism to the Gödel argument has two links: functionalism
+makes our reasoning the output of a formal system (FUNCCOMP: Fn → Oa), and
+that system is consistent (CONSISTENTREASON: Oa → Mc). Each link is a
+separate reply: non-computable functionalism drops the first, the
+inconsistency reply (Turing 1950) the second.
+
 Shares FUNCTIONALISM (atom Fn) with machine minds. Run: uv run lucas_penrose.py
 """
 import machine_minds
@@ -9,7 +15,7 @@ from report import namer, report_cluster
 
 FUNCTIONALISM = next(a for a in machine_minds.AXIOMS if a.id == "FUNCTIONALISM")
 
-ATOMS = atoms("Mc", "Gs", "Fn", "Ud")
+ATOMS = atoms("Mc", "Oa", "Gs", "Fn", "Ud")
 
 AXIOMS = [
     Axiom("KNOWOWNGODEL", "We can know that our own Gödel sentence is true.",
@@ -19,11 +25,16 @@ AXIOMS = [
           "if we are one, we cannot know it.", "Mc → ¬Gs",
           lambda w: not w["Mc"] or not w["Gs"],
           proof="lean/AuditMind.lean: MindAudit.SYSTEMNOGODEL"),
-    Axiom("FUNCCOMP", "If functionalism is true, our reasoning is a consistent formal "
-          "system (contested: functional roles might be realized non-computably, and our "
-          "reasoning might be inconsistent).",
-          "Fn → Mc", lambda w: not w["Fn"] or w["Mc"],
+    Axiom("FUNCCOMP", "If functionalism is true, human mathematical reasoning is the output of "
+          "some formal system.",
+          "Fn → Oa", lambda w: not w["Fn"] or w["Oa"],
+          sources="Lucas 1961; Penrose 1989",
           proof="lean/AuditMind.lean: MindAudit.FUNCCOMP"),
+    Axiom("CONSISTENTREASON", "If human mathematical reasoning is the output of some formal "
+          "system, that system is consistent.",
+          "Oa → Mc", lambda w: not w["Oa"] or w["Mc"],
+          sources="Lucas 1961; denied by Turing 1950",
+          proof="lean/AuditMind.lean: MindAudit.CONSISTENTREASON"),
     FUNCTIONALISM,
     Axiom("UNDECIDABLEIFSYS", "If our reasoning is a consistent formal system, some truths are "
           "absolutely undecidable for us.", "Mc → Ud",
@@ -38,7 +49,9 @@ AXIOMS = [
 LABELS = {frozenset({k}): v for k, v in {
     "KNOWOWNGODEL": "we cannot know our own consistency (Putnam; Benacerraf 1967)",
     "SYSTEMNOGODEL": "knowing is not proving",
-    "FUNCCOMP": "functionalism without computationalism, or we are inconsistent (Turing 1950)",
+    "FUNCCOMP": "functionalism without computationalism: functional roles realized in a way no "
+                "formal system captures",
+    "CONSISTENTREASON": "we are an inconsistent formal system (Turing 1950)",
     "FUNCTIONALISM": "the mind is not a machine (Lucas 1961; Penrose 1989)",
     "UNDECIDABLEIFSYS": "machines need not face undecidable truths",
     "NOIGNORABIMUS": "absolutely undecidable truths exist",

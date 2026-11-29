@@ -15,10 +15,11 @@ ATOMS = atoms("Ft", "Dg", "Mv", "Y", "Z")
 
 AXIOMS = [
     Axiom("FINETUNED", "The constants are fine-tuned for life.", "Ft", lambda w: w["Ft"]),
-    Axiom("EXPLAIN", "Fine-tuning needs design or a multiverse to explain it.",
+    Axiom("EXPLAIN", "Fine-tuning needs design or a physical multiverse to explain it.",
           "Ft → Dg ∨ Mv", lambda w: not w["Ft"] or w["Dg"] or w["Mv"],
           proof="lean/AuditTheology.lean: TheoGod.EXPLAIN"),
-    Axiom("NOMULTIVERSE", "There is no multiverse.", "¬Mv", lambda w: not w["Mv"]),
+    Axiom("NOMULTIVERSE", "There is no physical multiverse: no many universes in which the "
+          "physical constants differ.", "¬Mv", lambda w: not w["Mv"]),
     Axiom("DESIGNGOD", 'If the universe was designed, God exists.', "Dg → Y",
           lambda w: not w["Dg"] or w["Y"],
           sources="denied by Hume 1779, Dialogues V, XI (Philo)",
@@ -30,7 +31,8 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "FINETUNED": "no real fine-tuning",
-    "EXPLAIN": "fine-tuning needs no further explanation (observation selection: Sober 2003)",
+    "EXPLAIN": "fine-tuning needs no further explanation: a brute fact, or observation selection "
+               "(Sober 2003)",
     "NOMULTIVERSE": "multiverse explanation",
     "DESIGNGOD": "designer that is not God (Hume 1779)",
     "GODNONNAT": "naturalistic theism",

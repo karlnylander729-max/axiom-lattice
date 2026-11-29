@@ -39,7 +39,7 @@ AXIOMS = [
     _get(truth, "LIARMEANS"),
     _get(truth, "TSCHEMA"),
     Axiom("LIARCONTRADICTION", "With excluded middle, a meaningful liar sentence and transparent "
-          "truth, the liar is both true and not true, so some contradiction is true.",
+          "truth, the liar is both true and false, so some contradiction is true.",
           "Lm ∧ Ts ∧ El → Xc",
           lambda w: not (w["Lm"] and w["Ts"] and w["El"]) or w["Xc"],
           sources="Priest 2006; Field 2008",

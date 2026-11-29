@@ -28,7 +28,9 @@ EXPLANATIONS = {
         "A perfect God would create a world that no feasible world beats. "
         "If all worlds are feasible and an evil-free world is better, no evil exists. "
         "Gratuitous evil and nonresistant nonbelief raise the same problem. "
-        "A perfectly loving God would allow neither."),
+        "A perfectly loving God would allow neither. "
+        "For some evils we know of no good that would justify them; skeptical theists deny that "
+        "such evil must be gratuitous."),
     "epistemology": (
         "Do we know ordinary facts about the external world?",
         "We seem to know that we have hands. "
@@ -40,13 +42,15 @@ EXPLANATIONS = {
         "If statements about the future are already true, past facts seem to fix our acts. "
         "God's foreknowledge seems to do the same. "
         "With the past fixed, no one could do otherwise. "
-        "Escape means denying bivalence, eternalism, God's foreknowledge, or that these truths are hard facts."),
+        "Escape means denying bivalence, eternalism, God's foreknowledge, that God's knowledge is in time, "
+        "or that these truths are hard facts."),
     "identity": (
         "What makes a person at one time the same person at a later time?",
-        "Psychological continuity seems to suffice for survival. "
-        "But in fission, one person would then be identical to two later people. "
+        "Psychological continuity seems to suffice for personal identity over time. "
+        "But in fission, if only one person exists before the split, that person would then be "
+        "identical to two later people. "
         "No one can be identical to two distinct people. "
-        "Rival views say that we are human animals, or immaterial souls, but not both."),
+        "Rival views say that we are human animals, immaterial souls, or that we go where our brain goes."),
     "mathematics": (
         "Do abstract mathematical objects exist, and how could we know about them?",
         "Mathematical knowledge needs mathematical truth. "
@@ -57,8 +61,9 @@ EXPLANATIONS = {
         "What can justify punishing someone?",
         "Punishment needs a justification: retribution or good consequences. "
         "Retribution needs basic desert, and basic desert needs source freedom. "
-        "Good consequences would sometimes justify punishing the innocent, which seems never justified. "
-        "If only control counts, a failed attempt and a completed crime deserve the same."),
+        "Good consequences alone would sometimes justify punishing the innocent, which seems never justified, "
+        "unless a separate principle of retribution limits punishment to the guilty. "
+        "If only control counts, retribution punishes a failed attempt and a completed crime the same."),
     "ethics": (
         "May we harm one person to save many?",
         "Act consequentialism says: do whatever makes the outcome best. "
@@ -100,7 +105,8 @@ EXPLANATIONS = {
         "What makes a distribution of income and goods just?",
         "No one deserves their talents. "
         "If deserving income needs deserving the talents behind it, no one deserves market income. "
-        "Justice may need a pattern of distribution, perhaps one chosen behind a veil of ignorance. "
+        "Justice may need what people hold to fit a pattern of distribution. "
+        "Principles chosen behind a veil of ignorance govern the basic structure of society, and they may need such a pattern. "
         "But free exchanges upset any pattern, so keeping one needs constant interference with what people hold and transfer."),
     "politics": (
         "Can any state have legitimate authority over its citizens?",
@@ -136,7 +142,7 @@ EXPLANATIONS = {
     "finetuning": (
         "Does the fine-tuning of physical constants for life point to a designer?",
         "The constants of physics seem fine-tuned for life. "
-        "Explaining this seems to need design or a multiverse. "
+        "Explaining this seems to need design or a physical multiverse of universes with different constants. "
         "Without a multiverse, design follows, and the designer seems to be God. "
         "A God who is not a natural being conflicts with naturalism."),
     "truth": (
@@ -152,9 +158,10 @@ EXPLANATIONS = {
         "On the difference-making view, sufficient causes need not compete. "
         "But in preemption, a cause brings about the effect without making a difference, at least on the "
         "simple definition. "
-        "So causation seems to be more than simple difference-making. "
-        "Process theories say causation is a physical process, not difference-making, and they deny "
-        "the exclusion principle."),
+        "So causation seems not to be simple counterfactual dependence, though it may be "
+        "difference-making in a wider sense. "
+        "Process theories say causation is the transfer of a conserved quantity, not difference-making, "
+        "and they deny the exclusion principle."),
     "population": (
         "How do we compare outcomes that contain different people or different numbers of people?",
         "One view: an outcome is worse only if it is worse for someone. "
@@ -229,6 +236,7 @@ EXPLANATIONS = {
         "Can God know what free creatures would do in any situation?",
         "Middle knowledge needs true counterfactuals of creaturely freedom. "
         "These may leave some worlds not feasible for God. "
+        "Transworld depravity is stated with them. "
         "Yet true counterfactuals seem to need grounds, and nothing seems to ground free choices. "
         "If they are hard facts fixed before creation, no one can do otherwise."),
     "knowledge_analysis": (
@@ -283,8 +291,9 @@ EXPLANATIONS = {
         "Is it worse to harm someone as a means than as a side effect?",
         "Turning a trolley onto one person to save five seems permissible. "
         "Pushing one person off a footbridge to save five seems wrong. "
-        "The doctrine of double effect explains this: pushing uses the one as a means. "
-        "Yet the loop case uses the one as a means and still seems permissible."),
+        "One explanation, the means principle at the core of the doctrine of double effect, is that pushing uses the one as a means. "
+        "Yet the loop case uses the one as a means and still seems permissible. "
+        "And if killing is worse than letting die, a bystander may not turn the trolley either."),
     "virtue": (
         "Is a right act what a virtuous person would do?",
         "Virtue ethics says an act is right if a virtuous agent would typically do it. "
@@ -314,7 +323,8 @@ EXPLANATIONS = {
         "Suppose meaning needs no objective value. "
         "Then a man who loves rolling a stone uphill forever lives meaningfully, which seems false. "
         "If meaning needs objective value, no life is meaningful if, as some argue, nothing has such value. "
-        "Meaning may also seem to need God or importance in the universe as a whole."),
+        "Meaning may also seem to need God or importance in the universe as a whole. "
+        "One argument says meaning needs God because objective value needs God."),
     "wellbeing": (
         "What makes a life go well for the one who lives it?",
         "Well-being may be experience, desire satisfaction, or goods on an objective list. "

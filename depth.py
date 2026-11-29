@@ -58,7 +58,8 @@ ATOM_STATUS = {
     "N": _d("Mind", "Mental.NonPhysical"),
     "C": ("thesis", "Mental causation; epiphenomenalists deny it."),
     "K": ("empirical", "Causal closure rests mainly on the record of physics."),
-    "O": ("thesis", "Systematic overdetermination of behaviour; Lean's Overdetermined covers only one effect, so the atom is not defined by it."),
+    "O": ("thesis", "Two distinct sufficient causes of behaviour, systematically; Lean's Overdetermined (and OverAudit.O) covers only one effect, so the atom is not defined by it."),
+    "Od": ("thesis", "Genuine (counterfactually independent) overdetermination of behaviour, systematically; OverAudit.Od covers only one effect."),
     "Pr": ("thesis", "The production reading of causation; difference-making theorists deny it."),
     "Z": ("thesis", "The denial of metaphysical naturalism."),
     # metaethics, theology, epistemology
@@ -78,10 +79,13 @@ ATOM_STATUS = {
     "Fk": ("thesis", "Infallible foreknowledge; open theists deny it."),
     "Ht": _d("NoChoice", "World.AboutPast"),
     "Hb": _d("NoChoice", "World.AboutPast"),
+    "Ot": ("thesis", "Whether God's knowledge is in time; the timeless view (Boethius) denies it."),
     # personal identity, mathematics, science
     "Ps": _d("Experience", "Survival.Ps"),
     "Fi": ("thesis", "A modal statement about fission cases."),
     "Ib": _d("Metaphysics", "Fission.Ib"),
+    "On": _d("Metaphysics", "Fission.On"),
+    "Bv": ("thesis", "The physical (brain) criterion of personal identity; psychological and animalist views deny it."),
     "Mt": ("normative", "What matters in survival is an evaluative question."),
     "Ab": _d("Metaphysics", "Mereology.Ab"),
     "So": ("posit", "Immaterial souls are the basic posit of substance dualism."),
@@ -90,12 +94,15 @@ ATOM_STATUS = {
     "Km": _d("Logic", "Math.Km"),
     "Ix": _d("AuditScience", "SciMain.Ix"),
     "Sr": _d("AuditScience", "SciMain.Sr"),
+    "Qs": _d("AuditScience", "SciMain.Qs"),
+    "Qb": ("normative", "A statement about epistemic reasons: what we have good reason to believe."),
     # punishment, ethics, death
     "Pn": ("normative", "Justified punishment is a normative statement."),
     "Rt": ("normative", "A normative ground of punishment."),
     "Cs": ("normative", "A normative ground of punishment."),
     "De": ("normative", "Basic desert is a normative relation."),
     "Pi": ("normative", "A statement about what is justified."),
+    "Lt": ("normative", "A principle that limits who may be punished, and its ground."),
     "Ac": ("normative", "A first-order normative theory."),
     "Dm": ("normative", "A statement about what morality needs."),
     "Fb": ("normative", "A statement about what is permissible."),
@@ -146,6 +153,8 @@ ATOM_STATUS = {
     "Lm": _d("Logic", "Truth.Lm"),
     "Ts": _d("Logic", "Truth.Ts"),
     "Cf": _d("Metaphysics", "Causation.Cf"),
+    "Ww": _d("Metaphysics", "Causation.Ww"),
+    "Th": ("thesis", "The conserved-quantity theory of causation; difference-making theorists deny it."),
     "Pe": _d("Metaphysics", "Causation.Pe"),
     # population, persistence, machine minds
     "Pv": ("normative", "The person-affecting restriction on betterness."),
@@ -164,8 +173,10 @@ ATOM_STATUS = {
     "Lb": ("empirical", "Libet's timing data."),
     "Cw": _d("AuditMind", "MindAudit.Cw"),
     "Mc": _d("AuditMind", "MindAudit.Mc"),
+    "Oa": _d("AuditMind", "MindAudit.Oa"),
     "Gs": _d("AuditMind", "MindAudit.Gs"),
     "Vi": ("normative", "A statement about what justice is."),
+    "Bj": ("normative", "A statement about what the principles of justice apply to."),
     "Mx": ("normative", "A statement about rational choice."),
     "Ut": ("normative", "A statement about what justice needs."),
     "Wf": ("normative", "A statement about the best outcome."),
@@ -181,6 +192,7 @@ ATOM_STATUS = {
     "Ij": ("normative", "Epistemic justification is normative."),
     "Nj": ("normative", "A statement about epistemic justification."),
     "Ie": ("normative", "A statement about epistemic justification."),
+    "Qc": ("normative", "A statement about reasons to prefer a theory (corroboration)."),
     "Tr": ("thesis", "The reality of time; McTaggart denies it."),
     "As": ("thesis", "The A-theory of time."),
     "Xa": _d("AuditMetaphysics", "MetaAudit.Xa"),
@@ -197,9 +209,10 @@ ATOM_STATUS = {
     "Ne": ("empirical", "That earthquakes and disease cause suffering is observed."),
     "Fa": ("posit", "Fallen non-human free creatures are a posit of Plantinga's defense."),
     "Gr": _d("Theology", "Creation.Gratuitous"),
+    "Uv": ("empirical", "Whether we know of a good that would justify God in allowing a given evil is a fact about what we know."),
     "Nr": ("empirical", "Whether nonresistant nonbelievers exist is an empirical matter."),
     # punishment, action, justice extras
-    "Pc": ("normative", "A statement about desert."),
+    "Pc": ("normative", "A statement about how much to punish."),
     "Sx": _d("Reasons", "Deviant.Sx"),
     "Dv": _d("Reasons", "Deviant.Dv"),
     "Ak": _d("Reasons", "Akrasia.Ak"),
@@ -253,12 +266,14 @@ ATOM_STATUS = {
     # a priori knowledge and concepts
     "Ap": _d("Reasons", "APriori.Ap"),
     "Ad": ("thesis", "The analytic-synthetic distinction; Quine denies it."),
+    "Ys": _d("AuditEpistemology", "AEApriori.Ys"),
     "Im": _d("Logic", "Revision.Im"),
     "Ni": _d("AuditEpistemology", "AEConcepts.Ni"),
     "Hy": _d("AuditEpistemology", "AEConcepts.Hy"),
     # belief and credence
     "Fc": _d("AuditEpistemology", "AELottery.Fc"),
     "Bb": _d("AuditEpistemology", "AELottery.Bb"),
+    "Bk": _d("AuditEpistemology", "AELottery.Bk"),
     "Cj": ("normative", "A closure norm on rational belief."),
     "Cb": ("normative", "A consistency norm on rational belief."),
     # Sleeping Beauty
@@ -273,7 +288,8 @@ ATOM_STATUS = {
     "Mg": ("empirical", "Whether peers disagree about disagreement is observed."),
     # trolley cases and double effect
     "Sw": ("normative", "A verdict on a case: whether turning is permissible."),
-    "Dx": ("normative", "The doctrine of double effect, a moral principle."),
+    "Dx": ("normative", "The means principle, the core of the doctrine of double effect: a moral principle."),
+    "Da": ("normative", "The doctrine of doing and allowing, a moral principle."),
     "Lp": ("normative", "A verdict on a case: whether turning is permissible."),
     "It": ("thesis", "A statement about what permissibility depends on; Thomson and Scanlon deny it."),
     "Sf": ("normative", "A statement about a duty in a case."),
@@ -296,6 +312,7 @@ ATOM_STATUS = {
     "Bf": ("normative", "A statement that an act is permissible in some cases."),
     "Fl": ("normative", "A principle about the wrong of killing."),
     "Kf": ("normative", "A statement that an act is seriously wrong."),
+    "By": ("normative", "A statement that an act is permissible in most cases."),
     "Pq": ("normative", "A statement about who has a right to life."),
     "Iw": ("normative", "A statement that an act is seriously wrong."),
     "Bo": ("normative", "A statement about the scope of a right."),
@@ -334,6 +351,8 @@ ATOM_STATUS = {
     # meaning of life
     "Ml": ("normative", "A statement that some lives have meaning, an evaluative status."),
     "Mo": ("thesis", "Objectivism about meaning in life."),
+    "Mj": ("thesis", "The theistic thesis about meaning in life."),
+    "Vo": ("thesis", "A thesis that objective value depends on God."),
     "Sy": ("normative", "A verdict on a case: whether a life is meaningful."),
     "Ci": ("thesis", "A statement about cosmic significance."),
     # well-being
@@ -432,6 +451,7 @@ ATOM_STATUS = {
     "We": _d("AuditScience", "SciQuantum.We"),
     "Fv": ("posit", "A preferred frame is a posit no observation can test."),
     "Os": ("thesis", "Realism about quantum systems."),
+    "Qd": ("thesis", "Preparation independence, an assumption of the PBR theorem."),
     "Qr": ("thesis", "Indeterminism at measurement; it depends on the interpretation."),
     "Bq": ("thesis", "A thesis about what quantum probabilities are."),
     # transcendental idealism
@@ -656,6 +676,7 @@ AXIOM_KIND = {
     # mind
     "QUALIA": PREMISE, "GAP": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "MENTCAUSE": PREMISE, "CLOSURE": PREMISE,
     "NOIDENTITY": PREMISE, "EXCLUSION": PROVEN, "PRODUCTION": PREMISE,
+    "GENUINEOVER": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "NOOVER": PREMISE, "BRIDGE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PHYSAGENT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "MINDNAT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "NATONLY": PREMISE,
@@ -669,7 +690,8 @@ AXIOM_KIND = {
     "INFEASIBLEFREE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "GODNONNAT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NATEVIL": PREMISE,
     "NATURALISEVIL": ("proven", "Natural evil is a kind of evil by the meaning of the term."),
     "GRATUITOUSISEVIL": ("proven", "Gratuitous evil is a kind of evil by the meaning of the term; the Lean definition of Gratuitous also needs evil in the actual world."),
-    "NATFREE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOANGELS": PREMISE, "GRATUITOUS": PREMISE,
+    "NATFREE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOANGELS": PREMISE, "GRATUITOUS": PREMISE, "INSCRUTABLE": PREMISE,
+    "NOSEEUM": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "NOGRATUITOUS": PROVEN, "HIDDEN": PREMISE, "LOVENOHIDING": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # epistemology
     "EXTKNOW": PREMISE, "KCLOSURE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOBIV": PREMISE,
@@ -677,7 +699,8 @@ AXIOM_KIND = {
     # time and fatalism
     "BIVALENCE": PREMISE, "TRUTHFIX": PROVEN, "PASTTRUTH": PREMISE,
     "ETERNAL": PREMISE, "ETERNALBIV": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "OMNISCIENT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
-    "FOREFIX": PROVEN, "PASTBELIEF": PREMISE, "FIXNOLEEWAY": PROVEN,
+    "FOREFIX": PROVEN, "PASTBELIEF": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "FIXNOLEEWAY": PROVEN,
+    "INTIME": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # personal identity
     "PSYCH": PREMISE, "FISSION": PREMISE, "BRANCH": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "ONEONE": ("proven", "Identity is transitive: one person cannot be identical to two distinct people."),
@@ -685,6 +708,8 @@ AXIOM_KIND = {
     "ANIMALBIO": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "SOUL": PREMISE, "SOULNOTPSY": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "SOULNONPHYS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "ONEKIND": ("proven", "Animals are material organisms and souls are immaterial by definition."),
+    "ONEORIGINAL": PREMISE, "SHAREDSTAGES": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "BRAIN": PREMISE,
+    "BRAINPSY": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "ANIMALBRAIN": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "SOULBRAIN": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # mathematics
     "MATHKNOW": PREMISE,
     "FACTIVE": ("proven", "Knowledge is factive."),
@@ -693,7 +718,7 @@ AXIOM_KIND = {
     "ABSNAT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # punishment
     "PUNISH": PREMISE, "GROUNDS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "RETDESERT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
-    "DESERTREQ": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "SCAPEGOAT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOSCAPEGOAT": PREMISE,
+    "DESERTREQ": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "SCAPEGOAT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NORETLIMIT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOSCAPEGOAT": PREMISE,
     "NOMEANS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "HARSHER": PREMISE, "CONTROLDESERT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "CONTROLP": PREMISE,
     # ethics
@@ -716,6 +741,8 @@ AXIOM_KIND = {
     "CPSOURCE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # science
     "SUCCESS": PREMISE, "NMA": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "IBE": PREMISE, "PASTFALSE": PREMISE,
+    "NMASTRUCT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "STRUCTURECONTENT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "REASONTOBELIEVE": PREMISE, "PMIREASON": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "PMI": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # language
     "EXTERNALISM": PREMISE, "PRIVACCESS": PREMISE, "EXAPRIORI": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
@@ -723,8 +750,8 @@ AXIOM_KIND = {
     "APRIORIWATER": ("proven", "Frame.K validates transmission (theorem `closure`); Wright and Davies deny transmission, which needs a semantics without closure."), "NOAPWATER": PREMISE, "SEMANTICNOBIV": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # justice
     "MERIT": PREMISE, "BASES": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "LOTTERY": PREMISE,
-    "BASICINCOME": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PATTERNED": PREMISE, "LIBERTY": PREMISE,
-    "LIBERTYUPSETS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOINTERFERE": PREMISE, "VEILPATTERN": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "INCOMEDESERT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PATTERNED": PREMISE, "LIBERTY": PREMISE,
+    "LIBERTYUPSETS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOINTERFERE": PREMISE, "VEILSTRUCTURE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "STRUCTUREPATTERN": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "VEIL": PREMISE,
     # politics
     "AUTONOMY": PREMISE, "AUTHORITY": PREMISE, "AUTONOMYNOAUTH": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
@@ -765,6 +792,9 @@ AXIOM_KIND = {
     "NOCOMPETE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "PREEMPTION": PREMISE,
     "PREEMPTFAIL": ("proven", "Pe says some causes make no difference, which contradicts Cf by meaning."),
+    "SIMPLEDEP": PREMISE,
+    "SIMPLEISDIFF": ("proven", "Simple counterfactual dependence is the case of difference-making with no other fact kept the same."),
+    "TRANSFER": PREMISE, "PROCESSNOTDIFF": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # population
     "PERSONAFFECT": PREMISE, "NONIDENTITY": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "WRONGCHOICE": PREMISE,
     "AXIOLOGYTRADEOFF": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
@@ -789,6 +819,7 @@ AXIOM_KIND = {
     # Lucas-Penrose
     "KNOWOWNGODEL": PREMISE,
     "SYSTEMNOGODEL": ("proven", "Follows from the Lean definitions of its atoms."),
+    "CONSISTENTREASON": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "FUNCCOMP": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "UNDECIDABLEIFSYS": ("proven", "Follows from the Lean definitions of its atoms."),
     "NOIGNORABIMUS": PREMISE,
@@ -808,6 +839,7 @@ AXIOM_KIND = {
     "COUNTERPARTNOTSELF": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "DERE": PREMISE,
     # induction
     "INDUCTIONJ": PREMISE, "NEEDSNONCIRC": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOINDJUST": PREMISE,
+    "CORROBORATION": PREMISE, "PREFERNEEDSIND": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "IBEIND": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # McTaggart
     "TIMEREAL": PREMISE, "NEEDSA": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "ACONTRA": PREMISE,
@@ -819,7 +851,7 @@ AXIOM_KIND = {
     # Molinism
     "MIDDLEKNOW": PREMISE,
     "MKCCF": ("proven", "Middle knowledge is knowledge of counterfactuals of freedom, and knowledge is factive."),
-    "TRANSWORLD": PREMISE, "TWDNOGOOD": PROVEN, "GOODFEASIBLE": PREMISE, "CCFINFEAS": PROVEN, "GROUNDING": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "TRANSWORLD": PREMISE, "TWCCF": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "TWDNOGOOD": PROVEN, "GOODFEASIBLE": PREMISE, "CCFINFEAS": PROVEN, "GROUNDING": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "NOGROUNDS": PREMISE, "HARDCCF": PREMISE, "HARDCCFFIX": PROVEN,
     # analysis of knowledge
     "FALLIBLE": PREMISE, "GETTIERCASE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "BARNCASE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "ANTILUCK": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
@@ -843,13 +875,16 @@ AXIOM_KIND = {
     "PURISM": PREMISE, "DISAGREE": PREMISE, "CXNODISAGREE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOASSESSREL": PREMISE,
     "CXANSWER": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "INVARIANTANSWER": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "DISQUOTATION": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # a priori knowledge and concepts
-    "MATHAP": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "EMPIRICISM": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "REVISABLE": PREMISE, "ANALYTICFIXED": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "MATHAP": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "EMPIRICISM": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "REVISABLE": PREMISE,
+    "MATHSYNTHETIC": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "APDISTINCTION": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "ANALYTICFIXED": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "APUNREV": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "CONCEPTLEARN": PREMISE, "LEARNNATIVE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "CONCEPTEMP": PREMISE,
     # belief and credence
     "LOCKEAN": PREMISE, "CONJCLOSE": PREMISE, "CONSISTENT": PREMISE,
     "LOTTERYPARADOX": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "BELIEFFIRST": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOPROBBELIEF": PREMISE,
+    "THRESHOLDBASIC": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "BELIEFROUTE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # rational disagreement
     "REASONABLEDIS": PREMISE, "PERMLUCK": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOLUCK": PREMISE, "EQUALWEIGHT": PREMISE,
     "METADISAGREE": PREMISE, "SELFUNDERMINE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PERMSTEAD": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
@@ -861,6 +896,7 @@ AXIOM_KIND = {
     "LOOPMEANS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "DDEINTENT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOINTENT": PREMISE, "SELFCOST": PREMISE,
     "NOSACRIFICE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "DDENOTAC": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "DOINGALLOWING": PREMISE, "DDASWITCH": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # virtue ethics
     "VIRTUERIGHT": PREMISE, "VIRTUERIVAL": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "DEONTOLOGY": PREMISE, "DEONCONSTR": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "GUIDANCE": PREMISE, "NOGUIDE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "SELFIMPROVE": PREMISE, "VIRTUENOTSELF": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
@@ -874,7 +910,7 @@ AXIOM_KIND = {
     # abortion
     "PERMISSIBLE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "FUTURELIKEOURS": PREMISE, "FLOFETUS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "KILLWRONG": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "PERSONVIEW": PREMISE, "PERSONFETUS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PERSONINFANT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
-    "NOINFANTICIDE": PREMISE, "VIOLINIST": PREMISE, "BODYRIGHTS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PEOPLESEEDS": PREMISE, "KILLWRONGCASES": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "NOINFANTICIDE": PREMISE, "VIOLINIST": PREMISE, "BODYRIGHTS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PEOPLESEEDS": PREMISE, "KILLWRONGMOST": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "GOODSAMARITAN": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "KILLWRONGCASES": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # human genetic engineering
     "THERAPY": PREMISE, "NOLINE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOPRINCIPLEDLINE": PREMISE, "BENEFICENCE": PREMISE,
     "BENEFICENCEENH": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "BENEFICENCEWC": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "GIFTEDNESS": PREMISE,
@@ -896,7 +932,7 @@ AXIOM_KIND = {
     "WRONGKIND": PREMISE, "WKRFIT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "FITACTS": PREMISE, "CONSPRIORITY": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # meaning of life
     "MEANINGFUL": PREMISE, "SISYPHUS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOTSISYPHUS": PREMISE, "NOOBJVALUE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
-    "COSMICNEED": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "COSMIC": PREMISE, "GODNEED": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "COSMICNEED": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "COSMIC": PREMISE, "GODNEED": PREMISE, "MEANINGGOD": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "GODVALUE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOGODVALUE": PREMISE,
     # well-being
     "THREEVIEWS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "STRANGER": PREMISE, "DESIRESTRANGER": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "RESONANCE": PREMISE,
     "LISTALIEN": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
@@ -953,6 +989,7 @@ AXIOM_KIND = {
     "COMPLETE": PREMISE, "LINEAR": PREMISE, "DETERMINATE": PREMISE,
     "MEASUREMENTPROBLEM": ("proven", "Follows from the linear mathematics of quantum states, not from a disputed metaphysics. Lean proves it in a toy model (natural-number amplitudes) where Wq is the eigenstate-eigenvalue rule."),
     "INCOMPLETE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "FOLIATION": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOFRAME": PREMISE, "PSIONTIC": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "PREPINDEP": PREMISE,
     "REALSTATES": PREMISE, "COLLAPSECHANCE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PROBRULE": PREMISE, "BRANCHPROBABILITY": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # spacetime
     "ABSOLUTEROTATION": PREMISE, "BUCKET": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "SHIFTDISTINCT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "SHIFTNOREASON": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
@@ -1044,6 +1081,7 @@ AXIOM_KIND = {
     "RICHERCHOICE": PREMISE, "RICHERONEBOX": ("proven", "Follows from the Lean definitions of its atoms."),
     # units of selection
     "SOMEUNIT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "REPLICATORS": PREMISE, "ORGANISMSNOTCOPIED": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "GENECONTEXT": PREMISE,
+    "NOGENESELECTION": PREMISE,
     "BOOKKEEPING": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "OUTLAWGENES": PREMISE, "OUTLAWSELECTION": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # values in science
     "ACCEPTANCE": PREMISE, "ALLRISKY": PREMISE, "PURERESEARCH": PREMISE, "INDUCTIVERISK": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),

@@ -24,7 +24,7 @@ AXIOMS = [
           "transcendent universals exist.", "Uu → Ub", lambda w: not w["Uu"] or w["Ub"],
           proof="lean/Metaphysics.lean: Universals.NOWHERE"),
     Axiom("IMMANENTLOCATION", "If universals exist and none is transcendent, each is wholly "
-          "located in each of its instances, and so in many places at once.", "Ua ∧ ¬Ub → Wh",
+          "located in each of its instances, and so in two or more places at once.", "Ua ∧ ¬Ub → Wh",
           lambda w: not (w["Ua"] and not w["Ub"]) or w["Wh"],
           sources="Armstrong 1978",
           proof="lean/AuditMetaphysics.lean: MetaAudit.IMMANENTLOCATION"),

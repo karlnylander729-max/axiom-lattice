@@ -23,8 +23,9 @@ function debateTools(d, overview = true) {
 // An unnamed variant: its machine name as a small tag.
 function overviewPosition(p, versions = []) {
   const also = fieldLine(p.also) ? `<span class="pos-plain muted">Also: ${prose(fieldLine(p.also))}</span>` : '';
-  const held = heldByText(p.sources) ? `<span class="pos-plain muted small">${esc(heldByText(p.sources))}</span>` : '';
-  const extra = p.extra?.length ? `<div class="muted">Holders also reject (keeping these would be consistent):</div>${p.extra.map(c => row('○', 'r', claimListHTML(c))).join('')}` : '';
+  const held = holderText(p) ? `<span class="pos-plain muted small">${esc(holderText(p))}</span>` : '';
+  const rows = (head, cs) => cs?.length ? `<div class="muted">${head}</div>${cs.map(c => row('○', 'r', claimListHTML(c))).join('')}` : '';
+  const extra = rows('Holders also reject (keeping these would be consistent):', p.extra) + rows('Leaves open (neither accepts nor denies):', p.suspends);
   const head = p.named ? `<span class="pos-name">${prose(baseName(p))}</span>${versionTag(p)}${p.plain ? `<span class="pos-plain">${prose(p.plain)}</span>` : ''}${also}${held}`
     : `<span class="tag">${prose(p.name)}</span>`;
   return `<div class="def">${head}
@@ -103,9 +104,9 @@ const fieldLine = x => [].concat(x || []).filter(Boolean).map(fieldItem).join(';
 // ("Also"), any sources ("Held by / see", heldByText), the claims it gives up, in full; then its
 // other versions as a sub-list (each by its suffix, with what it gives up).
 function briefPosition(p, versions = []) {
-  const also = fieldLine(p.also), src = heldByText(p.sources || p.source);
+  const also = fieldLine(p.also), src = p.sources ? holderText(p) : heldByText(p.source);
   const paras = [p.plain, also && `Also: ${also}`, src, 'Gives up:'].filter(Boolean).flatMap(t => [t, '']);
-  const extra = holdersRejectText(p, true) ? ['', holdersRejectText(p, true)] : [];
+  const extra = [holdersRejectText(p, true), leavesOpenText(p, true)].filter(Boolean).flatMap(t => ['', t]);
   const version = q => `- + ${versionLabel(q, p)}: ${versionDiff(q, p)}`;
   const more = versions.length ? ['', `Versions (${versions.length}):`, '', ...versions.map(version)] : [];
   return [`### ${positionTitle(p)}`, '', ...paras, ...givenUp(p).map(c => `- ${quoted(claimText(c))}`), ...extra, ...more, ''];

@@ -213,6 +213,10 @@ def S (m : Model) : Prop := m.S
 the system is consistent, and we can know exactly what it proves. -/
 def Mc (m : Model) : Prop := m.mt.consistent ∧ ∀ s, m.mt.knowable s ↔ m.mt.proves s
 
+/-- Oa: our mathematical reasoning is the output of some formal system, consistent or
+not: we can know exactly what that system proves. -/
+def Oa (m : Model) : Prop := ∀ s, m.mt.knowable s ↔ m.mt.proves s
+
 /-- Gs: we can know that our own Gödel sentence is true. -/
 def Gs (m : Model) : Prop := m.mt.knowable m.mt.godel
 
@@ -445,6 +449,17 @@ def mathYes : MathPart where
 /-- As `mathYes`, but we can know everything: we are not that system. -/
 def mathNo : MathPart := { mathYes with knowable := fun _ => True }
 
+/-- An inconsistent system that proves everything, and we know exactly what it proves. -/
+def mathIncons : MathPart where
+  Sentence := Unit
+  proves := fun _ => True
+  knowable := fun _ => True
+  isTrue := fun _ => True
+  consistent := False
+  godel := ()
+  godelUnprovable := fun h => h.elim
+  godelTrue := fun h => h.elim
+
 def base : Model where
   qp := qYes
   bp := bAll
@@ -582,10 +597,15 @@ theorem SOURCEWILL_cannot : ∃ m : Model, ¬(S m → Cw m ∨ Vt m) :=
     · obtain ⟨_, he, _⟩ := hc () trivial; exact he
     · exact hv⟩
 
-theorem FUNCCOMP_can : ∃ m : Model, Fn m → Mc m :=
-  ⟨base, fun _ => ⟨trivial, fun _ => Iff.rfl⟩⟩
-theorem FUNCCOMP_cannot : ∃ m : Model, ¬(Fn m → Mc m) :=
-  ⟨{ base with mt := mathNo }, fun h => (h fn_base).2 () |>.1 trivial⟩
+theorem FUNCCOMP_can : ∃ m : Model, Fn m → Oa m :=
+  ⟨base, fun _ _ => Iff.rfl⟩
+theorem FUNCCOMP_cannot : ∃ m : Model, ¬(Fn m → Oa m) :=
+  ⟨{ base with mt := mathNo }, fun h => (h fn_base () |>.1 trivial)⟩
+
+theorem CONSISTENTREASON_can : ∃ m : Model, Oa m → Mc m :=
+  ⟨base, fun h => ⟨trivial, h⟩⟩
+theorem CONSISTENTREASON_cannot : ∃ m : Model, ¬(Oa m → Mc m) :=
+  ⟨{ base with mt := mathIncons }, fun h => (h fun _ => Iff.rfl).1⟩
 
 theorem INTENTIONALITY_can : ∃ m : Model, Tl m ∨ Il m ∨ Ii m ∨ Pg m ∨ Pt m :=
   ⟨base, Or.inl trivial⟩

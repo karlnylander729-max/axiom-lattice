@@ -350,7 +350,9 @@ SKIPPED = {
     "Bo": "no predicate for a claim-right; reading rights as wrongness of killing takes a side",
     "Rn": "no predicate for a claim-right (the fetus's right to use her body)",
     "Pq": "right to life: reading it as wrongness of killing takes a side in the abortion debate",
-    "Pc": "comparative desert (deserves more punishment): no degree predicate",
+    "Pc": "comparative punishment (ought to be punished more): no degree predicate",
+    "Lt": "'not resting on consequences' is about the ground of a principle; no primitive for the ground of a principle",
+    "Bj": "no primitive for the basic structure of a society or for what a principle governs",
     "Ci": "'matters seen against the whole universe' is a perspective-relative notion with no primitive",
     "Dm": "'most of what we have' is a proportion; no quantity predicates",
     "Dz": "'others' and 'sole author' are now expressible (!=, =), but 'can see itself as' needs a that-clause about the child built from a formula; no function forms one",
@@ -358,6 +360,10 @@ SKIPPED = {
     "Ov": "'the axiology' is anaphoric: no fixed content",
     "Sy": "counterfactual about a hypothetical life; a material conditional would make its denial assert that Sisyphus loves rolling",
     "Wi": "an identity of faculties (practical reason = practical wisdom); no primitive for a faculty",
+    "Da": "'outweighs' compares the strength of two duties; no degree predicate for duties",
+    "By": "'in most cases' is a proportion; no quantity predicates",
+    "Mj": "'needs God' is a modal dependence; a material conditional would make its denial assert that God does not exist",
+    "Vo": "'would have objective value if God did not exist' is a counterfactual about God's existence",
 }
 
 POSTULATES = [

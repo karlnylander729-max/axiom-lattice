@@ -2,7 +2,11 @@
 philosophy.
 
 Shares atoms R (responsibility) and S (source freedom) with free will.
-Run: uv run punishment.py
+HARSHER (Pc) is free of desert, so a consequentialist can keep it; the
+retributive step to equal punishment is CONTROLDESERT. Lt (retribution in
+distribution) separates the mixed theory, which limits a consequentialist
+practice by retribution, from rule consequentialism, which needs no such
+limit. Run: uv run punishment.py
 """
 import moral_luck
 from dictionary import atoms
@@ -11,7 +15,7 @@ from report import namer, report_cluster
 
 CONTROLP = next(a for a in moral_luck.AXIOMS if a.id == "CONTROLP")
 
-ATOMS = atoms("Pn", "Rt", "Cs", "De", "Pi", "R", "S", "Pc", "Cp")
+ATOMS = atoms("Pn", "Rt", "Cs", "De", "Pi", "R", "S", "Pc", "Cp", "Lt")
 
 AXIOMS = [
     Axiom("PUNISH", "Punishment is sometimes justified.", "Pn", lambda w: w["Pn"]),
@@ -24,18 +28,25 @@ AXIOMS = [
     Axiom("DESERTREQ", "Basic desert needs responsibility and source freedom.",
           "De → R ∧ S", lambda w: not w["De"] or (w["R"] and w["S"]),
           proof="lean/AuditEthics.lean: EthCore.DESERTREQ"),
-    Axiom("SCAPEGOAT", "Consequentialist grounds sometimes justify punishing the innocent.",
-          "Cs → Pi", lambda w: not w["Cs"] or w["Pi"],
+    Axiom("SCAPEGOAT", "If punishment is justified by its consequences and no principle of "
+          "retribution limits it to the guilty, punishing the innocent is sometimes justified.",
+          "Cs ∧ ¬Lt → Pi", lambda w: not (w["Cs"] and not w["Lt"]) or w["Pi"],
           proof="lean/AuditEthics.lean: EthCore.SCAPEGOAT"),
+    Axiom("NORETLIMIT", "If punishment is justified by its consequences, no principle of "
+          "retribution that does not rest on consequences limits it to the guilty.",
+          "Cs → ¬Lt", lambda w: not w["Cs"] or not w["Lt"],
+          proof="lean/AuditEthics.lean: EthCore.NORETLIMIT"),
     Axiom("NOSCAPEGOAT", "Punishing the innocent is never justified.", "¬Pi",
           lambda w: not w["Pi"]),
-    Axiom("NOMEANS", 'If punishment is justified by its consequences, it is also justified by retribution.',
+    Axiom("NOMEANS", "Punishment may be justified by its consequences only if it is also justified "
+          "by retribution: one may punish someone for the good it does only if that person "
+          "deserves it.",
           "Cs → Rt", lambda w: not w["Cs"] or w["Rt"],
           sources="Kant 1785; Kant 1797",
           proof="lean/AuditEthics.lean: EthCore.NOMEANS"),
-    Axiom("HARSHER", "Completed crimes deserve more punishment than failed attempts.", "Pc",
+    Axiom("HARSHER", "Completed crimes ought to be punished more than failed attempts.", "Pc",
           lambda w: w["Pc"]),
-    Axiom("CONTROLDESERT", 'If we are responsible only for what is under our control and punishment is justified by retribution, completed crimes do not deserve more punishment than failed attempts.', "Cp ∧ Rt → ¬Pc",
+    Axiom("CONTROLDESERT", 'If we are responsible only for what is under our control and punishment is justified by retribution, completed crimes ought not to be punished more than failed attempts.', "Cp ∧ Rt → ¬Pc",
           lambda w: not (w["Cp"] and w["Rt"]) or not w["Pc"],
           proof="lean/AuditEthics.lean: EthCore.CONTROLDESERT"),
     CONTROLP,
@@ -44,27 +55,32 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "PUNISH": "no punishment is justified; quarantine instead (Pereboom 2001; Caruso 2021)",
-    "GROUNDS": "other justifications (expressive, restorative)",
+    "GROUNDS": "other justifications (expressive: Feinberg 1965; restorative)",
     "RETDESERT": "retribution without basic desert",
     "DESERTREQ": "desert without source freedom (compatibilist desert)",
     "SCAPEGOAT": "consequentialism that never scapegoats",
     "NOSCAPEGOAT": "scapegoating is sometimes justified",
     "NOMEANS": "deterrence is permissible",
-    "HARSHER": "attempts deserve as much as completions (Alexander & Ferzan 2009)",
+    "NORETLIMIT": "consequences justify punishment, but retribution limits it to the guilty",
+    "HARSHER": "attempts ought to be punished as much as completions (Alexander & Ferzan 2009)",
     "CONTROLP": "reject the control principle (Williams 1976; M. Moore 1994)",
-    "CONTROLDESERT": "retributive desert can differ between attempt and success even if "
+    "CONTROLDESERT": "retribution can punish success more than attempt even if "
                      "responsibility tracks only control",
 }.items()}
 NAME = namer(LABELS)
 # Named views, keyed by the axioms they drop. A tuple: several views held with one drop set.
 CORES = {frozenset(k): v for k, v in [
+    # Pure retributivism that lets results count: completed crimes deserve more (Kant 1797,
+    # Rechtslehre, introduction: the bad results of a wrongful act can be imputed; Moore 1997, ch. 5).
+    ({"CONTROLP"}, "retributivism: outcomes affect desert (Kant 1797; M. Moore 1997)"),
     ({"NOMEANS", "NOSCAPEGOAT"}, "act-consequentialist deterrence (Bentham 1789)"),
-    ({"NOMEANS", "SCAPEGOAT"}, ("rule-consequentialist deterrence (Rawls 1955)",
-                                "mixed theory: deterrence as the aim, only the guilty punished (Hart 1968)")),
+    ({"NOMEANS", "SCAPEGOAT"}, "rule-consequentialist deterrence (Rawls 1955)"),
+    ({"NOMEANS", "NORETLIMIT"}, "mixed theory: deterrence as the aim, retribution limits "
+                                "punishment to the guilty (Hart 1968)"),
 ]}
 # Claims the holders of a named view reject although keeping them is consistent.
 REJECTS = {frozenset(k): frozenset(v) for k, v in [
-    ({"PUNISH"}, {"HARSHER"}),  # no basic desert, so no desert of more punishment for success
+    ({"PUNISH"}, {"HARSHER"}),  # no punishment is justified, so none more for success
 ]}
 
 

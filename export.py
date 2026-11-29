@@ -1,7 +1,8 @@
 """Write site/data.js: the whole atlas as one JavaScript constant.
 
 Contents: claims (axioms), debates (clusters with their positions),
-every conflict in the joint map (within and across debates), atom texts,
+every conflict in the joint map (within and across debates), atom texts, atom notes
+(dictionary.atom_notes: strength notes, possible cases, "we"),
 term definitions, the word lists for the site's vocabulary check,
 subfields, the reasons for and against each claim (reasons/; a claim
 without reasons is absent), the plain sentence of each claim and the plain
@@ -30,8 +31,9 @@ a familiar name. Two ways give one:
   sources as "idea: Names" gives one view per group, label_views), also the side cores as
   [{text, sources}] (an "also: ..." line), and
   rejects keeps the negation label of every drop («no souls, ...»).
-- An exact key of the module's LABELS. Then name is that label and
-  sources [{view: the name's short form, sources: its bracket}].
+- An exact key of the module's LABELS, unless the module's optional UNNAMED
+  holds it (a label with no sure holder stays a label). Then name is that
+  label and sources [{view: the name's short form, sources: its bracket}].
 A CORES value is one label or a tuple of labels (several views held with
 one drop set, each with its own sources). REJECTS (optional, {a CORES or
 LABELS key: claim ids}): claims the named view's holders reject although
@@ -44,6 +46,11 @@ maximal drops of another core and also reject the extras, so the variant
 is added for each maximal drop set holding the key less its extras, and
 the maximal position stays (e.g. apriori: classical rationalism beside
 logical empiricism).
+combines: true when several main cores join (the site says "Combines views",
+not "Held by": no one source holds the whole combination). SUSPENDS (optional,
+{a CORES key: claim ids}): dropped claims the view's holders leave open, neither
+accepting them nor their negation; exported as suspends, shown apart from what
+the view gives up (the kept claims must not decide them: tested).
 Source strings separate works with "; ". refs (top level) maps each
 "Author Year" in position, side and claim sources and in readings to
 "Author Year, Title" (see refs()).
@@ -51,7 +58,7 @@ Order: core-named positions first in CORES order, one per name; then
 the variants that share a name (they differ in side cores); then the
 other named positions; then the rest by size.
 plain: the plain lines of the main cores joined, else the plain line
-for the label or the name. plain/ keys a line by the full label or
+for the joined core name (one sentence for several views), the label or the name. plain/ keys a line by the full label or
 CORES text; the lookup uses the idea part (report.split_label).
 """
 import importlib.util
@@ -65,7 +72,7 @@ import vocabulary
 from depth import AXIOM_KIND
 from reasons import REASONS
 from plain import PLAIN, POSITIONS
-from dictionary import ATOMS, TERMS
+from dictionary import ATOMS, TERMS, WE_NOTE, atom_notes
 from engine import atoms as fo
 from engine.english import english as fo_english
 from engine.logic import constants as fo_constants, parse as fo_parse
@@ -83,7 +90,7 @@ from vocabulary import segments
 OUT = Path(__file__).parent / "site" / "data.js"
 # A shared claim's home is the first debate that uses it (joint.CLUSTERS order), except here:
 # REALISM is scientific realism, which mathematics only imports.
-HOMES = {"REALISM": "science"}
+HOMES = {"REALISM": "science", "ENDURANCE": "persistence"}
 
 
 def conclusion_label(text):
@@ -167,6 +174,8 @@ def core_fields(mod, main, side):
     side cores as {text, sources}."""
     labels = [t for c in main for t in core_texts(mod.CORES[c])]
     out = {"name": "; ".join(split_label(t)[0] for t in labels), "named": True}
+    if len(main) > 1:
+        out["combines"] = True
     if view_sources(labels):
         out["sources"] = view_sources(labels)
     if side:
@@ -201,15 +210,19 @@ def position(mod, dropped, lines, added=frozenset()):
     p = {"drop": sorted(dropped), "name": name, "joined": len(parts) > 1 and len(parts) == len(dropped)}
     if main:
         p.update(rejects=name, **core_fields(mod, main, side))
-    elif dropped in mod.LABELS:
+    elif dropped in mod.LABELS and dropped not in getattr(mod, "UNNAMED", ()):
         sources = view_sources([mod.LABELS[dropped]])
         p.update(named=True, **({"sources": sources} if sources else {}))
     core_lines = [lines.get(split_label(t)[0]) for c in main for t in core_texts(mod.CORES[c])]
-    line = (main and all(core_lines) and " ".join(core_lines)) or lines.get(label) or lines.get(name)
+    line = ((main and all(core_lines) and " ".join(core_lines)) or lines.get(p["name"]) or lines.get(label)
+            or lines.get(name))
     if line:
         p["plain"] = line
     if p.get("named") and family(mod, main, dropped - added):
         p["family"] = family(mod, main, dropped - added)
+    suspends = frozenset().union(*(getattr(mod, "SUSPENDS", {}).get(k, frozenset()) for k in main)) & dropped
+    if suspends:
+        p["suspends"] = sorted(suspends)
     extra = p.get("named") and added | extra_drops(mod, main, dropped)
     if extra:
         p.update(drop=sorted(dropped | extra), extra=sorted(extra))
@@ -269,7 +282,7 @@ def build():
     return {"claims": claims, "debates": debates, "fieldCentres": centres,
             "conflicts": found,
             "conflictBases": bases([frozenset(k) for k in found], by_id),
-            "atoms": ATOMS, "atomSegs": {a: segments(t) for a, t in ATOMS.items()},
+            "atoms": ATOMS, "atomNotes": atom_notes(), "onceNotes": [WE_NOTE], "atomSegs": {a: segments(t) for a, t in ATOMS.items()},
             "terms": {t: {"def": e[0], "segs": segments(e[0], skip=t), "src": e[1]} for t, e in TERMS.items()},
             "words": {w: {"gloss": g, "loaded": w in vocabulary.LOADED}
                       for w, g in vocabulary.PRIMITIVES.items()},

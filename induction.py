@@ -10,7 +10,7 @@ from report import namer, report_cluster
 
 IBE = next(a for a in science.AXIOMS if a.id == "IBE")
 
-ATOMS = atoms("Ij", "Nj", "Ie")
+ATOMS = atoms("Ij", "Nj", "Ie", "Qc")
 
 AXIOMS = [
     Axiom("INDUCTIONJ", "Inductive inference is justified.", "Ij", lambda w: w["Ij"]),
@@ -24,6 +24,13 @@ AXIOMS = [
           "inference.", "¬Ij → ¬Ie", lambda w: w["Ij"] or not w["Ie"],
           proof="lean/AuditEpistemology.lean: AEKnow.IBEIND"),
     IBE,
+    Axiom("CORROBORATION", "Passing hard tests gives a reason to prefer a theory to other "
+          "theories, though no reason to believe it true.", "Qc", lambda w: w["Qc"],
+          sources="Popper 1959; Popper 1972"),
+    Axiom("PREFERNEEDSIND", "If induction is unjustified, passing hard tests gives no reason to "
+          "prefer a theory to other theories.", "¬Ij → ¬Qc", lambda w: w["Ij"] or not w["Qc"],
+          sources="Salmon 1981",
+          proof="lean/AuditEpistemology.lean: AEKnow.PREFERNEEDSIND"),
 ]
 
 # One name per response; a position joins the responses it makes.
@@ -34,15 +41,20 @@ LABELS = {frozenset({k}): v for k, v in {
     "NOINDJUST": "an a priori justification exists (BonJour 1998)",
     "IBEIND": "explanation without induction",
     "IBE": "inference to the best explanation is not a rational rule (van Fraassen 1989)",
+    "CORROBORATION": "passing tests gives no reason to prefer a theory",
+    "PREFERNEEDSIND": "a reason to prefer without induction",
 }.items()}
 NAME = namer(LABELS)
-# Named views, keyed by the axioms they drop. Popper keeps IBE in the weak sense of a
-# tentative preference for the best-tested explanation (see ENCODING_REVIEW.md).
+# Named views, keyed by the axioms they drop. Popper drops IBE (no ampliative inference
+# justifies belief) and keeps CORROBORATION, a reason to prefer the best-tested theory;
+# Salmon 1981 objects that this preference needs induction (PREFERNEEDSIND).
 CORES = {frozenset(k): v for k, v in [
-    ({"INDUCTIONJ", "IBE"}, "inductive skepticism: neither induction nor explanatory inference "
-                            "is justified (Hume 1739; Hume 1748)"),
-    ({"INDUCTIONJ", "IBEIND"}, "deductivism or falsificationism: science needs no inductive "
-                               "inference, only conjectures and tests (Popper 1959)"),
+    ({"INDUCTIONJ", "IBE", "CORROBORATION"}, "inductive skepticism: neither induction nor "
+                                             "explanatory inference is justified (Hume 1739; "
+                                             "Hume 1748)"),
+    ({"INDUCTIONJ", "IBE", "PREFERNEEDSIND"}, "deductivism or falsificationism: science needs no "
+                                              "inductive inference, only conjectures and tests "
+                                              "(Popper 1959; Popper 1972)"),
 ]}
 
 if __name__ == "__main__":

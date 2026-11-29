@@ -39,6 +39,8 @@ structure Model where
   past : Theory → Prop                -- a past theory
   successful : Theory → Prop          -- predictively successful
   approxTrue : Theory → Prop          -- approximately true
+  structTrue : Theory → Prop          -- approximately true about structure
+  realistReason : Prop                -- we have good reason to believe the best theories approximately true
   mathIndispensable : Theory → Prop   -- its mathematics cannot be removed from it
   ibe : Prop                          -- inference to the best explanation is justified
   nonNatural : Prop                   -- non-natural facts exist (atom Z, owned elsewhere)
@@ -78,6 +80,10 @@ def Su (m : Model) : Prop := ∀ t, m.best t → m.successful t
 def Pf (m : Model) : Prop := ∃ t, m.past t ∧ m.successful t ∧ ¬ m.approxTrue t
 /-- Ie: we may rely on inference to the best explanation. -/
 def Ie (m : Model) : Prop := m.ibe
+/-- Qs: each best theory is approximately true about structure. -/
+def Qs (m : Model) : Prop := ∀ t, m.best t → m.structTrue t
+/-- Qb: we have good reason to believe the best theories approximately true (bare primitive). -/
+def Qb (m : Model) : Prop := m.realistReason
 /-- Z: non-natural facts exist (bare primitive). -/
 def Z (m : Model) : Prop := m.nonNatural
 /-- Uw: exactly one universe of sets exists. -/
@@ -156,6 +162,8 @@ def base : Model where
   past t := t = false
   successful _ := True
   approxTrue _ := True
+  structTrue _ := True
+  realistReason := True
   mathIndispensable _ := True
   ibe := True
   nonNatural := True
@@ -233,6 +241,21 @@ theorem PMI_can : ∃ m : Model, Pf m → ¬ Sr m :=
 theorem PMI_cannot : ∃ m : Model, ¬ (Pf m → ¬ Sr m) :=
   ⟨{ base with approxTrue := fun t => t = true },
     fun h => h ⟨false, rfl, trivial, Bool.false_ne_true⟩ (fun _ ht => ht)⟩
+
+theorem NMASTRUCT_can : ∃ m : Model, Su m ∧ Ie m → Qs m := ⟨base, fun _ _ _ => trivial⟩
+theorem NMASTRUCT_cannot : ∃ m : Model, ¬ (Su m ∧ Ie m → Qs m) :=
+  ⟨{ base with structTrue := fun _ => False },
+    fun h => h ⟨fun _ _ => trivial, trivial⟩ true rfl⟩
+
+theorem STRUCTURECONTENT_can : ∃ m : Model, Qs m → Sr m := ⟨base, fun _ _ _ => trivial⟩
+theorem STRUCTURECONTENT_cannot : ∃ m : Model, ¬ (Qs m → Sr m) :=
+  ⟨{ base with approxTrue := fun _ => False }, fun h => h (fun _ _ => trivial) true rfl⟩
+
+theorem PMIREASON_can : ∃ m : Model, Pf m → ¬ Qb m :=
+  ⟨base, fun ⟨_, _, _, h⟩ => absurd trivial h⟩
+theorem PMIREASON_cannot : ∃ m : Model, ¬ (Pf m → ¬ Qb m) :=
+  ⟨{ base with approxTrue := fun t => t = true },
+    fun h => h ⟨false, rfl, trivial, Bool.false_ne_true⟩ trivial⟩
 
 theorem SETPLURALISM_can : ∃ m : Model, Mw m ∧ ¬ Uw m := ⟨base, base_Mw, base_not_Uw⟩
 theorem SETPLURALISM_cannot : ∃ m : Model, ¬ (Mw m ∧ ¬ Uw m) :=
@@ -462,6 +485,7 @@ structure Model where
   frame : Prop           -- a preferred frame of simultaneity exists
   frameSeen : Prop       -- some observation can reveal that frame
   realStates : Prop      -- the systems have real physical states
+  prepIndep : Prop       -- independently prepared systems have independent physical states
   chance : Prop          -- atom Qr, owned elsewhere
   genuineProb : Prop     -- the Born probabilities are of what will happen
 
@@ -479,6 +503,8 @@ def We (m : Model) : Prop := m.info ∧ ¬ m.describesState
 def Fv (m : Model) : Prop := m.frame ∧ ¬ m.frameSeen
 /-- Os: the systems have real physical states. -/
 def Os (m : Model) : Prop := m.realStates
+/-- Qd: preparation independence (bare primitive: an assumption of the PBR theorem). -/
+def Qd (m : Model) : Prop := m.prepIndep
 /-- Qr: some outcomes happen by irreducible chance (bare primitive). -/
 def Qr (m : Model) : Prop := m.chance
 /-- Bq: the quantum probabilities are genuine probabilities of what will happen. -/
@@ -525,6 +551,7 @@ def base : Model where
   frame := True
   frameSeen := False
   realStates := True
+  prepIndep := True
   chance := True
   genuineProb := True
 
@@ -543,10 +570,10 @@ theorem FOLIATION_can : ∃ m : Model, Hq m → Fv m := ⟨base, fun _ => ⟨tri
 theorem FOLIATION_cannot : ∃ m : Model, ¬ (Hq m → Fv m) :=
   ⟨{ base with frame := False }, fun h => (h trivial).1⟩
 
-theorem PSIONTIC_can : ∃ m : Model, We m → ¬ Os m :=
+theorem PSIONTIC_can : ∃ m : Model, We m ∧ Qd m → ¬ Os m :=
   ⟨{ base with realStates := False }, fun _ h => h⟩
-theorem PSIONTIC_cannot : ∃ m : Model, ¬ (We m → ¬ Os m) :=
-  ⟨base, fun h => h ⟨trivial, id⟩ trivial⟩
+theorem PSIONTIC_cannot : ∃ m : Model, ¬ (We m ∧ Qd m → ¬ Os m) :=
+  ⟨base, fun h => h ⟨⟨trivial, id⟩, trivial⟩ trivial⟩
 
 theorem COLLAPSECHANCE_can : ∃ m : Model, ¬ Lq m → Qr m := ⟨base, fun _ => trivial⟩
 theorem COLLAPSECHANCE_cannot : ∃ m : Model, ¬ (¬ Lq m → Qr m) :=
@@ -606,10 +633,10 @@ theorem ORGANISMSNOTCOPIED_can : ∃ m : Model, Ru m → ¬ Ok m :=
 theorem ORGANISMSNOTCOPIED_cannot : ∃ m : Model, ¬ (Ru m → ¬ Ok m) :=
   ⟨base, fun h => h (fun _ _ => trivial) ⟨false, rfl, trivial⟩⟩
 
-theorem BOOKKEEPING_can : ∃ m : Model, Gh m → ¬ Gj m :=
-  ⟨noSelection, fun _ ⟨_, _, h⟩ => h⟩
-theorem BOOKKEEPING_cannot : ∃ m : Model, ¬ (Gh m → ¬ Gj m) :=
-  ⟨base, fun h => h (fun _ _ => trivial) ⟨true, rfl, trivial⟩⟩
+theorem BOOKKEEPING_can : ∃ m : Model, Gh m → Ok m :=
+  ⟨base, fun _ => ⟨false, rfl, trivial⟩⟩
+theorem BOOKKEEPING_cannot : ∃ m : Model, ¬ (Gh m → Ok m) :=
+  ⟨noSelection, fun h => (h fun _ _ => trivial).elim fun _ ⟨_, h⟩ => h⟩
 
 theorem OUTLAWSELECTION_can : ∃ m : Model, Ox m → Gj m :=
   ⟨base, fun _ => ⟨true, rfl, trivial⟩⟩

@@ -1,4 +1,5 @@
-"""Metaethics cluster. Shares NATONLY (atom Z) with mind and theology.
+"""Metaethics cluster. Shares NATONLY (atom Z) with mind and theology, and
+MORALFACTS (atom T) with the moral argument.
 
 Run: uv run metaethics.py
 """
@@ -9,9 +10,15 @@ from report import namer, report_cluster
 
 ATOMS = atoms("B", "M", "T", "E", "Z")
 
+# The direct realist claim; the moral argument imports it from here.
+MORALFACTS = Axiom("MORALFACTS", "Some moral facts hold independently of human attitudes: some "
+                   "acts are wrong whatever anyone believes or desires.", "T", lambda w: w["T"],
+                   sources="R. M. Adams 1999; Evans 2013; Shafer-Landau 2003")
+
 AXIOMS = [
     Axiom("COGNIT", "Moral judgments are beliefs (cognitivism).", "B", lambda w: w["B"]),
-    Axiom("INTERNAL", "Moral judgments necessarily motivate (internalism).", "M",
+    Axiom("INTERNAL", "Moral judgments necessarily motivate: no one can sincerely make one and "
+          "feel no pull to act on it (strict internalism).", "M",
           lambda w: w["M"]),
     Axiom("BELIEFNOMOTIVE", 'If moral judgments are beliefs, they do not necessarily motivate.', "B → ¬M",
           lambda w: not w["B"] or not w["M"],
@@ -20,6 +27,7 @@ AXIOMS = [
     Axiom("KNOWREQ", "Moral knowledge needs belief in a mind-independent fact.", "E → B ∧ T",
           lambda w: not w["E"] or (w["B"] and w["T"]),
           proof="lean/AuditEthics.lean: EthMeta.KNOWREQ"),
+    MORALFACTS,
     Axiom("OPENQ", 'If moral facts hold independently of human attitudes, non-natural facts exist.',
           "T → Z", lambda w: not w["T"] or w["Z"],
           proof="lean/AuditEthics.lean: EthMeta.OPENQ"),
@@ -27,20 +35,34 @@ AXIOMS = [
 ]
 
 # Every position, keyed by exactly the axioms it drops. Names go only where
-# they fit the whole position.
+# they fit the whole position. INTERNAL is the strict claim: its drop covers
+# externalism and defeasible internalism (motivation can fail in an irrational agent).
 LABELS = {
-    frozenset({"INTERNAL", "OPENQ"}): "naturalist realism, externalist (Cornell: Boyd 1988; Brink 1989)",
-    frozenset({"BELIEFNOMOTIVE", "OPENQ"}): "naturalist realism, beliefs alone can motivate",
-    frozenset({"KNOWREQ", "BELIEFNOMOTIVE"}): "constructivism, beliefs alone can motivate (Korsgaard 1996)",
-    frozenset({"KNOWREQ", "INTERNAL"}): "constructivism, externalist",
-    frozenset({"NATONLY", "INTERNAL"}): "non-naturalist realism, externalist (Shafer-Landau 2003)",
+    frozenset({"INTERNAL", "OPENQ"}): "naturalist realism, externalist or defeasible internalist (Cornell: Boyd 1988; Brink 1989)",
+    frozenset({"KNOWREQ", "BELIEFNOMOTIVE", "MORALFACTS"}): "constructivism, beliefs alone can motivate (Korsgaard 1996)",
+    frozenset({"KNOWREQ", "INTERNAL", "MORALFACTS"}): "constructivism, externalist or defeasible internalist",
+    frozenset({"NATONLY", "INTERNAL"}): "non-naturalist realism, externalist or defeasible internalist (Shafer-Landau 2003)",
     frozenset({"NATONLY", "BELIEFNOMOTIVE"}): "non-naturalist realism, beliefs alone can motivate",
-    frozenset({"MORALKNOW", "INTERNAL"}): "error theory, externalist (Olson 2014)",
-    frozenset({"MORALKNOW", "BELIEFNOMOTIVE"}): "error theory, beliefs alone can motivate (objective prescriptivity: Mackie 1977)",
-    frozenset({"COGNIT", "MORALKNOW"}): "non-cognitivism (Ayer 1936; Stevenson 1944)",
-    frozenset({"COGNIT", "KNOWREQ"}): "quasi-realism (Blackburn 1993; Gibbard 2003)",
+    frozenset({"MORALKNOW", "INTERNAL", "MORALFACTS"}): "error theory, externalist or defeasible internalist (Olson 2014)",
+    frozenset({"MORALKNOW", "BELIEFNOMOTIVE", "MORALFACTS"}): "error theory, beliefs alone can motivate (objective prescriptivity: Mackie 1977)",
+    frozenset({"COGNIT", "MORALKNOW", "MORALFACTS"}): "non-cognitivism (Ayer 1936; Stevenson 1944)",
+    # Quasi-realism earns the realist sentence "some acts are wrong whatever anyone thinks"
+    # on expressivist grounds, so it keeps MORALFACTS and denies that such facts are non-natural.
+    frozenset({"COGNIT", "KNOWREQ", "OPENQ"}): "quasi-realism: expressivism that earns the talk of "
+                                               "moral facts and knowledge (Blackburn 1993; Gibbard 2003)",
+    # Parts for the positions with no holder (named by what they drop, not as views): the
+    # naturalist realist with strictly motivating beliefs, and four non-cognitivist variants.
+    frozenset({"COGNIT"}): "moral judgments are not beliefs",
+    frozenset({"BELIEFNOMOTIVE"}): "beliefs alone can motivate",
 }
-NAME = namer(LABELS)
+MODIFIERS = {
+    "MORALKNOW": "no moral knowledge",
+    "KNOWREQ": "moral knowledge without moral beliefs",
+    "OPENQ": "attitude-independent moral facts are natural facts",
+    "NATONLY": "non-natural facts exist",
+    "MORALFACTS": "no attitude-independent moral facts",
+}
+NAME = namer(LABELS, MODIFIERS)
 
 
 if __name__ == "__main__":

@@ -77,12 +77,13 @@ CORES = {frozenset(k): v for k, v in [
                       "Roemer 1994)"),
     ({"PREFERACHIEVABLE"}, "socialism as an ideal, even if it is not now achievable "
                            "(cf. Cohen 2009)"),
-    ({"EXPLOITATION"}, "the case for socialism rests on equality and community, not on "
-                       "exploitation (Cohen 2009)"),
-    ({"EXPLOITOWN"}, "exploitation wrongs workers because the means of production are unequally "
-                     "owned, not because of self-ownership (Roemer 1982; Cohen 1995)"),
-    ({"CONSENTINGADULTS"}, "self-ownership does not rule out socialism, given joint ownership "
-                           "of the world (Cohen 1995)"),
+    ({"EXPLOITATION"}, "the community argument for socialism: the case rests on equality and "
+                       "community, not on exploitation (Cohen 2009)"),
+    ({"EXPLOITOWN"}, "the unequal-ownership account of exploitation: exploitation wrongs workers "
+                     "because the means of production are unequally owned, not because of "
+                     "self-ownership (Roemer 1982; Cohen 1995)"),
+    ({"CONSENTINGADULTS"}, "joint ownership of the world: self-ownership does not rule out "
+                           "socialism, given joint ownership of the world (Cohen 1995)"),
 ]}
 
 

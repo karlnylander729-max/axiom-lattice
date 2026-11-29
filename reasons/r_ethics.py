@@ -11,7 +11,7 @@ REASONS.update({
     },
     "INTERNAL": {
         "for": "Suppose a person sincerely judges an act right but feels no pull toward it at all. That person seems not to understand the judgment.",
-        "against": "The amoralist seems possible. This is a clear-headed person who judges an act wrong but feels no motivation to avoid it.",
+        "against": "The amoralist seems possible. This is a clear-headed person who judges an act wrong but feels no motivation to avoid it. Defeasible internalists also reject this strict claim: a judgment motivates only an agent who is not practically irrational.",
         "read": "Smith 1994, The Moral Problem; Brink 1989, Moral Realism and the Foundations of Ethics",
     },
     "BELIEFNOMOTIVE": {
@@ -31,8 +31,8 @@ REASONS.update({
     },
     "OPENQ": {
         "for": "Take any natural property N. A competent speaker can still sensibly ask whether N things are good. So good is not N (open question argument).",
-        "against": "Water is H2O, but competent speakers do not find this obvious. So an open question does not show that two properties are different.",
-        "read": "Moore 1903, Principia Ethica; Frankena 1939, The Naturalistic Fallacy",
+        "against": "Water is H2O, but competent speakers do not find this obvious. So an open question does not show that two properties are different. Quasi-realists also say that some acts are wrong whatever anyone thinks, yet deny that this needs non-natural facts.",
+        "read": "Moore 1903, Principia Ethica; Frankena 1939, The Naturalistic Fallacy; Blackburn 1993, Essays in Quasi-Realism",
     },
 })
 
@@ -59,9 +59,14 @@ REASONS.update({
         "read": "G. Strawson 1994, The Impossibility of Moral Responsibility; Pereboom 2001, Living without Free Will",
     },
     "SCAPEGOAT": {
-        "for": "In the sheriff case, framing one innocent person stops a riot that would kill many. Pure counting of consequences favours the frame.",
-        "against": "Rule-based and long-run consequentialism disagree. Once the risk of discovery counts, a practice of framing innocents has bad consequences.",
+        "for": "In the sheriff case, framing one innocent person stops a riot that would kill many. If nothing but consequences counts, the frame is justified.",
+        "against": "Rule consequentialism disagrees. A practice that allows framing the innocent has bad consequences once the risk of discovery counts, so no separate limit is needed.",
         "read": "Rawls 1955, Two Concepts of Rules; Smart & Williams 1973, Utilitarianism: For and Against",
+    },
+    "NORETLIMIT": {
+        "for": "If consequences justify the practice of punishment, they should also settle who may be punished. A second, non-consequentialist principle would make the theory a patchwork.",
+        "against": "The mixed theory separates two questions. Consequences give the general aim of punishment; fairness to each person limits who may be punished (retribution in distribution).",
+        "read": "Hart 1968, Punishment and Responsibility; Rawls 1955, Two Concepts of Rules",
     },
     "NOSCAPEGOAT": {
         "for": "Punishment expresses blame. Blaming someone known to be innocent is a lie. It uses that person merely as a tool.",
@@ -74,12 +79,12 @@ REASONS.update({
         "read": "Kant 1785, Groundwork of the Metaphysics of Morals; Kant 1797, The Metaphysics of Morals (the right to punish); Hart 1968, Punishment and Responsibility",
     },
     "HARSHER": {
-        "for": "Common moral practice and nearly all legal systems punish murder more than attempted murder. The harm done seems to add to the wrong.",
+        "for": "Common moral practice and nearly all legal systems punish murder more than attempted murder. The harm done seems to add to the wrong, and greater harm can call for a greater penalty to deter it.",
         "against": "The person who attempts and the murderer chose and did the same things. Only luck separates them. So they seem equally blameworthy.",
         "read": "Nagel 1979, Mortal Questions",
     },
     "CONTROLDESERT": {
-        "for": "Retributive desert follows blameworthiness. Suppose blameworthiness follows only what agents control. Outcomes are outside their control, so outcomes cannot add desert.",
+        "for": "Retribution punishes as much as the offender deserves, and desert follows blameworthiness. Suppose blameworthiness follows only what agents control. Outcomes are outside their control, so they cannot add to the deserved punishment.",
         "against": "Retribution may respond to the wrong done, not only to blameworthiness. And the wrong done can depend on outcomes.",
         "read": "Nagel 1979, Mortal Questions; Zimmerman 1987, Luck and Moral Responsibility",
     },
@@ -113,7 +118,7 @@ REASONS.update({
         "read": "Thomson 1985, The Trolley Problem",
     },
     "NOPUSH": {
-        "for": "Nearly everyone judges pushing wrong, and the judgment stays after careful thought. Pushing uses a person's body as a tool against his will.",
+        "for": "Nearly everyone judges pushing wrong, and the judgment stays after careful thought. It holds across cultures and ages, which suggests it is not a passing bias.",
         "against": "Debunking arguments trace the judgment to an emotional response to close, personal force. Such a response has no moral weight.",
         "read": "Thomson 1985, The Trolley Problem; Foot 1967, The Problem of Abortion and the Doctrine of the Double Effect",
     },
@@ -180,14 +185,14 @@ REASONS.update({
         "against": "Talents must be developed by effort. So the developed talent may be partly deserved, even if the raw talent is not.",
         "read": "Rawls 1971, A Theory of Justice; Nozick 1974, Anarchy, State, and Utopia",
     },
-    "BASICINCOME": {
+    "INCOMEDESERT": {
         "for": "Merit views say people deserve income for their work in itself. It is not because rewarding work has good effects.",
         "against": "Income may be deserved only institutionally: it is a legitimate expectation under fair rules. That is not basic desert.",
         "read": "Rawls 1971, A Theory of Justice; Sher 1987, Desert",
     },
     "PATTERNED": {
         "for": "Justice seems to be about how much people get compared with each other. Principles of equality, need and desert all say this.",
-        "against": "Historical entitlement theory disagrees. A holding is just if it came about by just steps, whatever the overall pattern.",
+        "against": "Historical entitlement theory disagrees: a holding is just if it came about by just steps, whatever the overall pattern. Rawls also denies it in another way: just rules for the basic structure make whatever results just.",
         "read": "Rawls 1971, A Theory of Justice; Nozick 1974, Anarchy, State, and Utopia",
     },
     "LIBERTY": {
@@ -205,10 +210,15 @@ REASONS.update({
         "against": "Known, stable tax rules do not stop free exchange; they set its terms. So the interference may be neither constant nor unjust.",
         "read": "Nozick 1974, Anarchy, State, and Utopia; Rawls 1993, Political Liberalism",
     },
-    "VEILPATTERN": {
-        "for": "The difference principle ranks distributions by the position of the worst off. That is an end-state pattern.",
-        "against": "The principles apply to the basic structure of society. They accept whatever distribution comes from that structure (pure procedural justice).",
-        "read": "Nozick 1974, Anarchy, State, and Utopia; Rawls 1971, A Theory of Justice",
+    "VEILSTRUCTURE": {
+        "for": "The parties behind the veil choose principles for the basic structure of society, because its effects on people's lives are deep and present from birth.",
+        "against": "Principles of justice may also apply to personal choices inside the rules, such as how hard the talented choose to work. Then they govern more than the basic structure.",
+        "read": "Rawls 1971, A Theory of Justice; Rawls 1993, Political Liberalism",
+    },
+    "STRUCTUREPATTERN": {
+        "for": "The difference principle ranks distributions by the position of the worst off. Keeping the basic structure in line with it seems to mean keeping an end-state pattern of holdings.",
+        "against": "The principles judge the rules of the basic structure, not each holding. Under just rules, whatever distribution comes about is just (pure background procedural justice).",
+        "read": "Nozick 1974, Anarchy, State, and Utopia; Rawls 1993, Political Liberalism",
     },
     "VEIL": {
         "for": "Behind the veil of ignorance, no one can bend principles toward their own position. So the choice models impartiality.",
@@ -454,8 +464,8 @@ REASONS.update({
         "read": "Foot 1967, The Problem of Abortion and the Doctrine of the Double Effect; Thomson 1985, The Trolley Problem",
     },
     "TROLLEYPROBLEM": {
-        "for": "Both cases have the same numbers. The clearest difference is this: the pushed man's death is the means. The switch victim's death is a side effect.",
-        "against": "Other differences may explain the cases. Examples are redirecting an existing threat versus creating a new one, or using personal force.",
+        "for": "Both cases have the same numbers, so outcomes alone cannot separate them. Of the differences in how the harm comes about, the most cited is that the pushed man's body is used to stop the trolley, while the switch victim is not needed for the rescue.",
+        "against": "Other differences may explain the cases. Examples are redirecting an existing threat versus creating a new one, or using personal force. Doing versus allowing does not separate them: in both cases the agent kills one.",
         "read": "Thomson 1985, The Trolley Problem; Kamm 2007, Intricate Ethics",
     },
     "DOUBLEEFFECT": {
@@ -497,6 +507,16 @@ REASONS.update({
         "for": "If only outcomes count, two acts with the same deaths and survivors are equally good. It does not matter how the harm comes about.",
         "against": "Consequentializing can count harm done as a means as a worse feature of the outcome. So the denial is not forced.",
         "read": "Smart & Williams 1973, Utilitarianism: For and Against",
+    },
+    "DOINGALLOWING": {
+        "for": "A surgeon may not kill one patient to give five others his organs, though five deaths are worse than one. The best explanation is that the duty not to kill is stronger than the duty to save.",
+        "against": "A person who lets a child drown to inherit money seems as bad as one who drowns the child. So killing may not be worse than letting die in itself.",
+        "read": "Foot 1967, The Problem of Abortion and the Doctrine of the Double Effect; Woollard 2015, Doing and Allowing Harm; Rachels 1975, Active and Passive Euthanasia",
+    },
+    "DDASWITCH": {
+        "for": "A bystander who turns the trolley starts the motion that kills the one. One who does nothing only fails to save the five. So turning is killing to save, which the stronger duty forbids.",
+        "against": "Turning redirects a threat that already exists, instead of starting a new one. Some argue that redirecting a threat is not killing in the sense the duty forbids.",
+        "read": "Thomson 1985, The Trolley Problem; Thomson 2008, Turning the Trolley",
     },
 })
 
@@ -728,6 +748,21 @@ REASONS.update({
         "against": "Many lives without belief in God seem meaningful through love and work. Also, a purpose given by another may not give meaning.",
         "read": "Tolstoy 1882, A Confession; Cottingham 2003, On the Meaning of Life",
     },
+    "MEANINGGOD": {
+        "for": "If meaning needs God and some lives are meaningful, God must be there to give it. A need that nothing meets is not met.",
+        "against": "Some say meaning needs only the idea of God, or a life lived as if God exists. Then meaning does not show that God exists.",
+        "read": "Tolstoy 1882, A Confession; Metz 2013, Meaning in Life",
+    },
+    "GODVALUE": {
+        "for": "The main theistic argument is that God is the source of objective value. Without that value, meaning would rest only on what people care about.",
+        "against": "Some theists say God gives meaning in other ways: through immortality, so that death does not undo what we do, or through a purpose God gives.",
+        "read": "Cottingham 2003, On the Meaning of Life; Metz 2013, Meaning in Life",
+    },
+    "NOGODVALUE": {
+        "for": "Pain would be bad and kindness good even if no God existed. Their value seems to come from what they are, not from anyone's will.",
+        "against": "Objective value seems strange in a world of only natural facts. God's nature may be the best ground for it (the moral argument).",
+        "read": "Wielenberg 2005, Value and Virtue in a Godless Universe; R. M. Adams 1999, Finite and Infinite Goods",
+    },
 })
 
 # Well-being (wellbeing)
@@ -868,7 +903,7 @@ REASONS.update({
     "LACTOOVO": {
         "for": "Eggs and milk can be taken without killing. So they seem morally different from meat.",
         "against": "Commercial egg and dairy production kills male young and worn-out animals. It often causes as much suffering as meat.",
-        "read": "",
+        "read": "Singer 1975, Animal Liberation; Regan 1983, The Case for Animal Rights",
     },
 })
 
@@ -927,6 +962,16 @@ REASONS.update({
     "BODYRIGHTS": {
         "for": "Even an adult with a right to life has no right to use another's body without consent. So a fetus has no stronger right.",
         "against": "In voluntary sex, the woman may be responsible for the fetus's need. One who creates a dependent being owes it aid.",
+        "read": "Thomson 1971, A Defense of Abortion; Boonin 2003, A Defense of Abortion",
+    },
+    "KILLWRONGMOST": {
+        "for": "Most abortions have no weighty justification such as a threat to the woman's life. If killing the fetus is seriously wrong, they are not permissible.",
+        "against": "Thomson grants that the fetus may have a right to life. Even so, carrying a pregnancy to term is more than one person must give to save another. So abortion can be permissible in most cases.",
+        "read": "Marquis 1989, Why Abortion Is Immoral; Thomson 1971, A Defense of Abortion",
+    },
+    "GOODSAMARITAN": {
+        "for": "No one must be a Splendid Samaritan who gives nine months of bodily support to save a stranger. If the woman gave the fetus no right to her body, abortion is permissible in most cases.",
+        "against": "Parents have special duties to their own children that strangers lack. Also, a right not to support another may not include a right to kill it.",
         "read": "Thomson 1971, A Defense of Abortion; Boonin 2003, A Defense of Abortion",
     },
     "PEOPLESEEDS": {

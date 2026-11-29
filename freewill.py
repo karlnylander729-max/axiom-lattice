@@ -91,7 +91,7 @@ LABELS |= {frozenset(k): v for k, v in [
     ({"CONSEQ", "SOURCEULT"}, "classical compatibilism: conditional analysis (Moore, Ayer)"),
     ({"LEEWAY", "PAP", "SOURCEULT"}, "semicompatibilism (Fischer & Ravizza 1998)"),
     ({"SOURCE", "RESP", "SOURCERR", "DETERM"}, "hard incompatibilism, if indeterminism (Pereboom 2001)"),
-    ({"LEEWAY", "SOURCE", "RESP", "SOURCERR"}, "hard incompatibilism or hard determinism (Pereboom; d'Holbach)"),
+    ({"LEEWAY", "SOURCE", "RESP", "SOURCERR"}, "hard determinism (d'Holbach 1770; Spinoza 1677)"),
     ({"LEEWAY", "SOURCE", "PAP", "NEEDSRC", "SOURCERR"}, "responsibility without metaphysical freedom, neutral on determinism (P. F. Strawson 1962)"),
 ]}
 NAME = namer(LABELS)

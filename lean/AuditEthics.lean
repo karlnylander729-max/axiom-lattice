@@ -186,6 +186,7 @@ structure Model where
   pCp : Prop
   pCq : Prop
   pCs : Prop
+  pDa : Prop
   pDe : Prop
   pDk : Prop
   pDm : Prop
@@ -202,6 +203,7 @@ structure Model where
   pIt : Prop
   pKu : Prop
   pLn : Prop
+  pLt : Prop
   pMu : Prop
   pMz : Prop
   pOf : Prop
@@ -239,8 +241,12 @@ def Sw (m : Model) : Prop := m.x.perm m.x.turn
 /-- turning the trolley in the loop case is permissible -/
 def Lp (m : Model) : Prop := m.x.perm m.x.loop
 
-/-- doctrine of double effect: harming as a means can be wrong when causing the
-same harm as a foreseen side effect is permissible. -/
+/-- the duty not to kill someone outweighs the duty to save others from death, even five
+others (doctrine of doing and allowing) (primitive) -/
+def Da (m : Model) : Prop := m.pDa
+
+/-- the means principle (the core of the doctrine of double effect): harming as a
+means can be wrong when causing the same harm as a foreseen side effect is permissible. -/
 def Dx (m : Model) : Prop :=
   ∃ a b, m.x.harm a = m.x.harm b ∧ m.x.asMeans a ∧ m.x.asSide b ∧ ¬ m.x.perm a ∧ m.x.perm b
 
@@ -325,11 +331,15 @@ def Mz (m : Model) : Prop := m.pMz
 /-- the concept of ought is the most basic normative concept (primitive) -/
 def Of (m : Model) : Prop := m.pOf
 
-/-- completed crimes deserve more punishment than failed attempts (primitive) -/
+/-- completed crimes ought to be punished more than failed attempts (primitive) -/
 def Pc (m : Model) : Prop := m.pPc
 
 /-- punishing the innocent is sometimes justified (primitive) -/
 def Pi (m : Model) : Prop := m.pPi
+
+/-- by a principle of retribution that does not rest on consequences, only the guilty may be
+punished (retribution in distribution) (primitive) -/
+def Lt (m : Model) : Prop := m.pLt
 
 /-- punishment is sometimes justified (primitive) -/
 def Pn (m : Model) : Prop := m.pPn
@@ -382,7 +392,7 @@ def Wi (m : Model) : Prop := m.pWi
 /-- some reasons to admire a thing do not make it admirable (wrong kind of reasons) (primitive) -/
 def Wk (m : Model) : Prop := m.pWk
 
-def base : Model := { x := gBase, ins := EthAux.instr False, pAg := False, pBd := False, pBn := False, pCd := False, pCp := False, pCq := False, pCs := False, pDe := False, pDk := False, pDm := False, pDn := False, pDz := False, pEg := False, pEr := False, pGe := False, pGf := False, pGn := False, pGt := False, pHz := False, pIp := False, pIt := False, pKu := False, pLn := False, pMu := False, pMz := False, pOf := False, pPc := False, pPi := False, pPn := False, pPv := False, pQp := False, pR := False, pRf := False, pRi := False, pRt := False, pS := False, pSf := False, pSv := False, pTe := False, pTf := False, pVf := False, pVr := False, pWc := False, pWi := False, pWk := False }
+def base : Model := { x := gBase, ins := EthAux.instr False, pAg := False, pBd := False, pBn := False, pCd := False, pCp := False, pCq := False, pCs := False, pDa := False, pDe := False, pDk := False, pDm := False, pDn := False, pDz := False, pEg := False, pEr := False, pGe := False, pGf := False, pGn := False, pGt := False, pHz := False, pIp := False, pIt := False, pKu := False, pLn := False, pLt := False, pMu := False, pMz := False, pOf := False, pPc := False, pPi := False, pPn := False, pPv := False, pQp := False, pR := False, pRf := False, pRi := False, pRt := False, pS := False, pSf := False, pSv := False, pTe := False, pTf := False, pVf := False, pVr := False, pWc := False, pWi := False, pWk := False }
 
 theorem GROUNDS_can : ∃ m : Model, Pn m → Rt m ∨ Cs m :=
   ⟨base, by simp [Cs, Pn, Rt, EthAux.instr, gBase, base]⟩
@@ -402,11 +412,17 @@ theorem DESERTREQ_can : ∃ m : Model, De m → R m ∧ S m :=
 theorem DESERTREQ_cannot : ∃ m : Model, ¬(De m → R m ∧ S m) :=
   ⟨{ base with pDe := True }, by simp [De, R, S, EthAux.instr, gBase, base]⟩
 
-theorem SCAPEGOAT_can : ∃ m : Model, Cs m → Pi m :=
-  ⟨base, by simp [Cs, Pi, EthAux.instr, gBase, base]⟩
+theorem SCAPEGOAT_can : ∃ m : Model, Cs m ∧ ¬Lt m → Pi m :=
+  ⟨base, by simp [Cs, Lt, Pi, EthAux.instr, gBase, base]⟩
 
-theorem SCAPEGOAT_cannot : ∃ m : Model, ¬(Cs m → Pi m) :=
-  ⟨{ base with pCs := True }, by simp [Cs, Pi, EthAux.instr, gBase, base]⟩
+theorem SCAPEGOAT_cannot : ∃ m : Model, ¬(Cs m ∧ ¬Lt m → Pi m) :=
+  ⟨{ base with pCs := True }, by simp [Cs, Lt, Pi, EthAux.instr, gBase, base]⟩
+
+theorem NORETLIMIT_can : ∃ m : Model, Cs m → ¬Lt m :=
+  ⟨base, by simp [Cs, Lt, EthAux.instr, gBase, base]⟩
+
+theorem NORETLIMIT_cannot : ∃ m : Model, ¬(Cs m → ¬Lt m) :=
+  ⟨{ base with pCs := True, pLt := True }, by simp [Cs, Lt]⟩
 
 theorem NOMEANS_can : ∃ m : Model, Cs m → Rt m :=
   ⟨base, by simp [Cs, Rt, EthAux.instr, gBase, base]⟩
@@ -491,6 +507,12 @@ theorem DDEINTENT_can : ∃ m : Model, Dx m → It m :=
 
 theorem DDEINTENT_cannot : ∃ m : Model, ¬(Dx m → It m) :=
   ⟨{ base with x := gDde }, by simp [Dx, It, EthAux.instr, gBase, gDde, base]⟩
+
+theorem DDASWITCH_can : ∃ m : Model, Da m → ¬Sw m :=
+  ⟨base, by simp [Da, Sw, EthAux.instr, gBase, base]⟩
+
+theorem DDASWITCH_cannot : ∃ m : Model, ¬(Da m → ¬Sw m) :=
+  ⟨{ base with x := gAll, pDa := True }, by simp [Da, Sw, EthAux.instr, gBase, gAll, base]⟩
 
 theorem NOSACRIFICE_can : ∃ m : Model, Sf m → ¬Sw m :=
   ⟨base, by simp [Sf, Sw, EthAux.instr, gBase, base]⟩
@@ -954,6 +976,8 @@ structure Model where
   pSy : Prop
   pMl : Prop
   pCi : Prop
+  pMj : Prop
+  pVo : Prop
 
 /-- God exists (delegated) -/
 def Y (m : Model) : Prop := Theism.Y m.th
@@ -970,7 +994,13 @@ def Ml (m : Model) : Prop := m.pMl
 /-- nothing we do matters when seen against the whole universe (primitive) -/
 def Ci (m : Model) : Prop := m.pCi
 
-def base : Model := { th := EthAux.theism False, pMo := False, pSy := False, pMl := False, pCi := False }
+/-- a meaningful life needs God (primitive) -/
+def Mj (m : Model) : Prop := m.pMj
+
+/-- objective value needs God: nothing would have objective value if God did not exist (primitive) -/
+def Vo (m : Model) : Prop := m.pVo
+
+def base : Model := { th := EthAux.theism False, pMo := False, pSy := False, pMl := False, pCi := False, pMj := False, pVo := False }
 
 theorem SISYPHUS_can : ∃ m : Model, ¬Mo m → Sy m :=
   ⟨{ base with pSy := True }, by simp [Mo, Sy, EthAux.theism, base]⟩
@@ -990,11 +1020,17 @@ theorem COSMICNEED_can : ∃ m : Model, Ml m → ¬Ci m :=
 theorem COSMICNEED_cannot : ∃ m : Model, ¬(Ml m → ¬Ci m) :=
   ⟨{ base with pCi := True, pMl := True }, by simp [Ci, Ml]⟩
 
-theorem GODNEED_can : ∃ m : Model, Ml m → Y m :=
-  ⟨base, by simp [Ml, Y, Theism.Y, Theism.IsGod, EthAux.theism, base]⟩
+theorem MEANINGGOD_can : ∃ m : Model, Mj m ∧ Ml m → Y m :=
+  ⟨base, by simp [Mj, Ml, Y, Theism.Y, Theism.IsGod, EthAux.theism, base]⟩
 
-theorem GODNEED_cannot : ∃ m : Model, ¬(Ml m → Y m) :=
-  ⟨{ base with pMl := True }, by simp [Ml, Y, Theism.Y, Theism.IsGod, EthAux.theism, base]⟩
+theorem MEANINGGOD_cannot : ∃ m : Model, ¬(Mj m ∧ Ml m → Y m) :=
+  ⟨{ base with pMj := True, pMl := True }, by simp [Mj, Ml, Y, Theism.Y, Theism.IsGod, EthAux.theism, base]⟩
+
+theorem GODVALUE_can : ∃ m : Model, Mj m → Vo m :=
+  ⟨base, by simp [Mj, Vo, EthAux.theism, base]⟩
+
+theorem GODVALUE_cannot : ∃ m : Model, ¬(Mj m → Vo m) :=
+  ⟨{ base with pMj := True }, by simp [Mj, Vo, EthAux.theism, base]⟩
 
 end EthLife
 
@@ -1009,6 +1045,7 @@ structure Model where
   pBf : Prop
   pBo : Prop
   pBp : Prop
+  pBy : Prop
   pDf : Prop
   pEz : Prop
   pFl : Prop
@@ -1037,6 +1074,9 @@ def Bo (m : Model) : Prop := m.pBo
 
 /-- abortion in the first trimester is permissible (primitive) -/
 def Bp (m : Model) : Prop := m.pBp
+
+/-- abortion in the first trimester is permissible in most cases (primitive) -/
+def By (m : Model) : Prop := m.pBy
 
 /-- a single person's buying meat makes a difference to how many animals suffer (primitive) -/
 def Df (m : Model) : Prop := m.pDf
@@ -1086,7 +1126,7 @@ def Vg (m : Model) : Prop := m.pVg
 /-- eating meat is wrong for those who can live healthy lives without it (primitive) -/
 def Wm (m : Model) : Prop := m.pWm
 
-def base : Model := { mer := EthAux.humanAnimal, pBf := False, pBo := False, pBp := False, pDf := False, pEz := False, pFl := False, pFm := False, pHo := False, pHs := False, pIw := False, pKf := False, pLx := False, pNc := False, pNh := False, pPq := False, pRn := False, pSa := False, pVg := False, pWm := False }
+def base : Model := { mer := EthAux.humanAnimal, pBf := False, pBo := False, pBp := False, pBy := False, pDf := False, pEz := False, pFl := False, pFm := False, pHo := False, pHs := False, pIw := False, pKf := False, pLx := False, pNc := False, pNh := False, pPq := False, pRn := False, pSa := False, pVg := False, pWm := False }
 
 theorem MARGINALCASES_can : ∃ m : Model, Hs m → Sa m :=
   ⟨base, by simp [Hs, Sa, EthAux.humanAnimal, base]⟩
@@ -1118,11 +1158,23 @@ theorem VEGANBRIDGE_can : ∃ m : Model, Wm m → Vg m :=
 theorem VEGANBRIDGE_cannot : ∃ m : Model, ¬(Wm m → Vg m) :=
   ⟨{ base with pWm := True }, by simp [Vg, Wm, EthAux.humanAnimal, base]⟩
 
-theorem PERMISSIBLE_can : ∃ m : Model, Bp m ∧ Bf m :=
-  ⟨{ base with pBf := True, pBp := True }, by simp [Bf, Bp]⟩
+theorem PERMISSIBLE_can : ∃ m : Model, Bp m ∧ By m ∧ Bf m :=
+  ⟨{ base with pBf := True, pBp := True, pBy := True }, by simp [Bf, Bp, By]⟩
 
-theorem PERMISSIBLE_cannot : ∃ m : Model, ¬(Bp m ∧ Bf m) :=
-  ⟨base, by simp [Bf, Bp, EthAux.humanAnimal, base]⟩
+theorem PERMISSIBLE_cannot : ∃ m : Model, ¬(Bp m ∧ By m ∧ Bf m) :=
+  ⟨base, by simp [Bf, Bp, By, EthAux.humanAnimal, base]⟩
+
+theorem KILLWRONGMOST_can : ∃ m : Model, Kf m → ¬By m :=
+  ⟨base, by simp [By, Kf, EthAux.humanAnimal, base]⟩
+
+theorem KILLWRONGMOST_cannot : ∃ m : Model, ¬(Kf m → ¬By m) :=
+  ⟨{ base with pBy := True, pKf := True }, by simp [By, Kf]⟩
+
+theorem GOODSAMARITAN_can : ∃ m : Model, Bo m ∧ ¬Rn m → By m :=
+  ⟨base, by simp [By, Bo, Rn, EthAux.humanAnimal, base]⟩
+
+theorem GOODSAMARITAN_cannot : ∃ m : Model, ¬(Bo m ∧ ¬Rn m → By m) :=
+  ⟨{ base with pBo := True }, by simp [By, Bo, Rn, EthAux.humanAnimal, base]⟩
 
 theorem FLOFETUS_can : ∃ m : Model, Fl m ∧ Ab m → Kf m :=
   ⟨base, by simp [Ab, Fl, Kf, Mereology.Ab, EthAux.humanAnimal, base]⟩

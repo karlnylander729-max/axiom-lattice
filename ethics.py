@@ -52,8 +52,10 @@ NAME = namer(LABELS)
 # (no constraints), or constraints sit inside the ranking of outcomes (consequentializing).
 # SIDE: how demanding morality is, which every act-consequentialist position must answer.
 CORES = {frozenset(k): v for k, v in [
-    ({"CONSTRAINTS", "NOPUSH"}, "act consequentialism: pushing is permissible (Sidgwick 1907; "
-     "Smart 1973; Greene 2013)"),
+    # Sidgwick and Smart predate the footbridge case: their act consequentialism implies the
+    # verdict, but they did not state it, so they are "see".
+    ({"CONSTRAINTS", "NOPUSH"}, "act consequentialism: pushing is permissible (Greene 2013; see "
+     "Sidgwick 1907; see Smart 1973)"),
     ({"ACTCONS"}, "non-consequentialism (Kant 1785; Ross 1930)"),
     ({"CONSTRAINTS", "FOOTBRIDGE"}, "act consequentialism: pushing is wrong once its side "
      "effects count"),

@@ -81,7 +81,8 @@ LABELS = {frozenset({k}): v for k, v in {
     "TWOROUTES": "justification from no route at all",
     "NOTRANSMISSION": "dogmatism: experience justifies ordinary beliefs at once, and they support "
                       "the belief that we are not brains in vats (Pryor 2000; Pryor 2004)",
-    "THREESOURCES": "another source of justification",
+    "THREESOURCES": "another source: reflection alone justifies the belief that we are not "
+                    "brains in vats",
     "UNDERDETERMINATION": "abductive response: the real world is the best explanation of our "
                           "experiences (Vogel 1990; BonJour 2003)",
     "BESTEXPLANATION": "the real world is no better an explanation than the vat",
@@ -102,6 +103,7 @@ CORES = {frozenset(k): v for k, v in [
     ({"BESTEXPLANATION", "NOPROCESSALONE"}, "epistemic externalism (Goldman 1979; Sosa 1999)"),
     ({"BESTEXPLANATION", "EVIDENCENOTRUST"}, "entitlement to trust (Wright 2004)"),
     ({"BESTEXPLANATION", "EVIDENTIALISM"}, "pragmatism about belief (Rinard 2017; Rinard 2018)"),
+    ({"BESTEXPLANATION", "THREESOURCES"}, "a priori justification against the vat (White 2006)"),
 ]}
 
 # Entitlement is a warrant to trust, not a justified belief (Wright 2004): its holders reject

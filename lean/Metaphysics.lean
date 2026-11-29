@@ -14,12 +14,14 @@ Check: `lean Metaphysics.lean` (no output means every proof passed).
 
 namespace Fission
 
-/-- A fission case: one original person, two later people. -/
+/-- A fission case: an original person, two later people, and the people who
+exist before the fission (multiple occupancy: more than one). -/
 structure Model where
   Person : Type
   original : Person
   left : Person
   right : Person
+  before : Person → Prop
   /-- Meaning postulate: fission produces two distinct later people. -/
   two : left ≠ right
 
@@ -27,7 +29,10 @@ structure Model where
 identical with that person. -/
 def SurvivesAs (m : Model) (x y : m.Person) : Prop := x = y
 
-/-- Ib: in fission, the original survives as both later people. -/
+/-- On: in fission, exactly one person exists before the fission: the original. -/
+def On (m : Model) : Prop := ∀ x, m.before x → x = m.original
+
+/-- Ib: in fission, the original is identical to both later people. -/
 def Ib (m : Model) : Prop :=
   SurvivesAs m m.original m.left ∧ SurvivesAs m m.original m.right
 
@@ -184,18 +189,31 @@ structure Model where
   preemption : Event → Event → Prop  -- c, e form a preemption case
   /-- The closest world in which the event does not occur. -/
   without : Event → World
+  /-- e depends on c in the wide sense: on c's occurring or how, in some cases
+  with some other facts kept the same. -/
+  differsUnder : Event → Event → Prop
+  /-- Meaning postulate: simple dependence (no fact kept the same) is a case of
+  dependence in the wide sense. -/
+  simple_under : ∀ c e, ¬ occurs e (without c) → differsUnder c e
 
 /-- c makes a counterfactual difference to e: had c not occurred, e would
 not have occurred. -/
 def MakesDifference (m : Model) (c e : m.Event) : Prop :=
   ¬ m.occurs e (m.without c)
 
-/-- Cf: causation is counterfactual difference-making. -/
+/-- Cf: causation is simple counterfactual dependence. -/
 def Cf (m : Model) : Prop := ∀ c e, m.causes c e ↔ MakesDifference m c e
 
 /-- Pe: in preemption cases, causes need not make a difference. -/
 def Pe (m : Model) : Prop :=
   ∃ c e, m.preemption c e ∧ m.causes c e ∧ ¬ MakesDifference m c e
+
+/-- Ww: causation is difference-making: every cause makes a difference to its
+effect in the wide sense. -/
+def Ww (m : Model) : Prop := ∀ c e, m.causes c e → m.differsUnder c e
+
+theorem SIMPLEISDIFF (m : Model) : Cf m → Ww m :=
+  fun h c e hc => m.simple_under c e ((h c e).1 hc)
 
 theorem PREEMPTFAIL (m : Model) : Pe m → ¬ Cf m :=
   fun ⟨c, e, _, hc, hnd⟩ hcf => hnd ((hcf c e).1 hc)
@@ -208,6 +226,8 @@ def preemptModel : Model where
   causes := fun _ _ => True
   preemption := fun _ _ => True
   without := fun _ => ()
+  differsUnder := fun _ _ => True
+  simple_under := fun _ _ _ => trivial
 
 /-- One event that causes itself and does not occur without itself. -/
 def differenceModel : Model where
@@ -217,10 +237,16 @@ def differenceModel : Model where
   causes := fun _ _ => True
   preemption := fun _ _ => False
   without := fun _ => ()
+  differsUnder := fun _ _ => True
+  simple_under := fun _ _ _ => trivial
 
 theorem PREEMPTFAIL_atoms : (∃ m : Model, Cf m) ∧ (∃ m : Model, Pe m) :=
   ⟨⟨differenceModel, fun _ _ => ⟨fun _ h => h, fun _ => trivial⟩⟩,
    ⟨preemptModel, (), (), trivial, trivial, fun h => h trivial⟩⟩
+
+theorem SIMPLEISDIFF_atoms : (∃ m : Model, Cf m) ∧ (∃ m : Model, Ww m) :=
+  ⟨⟨differenceModel, fun _ _ => ⟨fun _ h => h, fun _ => trivial⟩⟩,
+   ⟨differenceModel, fun _ _ _ => trivial⟩⟩
 
 end Causation
 

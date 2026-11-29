@@ -33,10 +33,20 @@ function formulaBlock(c) {
 }
 
 // One statement of a formula: its letter, its text, then its definition (or that it has none yet).
+// Then its notes (export atomNotes: a strength note, possible cases, "we"), each as "Note: …".
 function atomDefRow(a) {
   const t = atomDefinition(a) && unshadowVars(atomDefinition(a)), head = `<code>${esc(a)}</code>: ${esc(ATLAS.atoms[a])}`;
-  if (!t) return `<div class="def">${head}<div class="muted">Not yet defined from base notions.</div></div>`;
-  return `<div class="def">${head}<div>Defined as: ${esc(folReadable(t))}.</div><div class="muted"><code>${esc(folText(t))}</code></div></div>`;
+  const once = n => (ATLAS.onceNotes || []).includes(n) ? ' once' : '';
+  const notes = (ATLAS.atomNotes?.[a] || []).map(n => `<div class="small atom-note${once(n)}">Note: ${esc(n)}</div>`).join('');
+  if (!t) return `<div class="def">${head}<div class="muted">Not yet defined from base notions.</div>${notes}</div>`;
+  return `<div class="def">${head}<div>Defined as: ${esc(folReadable(t))}.</div><div class="muted"><code>${esc(folText(t))}</code></div>${notes}</div>`;
+}
+
+// A note marked "once" (export onceNotes: the «we» note) shows under its first atom on a page
+// only: later copies are removed from the page's HTML.
+function onceNotes(html) {
+  const seen = new Set();
+  return html.replace(/<div class="small atom-note once">[^<]*<\/div>/g, m => seen.has(m) ? '' : (seen.add(m), m));
 }
 
 // Claim c as a main text: the plain sentence first, then the precise wording with its
@@ -297,20 +307,35 @@ const positionPhrase = p => p.named ? `The position ${quoted(positionTitle(p))}`
 
 // A position's sources as one line: a string as it is; a list [{view, sources}] (one item per main
 // view) as "view: sources · view: sources", never one merged list. '' when none.
-const sourcesText = s => typeof s === 'string' ? s : (s || []).map(x => `${x.view}: ${x.sources}`).join(' · ');
+const sourcesText = s => typeof s === 'string' ? labelLast(s) : (s || []).map(x => `${x.view}: ${labelLast(x.sources)}`).join(' · ');
+
+// A source string with a part in the form "Label: Names" ("GRW: Ghirardi, Rimini & Weber 1986")
+// reads "Names (Label)" after "Held by / see:". A label has no digits; the names have a year.
+const labelLast = s => s.split('; ').map(x => x.replace(/^([^:\d]+): (.*\d.*)$/, '$2 ($1)')).join('; ');
 
 // "Held by / see: Lewis 1981" (a string, or a list with one view), or "Held by / see — interactionism:
 // Descartes 1641 · …" (a list of several views: the view names only then).
-const heldByText = s => !sourcesText(s) ? '' : Array.isArray(s) && s.length === 1 ? `Held by / see: ${s[0].sources}`
+const heldByText = s => !sourcesText(s) ? '' : Array.isArray(s) && s.length === 1 ? `Held by / see: ${labelLast(s[0].sources)}`
   : `Held by / see${Array.isArray(s) ? ' — ' : ': '}${sourcesText(s)}`;
+
+// The sources line of position p: heldByText, but a position that joins several main views
+// (export combines) and cites more than one says "Combines views — a: X · b: Y": no one source
+// holds the whole combination.
+const holderText = p => p.combines && Array.isArray(p.sources) && p.sources.length > 1
+  ? `Combines views — ${sourcesText(p.sources)}` : heldByText(p.sources);
 
 // A named view may leave out claims its holders reject although keeping them is consistent
 // (export REJECTS: the position's extra list). givenUp: the drop without them, what the view gives
 // up for consistency; holdersRejectText: "Holders also reject: «A»; «B»" (claims by claimShort, or
 // in full with full = true), or ''.
-const givenUp = p => p.drop.filter(c => !(p.extra || []).includes(c));
+// A named view may also leave a dropped claim open (export SUSPENDS: the position's suspends list):
+// its holders neither accept it nor its negation. leavesOpenText: "Leaves open (neither accepts nor
+// denies): «A»", or ''.
+const givenUp = p => p.drop.filter(c => !(p.extra || []).includes(c) && !(p.suspends || []).includes(c));
 const holdersRejectText = (p, full = false) => (p.extra || []).length
   ? `Holders also reject: ${p.extra.map(c => quoted(full ? claimText(c) : claimShort(c))).join('; ')}` : '';
+const leavesOpenText = (p, full = false) => (p.suspends || []).length
+  ? `Leaves open (neither accepts nor denies): ${p.suspends.map(c => quoted(full ? claimText(c) : claimShort(c))).join('; ')}` : '';
 
 // A position as HTML, the same format everywhere. A named position: its name as the headline,
 // its plain line (what it holds) below, then "Gives up: «…»" in small muted text. An unnamed
@@ -319,7 +344,7 @@ function positionHTML(atlas, p, lead) {
   if (!p.named) return variantHTML(p, lead);
   const plainLine = p.plain ? `<span class="pos-plain">${prose(p.plain)}</span>` : '';
   const also = fieldLine(p.also) ? `<span class="pos-plain muted">Also: ${prose(fieldLine(p.also))}</span>` : '';
-  const held = heldByText(p.sources) ? `<span class="pos-held muted small">${esc(heldByText(p.sources))}</span>` : '';
+  const held = holderText(p) ? `<span class="pos-held muted small">${esc(holderText(p))}</span>` : '';
   return `<span class="pos-name">${prose(baseName(p))}</span>${versionTag(p)}${plainLine}${also}${held}${givesUpHTML(p)}`;
 }
 
@@ -330,10 +355,10 @@ const baseName = p => sentenceCase(p.name);
 // the first (bare) form.
 const versionTag = p => positionSuffix(p) ? `<span class="pos-version muted small">Version: + ${esc(positionSuffix(p))}</span>` : '';
 
-// "Gives up: «A», «B»" and any "Holders also reject: …", small and muted.
+// "Gives up: «A», «B»", any "Holders also reject: …" and any "Leaves open …", small and muted.
 function givesUpHTML(p) {
-  const extra = holdersRejectText(p) ? `<span class="pos-gives muted small">${esc(holdersRejectText(p))}</span>` : '';
-  return `<span class="pos-gives muted small">Gives up: ${listText(givenUp(p).map(handleHTML), givenUp(p).length)}</span>${extra}`;
+  const small = t => t ? `<span class="pos-gives muted small">${esc(t)}</span>` : '';
+  return `<span class="pos-gives muted small">Gives up: ${listText(givenUp(p).map(handleHTML), givenUp(p).length)}</span>${small(holdersRejectText(p))}${small(leavesOpenText(p))}`;
 }
 
 // The named positions of a list grouped by name, in order of first appearance: [{p, versions}],
@@ -363,7 +388,7 @@ function versionsHTML(first, versions) {
 // named first (variantLeads); past them, the rest and the machine name sit in a closed "and N more" fold.
 function variantHTML(p, lead = p.drop.slice(0, 2)) {
   const tag = `<span class="machine-name muted small">(listed as: ${prose(p.name)})</span>`, rest = p.drop.filter(c => !lead.includes(c));
-  const label = `<span class="pos-label variant"><span class="variant-tag">A view without a name:</span> rejects ${lead.map(handleHTML).join(rest.length ? ', ' : ' and ')}</span>`;
+  const label = `<span class="pos-label variant"><span class="variant-tag">A view without a name:</span> rejects ${rest.length ? lead.map(handleHTML).join(', ') : listText(lead.map(handleHTML), lead.length)}</span>`;
   if (!rest.length) return `${label} ${tag}`;
   const more = rest.map(c => `<span class="pos-gives muted">${handleHTML(c)}</span>`).join('');
   return `${label} <details class="more variant-more"><summary class="muted">and ${rest.length} more</summary>${more}${tag}</details>`;
@@ -673,20 +698,44 @@ function newEntailed(atlas, route, d) {
 // the variants under "+ N variants".
 function positionRows(list, limit = 6) {
   const leads = variantLeads(list), [shown, folded] = namedFirst(list, limit);
-  const one = p => row('◇', 'muted', positionHTML(ATLAS, p, leads.get(p)));
   const named = nameGroups(shown).map(g => row('◇', 'muted', positionHTML(ATLAS, g.p) + versionsHTML(g.p, g.versions))).join('');
-  return (named || shown.map(one).join('')) + moreFold(folded, one, folded.length === 1 ? 'variant' : 'variants');
+  const more = folded.length ? `<details class="more"><summary class="muted">+ ${countText(folded.length, 'variant', 'variants')}</summary>${variantRows(folded, leads)}</details>` : '';
+  return (named || variantRows(shown, leads)) + more;
 }
 
-// The claims that open the label of each unnamed variant of a list: its first two; when another
-// variant opens with the same two, its first claim and then the first claim where they differ.
-// A Map from position to claims.
+// The claims that open the label of each unnamed variant of a list: its first two, unless another
+// variant also gives up both. Then two claims picked one by one, each the claim of its own that the
+// fewest of the variants still sharing the lead give up, in the order of its drop. A Map from
+// position to claims. Variants that still open alike share one row (variantRows).
 function variantLeads(list) {
-  const vs = list.filter(p => !p.named), key = p => p.drop.slice(0, 2).join();
-  return new Map(vs.map(p => {
-    const twins = vs.filter(q => q !== p && key(q) === key(p)), diff = p.drop.find(c => twins.some(q => !q.drop.includes(c)));
-    return [p, twins.length && diff ? [p.drop[0], diff] : p.drop.slice(0, 2)];
-  }));
+  const vs = list.filter(p => !p.named);
+  return new Map(vs.map(p => [p, variantLead(p, vs)]));
+}
+
+function variantLead(p, vs) {
+  const others = lead => vs.filter(q => q !== p && lead.every(c => q.drop.includes(c)));
+  if (!others(p.drop.slice(0, 2)).length) return p.drop.slice(0, 2);
+  const lead = [];
+  while (lead.length < Math.min(2, p.drop.length)) {
+    const twins = others(lead), left = p.drop.filter(c => !lead.includes(c)), n = c => twins.filter(q => q.drop.includes(c)).length;
+    lead.push(left.reduce((a, c) => n(c) < n(a) ? c : a));
+  }
+  return p.drop.filter(c => lead.includes(c));
+}
+
+// Unnamed variants as rows, one per lead (variantLeads): a variant alone as itself; several that
+// open alike as one row "N views without a name: reject «A» and «B», each with more", their other
+// claims in a closed fold, one line each. So no two rows read the same.
+function variantRows(vs, leads) {
+  const groups = new Map();
+  vs.forEach(p => { const k = leads.get(p).join(); groups.set(k, [...(groups.get(k) || []), p]); });
+  return [...groups.values()].map(g => row('◇', 'muted', g.length === 1 ? positionHTML(ATLAS, g[0], leads.get(g[0])) : twinsHTML(g, leads.get(g[0])))).join('');
+}
+
+function twinsHTML(g, lead) {
+  const one = p => `<div class="pos-gives muted">+ ${p.drop.filter(c => !lead.includes(c)).map(handleHTML).join(', ')}</div>`;
+  return `<span class="pos-label variant"><span class="variant-tag">${g.length} views without a name:</span> reject ${listText(lead.map(handleHTML), 2)}, each with more</span>
+    <details class="more variant-more"><summary class="muted">show the ${g.length}</summary>${g.map(one).join('')}</details>`;
 }
 
 // The compatible positions of d. Before any answer in d, no list (the heading gives the counts);

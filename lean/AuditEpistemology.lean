@@ -65,7 +65,8 @@ structure Model where
   th : Theism.Model
   perceives : th.Being → Obj → Prop
   ie : Prop                      -- Ie, owned by AuditScience
-  xe : Prop                      -- our experiences alone favour not-BIV over BIV
+  qc : Prop                      -- passing hard tests gives a reason to prefer a theory
+  xe : Prop                     -- our experiences alone favour not-BIV over BIV
   dr : Prop                      -- the speakers in different contexts disagree
   xo : Prop                      -- 'we know we are not BIVs' is true in an ordinary context
   bank : Bank.Model
@@ -108,6 +109,8 @@ def Iy (m : Model) : Prop := m.infiniteChain
 def Ij (m : Model) : Prop := ∀ b, m.inductiveB b → m.justified b
 def Nj (m : Model) : Prop := ∃ j, ¬ m.circular j
 def Ie (m : Model) : Prop := m.ie
+/-- Qc: passing hard tests gives a reason to prefer a theory to its rivals (bare primitive). -/
+def Qc (m : Model) : Prop := m.qc
 def Xe (m : Model) : Prop := m.xe
 def Xr (m : Model) : Prop := ∃ b, m.notBiv b ∧ m.reliable b ∧ m.justified b ∧ ¬ m.favoured b
 def Dr (m : Model) : Prop := m.dr
@@ -266,6 +269,7 @@ def base : Model where
   th := th0
   perceives := fun _ _ => False
   ie := False
+  qc := False
   xe := False
   dr := False
   xo := False
@@ -414,6 +418,11 @@ theorem IBEIND_can : ∃ m : Model, ¬Ij m → ¬Ie m :=
 theorem IBEIND_cannot : ∃ m : Model, ¬(¬Ij m → ¬Ie m) :=
   ⟨{ base with ie := True }, fun h => h (fun hi => hi true trivial) trivial⟩
 
+theorem PREFERNEEDSIND_can : ∃ m : Model, ¬Ij m → ¬Qc m :=
+  ⟨base, fun _ h => h⟩
+theorem PREFERNEEDSIND_cannot : ∃ m : Model, ¬(¬Ij m → ¬Qc m) :=
+  ⟨{ base with qc := True }, fun h => h (fun hi => hi true trivial) trivial⟩
+
 theorem ABDUCTIONNEEDSIBE_can : ∃ m : Model, Xe m → Ie m :=
   ⟨base, fun h => h⟩
 theorem ABDUCTIONNEEDSIBE_cannot : ∃ m : Model, ¬(Xe m → Ie m) :=
@@ -452,12 +461,19 @@ theorem CXANSWER_can : ∃ m : Model, Cx m → Xo m :=
 theorem CXANSWER_cannot : ∃ m : Model, ¬(Cx m → Xo m) :=
   ⟨{ base with bank := bankCx }, fun h => h cxBank⟩
 
-theorem INVARIANTANSWER_can : ∃ m : Model, Bl m ∧ ¬Cx m ∧ ¬Rx m → X m :=
+theorem INVARIANTANSWER_can : ∃ m : Model, Bl m ∧ ¬Cx m ∧ ¬Rx m → Kw m :=
   ⟨mK, fun _ => ⟨true, trivial, trivial⟩⟩
-theorem INVARIANTANSWER_cannot : ∃ m : Model, ¬(Bl m ∧ ¬Cx m ∧ ¬Rx m → X m) :=
+/-- The low-stakes sentence is true in every context, yet nothing is known. -/
+theorem INVARIANTANSWER_cannot : ∃ m : Model, ¬(Bl m ∧ ¬Cx m ∧ ¬Rx m → Kw m) :=
   ⟨base, fun h =>
      match h ⟨trivial, notCxBase, fun ⟨_, _, _, _, _, _, _, h⟩ => h Iff.rfl⟩ with
      | ⟨_, _, hk⟩ => hk⟩
+
+theorem DISQUOTATION_can : ∃ m : Model, Xo m → X m :=
+  ⟨base, fun h => h.elim⟩
+/-- The ordinary 'we know we are not brains in vats' is true, yet we do not know it. -/
+theorem DISQUOTATION_cannot : ∃ m : Model, ¬(Xo m → X m) :=
+  ⟨{ base with xo := True }, fun h => match h trivial with | ⟨_, _, hk⟩ => hk⟩
 
 theorem VEILSKEPTIC_can : ∃ m : Model, Oo m ∧ Sj m → ¬Kw m :=
   ⟨base, fun ⟨h, _⟩ _ => h⟩
@@ -510,11 +526,13 @@ structure Model where
   ap : APriori.Model
   rev : Revision.Model
   ad : Prop     -- a principled analytic-synthetic distinction exists
+  ys : Prop     -- some a priori knowledge is of synthetic truths
 
 def Km (m : Model) : Prop := Math.Km m.math
 def Ap (m : Model) : Prop := APriori.Ap m.ap
 def Im (m : Model) : Prop := Revision.Im m.rev
 def Ad (m : Model) : Prop := m.ad
+def Ys (m : Model) : Prop := m.ys
 
 def mathM (k : Prop) : Math.Model where
   Stmt := Unit
@@ -536,17 +554,28 @@ def apM (a g : Prop) : APriori.Model :=
 
 def revM (i : Prop) : Revision.Model := ⟨Unit, Unit, fun _ => True, fun _ _ => i⟩
 
-def mk (k a i d : Prop) : Model := ⟨mathM k, apM a True, revM i, d⟩
+def mk (k a i d : Prop) : Model := ⟨mathM k, apM a True, revM i, d, False⟩
 
 theorem MATHAP_can : ∃ m : Model, Km m → Ap m :=
   ⟨mk False False False False, fun ⟨_, h⟩ => h.elim⟩
 theorem MATHAP_cannot : ∃ m : Model, ¬(Km m → Ap m) :=
   ⟨mk True False False False, fun h => let ⟨_, hk⟩ := h ⟨(), trivial⟩; hk⟩
 
-theorem EMPIRICISM_can : ∃ m : Model, Ap m → Ad m :=
+theorem APDISTINCTION_can : ∃ m : Model, Ap m → Ad m :=
   ⟨mk False False False False, fun ⟨_, h⟩ => h⟩
-theorem EMPIRICISM_cannot : ∃ m : Model, ¬(Ap m → Ad m) :=
+theorem APDISTINCTION_cannot : ∃ m : Model, ¬(Ap m → Ad m) :=
   ⟨mk False True False False, fun h => h ⟨(), trivial⟩⟩
+
+theorem EMPIRICISM_can : ∃ m : Model, ¬Ys m :=
+  ⟨mk False False False False, fun h => h⟩
+theorem EMPIRICISM_cannot : ∃ m : Model, ¬¬Ys m :=
+  ⟨{ mk False False False False with ys := True }, fun h => h trivial⟩
+
+theorem MATHSYNTHETIC_can : ∃ m : Model, Km m ∧ Ap m → Ys m :=
+  ⟨mk False False False False, fun ⟨⟨_, h⟩, _⟩ => h.elim⟩
+/-- Mathematics known a priori, and all a priori knowledge analytic (logical empiricism). -/
+theorem MATHSYNTHETIC_cannot : ∃ m : Model, ¬(Km m ∧ Ap m → Ys m) :=
+  ⟨mk True True False False, fun h => h ⟨⟨(), trivial⟩, ⟨(), trivial⟩⟩⟩
 
 theorem ANALYTICFIXED_can : ∃ m : Model, Ad m → ¬Im m :=
   ⟨mk False False False False, fun h _ => h⟩
@@ -588,7 +617,8 @@ end AEConcepts
 
 namespace AELottery
 
-/-- Meaning postulates: `conj` is conjunction; "more basic" is asymmetric. -/
+/-- Meaning postulate: `conj` is conjunction. "More basic" is a primitive
+of the model (`belFirst`); the threshold thesis does not fix it. -/
 structure Model where
   P : Type                     -- propositions
   World : Type
@@ -597,16 +627,15 @@ structure Model where
   cred : P → Nat               -- rational credence, per mille
   t : Nat                      -- belief threshold, per mille
   ratBel : P → Prop            -- it is rational to believe p
-  credFirst : Prop             -- credence is more basic than belief
   belFirst : Prop              -- belief is more basic than credence
   credsAreBeliefs : Prop       -- credences are beliefs about probabilities
   conj_tr : ∀ w p q, tr w (conj p q) ↔ tr w p ∧ tr w q
-  basic_asymm : ¬ (credFirst ∧ belFirst)
 
-def Fc (m : Model) : Prop := (∀ p, m.ratBel p ↔ m.t < m.cred p) ∧ m.credFirst
+def Fc (m : Model) : Prop := ∀ p, m.ratBel p ↔ m.t < m.cred p
 def Cj (m : Model) : Prop := ∀ p q, m.ratBel p → m.ratBel q → m.ratBel (m.conj p q)
 def Cb (m : Model) : Prop := ∃ w, ∀ p, m.ratBel p → m.tr w p
-def Bb (m : Model) : Prop := m.credsAreBeliefs ∧ m.belFirst
+def Bb (m : Model) : Prop := m.credsAreBeliefs
+def Bk (m : Model) : Prop := m.belFirst
 
 /-- One proposition, one world, credence 0, threshold 0, nothing rationally believed. -/
 def l0 : Model where
@@ -617,29 +646,36 @@ def l0 : Model where
   cred := fun _ => 0
   t := 0
   ratBel := fun _ => False
-  credFirst := False
   belFirst := False
   credsAreBeliefs := False
   conj_tr := fun _ _ _ => ⟨fun _ => ⟨trivial, trivial⟩, fun _ => trivial⟩
-  basic_asymm := fun ⟨h, _⟩ => h
 
-/-- Lockean (threshold) and stable: the threshold is never crossed, so
-every belief set is consistent (Leitgeb-style denial). -/
-def lStable : Model := { l0 with credFirst := True, basic_asymm := fun ⟨_, h⟩ => h }
+/-- The threshold is never crossed and nothing is believed: Lockean. -/
+theorem fcL0 : Fc l0 := fun _ => ⟨False.elim, fun h => Nat.lt_irrefl 0 h⟩
 
 theorem LOTTERYPARADOX_can : ∃ m : Model, Fc m ∧ Cj m → ¬Cb m :=
   ⟨{ l0 with ratBel := fun _ => True },
-   fun ⟨⟨h, _⟩, _⟩ _ => Nat.lt_irrefl 0 ((h ()).1 trivial)⟩
+   fun ⟨h, _⟩ _ => Nat.lt_irrefl 0 ((h ()).1 trivial)⟩
+/-- Lockean and stable: every belief set is consistent (Leitgeb-style denial). -/
 theorem LOTTERYPARADOX_cannot : ∃ m : Model, ¬(Fc m ∧ Cj m → ¬Cb m) :=
-  ⟨lStable, fun h => h ⟨⟨fun _ => ⟨False.elim, fun h => Nat.lt_irrefl 0 h⟩, trivial⟩,
-                         fun _ _ h => h.elim⟩ ⟨(), fun _ _ => trivial⟩⟩
+  ⟨l0, fun h => h ⟨fcL0, fun _ _ h => h.elim⟩ ⟨(), fun _ _ => trivial⟩⟩
 
-theorem BELIEFFIRST_can : ∃ m : Model, Bb m ∧ ¬Fc m :=
-  ⟨{ l0 with credsAreBeliefs := True, belFirst := True,
-             basic_asymm := fun ⟨h, _⟩ => h },
-   ⟨trivial, trivial⟩, fun ⟨_, h⟩ => h⟩
-theorem BELIEFFIRST_cannot : ∃ m : Model, ¬(Bb m ∧ ¬Fc m) :=
-  ⟨l0, fun ⟨⟨h, _⟩, _⟩ => h⟩
+theorem THRESHOLDBASIC_can : ∃ m : Model, Fc m → ¬Bk m :=
+  ⟨l0, fun _ h => h⟩
+/-- Belief is credence above the threshold, yet belief is the more basic state. -/
+theorem THRESHOLDBASIC_cannot : ∃ m : Model, ¬(Fc m → ¬Bk m) :=
+  ⟨{ l0 with belFirst := True }, fun h => h fcL0 trivial⟩
+
+theorem BELIEFFIRST_can : ∃ m : Model, Bk m :=
+  ⟨{ l0 with belFirst := True }, trivial⟩
+theorem BELIEFFIRST_cannot : ∃ m : Model, ¬Bk m :=
+  ⟨l0, fun h => h⟩
+
+theorem BELIEFROUTE_can : ∃ m : Model, Bk m → Bb m :=
+  ⟨l0, fun h => h.elim⟩
+/-- Belief first, yet credences are not beliefs about probabilities. -/
+theorem BELIEFROUTE_cannot : ∃ m : Model, ¬(Bk m → Bb m) :=
+  ⟨{ l0 with belFirst := True }, fun h => h trivial⟩
 
 end AELottery
 

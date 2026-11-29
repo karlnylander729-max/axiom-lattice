@@ -33,6 +33,10 @@ AXIOMS = [
     Axiom("TRANSWORLD", "Transworld depravity holds (stronger than the defense needs: "
           "the defense asserts only that it possibly holds).", "Tw", lambda w: w["Tw"],
           sources="Plantinga 1974 (possibility only)"),
+    Axiom("TWCCF", "If transworld depravity holds, true counterfactuals of creaturely freedom "
+          "exist.", "Tw → Cc", lambda w: not w["Tw"] or w["Cc"],
+          sources="Plantinga 1974",
+          proof="lean/Theology.lean: MiddleKnowledge.TWCCF"),
     Axiom("TWDNOGOOD", "If transworld depravity holds, no feasible world has moral good and "
           "no moral evil.", "Tw → ¬Fw", lambda w: not w["Tw"] or not w["Fw"],
           sources="Plantinga 1974",
@@ -63,6 +67,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "MIDDLEKNOW": "no middle knowledge (open theism: Hasker 1989; simple foreknowledge)",
     "MKCCF": "middle knowledge without true counterfactuals",
     "TRANSWORLD": "no transworld depravity",
+    "TWCCF": "transworld depravity without true counterfactuals of freedom",
     "TWDNOGOOD": "transworld depravity with a feasible world free of moral evil",
     "GOODFEASIBLE": "no feasible world has moral good without moral evil",
     "CCFINFEAS": "true counterfactuals of freedom leave every world feasible",

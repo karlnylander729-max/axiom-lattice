@@ -360,6 +360,8 @@ DEFS = {
 
 SKIPPED = {
     "Ad": "analyticity has no primitive; 'true in virtue of meaning' would take a side on what the distinction is",
+    "Ys": "synthetic truth has no primitive (see Ad)",
+    "Bk": "'more basic' (one state built from the other) has no primitive",
     "Bl": "needs truth relative to speaker context, assessor context and stakes (a six-place relation); no faithful rendering with predicates of arity 3 or less",
     "Bh": "same as Bl: truth of a knowledge sentence relative to speaker, assessor and stakes",
     "Ns": "same as Bl: 'stakes make no difference' needs the six-place knowledge-truth relation",
@@ -367,6 +369,10 @@ SKIPPED = {
     "Xo": "truth of a knowledge sentence relative to a speaker context: true takes one argument (see Bl)",
     "Sr": "approximate truth has no primitive; true(t) would over-say",
     "Pf": "approximate truth has no primitive (see Sr)",
+    "Qs": "approximate truth about structure has no primitive (see Sr)",
+    "Qb": "approximate truth has no primitive (see Sr), and no primitive for having good reason to believe",
+    "Qc": "no primitive for passing a hard test or for a reason to prefer a theory",
+    "Qd": "no primitive for preparing a system or for independence of physical states",
     "Lq": "linear dynamics versus collapse has no primitive",
     "Fv": "no primitive for a frame of simultaneity",
     "Ia": "no primitive for intuition or for an evidence relation with a seeming as its first argument",

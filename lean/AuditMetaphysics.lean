@@ -8,8 +8,8 @@ import Theology
 
 One namespace `MetaAudit`, so that each atlas atom has exactly one `def`.
 Atoms already defined elsewhere are delegated to sub-models:
-`Mereology` (Ab, So, Se, Oc), `Fission` (Ib), `Time` (Et, Pz),
-`Truth` (Bi, Gb, Hp, Sh, Cl), `Causation` (Cf), `Laws` (Hl, Gv),
+`Mereology` (Ab, So, Se, Oc), `Fission` (Ib, On), `Time` (Et, Pz),
+`Truth` (Bi, Gb, Hp, Sh, Cl), `Causation` (Cf, Ww), `Laws` (Hl, Gv),
 `Universals` (Ub, Uu), `Theism` (Y), NoChoice's `World` (Kl).
 
 The atoms owned by `Experience` (Ps, Tv, Kd, Kk, Id, Vd, Ms) are bare
@@ -123,6 +123,10 @@ structure Model where
   pVs : Prop
   pVz : Prop
   pVn : Prop
+  pBv : Prop
+  pTh : Prop
+  pOt : Prop
+  pHb : Prop
   -- bare primitives: owned by other audits
   pDp : Prop
   pMv : Prop
@@ -146,6 +150,7 @@ def So (m : Model) : Prop := Mereology.So m.mer
 def Se (m : Model) : Prop := Mereology.Se m.mer
 def Oc (m : Model) : Prop := Mereology.Oc m.mer
 def Ib (m : Model) : Prop := Fission.Ib m.fis
+def On (m : Model) : Prop := Fission.On m.fis
 def Et (m : Model) : Prop := Time.Et m.time
 def Pz (m : Model) : Prop := Time.Pz m.time
 def Bi (m : Model) : Prop := Truth.Bi m.truth
@@ -154,6 +159,7 @@ def Hp (m : Model) : Prop := Truth.Hp m.truth
 def Sh (m : Model) : Prop := Truth.Sh m.truth
 def Cl (m : Model) : Prop := Truth.Cl m.truth
 def Cf (m : Model) : Prop := Causation.Cf m.caus
+def Ww (m : Model) : Prop := Causation.Ww m.caus
 def Hl (m : Model) : Prop := Laws.Hl m.laws
 def Gv (m : Model) : Prop := Laws.Gv m.laws
 def Ub (m : Model) : Prop := Universals.Ub m.univ
@@ -255,6 +261,11 @@ def Nz (m : Model) : Prop := m.pNz
 def Vs (m : Model) : Prop := m.pVs
 def Vz (m : Model) : Prop := m.pVz
 def Vn (m : Model) : Prop := m.pVn
+def Bv (m : Model) : Prop := m.pBv
+def Th (m : Model) : Prop := m.pTh
+def Ot (m : Model) : Prop := m.pOt
+/-- Hb is defined in NoChoice (World.AboutPast of God's belief); a bare primitive here. -/
+def Hb (m : Model) : Prop := m.pHb
 def Dp (m : Model) : Prop := m.pDp
 def Mv (m : Model) : Prop := m.pMv
 def N (m : Model) : Prop := m.pN
@@ -338,6 +349,11 @@ def truth0 : Truth.Model where
   cutoff_intro := fun _ h _ => h.elim
 
 theorem bi_false : ¬ Truth.Bi truth0 := fun h => (h () trivial trivial).1.elim id id
+
+/-- The same language with no statement about a future contingent: Bi holds vacuously. -/
+def truthNoFuture : Truth.Model := { truth0 with FutCont := fun _ => False }
+
+theorem bi_truthNoFuture : Truth.Bi truthNoFuture := fun _ _ h => h.elim
 
 /-- Two times, now and later; nothing exists (so presentism holds). -/
 def time0 : Time.Model where
@@ -454,7 +470,14 @@ def fis0 : Fission.Model where
   original := true
   left := true
   right := false
+  before := fun x => x = true
   two := Bool.noConfusion
+
+/-- Both people exist before the fission (multiple occupancy). -/
+def fisTwo : Fission.Model := { fis0 with before := fun _ => True }
+
+theorem on_fis0 : Fission.On fis0 := fun _ h => h
+theorem not_on_fisTwo : ¬ Fission.On fisTwo := fun h => Bool.noConfusion (h false trivial)
 
 /-- No events: causation is (vacuously) difference-making. -/
 def caus0 : Causation.Model where
@@ -464,6 +487,8 @@ def caus0 : Causation.Model where
   causes := fun e _ => e.elim
   preemption := fun e _ => e.elim
   without := fun _ => ()
+  differsUnder := fun _ _ => False
+  simple_under := fun e _ _ => e.elim
 
 /-- No universals. -/
 def univ0 : Universals.Model where
@@ -627,6 +652,10 @@ def base : Model where
   pVs := False
   pVz := False
   pVn := False
+  pBv := False
+  pTh := False
+  pOt := False
+  pHb := False
   pDp := False
   pMv := False
   pN := False
@@ -669,19 +698,44 @@ theorem ETERNALBIV_can : ∃ m : Model, Et m → Bi m :=
 theorem ETERNALBIV_cannot : ∃ m : Model, ¬(Et m → Bi m) :=
   ⟨{ base with time := timeE }, fun h => bi_false (h et_timeE)⟩
 
-theorem OMNISCIENT_can : ∃ m : Model, Y m → Fk m := ⟨base, fun ⟨b, _⟩ => b.elim⟩
-theorem OMNISCIENT_cannot : ∃ m : Model, ¬(Y m → Fk m) :=
+theorem INTIME_can : ∃ m : Model, Y m → Ot m := ⟨base, fun ⟨b, _⟩ => b.elim⟩
+theorem INTIME_cannot : ∃ m : Model, ¬(Y m → Ot m) :=
   ⟨{ base with theism := theismGod }, fun h => h y_theismGod⟩
+
+theorem PASTBELIEF_can : ∃ m : Model, Ot m → Hb m := ⟨base, False.elim⟩
+theorem PASTBELIEF_cannot : ∃ m : Model, ¬(Ot m → Hb m) :=
+  ⟨{ base with pOt := True }, fun h => h trivial⟩
+
+theorem OMNISCIENT_can : ∃ m : Model, Y m ∧ Bi m → Fk m := ⟨base, fun h => bi_false h.2⟩
+theorem OMNISCIENT_cannot : ∃ m : Model, ¬(Y m ∧ Bi m → Fk m) :=
+  ⟨{ base with theism := theismGod, truth := truthNoFuture },
+   fun h => h ⟨y_theismGod, bi_truthNoFuture⟩⟩
 
 /-! ### Personal identity and death -/
 
-theorem BRANCH_can : ∃ m : Model, Ps m ∧ Fi m → Ib m := ⟨base, fun h => h.1.elim⟩
-theorem BRANCH_cannot : ∃ m : Model, ¬(Ps m ∧ Fi m → Ib m) :=
-  ⟨{ base with pPs := True, pFi := True }, fun h => ib_false _ (h ⟨trivial, trivial⟩)⟩
+theorem BRANCH_can : ∃ m : Model, Ps m ∧ Fi m ∧ On m → Ib m := ⟨base, fun h => h.1.elim⟩
+theorem BRANCH_cannot : ∃ m : Model, ¬(Ps m ∧ Fi m ∧ On m → Ib m) :=
+  ⟨{ base with pPs := True, pFi := True }, fun h => ib_false _ (h ⟨trivial, trivial, on_fis0⟩)⟩
 
-theorem IDMATTERS_can : ∃ m : Model, Mt m → Ib m := ⟨base, False.elim⟩
-theorem IDMATTERS_cannot : ∃ m : Model, ¬(Mt m → Ib m) :=
-  ⟨{ base with pMt := True }, fun h => ib_false _ (h trivial)⟩
+theorem IDMATTERS_can : ∃ m : Model, Mt m ∧ On m → Ib m := ⟨base, fun h => h.1.elim⟩
+theorem IDMATTERS_cannot : ∃ m : Model, ¬(Mt m ∧ On m → Ib m) :=
+  ⟨{ base with pMt := True }, fun h => ib_false _ (h ⟨trivial, on_fis0⟩)⟩
+
+theorem SHAREDSTAGES_can : ∃ m : Model, ¬On m → Tp m := ⟨base, fun h => (h on_fis0).elim⟩
+theorem SHAREDSTAGES_cannot : ∃ m : Model, ¬(¬On m → Tp m) :=
+  ⟨{ base with fis := fisTwo }, fun h => h not_on_fisTwo⟩
+
+theorem BRAINPSY_can : ∃ m : Model, Bv m → ¬Ps m := ⟨base, fun h => h.elim⟩
+theorem BRAINPSY_cannot : ∃ m : Model, ¬(Bv m → ¬Ps m) :=
+  ⟨{ base with pBv := True, pPs := True }, fun h => h trivial trivial⟩
+
+theorem ANIMALBRAIN_can : ∃ m : Model, Ab m → ¬Bv m := ⟨base, fun h => h.1.elim⟩
+theorem ANIMALBRAIN_cannot : ∃ m : Model, ¬(Ab m → ¬Bv m) :=
+  ⟨{ base with mer := merAnimal, pBv := True }, fun h => h ⟨trivial, rfl⟩ trivial⟩
+
+theorem SOULBRAIN_can : ∃ m : Model, So m → ¬Bv m := ⟨base, fun h => (so_base h).elim⟩
+theorem SOULBRAIN_cannot : ∃ m : Model, ¬(So m → ¬Bv m) :=
+  ⟨{ base with mer := merSoul, pBv := True }, fun h => h ⟨trivial, id⟩ trivial⟩
 
 theorem ANIMALBIO_can : ∃ m : Model, Ab m → ¬Ps m := ⟨base, fun h => h.1.elim⟩
 theorem ANIMALBIO_cannot : ∃ m : Model, ¬(Ab m → ¬Ps m) :=
@@ -741,9 +795,15 @@ theorem oc_comp : Mereology.Oc merComp := ⟨(1 : Nat), (0 : Nat), Or.inr ⟨rfl
 theorem VAGUECOMP_cannot : ∃ m : Model, ¬(Rs m ∧ Oc m → Ve m) :=
   ⟨{ base with mer := merComp }, fun h => h ⟨rs_comp, oc_comp⟩⟩
 
-theorem NOCOMPETE_can : ∃ m : Model, Cf m → ¬Pr m := ⟨base, fun _ h => h⟩
-theorem NOCOMPETE_cannot : ∃ m : Model, ¬(Cf m → ¬Pr m) :=
-  ⟨{ base with pPr := True }, fun h => h (fun c => c.elim) trivial⟩
+theorem ww_base : Ww base := fun c => c.elim
+
+theorem NOCOMPETE_can : ∃ m : Model, Ww m → ¬Pr m := ⟨base, fun _ h => h⟩
+theorem NOCOMPETE_cannot : ∃ m : Model, ¬(Ww m → ¬Pr m) :=
+  ⟨{ base with pPr := True }, fun h => h ww_base trivial⟩
+
+theorem PROCESSNOTDIFF_can : ∃ m : Model, Th m → ¬Ww m := ⟨base, fun h => h.elim⟩
+theorem PROCESSNOTDIFF_cannot : ∃ m : Model, ¬(Th m → ¬Ww m) :=
+  ⟨{ base with pTh := True }, fun h => h trivial ww_base⟩
 
 /-! ### Persistence and change -/
 
