@@ -1540,6 +1540,80 @@ function frameTests() {
   abortionFrameTests(win, doc);
   round29FrameTests(win, doc);
   round30FrameTests(win, doc);
+  partFrameTests(win, doc);
+}
+
+// If-claim part answers: «The link holds, but a part is wrong» lists the parts of the «if» and the
+// conclusion; a part accepts the link and rejects the part's claim (or accepts its negation-claim).
+function partFrameTests(win, doc) {
+  const w = win.eval('({ app, route, ui })'), pd = ATLAS.debates.find(d => d.id === 'panpsychism');
+  const said = () => doc.getElementById('announce').textContent, alertBox = doc.getElementById('alert');
+  const choice = () => [...doc.querySelectorAll('#panel .if-parts > button')].find(b => b.textContent === PART_CHOICE);
+  const partButton = c => doc.querySelector(`#panel button.part[data-claim="${c}"]`);
+  w.route.reset();
+  w.app.openDebate(pd.id);
+  w.app.ask('QUALIA');
+  check(!choice() && !doc.querySelector('#panel .if-hint'), 'parts: no parts choice and no hint on a claim that is not an if-claim');
+  w.app.ask('PANPSYCHISMARGUMENT');
+  const ch = choice(), box = ch?.nextElementSibling, hint = doc.querySelector('#panel .if-hint');
+  check(ch && ch.tagName === 'BUTTON' && ch.getAttribute('aria-expanded') === 'false' && box.hidden &&
+    ch.getAttribute('aria-label') === PART_CHOICE + ': ' + claimText('PANPSYCHISMARGUMENT'), 'parts: a closed choice button with a name');
+  check(hint && hint.textContent === 'This claim is only the link: if the first parts held, the last would follow. To disagree with a part, use «The link holds, but a part is wrong».' &&
+    hint.classList.contains('muted') && hint.classList.contains('small'), 'parts: the hint under the if-claim: ' + hint?.textContent);
+  ch.click();
+  const parts = [...box.querySelectorAll('button.part')].map(b => b.dataset.claim), none = box.querySelector('.part-none');
+  check(ch.getAttribute('aria-expanded') === 'true' && !box.hidden && parts.join() === 'QUALIA,NOEMERGENCE', 'parts: open, the parts QUALIA and NOEMERGENCE as buttons: ' + parts);
+  check(partButton('NOEMERGENCE').textContent === claimShort('NOEMERGENCE') && partButton('NOEMERGENCE').getAttribute('aria-label').startsWith(claimShort('NOEMERGENCE')) &&
+    partButton('NOEMERGENCE').getAttribute('aria-label').endsWith('(accept the link and reject this claim)'), 'parts: button text and name: ' + partButton('NOEMERGENCE').getAttribute('aria-label'));
+  check(none && none.textContent.startsWith('Conclusion: ') && none.textContent.endsWith('(no separate claim)') && !none.querySelector('button, a, [tabindex], [onclick]'),
+    'parts: the conclusion without a claim is plain text, not clickable: ' + none?.textContent);
+  partButton('NOEMERGENCE').focus();
+  partButton('NOEMERGENCE').click();
+  check(w.route.p.PANPSYCHISMARGUMENT === 0.9 && w.route.p.NOEMERGENCE < 0.5 && !w.ui.clash && alertBox.textContent === '',
+    'parts: NOEMERGENCE: link accepted, NOEMERGENCE rejected, no clash');
+  check(said().startsWith(`Link accepted. ${quoted(claimShort('NOEMERGENCE'))} rejected. `) && said().includes(' Claim 1 of 5: ') && w.ui.question !== 'NOEMERGENCE' &&
+    doc.activeElement.getAttribute('aria-label') === 'Accept: ' + claimText(w.ui.question), 'parts: announced, next open claim, focus on its Accept: ' + said());
+  while (w.ui.question) w.app.answer(0.9);
+  const here = win.eval('standing')(w.route, pd).here;
+  check(here?.named && here.drop.join() === 'NOEMERGENCE' && here.name.startsWith('emergence'), 'parts: the rest accepted lands on the emergence position: ' + here?.name);
+  partConfirmTests(win, doc, choice, partButton);
+}
+
+// The confirmation path (NOEMERGENCE accepted before); an answer on the same side; a part stated negatively.
+function partConfirmTests(win, doc, choice, partButton) {
+  const w = win.eval('({ app, route, ui })'), pd = ATLAS.debates.find(d => d.id === 'panpsychism'), said = () => doc.getElementById('announce').textContent;
+  w.route.reset();
+  w.app.openDebate(pd.id);
+  w.app.ask('NOEMERGENCE');
+  w.app.answer(0.9);
+  w.app.ask('PANPSYCHISMARGUMENT');
+  choice().click();
+  partButton('NOEMERGENCE').click();
+  const ask = doc.querySelector('#panel .part-confirm .def'), text = `This changes the answer to ${quoted(claimShort('NOEMERGENCE'))} from accepted to rejected.`;
+  check(ask && ask.textContent.trim().startsWith(text) && said() === text && !w.route.decided('PANPSYCHISMARGUMENT') && w.route.p.NOEMERGENCE === 0.9 &&
+    doc.activeElement.textContent === 'Change the answer', 'parts: confirm first, nothing changed yet, focus on «Change the answer»: ' + ask?.textContent);
+  [...ask.querySelectorAll('button')].find(b => b.textContent === 'Keep the old answer').click();
+  check(!doc.querySelector('#panel .part-confirm').innerHTML && doc.activeElement === partButton('NOEMERGENCE') && w.route.p.NOEMERGENCE === 0.9, 'parts: keep the old answer closes the question, focus on the part');
+  partButton('NOEMERGENCE').click();
+  doc.querySelector('#panel .part-confirm button').click();
+  check(w.route.p.PANPSYCHISMARGUMENT === 0.9 && w.route.p.NOEMERGENCE < 0.5 && !w.ui.clash, 'parts: confirmed: link accepted, NOEMERGENCE rejected');
+// An answer already on that side stays (no question); a part stated negatively gets Accept (the conclusion ¬L of CONSEQ: LEEWAY).
+  w.route.reset();
+  w.app.openDebate(pd.id);
+  w.app.ask('NOEMERGENCE');
+  w.app.answer(0.3);
+  w.app.ask('PANPSYCHISMARGUMENT');
+  partButton('NOEMERGENCE').click();
+  check(w.route.p.NOEMERGENCE === 0.3 && w.route.p.PANPSYCHISMARGUMENT === 0.9, 'parts: an answer on the same side stays as it is');
+  w.route.reset();
+  w.app.openDebate(fw.id);
+  w.app.ask('CONSEQ');
+  const lb = partButton('LEEWAY');
+  check(lb && lb.textContent === 'Conclusion: ' + claimShort('LEEWAY'), 'parts: the conclusion is labelled: ' + lb?.textContent);
+  lb.click();
+  check(w.route.p.CONSEQ === 0.9 && w.route.p.LEEWAY === 0.9 && said().startsWith(`Link accepted. ${quoted(claimShort('LEEWAY'))} accepted. `), 'parts: a claim that states the part negatively is accepted: ' + said());
+  w.route.reset();
+  w.app.home();
 }
 
 // Round 30 in the frame: the overview's back chip returns to the debate; a clash closes for screen
@@ -3306,6 +3380,13 @@ function altTextOrder() {
   const search30 = home30.querySelector('input.search');
   check(search30.placeholder.replace(/…$/, '') === search30.getAttribute('aria-label'), 'round 30: search placeholder matches its label: ' + search30.placeholder);
   check(COPIED_NOTE.endsWith('press «Compare now».'), 'round 30: the copy note names «Compare now»'); }
+{ const pd = ATLAS.debates.find(d => d.id === 'panpsychism');
+  check(JSON.stringify(partClaim(['not', ['atom', 'Ny']], pd, null)) === JSON.stringify({ c: 'NOEMERGENCE', p: 0.9 }) && partClaim(['atom', 'Ny'], pd, null).p === DROP,
+    'parts: a part maps to the claim of its atom or its negation');
+  const ifs = Object.keys(ATLAS.claims).filter(isIfClaim);
+  check(ifs.every(c => ifParts(c).length >= 2 && ifParts(c).at(-1).conclusion), 'parts: every if-claim has its «if» parts and a conclusion');
+  const q = gDomOf(questionView(ATLAS, fresh(), fw, 'LEEWAY'));
+  check(!q.querySelector('.if-hint') && !partsBlock(fw, 'LEEWAY'), 'parts: no hint off if-claims'); }
 const report = () => { // Eponyms live in a term's source: searching the eponym finds the idea name.
 { const hit = termPicks('Frankfurt cases').join('');
   check(hit.includes('hidden-controller cases') && hit.includes('also known as'), 'eponym search finds idea name'); }

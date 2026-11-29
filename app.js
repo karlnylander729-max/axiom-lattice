@@ -160,6 +160,38 @@ const app = {
     app.change(c, p);
   },
 
+  // "The link holds, but a part is wrong" (panel.js partsBlock): part claim x gets answer p. When x
+  // already has an answer on the other side, an in-line question asks first.
+  partAnswer(x, p) {
+    if (!route.decided(x) || partSide(route, x, p)) return app.applyPart(x, p);
+    const box = panel.querySelector('.part-confirm');
+    box.dataset.claim = x;
+    box.innerHTML = partConfirmHTML(route, x, p);
+    box.querySelector('button').focus();
+    announce(box.querySelector('.def').firstChild.textContent.trim());
+  },
+
+  // Accepts the open if-claim (the link) and gives part claim x answer p, as one answer: one undo,
+  // one clash check. An answer of x already on that side stays as it is.
+  applyPart(x, p) {
+    const c = ui.question, keep = route.decided(x) && partSide(route, x, p);
+    app.begin(c, 'Back to the question', () => app.ask(c), () => {
+      ui.notice = route.inconsistentBeliefs(c) || route.inconsistentBeliefs(x);
+      ui.clash = ui.notice?.ids || null;
+      (ui.notice ? SOUND.clash : SOUND.accept)();
+      app.next();
+      ui.lead = [ui.lead, `Link accepted. ${quoted(claimShort(x))} ${p === DROP ? 'rejected' : 'accepted'}.`].filter(Boolean).join(' ');
+      app.announceStep();  // the lead comes first (withShift)
+      const next = ui.question && [...panel.querySelectorAll('button.acc')].find(b => b.getAttribute('aria-label') === 'Accept: ' + claimText(ui.question));
+      next?.focus();
+    });
+    ui.pending.answering = true;
+    if (keep) return app.change(c, 0.9);
+    ui.pending.changes.push([c, route.answerOf(c), route.adjusted.has(c)]);
+    app.setCredence(c, 0.9);
+    app.change(x, p);
+  },
+
   // After an answer: the next claim and the number of positions still open, or the end of the debate.
   announceStep() {
     const d = ui.debate, comp = route.compatible(d, ownExtra(route, d));

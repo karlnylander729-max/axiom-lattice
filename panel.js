@@ -177,6 +177,64 @@ function rejectLine(atlas, c) {
     To say it fails in this case, use More options.${material}</div>`;
 }
 
+// If-claim part answers: "The link holds, but a part is wrong". The parts of if-claim c: each
+// conjunct of its "if", then its "then" part (the conclusion).
+const PART_CHOICE = 'The link holds, but a part is wrong';
+const IF_HINT = `This claim is only the link: if the first parts held, the last would follow. To disagree with a part, use «${PART_CHOICE}».`;
+function ifParts(c) {
+  const t = parse(ATLAS.claims[c].formula), both = x => x[0] === 'and' ? [...both(x[1]), ...both(x[2])] : [x];
+  return [...both(t[1]).map(x => ({ t: x })), { t: t[2], conclusion: true }];
+}
+
+// The claim that holds part t, other than self: its formula is exactly t, or its negation. The
+// debate d's claims first, then any claim. {c, p}: p is the answer that says the part is wrong
+// (DROP for a claim that states the part, 0.9 for one that states its negation); null when none.
+let FORMULA_KEYS = null;
+function partClaim(t, d, self) {
+  FORMULA_KEYS ??= Object.keys(ATLAS.claims).map(c => [c, JSON.stringify(parse(ATLAS.claims[c].formula))]);
+  const yes = JSON.stringify(t), no = JSON.stringify(t[0] === 'not' ? t[1] : ['not', t]);
+  const pool = [...FORMULA_KEYS.filter(([c]) => d.claims.includes(c)), ...FORMULA_KEYS];
+  const hit = pool.find(([c, k]) => c !== self && (k === yes || k === no));
+  return hit ? { c: hit[0], p: hit[1] === yes ? DROP : 0.9 } : null;
+}
+
+// One part as a button (its claim by claimShort), or as plain text when no claim holds it.
+function partItem(d, c, part) {
+  const hit = partClaim(part.t, d, c), lead = part.conclusion ? 'Conclusion: ' : '';
+  if (!hit) return `<div class="muted part-none">${lead}${calcEnglish(part.t)} (no separate claim)</div>`;
+  const text = lead + claimShort(hit.c), arg = hit.p === DROP ? `'${DROP}'` : hit.p;
+  const does = `accept the link and ${hit.p === DROP ? 'reject' : 'accept'} this claim`;
+  return `<div><button type="button" class="part" data-claim="${hit.c}" onclick="app.partAnswer('${hit.c}', ${arg})"
+    aria-label="${esc(text + ' (' + does + ')')}">${esc(text)}</button></div>`;
+}
+
+// Under the answer buttons of an if-claim c in debate d: the parts choice and the hint; '' for other claims.
+function partsBlock(d, c) {
+  if (!isIfClaim(c)) return '';
+  return `<div class="if-parts"><button type="button" aria-expanded="false" onclick="toggleNuance(this)" ${about(PART_CHOICE, c)}>${PART_CHOICE}</button>
+    <div class="parts" hidden><div class="muted">Which part is wrong?</div>${ifParts(c).map(x => partItem(d, c, x)).join('')}
+    <div class="part-confirm"></div></div></div>
+    <div class="muted small if-hint">${esc(IF_HINT)}</div>`;
+}
+
+// Whether claim x is already on the side of answer p: rejected for DROP, accepted for 0.9.
+const partSide = (route, x, p) => p === DROP ? route.p[x] < 0.5 : route.p[x] > 0.5;
+
+// The in-line question before a part answer replaces an answer on the other side.
+function partConfirmHTML(route, x, p) {
+  const was = route.dropped(x) ? dropWord(x) : credText(route.p[x]), arg = p === DROP ? `'${DROP}'` : p;
+  return `<div class="def" role="group" aria-label="Confirm the change">This changes the answer to ${esc(quoted(claimShort(x)))} from ${was} to ${p === DROP ? 'rejected' : 'accepted'}.
+    <div class="btns"><button class="acc-part" onclick="app.applyPart('${x}', ${arg})" ${about('Change the answer', x)}>Change the answer</button>
+    <button onclick="closePartConfirm(this)" ${about('Keep the old answer', x)}>Keep the old answer</button></div></div>`;
+}
+
+// Closes the in-line question; the focus goes back to the part's button.
+function closePartConfirm(button) {
+  const box = button.closest('.part-confirm'), x = box.dataset.claim;
+  box.innerHTML = '';
+  box.parentElement.querySelector(`button.part[data-claim="${x}"]`)?.focus();
+}
+
 // A claim in a position label: its short handle in quotes (terms.js claimHandle).
 const handleQuote = c => quoted(claimHandle(c));
 
@@ -844,7 +902,7 @@ function questionView(atlas, route, d, c) {
     ${reasonsFold(atlas, c)}
     <div class="btns wrap">${levelButtons(p => `app.answer(${p})`, c)}
       <button onclick="app.showClaim('${c}')">More about this claim</button></div>
-    ${LEVEL_NOTE}
+    ${partsBlock(d, c)}${LEVEL_NOTE}
     ${details(section('Built from', builtFrom(atlas, c)) + rejectLine(atlas, c), 'How this claim is built', 'How this claim is built: ' + claimText(c))}
     <div class="btns">${prev}${route.decided(c) ? '<button onclick="app.next()">Keep this answer</button>' : ''}</div>
     ${midwayCard(atlas, route, d)}

@@ -327,3 +327,9 @@ details.worked-out { margin: 10px 0; }
   #panel { width: 50%; }
   #tools { max-width: calc(50% - 20px); }
 }
+/* If-claim part answers (panel.js partsBlock). */
+.if-parts { margin: 4px 0; }
+.if-parts .parts { margin: 6px 0 0 12px; display: grid; gap: 4px; justify-items: start; }
+.if-parts .parts[hidden] { display: none; }
+.if-parts button.part { text-align: left; }
+.if-hint { margin: 2px 0 6px; }
