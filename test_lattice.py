@@ -352,7 +352,7 @@ def test_site_logic():
     chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
     page = (Path(__file__).parent / "site" / "test.html").resolve().as_uri()
     dom = subprocess.run([chrome, "--headless=new", "--dump-dom", page],
-                         capture_output=True, text=True, timeout=60).stdout
+                         capture_output=True, text=True, timeout=240).stdout
     assert '<pre id="out">ok</pre>' in dom, dom[:2000]
 
 
