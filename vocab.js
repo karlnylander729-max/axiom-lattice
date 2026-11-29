@@ -26,24 +26,29 @@ function lemmas(word) {
 }
 
 // The words of a text after the terms (longest first) are taken out, as in vocabulary.uncovered.
-function plainWords(text) {
+// names: more terms to take out (the visitor's definition names).
+function plainWords(text, names = []) {
   let low = text.toLowerCase().replaceAll('e.g.', ' ').replaceAll('’', "'").replaceAll("'s ", ' ')
     .replace(/'s\b/g, '');
+  for (const n of [...names].sort((a, b) => b.length - a.length)) {
+    const re = n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    low = low.replace(new RegExp(`(?<![a-zà-ÿ'-])${re}(?![a-zà-ÿ'-])`, 'g'), ' ');
+  }
   for (const t of VOCAB.terms) low = low.split(t.toLowerCase()).join(' ');
   return (low.match(/[a-zà-ÿ][a-zà-ÿ'-]*/g) || []).map(trimMarks).filter(w => w.length > 1);
 }
 
 // banned: [[word, canonical word]]; uncovered: other words that no layer covers.
-// A text passes when both lists are empty.
-function vocabCheck(text) {
-  const words = [...new Set(plainWords(text))];
+// A text passes when both lists are empty. names: the visitor's definition names count as covered.
+function vocabCheck(text, names = []) {
+  const words = [...new Set(plainWords(text, names))];
   const ban = w => lemmas(w).find(l => Object.hasOwn(ATLAS.vocab.banned, l));
   const banned = words.filter(ban).map(w => [w, ATLAS.vocab.banned[ban(w)]]);
   const uncovered = words.filter(w => !ban(w) && !lemmas(w).some(l => VOCAB.known.has(l)));
   return { banned, uncovered };
 }
 
-const vocabOk = text => { const v = vocabCheck(text); return !v.banned.length && !v.uncovered.length; };
+const vocabOk = (text, names) => { const v = vocabCheck(text, names); return !v.banned.length && !v.uncovered.length; };
 
 const TERM_RE = new RegExp(`(${VOCAB.terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?:s|es)?\\b`, 'iy');
 const TERM_KEY = Object.fromEntries(VOCAB.terms.map(t => [t.toLowerCase(), t]));
@@ -78,5 +83,26 @@ function segments(text) {
     pos = end;
   }
   if (pos < text.length) out.push(text.slice(pos));
+  return out;
+}
+
+// Text split into plain strings and term links [shown, 'term', key] only: for prose, where
+// base words stay unlinked (segments links them too). Cached: the same texts show on many pages.
+const TERM_SEGS = new Map();
+function termSegments(text) {
+  if (TERM_SEGS.has(text)) return TERM_SEGS.get(text);
+  const out = [];
+  let pos = 0;
+  for (const m of text.matchAll(/[A-Za-zà-ÿ][A-Za-zà-ÿ'-]*/g)) {
+    if (m.index < pos) continue;
+    TERM_RE.lastIndex = m.index;
+    const t = TERM_RE.exec(text);
+    if (!t) continue;
+    if (m.index > pos) out.push(text.slice(pos, m.index));
+    out.push([t[0], 'term', TERM_KEY[t[1].toLowerCase()]]);
+    pos = m.index + t[0].length;
+  }
+  if (pos < text.length) out.push(text.slice(pos));
+  TERM_SEGS.set(text, out);
   return out;
 }

@@ -1,4 +1,4 @@
-// Mouse input: drag to pan, scroll to zoom, click a label or a dot.
+// Pointer input (mouse and touch): drag to pan, scroll to zoom, click or tap a label or a dot.
 let drag = null;
 
 function nearestClaim(px, py) {
@@ -18,12 +18,68 @@ function click(e) {
   if (c) app.showClaim(c);
 }
 
-map.canvas.onmousedown = e => {
+map.canvas.onpointerdown = e => {
   drag = { x: e.clientX, y: e.clientY, cx: map.cam.x, cy: map.cam.y, moved: false };
   map.flight = null;
+  if (e.pointerType === 'touch') hoverTip(e);
 };
 
-window.onmousemove = e => {
+// ---- The tooltip of a debate on the map: its name and its question ----
+// On hover at every zoom, on a tap, and on keyboard focus of a debate chip (data-debate) in the panel.
+
+const MAP_HINT = 'Hover or tap a cluster to see its question · drag to move · scroll to zoom';
+// On the pages of a debate or a claim the map shows claim dots; a tap on a dot opens its claim.
+const CLAIMS_HINT = 'Tap a dot to open its claim · drag to move · scroll to zoom';
+
+// The map hint for the page shown (app.show).
+function showHint() {
+  const text = ui.debate || ui.selected ? CLAIMS_HINT : MAP_HINT, hint = document.getElementById('hint');
+  if (hint && hint.textContent !== text) hint.textContent = text;
+}
+const mapTip = Object.assign(document.createElement('div'), { id: 'maptip', hidden: true });
+mapTip.setAttribute('role', 'tooltip');
+document.body.append(mapTip);
+document.getElementById('hint')?.replaceChildren(MAP_HINT);
+
+// The debate at a point of the canvas (canvas pixels): its label, one of its claim dots, or the
+// area of its spiral (at least a small circle when zoomed out). null when there is none.
+function debateAt(px, py) {
+  const label = map.hits.find(h => h.id && px >= h.x0 && px <= h.x1 && py >= h.y0 && py <= h.y1);
+  if (label) return byId[label.id];
+  const c = nearestClaim(px, py);
+  if (c) return byId[ATLAS.claims[c].home];
+  const k = map.cam.s * map.dpr, near = d => Math.max(map.pos.radius[d.id] * k + 6 * map.dpr, 12 * map.dpr);
+  return ATLAS.debates.find(d => { const p = map.screen(map.pos.debate[d.id]); return Math.hypot(p.x - px, p.y - py) <= near(d); }) || null;
+}
+
+// Shows the tooltip of debate d at (x, y) in page pixels; null hides it.
+function showTip(d, x, y) {
+  mapTip.hidden = !d;
+  if (!d) return;
+  mapTip.innerHTML = `<b>${esc(d.title)}</b><span>${esc(plain(prose(d.question)))}</span>`;
+  const w = mapTip.offsetWidth, h = mapTip.offsetHeight;
+  mapTip.style.left = Math.max(4, Math.min(x + 14, innerWidth - w - 4)) + 'px';
+  mapTip.style.top = Math.max(4, Math.min(y + 14, innerHeight - h - 4)) + 'px';
+}
+
+// The pointer over the canvas: the tooltip of the debate under it.
+function hoverTip(e) {
+  showTip(debateAt(e.offsetX * map.dpr, e.offsetY * map.dpr), e.clientX, e.clientY);
+}
+
+map.canvas.addEventListener('pointermove', e => { if (!drag) hoverTip(e); });
+map.canvas.addEventListener('pointerleave', () => showTip(null));
+
+// Keyboard focus on a debate chip: the tooltip at the debate's place on the map, when the map shows it.
+document.addEventListener('focusin', e => {
+  const d = byId[e.target.dataset?.debate];
+  if (!d || !map.canvas.offsetParent || !map.onScreen(map.pos.debate[d.id])) return showTip(null);
+  const p = map.screen(map.pos.debate[d.id]), box = map.canvas.getBoundingClientRect();
+  showTip(d, box.left + p.x / map.dpr, box.top + p.y / map.dpr);
+});
+document.addEventListener('focusout', () => showTip(null));
+
+window.onpointermove = e => {
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
@@ -31,7 +87,7 @@ window.onmousemove = e => {
   map.cam.y = drag.cy - dy / map.cam.s;
 };
 
-window.onmouseup = e => {
+window.onpointerup = e => {
   if (drag && !drag.moved && e.target === map.canvas) click(e);
   drag = null;
 };
@@ -52,11 +108,83 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-window.onresize = () => map.resize();
+window.onresize = () => { showMap(); map.resize(); };
+
+// The light theme for projectors (light, high contrast), remembered in this browser.
+function toggleTheme() {
+  localStorage.atlasTheme = document.body.classList.contains('light') ? 'dark' : 'light';
+  showTheme();
+}
+
+// The button names the theme it switches to; aria-pressed (and its look) says whether the light theme is on.
+function showTheme() {
+  const light = localStorage.atlasTheme === 'light', button = document.getElementById('themeToggle');
+  applyTheme(localStorage.atlasTheme);
+  button.setAttribute('aria-pressed', String(light));
+  button.textContent = light ? 'Dark theme' : 'Light theme';
+}
+
+// The Map button's choice (true: show, false: hide); null before the first press.
+let mapChoice = null;
+
+// The Map button hides or shows the map (at every width); aria-pressed says whether it shows.
+function toggleMap() {
+  mapChoice = document.body.classList.contains('nomap');
+  showMap();
+}
+
+// Shows or hides the map: as the Map button chose; before any choice, hidden on a phone
+// (700px wide or less) on a debate's pages: its claims, its clashes and its result page.
+function showMap() {
+  const asking = (!!(ui.debate && ui.question) || pageKind(app.path) === 'debate') && matchMedia('(max-width: 700px)').matches;
+  const hidden = mapChoice === null ? asking : !mapChoice;
+  if (hidden === document.body.classList.contains('nomap')) return;
+  document.body.classList.toggle('nomap', hidden);
+  document.getElementById('mapToggle').setAttribute('aria-pressed', String(!hidden));
+  map.resize();
+}
+
+// Calculemus, the builder (with its analyses) and My concepts take a wider panel at 1200px and
+// more (style.css body.wide). The map then fits its last focus into the narrower space.
+const WIDE_PAGES = /^#(\/(compare|build|mine|analysis)|analyze=)/;
+function showWide(path) {
+  const wide = WIDE_PAGES.test(path || '');
+  if (wide === document.body.classList.contains('wide')) return;
+  document.body.classList.toggle('wide', wide);
+  map.resize();
+  map.refocus();
+}
+
+// The View button (phones): opens or closes the theme and projector buttons.
+function toggleViewMenu() {
+  const open = document.getElementById('tools').classList.toggle('open');
+  document.getElementById('viewMenu').setAttribute('aria-expanded', String(open));
+}
+
+// Projector mode: no map, the panel at full width with larger text. Remembered in this browser.
+function toggleProjector() {
+  localStorage.atlasProjector = localStorage.atlasProjector ? '' : '1';
+  showProjector();
+}
+
+function showProjector() {
+  const on = !!localStorage.atlasProjector;
+  document.body.classList.toggle('projector', on);
+  document.getElementById('projectorToggle').setAttribute('aria-pressed', String(on));
+  map.resize();
+}
+
+route.load();
+showTheme();
+showProjector();
 map.resize();
 map.cam.s = map.fit();
 Object.assign(map.cam, map.centre());
 app.home();
-const shared = new URLSearchParams(location.hash.slice(1));
-if (shared.has('route')) app.loadShared(shared.get('route'), shared.get('concepts') || '', shared.get('view') || '');
+const shared = parseShared(location.hash);
+if (shared.route) app.loadShared(shared);
+else app.openDeepLink(location.hash);
+nav.ready = true;
+window.addEventListener('popstate', () => app.openPath(location.hash));
+document.addEventListener('keydown', onEscape);
 requestAnimationFrame(loop);

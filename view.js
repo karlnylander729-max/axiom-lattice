@@ -11,6 +11,10 @@
 
 const OWN_MAX = 40;
 const OWN_MIN = 0.55;
+const WHY_MAX = 300;   // the length cap of a rationale
+
+// A rationale or a view name as safe plain text: no control characters or angle brackets, capped.
+const cleanText = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 // Why a statement cannot be part of a view, or null.
 function ownError(c, s) {
@@ -53,12 +57,12 @@ function addOwn(c, list, s, at = -1) {
 
 const removeOwn = (list, i) => list.filter((_, k) => k !== i);
 
-// Stored and shared form: [[token codes], percent].
-const packOwn = list => list.map(s => [s.tokens.map(tokenCode), percent(s.p)]);
+// Stored and shared form: [[token codes], percent, rationale?].
+const packOwn = list => list.map(s => s.why ? [s.tokens.map(tokenCode), percent(s.p), s.why] : [s.tokens.map(tokenCode), percent(s.p)]);
 
 function unpackOwn(c, o) {
   const rows = Array.isArray(o) ? o.filter(Array.isArray) : [];
-  return checkedOwn(c, rows.map(([t, p]) => ({ tokens: codeTokens(t), p: Number(p) / 100 })));
+  return checkedOwn(c, rows.map(([t, p, why]) => ({ tokens: codeTokens(t), p: Number(p) / 100, why: cleanText(why, WHY_MAX) })));
 }
 
 const encodeOwn = list => list.length ? toB64url(packOwn(list)) : '';
@@ -78,11 +82,13 @@ function saveOwn(list) { localStorage.atlasView = JSON.stringify(packOwn(list));
 // Every assertion of a view v = {route, concepts, own} as a part
 // {key, side, kind, id, tree, p, text, fol}. Kinds: accept (a claim above 50%),
 // reject (a claim below 50%, asserted as its negation at 1 - p), link, own.
+// A dropped principle asserts nothing, so it is no part (see dropPart); nor does an idle if-claim
+// below 50% (Route.asPrinciple). An accepted idle if-claim stays: the other answers entail it.
 // rename: maps the view's basic-concept ids to shared ones (two views).
 function viewParts(v, side = '', rename = x => x) {
   const out = [], tree = t => renameAtoms(t, rename);
-  for (const c in v.route.p) {
-    const p = v.route.p[c], text = ATLAS.claims[c].claim;
+  for (const c of Object.keys(v.route.p).filter(c => !v.route.asPrinciple(c))) {
+    const p = v.route.p[c], text = claimText(c);
     if (p > 0.5) out.push({ kind: 'accept', id: c, tree: v.route.trees[c], p, text });
     if (p < 0.5) out.push({ kind: 'reject', id: c, tree: notTree(v.route.trees[c]), p: 1 - p, text });
   }
@@ -90,7 +96,7 @@ function viewParts(v, side = '', rename = x => x) {
     out.push({ kind: 'link', id: l.id, tree: tree(l.tree), p: l.p, text: withConcepts(v.concepts, () => plain(english(ATLAS, l.shown))) });
   }
   v.own.forEach((s, i) => out.push({ kind: 'own', id: 'Mys' + letters(i), tree: tree(v.concepts.tree(s.tokens).tree),
-    p: s.p, text: ownText(v.concepts, s) }));
+    p: s.p, text: ownText(v.concepts, s), why: s.why || '' }));
   return out.map(x => ({ ...x, side, key: `${side}${x.kind}:${x.id}`, fol: isFol(x.tree) }));
 }
 
@@ -142,15 +148,89 @@ function folCoherence(parts) {
   return findModel(withPostulates([...fo, ...folLinked(fo, parts.filter(x => !x.fol))]));
 }
 
-// Conflicts {parts, doubts, coherent} and the bounded result for the first-order parts.
-// Atlas conflicts whose claims the route accepts come from ATLAS.conflicts.
-function viewCoherence(v) {
-  const parts = viewParts(v), claim = c => parts.find(x => x.kind === 'accept' && x.id === c);
-  const route = ATLAS.conflicts.filter(k => k.every(c => v.route.accepted.has(c))).map(k => k.map(claim));
-  const conflicts = [...route, ...propConflicts(parts)]
-    .map(ps => ({ parts: ps, doubts: doubtOf(ps), coherent: doubtOf(ps) >= 100 }));
-  return { conflicts, bounded: folCoherence(parts) };
+// The part for one answer {c, neg} of a route conflict (neg: the claim's negation at 1 - p).
+function answerPart(r, x) {
+  const p = x.neg ? 1 - r.p[x.c] : r.p[x.c];
+  return { kind: x.neg ? 'reject' : 'accept', id: x.c, tree: r.signed(x), p, text: claimText(x.c),
+    side: '', key: `${x.neg ? 'reject' : 'accept'}:${x.c}`, fol: false };
 }
+
+// Whether the parts, each on the side the view believes (above or below 50%; 50% left out),
+// are consistent: then only their degrees of belief clash. First-order parts: not checked (false).
+function credalParts(ps) {
+  if (ps.some(x => x.fol)) return false;
+  return satisfiable(ps.filter(x => x.p !== 0.5).map(x => x.p > 0.5 ? x.tree : notTree(x.tree)));
+}
+
+// A conflict record {parts, doubts, coherent, credal, short, route} for the parts ps of view v.
+function conflictOf(v, ps, credal) {
+  return { parts: ps, doubts: doubtOf(ps), coherent: doubtOf(ps) >= 100, credal, short: credal && ps.k ? shortfall(v.route, ps.k) : null, route: v.route };
+}
+
+// Minimal sets of route r's answers that cannot all be true as held: accepted claims true,
+// rejected claims false (undecided answers and dropped principles assert nothing). Per group of
+// linked answers, the most confident first: a smallest clash, then the search goes on without
+// its least confident answer, until the rest fit. So each one asks for one more change.
+function heldContradictions(r) {
+  const out = [], sat = xs => satisfiable(xs.map(x => r.signed(x)));
+  for (const g of r.groups()) {
+    let items = g.claims.filter(c => r.p[c] !== 0.5).map(c => r.held(c)).sort((x, y) => r.doubtOf(x) - r.doubtOf(y));
+    while (!sat(items)) {
+      const core = quickCore(items, x => r.signed(x), []);
+      out.push(core);
+      items = items.filter(x => x !== core[core.length - 1]);
+    }
+  }
+  return out;
+}
+
+const keyOfParts = ps => ps.map(x => x.key).sort().join();
+
+// The one test of every page for "does this view contain a contradiction": the groups of its
+// answers, link statements and own statements (propositional) that cannot all be true as held.
+// Degrees of belief that only fail to fit are no contradiction (credalConflicts). Kept for the last
+// view checked, since every page with a debate asks.
+let contradictionCache = { key: null };
+function viewContradictions(v) {
+  const parts = viewParts(v), key = JSON.stringify([v.route.p, [...v.route.drops], parts.map(x => [x.key, x.tree, x.p])]);
+  if (contradictionCache.key === key) return contradictionCache.list;
+  const found = new Map(), held = heldContradictions(v.route).map(k => k.map(x => answerPart(v.route, x)));
+  for (const ps of [...held, ...propConflicts(parts).filter(ps => !credalParts(ps))]) found.set(keyOfParts(ps), conflictOf(v, ps, false));
+  contradictionCache = { key, list: [...found.values()] };
+  return contradictionCache.list;
+}
+
+// Credence clashes: answers and statements that can all be true as held, with degrees of belief
+// that leave too little doubt.
+function credalConflicts(v) {
+  const r = v.route, answers = r.incoherentAll().map(k => Object.assign(k.items.map(x => answerPart(r, x)), { k }));
+  const list = [...answers, ...propConflicts(viewParts(v))].filter(ps => credalParts(ps) && doubtOf(ps) < 100);
+  return [...new Map(list.map(ps => [keyOfParts(ps), conflictOf(v, ps, true)])).values()];
+}
+
+// The contradictions of view v that hold a claim of debate d.
+const debateContradictions = (v, d) => viewContradictions(v).filter(k => k.parts.some(x => d.claims.includes(x.id)));
+
+// The contradictions, then the credence clashes, and the bounded result for the first-order parts.
+function viewCoherence(v) {
+  return { conflicts: [...viewContradictions(v), ...credalConflicts(v)], bounded: folCoherence(viewParts(v)) };
+}
+
+// ---- The one wording of a contradiction (result page, My view, comparison, presentation) ----
+
+// "1 open contradiction", "2 open contradictions".
+const contradictionCount = n => countText(n, 'open contradiction', 'open contradictions');
+
+// "This view contains a contradiction." / "Anna contains 2 contradictions."
+const contradictionHead = (name, n) => `${name} contains ${n === 1 ? 'a contradiction' : n + ' contradictions'}.`;
+
+// "«A» (accepted) and «B» (rejected) cannot all be true."
+const contradictionItem = k => `${listText(k.parts.map(x => `${quoted(x.text)} (${partStance(x)})`), k.parts.length)} cannot all be true.`;
+
+const LOWER_NOTE = 'Lowering certainty keeps the contradiction, held with less confidence.';
+
+// The badge "1 open contradiction" for a list of contradictions; '' for none.
+const contradictionBadge = list => list.length ? ` <span class="badge clash">${contradictionCount(list.length)}</span>` : '';
 
 // ---- The summary ----
 
@@ -165,19 +245,104 @@ function listText(items, max = 3) {
 
 const countText = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// One paragraph from the parts of the view, in the third person.
-function viewSummary(v) {
-  const r = v.route, byP = s => [...s].sort((x, y) => Math.abs(r.p[y] - 0.5) - Math.abs(r.p[x] - 0.5));
-  const claims = s => listText(byP(s).map(c => quoted(ATLAS.claims[c].claim)));
-  const out = [r.accepted.size ? `This view accepts ${countText(r.accepted.size, 'atlas claim', 'atlas claims')}: ${claims(r.accepted)}.`
-    : 'This view accepts no atlas claim yet.'];
-  if (r.rejected.size) out.push(`It rejects ${claims(r.rejected)}.`);
+// Claims the answers of route r rule out without answering them: rejected as a consequence.
+const inferredRejections = r => Object.keys(r.excluded).filter(c => !r.decided(c));
+
+// The group of an answer: accepted (above 80%), leaning towards, undecided, leaning against,
+// rejected (below 20%, or a dropped claim: a dropped if-claim is rejected as a principle).
+function answerGroup(r, c) {
+  const p = r.p[c];
+  if (r.dropped(c) || p < 0.2) return 'Rejected';
+  if (p > 0.8) return 'Accepted';
+  return p === 0.5 ? 'Undecided' : p > 0.5 ? 'Leaning towards' : 'Leaning against';
+}
+
+// The answers of route r by group, the most confident first. The one source of the counts of
+// My view's list and of every summary.
+function answerGroups(r) {
+  const groups = { Accepted: [], 'Leaning towards': [], Undecided: [], 'Leaning against': [], Rejected: [] };
+  Object.keys(r.p).sort((x, y) => Math.abs(r.p[y] - 0.5) - Math.abs(r.p[x] - 0.5)).forEach(c => groups[answerGroup(r, c)].push(c));
+  return groups;
+}
+
+// The one count of rejected claims (summary, My view, result page): "4 claims (3 of them
+// if-claims)"; the part only when some are if-claims rejected as principles.
+function rejectCount(r, list) {
+  const ifs = list.filter(c => r.dropped(c) && isIfClaim(c)).length;
+  const part = ifs === list.length ? (ifs === 1 ? 'an if-claim' : 'all if-claims') : ifs === 1 ? '1 of them an if-claim' : `${ifs} of them if-claims`;
+  return countText(list.length, 'claim', 'claims') + (ifs ? ` (${part})` : '');
+}
+
+// One paragraph from the parts of the view, in the third person. side: the view's name
+// ("This view", "The shared view"). The counts are the groups of answerGroups; rejections in the one
+// count wording (rejectCount: "rejects 4 claims (3 of them if-claims)").
+// lead: claims whose answers open the paragraph ("«…» — rejected."), such as a debate's question.
+function viewSummary(v, side = 'This view', lead = []) {
+  const r = v.route, g = answerGroups(r), claims = list => listText(list.map(c => quoted(claimText(c))));
+  const say = (verb, list, one = 'claim', many = 'claims') => list.length ? `${side} ${verb} ${countText(list.length, one, many)}: ${claims(list)}.` : '';
+  const none = `${side} accepts no claim${Object.keys(r.p).length ? '' : ' yet'}.`, inferred = inferredRejections(r);
+  const out = [...lead.map(c => `${quoted(claimText(c))} — ${answerWord(r, c)}.`), say('accepts', g.Accepted) || none,
+    say('leans towards', g['Leaning towards']), say('is undecided on', g.Undecided), say('leans against', g['Leaning against']),
+    g.Rejected.length ? `${side} rejects ${rejectCount(r, g.Rejected)}: ${claims(g.Rejected)}.` : ''];
+  if (inferred.length) out.push(`${side} rejects, as a consequence, ${listText(inferred.map(c => quoted(claimText(c))))}.`);
+  out.push(...conceptSentences(v, side));
+  return out.filter(Boolean).join(' ');
+}
+
+// The sentences of a summary on own statements, definitions, basic concepts and postulates.
+function conceptSentences(v, side) {
+  const out = [];
   if (v.own.length) {
     const own = v.own.map(s => `${quoted(ownText(v.concepts, s))} (${pct(s.p)})`);
-    out.push(`It adds ${countText(v.own.length, 'statement', 'statements')} of its own: ${listText(own, 4)}.`);
+    out.push(`${side} adds ${countText(v.own.length, 'own statement', 'own statements')}: ${listText(own, 4)}.`);
   }
   const defs = v.concepts.defs.map(d => quoted(d.name)), atoms = v.concepts.atoms.map(a => quoted(a.text));
-  if (defs.length) out.push(`It defines ${listText(defs, 4)}.`);
-  if (atoms.length) out.push(`It introduces the basic ${atoms.length === 1 ? 'concept' : 'concepts'} ${listText(atoms, 4)}.`);
-  return out.join(' ');
+  if (defs.length) out.push(`${side} defines ${listText(defs, 4)}.`);
+  if (atoms.length) out.push(`${side} introduces the basic ${atoms.length === 1 ? 'concept' : 'concepts'} ${listText(atoms, 4)}.`);
+  const posts = withConcepts(v.concepts, () => v.concepts.postulateRows()).map(x => quoted(x.p[2]));
+  if (posts.length) out.push(`${side} adds ${posts.length === 1 ? 'the postulate' : countText(posts.length, 'postulate', 'postulates') + ':'} ${listText(posts, 4)}.`);
+  return out;
+}
+
+// ---- What own statements and links settle in a debate ----
+
+const OWN_PROVE_MS = 300;
+const ownCache = new Map();
+
+// The unanswered claims of debate d that the view's own statements and link statements
+// entail (accepted) or rule out (rejected): {accepted: Set, rejected: Set, inconsistent}.
+// Only propositional parts: exact (SAT). With first-order parts: proved results only (prover.js).
+// inconsistent: the parts contradict each other (propositional), so nothing is counted.
+function ownEntailments(v, d) {
+  const parts = viewParts(v).filter(x => x.kind === 'own' || x.kind === 'link');
+  const open = d.claims.filter(c => !v.route.decided(c)), key = JSON.stringify([open, parts.map(x => x.tree)]);
+  if (!ownCache.has(key)) ownCache.set(key, settled(parts, open, v.route.trees));
+  return ownCache.get(key);
+}
+
+function settled(parts, claims, trees) {
+  const out = { accepted: new Set(), rejected: new Set(), inconsistent: false };
+  if (!parts.length) return out;
+  const follows = parts.some(x => x.fol) ? folFollows(parts) : propFollows(parts);
+  if (!follows) return { ...out, inconsistent: true };
+  for (const c of claims) {
+    if (follows(trees[c])) out.accepted.add(c);
+    else if (follows(notTree(trees[c]))) out.rejected.add(c);
+  }
+  return out;
+}
+
+// t => do the propositional parts entail t? null when the parts contradict each other.
+function propFollows(parts) {
+  const trees = parts.map(x => x.tree);
+  return satisfiable(trees) ? t => !satisfiable([...trees, notTree(t)]) : null;
+}
+
+// t => does the prover prove t from the parts (lifted) and the meaning postulates?
+function folFollows(parts) {
+  const own = parts.map(x => ({ f: folLift(x.tree), origin: { kind: x.kind, label: x.text } }));
+  return t => {
+    const goal = folLift(t);
+    return !!decide([...own, ...postulatePremises([...own.map(p => p.f), goal])], goal, OWN_PROVE_MS).proof;
+  };
 }

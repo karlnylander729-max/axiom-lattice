@@ -1,12 +1,21 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Atlas of arguments</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<canvas id="map"></canvas>
-<div id="panel"></div>
-<div id="hint">Drag to move · scroll to zoom · click a name or a dot</div>
+<canvas id="map" aria-hidden="true"></canvas>
+<div id="tools"><button id="viewMenu" type="button" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()">View</button>
+<span id="viewItems"><button id="themeToggle" type="button" aria-pressed="false" onclick="toggleTheme()">Light theme</button>
+<button id="projectorToggle" type="button" aria-pressed="false" onclick="toggleProjector()">Projector mode</button></span>
+<button id="mapToggle" type="button" aria-pressed="true" onclick="toggleMap()">Map</button></div>
+<main id="panel" aria-label="Atlas of arguments"></main>
+<div id="hint" aria-hidden="true"></div>
+<div id="announce" class="sr-only" aria-live="polite"></div>
+<div id="alert" class="sr-only" role="alert"></div>
 <script src="data.js"></script>
 <script src="logic.js"></script>
+<script src="sat.js"></script>
 <script src="vocab.js"></script>
 <script src="fol.js"></script>
 <script src="concepts.js"></script>
@@ -17,8 +26,11 @@
 <script src="telescope.js"></script>
 <script src="result.js"></script>
 <script src="app.js"></script>
-<script src="sat.js"></script>
+<script src="terms.js"></script>
+<script src="a11y.js"></script>
 <script src="bounded.js"></script>
+<script src="prover.js"></script>
+<script src="relate.js"></script>
 <script src="engine.js"></script>
 <script src="derive.js"></script>
 <script src="builder.js"></script>
@@ -30,5 +42,9 @@
 <script src="viewui.js"></script>
 <script src="notions.js"></script>
 <script src="mine.js"></script>
+<script src="overview.js"></script>
+<script src="classroom.js"></script>
+<script src="progress.js"></script>
+<script src="present.js"></script>
 <script src="input.js"></script>
 </body></html>

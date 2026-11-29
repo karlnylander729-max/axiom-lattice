@@ -1,8 +1,10 @@
 // Short tones for route events. Web Audio, no files.
+// The AudioContext is made only after the first real user gesture (no autoplay warnings); before it, no tone.
 let audioContext = null;
 
 function tone(freqs, opts = {}) {
   const { dur = 0.5, type = 'sine', vol = 0.06 } = opts;
+  if (!navigator.userActivation?.hasBeenActive) return;
   audioContext = audioContext || new AudioContext();
   freqs.forEach((f, i) => {
     const osc = audioContext.createOscillator(), gain = audioContext.createGain();
