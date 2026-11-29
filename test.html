@@ -2580,7 +2580,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const eP = keyClaim(ATLAS, eUR, pi);
   check(!/oppose/.test(flat(resultView(ATLAS, eUR, pi))) && (!eP || eUR.accepted.has(eP.c)), 'key claim: an accepted claim, nothing opposes');
 // 6. Identity and God clashes: one list with the buttons inline, no second list.
-  const eIdR = fresh(); ['PSYCH', 'FISSION', 'BRANCH', 'ONEONE'].forEach(c => eIdR.answer(c, 0.9));
+  const eIdR = fresh(); ['PSYCH', 'FISSION', 'ONEORIGINAL', 'BRANCH', 'ONEONE'].forEach(c => eIdR.answer(c, 0.9));
   const eGodK = ATLAS.conflicts.find(k => k.length <= 4 && k.every(c => ATLAS.claims[c].home === 'theology')), eGodR = fresh();
   eGodK.forEach(c => eGodR.answer(c, 0.9));
   [[eIdR, 'ONEONE'], [eGodR, eGodK[0]]].forEach(([r0, c]) => {
@@ -2845,10 +2845,10 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const act = named(pun, /^act-consequentialist deterrence/), bentham = holding(pun, ['NOSCAPEGOAT', 'NOMEANS']);
   check(act && exact(bentham, pun, act), 'round 21: Benthamite matches act-consequentialist deterrence: ' + landingText(bentham, pun));
   const rule = named(pun, /^rule-consequentialist deterrence/), r55 = holding(pun, ['SCAPEGOAT', 'NOMEANS']);
-  check(rule && exact(r55, pun, rule) && heldByText(rule.sources).includes('rule-consequentialist deterrence: Rawls 1955 · mixed theory: Hart 1968'),
+  check(rule && exact(r55, pun, rule) && heldByText(rule.sources).includes('Rawls 1955') && !heldByText(rule.sources).includes('Hart 1968'),
     'round 21: Rawls 1955 matches rule-consequentialist deterrence: ' + landingText(r55, pun));
 // 3. Metaethics: error theory has its sources.
-  const me = deb('metaethics'), et = named(me, /^error theory, beliefs alone/), mackie = holding(me, ['MORALKNOW', 'BELIEFNOMOTIVE']);
+  const me = deb('metaethics'), et = named(me, /^error theory, beliefs alone/), mackie = holding(me, ['MORALKNOW', 'BELIEFNOMOTIVE', 'MORALFACTS']);
   check(et && exact(mackie, me, et) && /Held by \/ see(:| — ).*Mackie 1977/.test(flat(positionHTML(ATLAS, et))),
     'round 21: Mackie matches error theory, held by Mackie 1977: ' + landingText(mackie, me)); }
 // ---- Usability round 22 (epistemology professor, 2026-11-28) ----
@@ -2860,12 +2860,12 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const lands = (label, d, drop, re) => { const p = byDrop(d, drop), r = holding(d, drop);
     check(p && re.test(p.name) && exact(r, d, p), `round 22: ${label}: ` + landingText(r, d)); };
   const ka = deb('knowledge_analysis'), cx = deb('contextualism'), ap = deb('apriori'), ep = deb('epistemology'), sr = deb('skeptic_responses');
-  lands('Goldman matches the further analyses', ka, ['JTB', 'NOFALSELEMMA', 'KMENTAL'], /^reliabilism about knowledge; the sensitivity analysis; the safety analysis; virtue epistemology$/);
-  lands('DeRose matches contextualism without the Moorean answer', cx, ['DISAGREE'], /^contextualism: the speakers talk past each other$/);
+  lands('Goldman matches the further analyses', ka, ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'NOBIV'], /^reliabilism about knowledge; the safety analysis; virtue epistemology$/);
+  lands('DeRose matches contextualism without the Moorean answer', cx, ['DISAGREE', 'DISQUOTATION'], /^contextualism: the speakers talk past each other$/);
   lands('Kant matches classical rationalism', ap, ['REVISABLE', 'EMPIRICISM', 'CONCEPTEMP'], /^classical rationalism/);
-  lands('Ayer still matches logical empiricism', ap, ['REVISABLE', 'CONCEPTEMP'], /^logical empiricism/);
+  lands('Ayer still matches logical empiricism', ap, ['REVISABLE', 'MATHSYNTHETIC', 'CONCEPTEMP'], /^logical empiricism/);
   lands('Moore (bank cases) matches the common-sense answer', cx, ['HIGHBANK', 'NOBIV'], /common-sense knowledge answers the skeptic/);
-  lands('Dretske (bank cases) matches closure denial', cx, ['HIGHBANK', 'INVARIANTANSWER'], /closure denial/);
+  lands('Dretske (bank cases) matches closure denial', cx, ['HIGHBANK', 'KCLOSURE'], /closure denial/);
   lands('Moore matches the common-sense answer', ep, ['NOBIV', 'NATONLY'], /^common-sense knowledge answers the skeptic/);
   lands('Dretske matches closure denial', ep, ['KCLOSURE', 'EPNONNAT'], /^closure denial/);
   lands('Wright matches entitlement to trust', sr, ['BESTEXPLANATION', 'EVIDENCENOTRUST', 'JUSTIFIEDNOTBIV'], /^entitlement to trust$/);
@@ -2906,23 +2906,23 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const lands = (label, id, drop, re, src) => { const d = deb(id), r = holding(d, drop), p = d.positions.find(p => p.named && re.test(p.name));
     check(exact(r, d, p) && (!src || src.test(heldByText(p.sources))), `round 23: ${label}: ` + landingText(r, d) + ' / ' + (p && heldByText(p.sources))); };
 // 1-2. Induction: Hume, Popper, and the view that needs no non-circular justification (sources per view).
-  lands('Hume matches inductive skepticism', 'induction', ['INDUCTIONJ', 'IBE'], /^inductive skepticism/, /Hume 1739; Hume 1748/);
-  lands('Popper matches deductivism', 'induction', ['INDUCTIONJ', 'IBEIND'], /^deductivism or falsificationism/, /Popper 1959/);
+  lands('Hume matches inductive skepticism', 'induction', ['INDUCTIONJ', 'IBE', 'CORROBORATION'], /^inductive skepticism/, /Hume 1739; Hume 1748/);
+  lands('Popper matches deductivism', 'induction', ['INDUCTIONJ', 'IBE', 'PREFERNEEDSIND'], /^deductivism or falsificationism/, /Popper 1959/);
   lands('Strawson and Braithwaite match', 'induction', ['NEEDSNONCIRC'], /^induction needs no non-circular justification/,
     /rule-circular or reliabilist: Braithwaite 1953; Van Cleve 1984 · dissolution: P\. F\. Strawson 1952/);
 // 3. Causation: process theorists also reject the exclusion principle; the question names both issues.
-  lands('Salmon and Dowe match the process theory', 'causation', ['DIFFMAKING', 'PRODUCTION'], /^process theory/, /Salmon 1984; Dowe 2000/);
+  lands('Salmon and Dowe match the process theory', 'causation', ['DIFFMAKING', 'PRODUCTION', 'SIMPLEDEP'], /^process theory/, /Salmon 1984; Dowe 2000/);
   check(deb('causation').question === 'Do sufficient causes exclude one another, and is causation difference-making?', 'round 23: causation question');
 // 6. Values in science: Jeffrey and Levi land on the value-free ideal.
   lands('Jeffrey matches the value-free ideal', 'science_values', ['ACCEPTANCE', 'PURERESEARCH', 'TOXICLADEN'], /^the value-free ideal: scientists give probabilities/, /Jeffrey 1956/);
   lands('Levi matches the value-free ideal', 'science_values', ['INDUCTIVERISK', 'PURERESEARCH', 'TOXICLADEN'], /^the value-free ideal: only epistemic/, /Levi 1960/);
 // 7. Constructive empiricism suspends judgement: 50% on realism is coherent once PMI is rejected.
   const sc = deb('science');
-  lands('van Fraassen matches constructive empiricism', 'science', ['IBE', 'REALISM', 'PMI'], /^constructive empiricism$/, /van Fraassen 1980/);
-  const agn = mk({ SUCCESS: true, NMA: true, IBE: false, PASTFALSE: true, PMI: false, REALISM: 0.5 });
+  lands('van Fraassen matches constructive empiricism', 'science', ['IBE', 'REALISM', 'PMI', 'REASONTOBELIEVE'], /^constructive empiricism$/, /van Fraassen 1980/);
+  const agn = mk({ SUCCESS: true, NMA: true, IBE: false, PASTFALSE: true, PMI: false, REALISM: 0.5, NMASTRUCT: true, STRUCTURECONTENT: true, REASONTOBELIEVE: false, PMIREASON: true });
   check(!agn.incoherentAll().length && /^(Matches )?Constructive empiricism/.test(landingText(agn, sc)), 'round 23: agnostic constructive empiricist is coherent: ' + landingText(agn, sc));
-  lands('the induction fails has holders', 'science', ['PMI'], /^the induction fails/, /P\. J\. Lewis 2001; Magnus & Callender 2004/);
-  lands('selective realism names structural realism', 'science', ['PASTFALSE'], /^selective realism/, /structural realism: Worrall 1989/);
+  lands('the induction fails has holders', 'science', ['PMI', 'PMIREASON'], /^the induction fails/, /P\. J\. Lewis 2001; Magnus & Callender 2004/);
+  lands('selective realism', 'science', ['PASTFALSE'], /^selective realism/, /Psillos 1999; Kitcher 1993/);
 // 9. Scientific realism is at home in the science debate.
   check(ATLAS.claims.REALISM.home === 'science', 'round 23: REALISM home is science'); }
 // 9. Site: an unnamed variant under "Closest alternative" reads in order as text (no line breaks around hidden text).
@@ -2948,16 +2948,16 @@ function altTextOrder() {
   check(ATLAS.claims.CCFINFEAS.formula === 'Cc → ¬Fe' && ATLAS.claims.TWDNOGOOD.formula === 'Tw → ¬Fw', 'round 24: transworld depravity has its own step');
   check(!deb('molinism').positions.some(p => p.named && p.drop.includes('MKCCF')), 'round 24: middle knowledge without true counterfactuals is unnamed');
 // 2. Foreknowledge: a Boethian (God outside time) lands on the Boethius route, not open theism; Ockham too.
-  lands('Boethius matches the timeless route', 'time_fatalism', ['PASTTRUTH', 'PASTBELIEF'], /not past at all/, /Boethius c\. 524/);
-  lands('Ockham matches the soft-fact route', 'time_fatalism', ['PASTTRUTH', 'PASTBELIEF'], /soft facts/, /Ockham c\. 1320/);
-  const boe = holding(deb('time_fatalism'), ['PASTTRUTH', 'PASTBELIEF']);
+  lands('Boethius matches the timeless route', 'time_fatalism', ['PASTTRUTH', 'INTIME'], /God is outside time/, /Boethius c\. 524/);
+  lands('Ockham matches the soft-fact route', 'time_fatalism', ['PASTTRUTH', 'PASTBELIEF'], /God's past beliefs are soft facts/, /Ockham c\. 1320/);
+  const boe = holding(deb('time_fatalism'), ['PASTTRUTH', 'INTIME']);
   check(!/open theism/i.test(landingText(boe, deb('time_fatalism'))) && /outside time/.test(ATLAS.claims.OMNISCIENT.claim), 'round 24: Boethian is no open theist');
 // 9. Backtracking cites Plantinga 1986.
   check(deb('molinism').positions.filter(p => p.named && p.drop.includes('KEEPPAST')).every(p => /Plantinga 1986/.test(heldByText(p.sources))), 'round 24: backtracking source');
 // 11. Same-name positions carry a suffix, so headings differ.
   check(ATLAS.debates.every(d => { const h = d.positions.filter(p => p.named).map(p => p.name + (p.suffix ? ' – ' + p.suffix : '')); return new Set(h).size === h.length; }),
     'round 24: named headings are unique with suffix');
-  const fwd = deb('theology').positions.filter(p => p.named && p.name === 'the free will defense');
+  const fwd = deb('theology').positions.filter(p => p.named && p.name === 'the free will defense; skeptical theism');
   check(fwd.length > 1 && !fwd[0].suffix && fwd.slice(1).every(p => p.suffix), 'round 24: free will defense variants: ' + fwd.map(p => p.suffix).join(' | ')); }
 // ---- Usability round 24 (theology professor): site ----
 { const mk = ans => { const r = fresh(); Object.entries(ans).forEach(([c, v]) => r.answer(c, v)); return r; };
@@ -3007,12 +3007,12 @@ function altTextOrder() {
   const plX = nearestPositions(pl, on)[0], plT = landingText(pl, on);
   check(plX.fits === 2 && plT.startsWith('Matches 2 named positions that share «') && !plT.includes('such as') &&
     plX.matches.every(p => p.name.split('; ').some(t => plT.includes(quoted(sentenceCase(t))))), 'round 24: equal matches: shared part first: ' + plT);
-  const fwd = th.positions.filter(p => p.named && p.name === 'the free will defense');
-  check(matchesText(fwd.slice(0, 3)) === `3 forms of ${quoted('The free will defense')}` &&
+  const fwd = th.positions.filter(p => p.named && p.name === 'the free will defense; skeptical theism');
+  check(matchesText(fwd.slice(0, 3)) === `3 forms of ${quoted('The free will defense; skeptical theism')}` &&
     matchesText([fwd[0], th.positions.find(p => p.named && p.name !== fwd[0].name)]).split(' or ').length === 2, 'round 24: equal matches: one name, or every name');
 // 4. Round 28: each base name once on the evil overview; the versions on one line under it.
   const heads = [...gDomOf(overviewView(ATLAS, fresh(), th)).querySelectorAll('.pos-name')].map(x => x.textContent.trim());
-  check(heads.length > 3 && new Set(heads).size === heads.length && heads.includes('The free will defense') &&
+  check(heads.length > 3 && new Set(heads).size === heads.length && heads.includes('The free will defense; skeptical theism') &&
     !heads.some(h => / – /.test(h)), 'round 24/28: one heading per name: ' + heads.slice(0, 6).join(' | '));
   const d4 = { ...th, positions: [{ named: true, name: 'n', drop: ['THEISM'], also: [{ text: 'side a' }] }, { named: true, name: 'n', drop: ['EVIL'], also: [{ text: 'side b' }] }] };
   const derived = derivedSuffixes(d4);
@@ -3020,7 +3020,7 @@ function altTextOrder() {
   const fr = holding => mk(Object.fromEntries(th.claims.map(c => [c, !holding.drop.includes(c)])));
   const fwR = fr(fwd[1]), card = flat(resultView(ATLAS, fwR, th));
   const cardHead = gDomOf(payoffCard(ATLAS, fwR, th)).querySelector('.pos-name').textContent;
-  check(standing(fwR, th).here === fwd[1] && cardHead === 'The free will defense' && card.includes(`Version: + ${positionSuffix(fwd[1])}`) &&
+  check(standing(fwR, th).here === fwd[1] && cardHead === 'The free will defense; skeptical theism' && card.includes(`Version: + ${positionSuffix(fwd[1])}`) &&
     card.includes('Also: ' + flat(prose(fieldLine(fwd[1].also)))), 'round 24/28: the result card: base name, the version small, the Also lines'); }
 // ---- Usability round 25 (metaphysics professor, 2026-11-28) ----
 { const mk = ans => { const r = fresh(); Object.entries(ans).forEach(([c, v]) => r.answer(c, v)); return r; };
@@ -3093,7 +3093,7 @@ function altTextOrder() {
   const lmR = positionRoute(fw, fw.positions.find(p => p.named));
   check(!notes(resultView(ATLAS, lmR, fw)) && !offNamed(lmR, fw), 'round 26: no note on a named position');
 // Clash screens keep "Pick one to give up".
-  const cr = fresh(); ['PSYCH', 'FISSION', 'BRANCH', 'ONEONE'].forEach(c => cr.answer(c, 0.9));
+  const cr = fresh(); ['PSYCH', 'FISSION', 'ONEORIGINAL', 'BRANCH', 'ONEONE'].forEach(c => cr.answer(c, 0.9));
   check(flat(incoherentView(ATLAS, cr, cr.incoherent('ONEONE'))).includes('Pick one to give up'), 'round 26: clash keeps Pick one to give up');
 // The closest alternative is described, not advised.
   const altP = fw.positions.find(p => adjacent(fw, p)[0]), alt = flat(alternativeText(ATLAS, fw, altP));
@@ -3127,7 +3127,7 @@ function altTextOrder() {
     ['KEEPMEANING', 'LIVEDCATEGORIES'], /^ameliorative replacement/, /Haslanger 2000/);
   lands('Kant (capital)', 'capital', ['CAPITAL', 'DESERVEDEATH', 'DEATHDESERT', 'DESERTBASIC'], ['CONSEQPUNISH', 'IRREVERSIBLE'],
     /^retributivist retentionism/, /Kant 1797/);
-  lands('Thomson', 'abortion', ['VIOLINIST', 'PEOPLESEEDS', 'BODYRIGHTS'], ['KILLWRONG', 'KILLWRONGCASES'], /^the bodily rights argument/, /Thomson 1971/);
+  lands('Thomson', 'abortion', ['VIOLINIST', 'PEOPLESEEDS', 'BODYRIGHTS', 'GOODSAMARITAN', 'KILLWRONG'], ['PERMISSIBLE', 'KILLWRONGCASES', 'KILLWRONGMOST'], /^the bodily rights argument/, /Thomson 1971/);
   lands('Marquis', 'abortion', ['FUTURELIKEOURS', 'FLOFETUS', 'ANIMAL', 'KILLWRONG', 'KILLWRONGCASES'], ['PERMISSIBLE', 'PERSONVIEW'],
     /^the future-like-ours argument/, /Marquis 1989/);
   lands('Warren', 'abortion', ['PERSONVIEW', 'PERMISSIBLE', 'NOINFANTICIDE'], ['FUTURELIKEOURS', 'PERSONINFANT'],
@@ -3144,9 +3144,9 @@ function altTextOrder() {
   const lands27 = (label, id, drop, re, src) => { const d = deb(id), r = full(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
     check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && [...p.drop].sort().join() === [...drop].sort().join() &&
       (!src || src.test(heldByText(p.sources))), `round 27 B: ${label}: ` + landingText(r, d) + ' / ' + (p && heldByText(p.sources))); };
-  lands27('Mayr', 'selection', ['OUTLAWSELECTION', 'REPLICATORS'], /^organisms: units of selection/, /Mayr 1997/);
-  lands27('Sober & Wilson', 'selection', ['BOOKKEEPING', 'REPLICATORS'], /^multilevel selection/, /Sober & Wilson 1998.*Okasha 2006/);
-  lands27('Dawkins still on genes', 'selection', ['BOOKKEEPING'], /^genes: context-dependent/, /Dawkins 1982/);
+  lands27('Mayr', 'selection', ['OUTLAWSELECTION', 'REPLICATORS'], /^the organism view/, /Mayr 1997/);
+  lands27('Sober & Wilson', 'selection', ['NOGENESELECTION', 'REPLICATORS'], /^multilevel selection/, /Sober & Wilson 1998.*Okasha 2006/);
+  lands27('Dawkins still on genes', 'selection', ['BOOKKEEPING', 'NOGENESELECTION'], /^the gene's-eye view/, /Dawkins 1982/);
   lands27('Aquinas', 'ontological', ['GREATESTIDEA', 'NATONLY', 'POSSIBLENOGREAT'], /^God exists, but the idea of God is not understood/, /Aquinas c\. 1270/);
   lands27('Popper & Eccles', 'hard_problem', ['METAPROBLEM', 'PHYSICALISM'], /^interactionist dualism/, /Popper & Eccles 1977/);
   lands27('Block & Stalnaker', 'hard_problem', ['CONCEIVEPOSSIBLE', 'DEBUNKING', 'PHENOMENALCONCEPTS'], /^brute-identity physicalism/, /Block & Stalnaker 1999/);
@@ -3163,7 +3163,7 @@ function altTextOrder() {
     const x = nearestPositions(r, d)[0], p = x && x.p;
     check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && p.drop.join() === [...drop].sort().join() &&
       src.test(heldByText(p.sources)), `round 27 A: ${id} ${drop.join(',')}: ` + landingText(r, d) + ' / ' + (p && heldByText(p.sources))); };
-  lands('law', ['DISAGREENOTSOCIAL', 'LEXINIUSTA', 'PRINCIPLES', 'RADBRUCH'], /^exclusive positivism$/, /Raz 1979; Shapiro 2011/);
+  lands('law', ['DISAGREENOTSOCIAL', 'LEXINIUSTA', 'PRINCIPLES', 'RADBRUCH'], /^exclusive positivism$/, /Shapiro 2011; see Raz 1979/);
   lands('law', ['LEXINIUSTA', 'PRINCIPLES', 'RADBRUCH', 'THEORYDISAGREE'], /^exclusive positivism: the disagreement/, /Leiter 2009/);
   lands('law', ['AUTHORITYSOURCES', 'DISAGREENOTSOCIAL', 'LEXINIUSTA', 'PRINCIPLESNOTSOCIAL', 'RADBRUCH'], /^inclusive positivism$/, /Hart 1994/);
   lands('law', ['DISAGREENOTSOCIAL', 'LAWAUTHORITY', 'LEXINIUSTA', 'PRINCIPLESNOTSOCIAL', 'RADBRUCH'], /^inclusive positivism: law need not/, /Kramer 1999/);
@@ -3173,7 +3173,7 @@ function altTextOrder() {
   lands('justification', ['ACCESSKIDS', 'RELIABILISM'], /^access internalism$/, /Chisholm 1977; BonJour 1985/);
   lands('population', ['IMPERSONAL', 'NOOTHER', 'WRONGCHOICE'], /^narrow person-affecting consequentialism/, /Narveson 1967/);
   lands('population', ['ACTCONS', 'NOREPUGNANT', 'WRONGCHOICE'], /^accepting the non-identity conclusion/, /Boonin 2014/);
-  lands('population', ['IMPERSONAL', 'NONIDENTITY', 'NOREPUGNANT'], /^the wide person-affecting view/, /Parfit 2017/);
+  lands('population', ['ACTCONS', 'NONIDENTITY', 'NOREPUGNANT'], /^the choice is wrong though the child is not worse off.*; the wide person-affecting view$/, /Parfit 2017/);
   lands('normative', ['REASONEXPLAIN', 'WKRFIT'], /^reasons-first$/, /Scanlon 1998/);
   lands('normative', ['REASONEXPLAIN', 'WRONGKIND'], /^reasons-first: the demon/, /Parfit 2011/);
   lands('ought_can', ['GUIDEOUGHT', 'OIC'], /^ought does not imply can$/, /Sinnott-Armstrong 1984/);
@@ -3182,7 +3182,7 @@ function altTextOrder() {
   lands('capital', ['CAPITAL', 'DEATHDESERT', 'DETERCAP'], /a mixed theory/, /see Hart 1968/);
   lands('justice', ['MERIT', 'NOINTERFERE'], /^the egalitarian reply/, /Cohen 1977/);
   lands('enhancement', ['BENEFICENCE', 'EDUCATIONPARITY', 'NOPRINCIPLEDLINE'], /^the argument from authorship/, /Habermas 2003/);
-  lands('abortion', ['BODYRIGHTS', 'PERMISSIBLE', 'PERSONFETUS', 'PERSONINFANT'], /the substance view/, /Lee 1996; Beckwith 2007/);
+  lands('abortion', ['BODYRIGHTS', 'GOODSAMARITAN', 'PERMISSIBLE', 'PERSONFETUS', 'PERSONINFANT'], /the substance view/, /Lee 1996; Beckwith 2007/);
   lands('libet', ['CONSCIOUSWILL', 'SOURCEWILL'], /^free will without a conscious start/, /Dennett 2003/); }
 // ---- Usability round 28 (ordinary visitors after expert rounds) ----
 { const deb = id => ATLAS.debates.find(d => d.id === id), th = deb('theology'), flat28 = h => plain(h).replace(/\s+/g, ' ');
@@ -3190,21 +3190,21 @@ function altTextOrder() {
 // 1. Versions: the God overview shows each base name once, the versions on one collapsed line; one count wording.
   const ov = gDomOf(overviewView(ATLAS, fresh(), th)), names = [...ov.querySelectorAll('.pos-name')].map(x => x.textContent.trim());
   const vers = [...ov.querySelectorAll('details.versions')];
-  check(namedViews(th.positions) === 4 && names.length === 4 && new Set(names).size === 4 && vers.length >= 3 && vers.every(v => !v.open &&
+  check(namedViews(th.positions) === 7 && names.length === 7 && new Set(names).size === 7 && vers.length >= 3 && vers.every(v => !v.open &&
     v.querySelector('summary').textContent.startsWith('Versions: + ') && v.querySelectorAll('details.version .pos-gives').length),
-    'round 28: God overview: 4 base names, versions lines: ' + names.join(' | '));
-  const fwdPlain = th.positions.find(p => p.named && p.name === 'the free will defense').plain;
+    'round 28: God overview: 7 base names, versions lines: ' + names.join(' | '));
+  const fwdPlain = th.positions.find(p => p.named && p.name === 'the free will defense; skeptical theism').plain;
   check(flat28(ov.innerHTML).split(fwdPlain).length - 1 === 1 && !/Held by[^·]*Held by[^·]*Plantinga 1974[^·]*Plantinga 1974/.test(flat28(ov.innerHTML)), 'round 28: plain line once per name');
-  const count = `${th.positions.length} positions (4 named views)`, head = `(${th.positions.length}, 4 named views)`;
+  const count = `${th.positions.length} positions (7 named views)`, head = `(${th.positions.length}, 7 named views)`;
   const brief = essayBriefMarkdown(th), briefPos = brief.slice(brief.indexOf('## Positions'), brief.indexOf('## Claims'));
   check([...ov.querySelectorAll('h2')].some(h => h.textContent === 'Positions ' + head) && briefPos.includes(count + '.') &&
-    (briefPos.match(/^### /gm) || []).length === 4 && briefPos.includes('Versions (') && /^- \+ fallen-angel defense: (also gives up|keeps) «/m.test(briefPos) &&
+    (briefPos.match(/^### /gm) || []).length === 7 && briefPos.includes('Versions (') && /^- \+ fallen-angel defense: (also gives up|keeps) «/m.test(briefPos) &&
     [...gDomOf(questionView(ATLAS, fresh(), th, claimOrder(th)[0])).querySelectorAll('h2')].some(h => h.textContent === 'Compatible positions ' + head) &&
     ![overviewView(ATLAS, fresh(), th), brief, questionView(ATLAS, fresh(), th, claimOrder(th)[0])].some(h => /25 named|named\)/.test(h)),
     'round 28: one count wording on overview, essay brief and question: ' + briefPos.slice(0, 200));
   const thOpen = mk({ THEISM: 0.9 }), thComp = thOpen.compatible(th);
-  check(flat28(resultView(ATLAS, thOpen, th)).includes(`Consistent with ${positionCount(thComp)}`) && positionCount(thComp) === `${thComp.length} positions (3 named views)` &&
-    flat28(positionRows(thComp)).split('Versions: ').length - 1 === 3, 'round 28: result: open positions grouped, same count wording: ' + positionCount(thComp));
+  check(flat28(resultView(ATLAS, thOpen, th)).includes(`Consistent with ${positionCount(thComp)}`) && positionCount(thComp) === `${thComp.length} positions (5 named views)` &&
+    flat28(positionRows(thComp)).split('Versions: ').length - 1 === 5, 'round 28: result: open positions grouped, same count wording: ' + positionCount(thComp));
 // 2. Headlines: base name only; the extras on a small second line behind a toggle; the version small under the name.
   const lm = fw.positions.find(p => p.named && same(p.drop, ['KEEPLAWS'])), lewis = mk(Object.fromEntries(fw.claims.map(c => [c, !['KEEPLAWS', 'SOURCEULT'].includes(c)])));
   const lPay = gDomOf(payoffCard(ATLAS, lewis, fw)).querySelector('.payoff'), lHead = lPay.querySelector('.closest'), lExtra = lPay.querySelector('details.extras');
@@ -3237,7 +3237,8 @@ function altTextOrder() {
   check([...one28.querySelectorAll('summary')].filter(x => x.textContent === 'Where this view differs').length === 1 && !one28.querySelector('.payoff .zero'),
     'round 28: one place for the differences');
 // 7. The overview intro: one short line; «Holders also reject» explained only where it shows.
-  check(flat28(overviewPositions(th)).startsWith('Each position keeps as many claims as consistency allows.') && !overviewPositions(th).includes('Holders also reject') &&
+  const noExtra = ATLAS.debates.find(d => d.positions.some(p => p.named) && !d.positions.some(p => p.extra));
+  check(flat28(overviewPositions(noExtra)).startsWith('Each position keeps as many claims as consistency allows.') && !overviewPositions(noExtra).includes('Holders also reject') &&
     overviewPositions(deb('veil')).includes('«Holders also reject»'), 'round 28: overview intro');
 // 9. One count wording for rejections: summary, My view and the result page.
   const ifs = fw.claims.filter(isIfClaim).slice(0, 3), rj = mk({ LEEWAY: false, ...Object.fromEntries(ifs.map(c => [c, DROP])) });
@@ -3387,6 +3388,253 @@ function altTextOrder() {
   check(ifs.every(c => ifParts(c).length >= 2 && ifParts(c).at(-1).conclusion), 'parts: every if-claim has its «if» parts and a conclusion');
   const q = gDomOf(questionView(ATLAS, fresh(), fw, 'LEEWAY'));
   check(!q.querySelector('.if-hint') && !partsBlock(fw, 'LEEWAY'), 'parts: no hint off if-claims'); }
+// ---- Encoding batch: theology evil gaps (2026-11-29). Textbook profiles land exactly on their named positions, real data ----
+{ const th = ATLAS.debates.find(d => d.id === 'theology');
+  const holding = drop => { const r = fresh(); th.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const lands = (label, drop, re, src) => { const r = holding(drop), x = nearestPositions(r, th)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(heldByText(p.sources)) && !r.incoherent(),
+      'theology evil gaps: ' + label + ': ' + landingText(r, th) + ' / ' + (p && heldByText(p.sources))); };
+  lands('Rowe (grants the free will defense)', ['THEISM', 'ALLFEASIBLE'], /^evidential atheism/, /Rowe 1979/);
+  lands('Wykstra/Bergmann', ['ALLFEASIBLE', 'GRATUITOUS', 'NOSEEUM', 'NATFREE', 'LOVENOHIDING', 'NATONLY'], /^the free will defense; skeptical theism$/, /Wykstra 1984; Bergmann 2001/);
+  lands('Plantinga (defense, fallen angels, resistant nonbelief)', ['ALLFEASIBLE', 'GRATUITOUS', 'NOSEEUM', 'NOANGELS', 'HIDDEN', 'NATONLY'], /^the free will defense/, /Plantinga 1974/);
+  lands('Hick (soul-making, known goods, epistemic distance)', ['BETTERNOEVIL', 'GRATUITOUS', 'INSCRUTABLE', 'NATFREE', 'LOVENOHIDING', 'NATONLY'], /^greater-good theodicy, such as soul-making$/, /Hick 1966/);
+  const mackie = th.positions.find(p => p.named && same(p.drop, ['THEISM']));
+  check(!/Rowe/.test(heldByText(mackie.sources)) && ATLAS.claims.NOSEEUM.formula === 'Uv → Gr' && ATLAS.claims.INSCRUTABLE.formula === 'Uv',
+    'theology evil gaps: Rowe off the plain atheism; the new claims');
+  check(ATLAS.conflicts.some(k => same(k, ['BESTCREATION', 'INSCRUTABLE', 'NOGRATUITOUS', 'NOSEEUM', 'THEISM'])), 'theology evil gaps: the evidential conflict'); }
+// ---- Encoding batch B1: knowing (2026-11-29). Textbook profiles land exactly on their named positions, real data ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holding = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const lands = (label, id, drop, re, src) => { const d = deb(id), r = holding(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(heldByText(p.sources)) && !r.incoherent(),
+      'B1 knowing: ' + label + ': ' + landingText(r, d) + ' / ' + (p && heldByText(p.sources))); };
+  lands('Kant (synthetic a priori)', 'apriori', ['REVISABLE', 'EMPIRICISM', 'CONCEPTEMP'], /^classical rationalism: mathematics is synthetic a priori$/, /Kant 1781/);
+  lands('Ayer (mathematics analytic)', 'apriori', ['REVISABLE', 'MATHSYNTHETIC', 'CONCEPTEMP'], /^logical empiricism/, /Ayer 1936/);
+  lands('Carnap (analytic frameworks)', 'apriori', ['ANALYTICFIXED', 'APUNREV', 'MATHSYNTHETIC', 'CONCEPTEMP'], /^the relativized a priori: analytic frameworks/, /Carnap 1950/);
+  lands('Reichenbach (constitutive principles)', 'apriori', ['ANALYTICFIXED', 'APUNREV', 'EMPIRICISM', 'CONCEPTEMP'], /^the relativized a priori: constitutive principles/, /Reichenbach 1920/);
+  lands('BonJour', 'apriori', ['REVISABLE', 'EMPIRICISM', 'APUNREV', 'CONCEPTEMP'], /^moderate rationalism/, /BonJour 1998/);
+  lands('Nozick (sensitivity, closure fails)', 'knowledge_analysis', ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'KCLOSURE'], /^the sensitivity analysis$/, /Nozick 1981/);
+  lands('Goldman (reliabilism)', 'knowledge_analysis', ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'NOBIV'], /reliabilism about knowledge/, /Goldman 1976/);
+  lands('Sosa (safety)', 'knowledge_analysis', ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'NOBIV'], /the safety analysis/, /Sosa 1999/);
+  lands('Zagzebski (virtue)', 'knowledge_analysis', ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'NOBIV'], /virtue epistemology/, /Zagzebski 1996/);
+  lands('DeRose (no disquotation)', 'contextualism', ['DISAGREE', 'DISQUOTATION'], /^contextualism: the speakers talk past each other$/, /DeRose 1995/);
+  lands('Harman (belief first)', 'credence', ['LOCKEAN', 'NOPROBBELIEF'], /^belief first/, /Harman 1986/);
+  lands('Buchak (neither more basic)', 'credence', ['LOCKEAN', 'BELIEFFIRST'], /^neither is more basic/, /Buchak 2014/);
+  lands('Foley (inconsistent rational beliefs)', 'credence', ['CONSISTENT', 'CONJCLOSE', 'BELIEFFIRST'], /^rational beliefs can be inconsistent$/, /Foley 1992/);
+  lands('White (a priori entitlement)', 'skeptic_responses', ['BESTEXPLANATION', 'THREESOURCES'], /^a priori justification against the vat$/, /White 2006/);
+  lands('Lewis (reference magnetism)', 'rules', ['MEANINGFIXED'], /naturalness of properties/, /reference magnetism: Lewis 1983/);
+  const noz = deb('knowledge_analysis').positions.filter(p => p.named && /sensitivity/.test(p.name));
+  check(noz.length && noz.every(p => p.drop.includes('KCLOSURE')), 'B1 knowing: the sensitivity analysis always gives up closure');
+  check(ATLAS.conflicts.some(k => k.includes('CXANSWER')) && ATLAS.claims.INVARIANTANSWER.formula === 'Bl ∧ ¬Cx ∧ ¬Rx → Kw',
+    'B1 knowing: CXANSWER is in a conflict; INVARIANTANSWER without built-in closure');
+  check(/true and false/.test(ATLAS.claims.LIARCONTRADICTION.claim), 'B1 knowing: the liar text says true and false'); }
+// ---- Encoding batch B3: ethics (2026-11-29). Textbook profiles land exactly on their named positions, real data ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const full = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, !drop.includes(c))); return r; };
+  const landsB3 = (label, id, drop, re, src) => { const d = deb(id), r = full(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && [...p.drop].sort().join() === [...drop].sort().join() &&
+      (!src || src.test(heldByText(p.sources || []))), `B3 ethics: ${label}: ` + landingText(r, d) + ' / ' + (p && heldByText(p.sources || []))); };
+  landsB3('Mackie', 'metaethics', ['BELIEFNOMOTIVE', 'MORALFACTS', 'MORALKNOW'], /^error theory, beliefs alone can motivate/, /Mackie 1977/);
+  landsB3('Olson', 'metaethics', ['INTERNAL', 'MORALFACTS', 'MORALKNOW'], /^error theory, externalist or defeasible internalist/, /Olson 2014/);
+  landsB3('Blackburn (quasi-realism keeps moral facts)', 'metaethics', ['COGNIT', 'KNOWREQ', 'OPENQ'], /^quasi-realism/, /Blackburn 1993/);
+  landsB3('Ayer', 'metaethics', ['COGNIT', 'MORALFACTS', 'MORALKNOW'], /^non-cognitivism$/, /Ayer 1936/);
+  landsB3('Shafer-Landau', 'metaethics', ['INTERNAL', 'NATONLY'], /^non-naturalist realism, externalist or defeasible internalist/, /Shafer-Landau 2003/);
+  landsB3('Korsgaard', 'metaethics', ['BELIEFNOMOTIVE', 'KNOWREQ', 'MORALFACTS'], /^constructivism, beliefs alone/, /Korsgaard 1996/);
+  landsB3('Thomson 2008 (doing and allowing kept)', 'double_effect', ['DOUBLEEFFECT', 'SWITCH'], /^a bystander may not turn the trolley$/, /Thomson 2008/);
+  landsB3('Quinn', 'double_effect', ['DOINGALLOWING', 'LOOPCASE', 'NOINTENT', 'SELFCOST'], /^the doctrine of double effect$/, /Quinn 1989/);
+  landsB3('Tadros', 'double_effect', ['DDEINTENT', 'DOINGALLOWING', 'LOOPCASE', 'SELFCOST'], /^the means principle, without intention$/, /Tadros 2016/);
+  landsB3('Thomson 1985 (redirecting a threat)', 'double_effect', ['DDASWITCH', 'DOUBLEEFFECT', 'SELFCOST', 'TROLLEYPROBLEM'], /^another principle separates the cases/, /Thomson 1985/);
+  landsB3('Thomson 1971 (most cases)', 'abortion', ['KILLWRONGCASES', 'KILLWRONGMOST', 'PERMISSIBLE', 'PERSONVIEW'], /^the bodily rights argument: .*most cases$/, /Thomson 1971/);
+  landsB3('Boonin', 'abortion', ['KILLWRONG', 'KILLWRONGCASES', 'KILLWRONGMOST', 'PERSONVIEW'], /^the bodily rights argument extended to all early abortions$/, /Boonin 2003/);
+  landsB3('Marquis + Finnis', 'abortion', ['BODYRIGHTS', 'GOODSAMARITAN', 'PERMISSIBLE', 'PERSONVIEW'], /^the future-like-ours argument against abortion; the killing versus letting die objection$/, /Marquis 1989/);
+  landsB3('Wolf', 'meaning_of_life', ['COSMICNEED', 'GODNEED', 'NOOBJVALUE'], /^objectivism/, /Wolf 2010/);
+  landsB3('Taylor', 'meaning_of_life', ['COSMICNEED', 'GODNEED', 'NOTSISYPHUS'], /^subjectivism/, /Taylor 1970/);
+  landsB3('Cottingham', 'meaning_of_life', ['COSMIC', 'NOGODVALUE', 'NOOBJVALUE'], /^the theistic view/, /Cottingham 2003/);
+  landsB3('Kumar', 'population', ['ACTCONS', 'NONIDENTITY', 'NOOTHER'], /^the choice is wrong though the child is not worse off/, /Kumar 2003/);
+  landsB3('Regan (vegan)', 'animals', ['LACTOOVO', 'MAKESDIFF', 'OMNIVORE'], /^the rights view/, /Regan 1983/);
+  landsB3('Greene', 'ethics', ['CONSTRAINTS', 'NODEMAND', 'NOPUSH'], /^act consequentialism: pushing is permissible$/, /Greene 2013; see Sidgwick 1907; see Smart 1973/);
+  const veg = deb('animals').positions.find(p => p.named && [...p.drop].sort().join() === 'MAKESDIFF,OMNIVORE,VEGANBRIDGE');
+  check(veg && /^the rights view/.test(veg.name) && !/Regan/.test(heldByText(veg.sources || [])), 'B3 ethics: Regan holds only the vegan form of the rights view');
+  const wide = deb('population').positions.filter(p => p.named && p.drop.includes('IMPERSONAL') && p.drop.includes('NONIDENTITY'));
+  check(wide.length && wide.every(p => !/Parfit/.test(heldByText(p.sources || []))), 'B3 ethics: Parfit 2017 is not on the act-consequentialist form');
+  check(ATLAS.claims.GODNEED.formula === 'Mj' && ATLAS.claims.MORALFACTS && deb('metaethics').claims.includes('MORALFACTS') &&
+    ATLAS.claims.DDASWITCH.formula === 'Da → ¬Sw' && ATLAS.claims.PERMISSIBLE.formula === 'Bp ∧ By ∧ Bf', 'B3 ethics: new and changed claims'); }
+// ---- Encoding batch B5: metaphysics (2026-11-29). Textbook profiles land exactly on their named positions, real data ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holding = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const lands = (label, id, drop, re, src) => { const d = deb(id), r = holding(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(heldByText(p.sources)) && !r.incoherent(),
+      'B5: ' + label + ': ' + landingText(r, d) + ' / ' + (p && heldByText(p.sources))); };
+  lands('Lewis 1976 (multiple occupancy, temporal parts)', 'identity', ['ANIMAL', 'BRAIN', 'ENDURANCE', 'ONEORIGINAL', 'SOUL'], /^multiple occupancy/, /: Lewis 1976$/);
+  lands('Parfit (no-branching, identity not what matters)', 'identity', ['ANIMAL', 'BRAIN', 'BRANCH', 'IDMATTERS', 'SOUL'], /fission keeps what matters/, /Parfit 1984/);
+  lands('physical continuity view', 'identity', ['ANIMAL', 'PSYCH', 'SOUL', 'FISSIONGOOD'], /^physical continuity view/, /McMahan 2002/);
+  lands('animalism', 'identity', ['BRAIN', 'PSYCH', 'SOUL', 'FISSIONGOOD'], /^animalism/, /Olson 1997/);
+  lands('soul view', 'identity', ['ANIMAL', 'BRAIN', 'PSYCH', 'FISSIONGOOD'], /^soul view/, /Swinburne 1984/);
+  lands('four-dimensionalism (worm theory)', 'persistence', ['ENDURANCE', 'GENUINECHANGE'], /^perdurantism/, /Lewis 1986/);
+  check(!/Lewis/.test(heldByText(deb('identity').positions.find(p => p.named && same(p.drop, ['ANIMAL', 'BRAIN', 'BRANCH', 'IDMATTERS', 'SOUL'])).sources)),
+    'B5: Lewis is off the no-branching position');
+  lands('interventionism', 'causation', ['PRODUCTION', 'SIMPLEDEP', 'TRANSFER'], /^interventionist/, /Woodward 2003/);
+  lands('influence', 'causation', ['PREEMPTION', 'PRODUCTION', 'SIMPLEDEP', 'TRANSFER'], /^causation as influence/, /Lewis 2000/);
+  lands('process theory', 'causation', ['DIFFMAKING', 'PRODUCTION', 'SIMPLEDEP'], /^process theory/, /Salmon 1984; Dowe 2000/);
+  lands('Flint', 'molinism', ['ALLFEASIBLE', 'GROUNDING', 'HARDCCF', 'TRANSWORLD'], /^the middle-knowledge view/, /Flint 1998/);
+  lands('Hasker (molinism)', 'molinism', ['MIDDLEKNOW', 'TRANSWORLD'], /^no middle knowledge/, /Hasker 1989/);
+  const ot = holding(deb('molinism'), ['MIDDLEKNOW', 'GOODFEASIBLE']);
+  check(ot.incoherent(), 'B5: an open theist who keeps transworld depravity meets a clash (TWCCF)');
+  lands('Boethius', 'time_fatalism', ['PASTTRUTH', 'INTIME'], /God is outside time$/, /Boethius c\. 524/);
+  lands('Ockham and Plantinga', 'time_fatalism', ['PASTTRUTH', 'PASTBELIEF'], /God's past beliefs are soft facts$/, /Plantinga 1986/);
+  lands('Hasker (foreknowledge)', 'time_fatalism', ['PASTTRUTH', 'OMNISCIENT'], /open theism$/, /Hasker 1989/);
+  check(ATLAS.claims.NOMULTIVERSE.formula === '¬Mv' && /physical multiverse/.test(ATLAS.claims.NOMULTIVERSE.claim) &&
+    deb('finetuning').positions.some(p => p.named && /brute fact/.test(p.name)), 'B5: the physical multiverse and the brute-fact reply'); }
+// ---- Encoding batch B4: political, legal, punishment (2026-11-29). Textbook profiles land exactly on their named positions, real data ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const full = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, !drop.includes(c))); return r; };
+  const landsB4 = (label, id, drop, re, src) => { const d = deb(id), r = full(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && [...p.drop].sort().join() === [...drop].sort().join() &&
+      (!src || src.test(heldByText(p.sources || []))) && !r.incoherent(), `B4 political: ${label}: ` + landingText(r, d) + ' / ' + (p && heldByText(p.sources || []))); };
+  landsB4('Rawls (justice)', 'justice', ['MERIT', 'PATTERNED', 'STRUCTUREPATTERN'], /^justice as fairness: undeserved income, principles for the basic structure/, /Rawls 1971, 1993/);
+  landsB4('Nozick', 'justice', ['MERIT', 'PATTERNED', 'VEIL'], /^entitlement theory$/, /Nozick 1974/);
+  landsB4('Cohen 1977', 'justice', ['MERIT', 'NOINTERFERE'], /^the egalitarian reply/, /Cohen 1977/);
+  landsB4('Rawls (veil)', 'veil', ['ACTCONS', 'EQUIPROB', 'WELFARIST'], /^justice as fairness$/, /Rawls 1971/);
+  landsB4('Harsanyi', 'veil', ['ACTCONS', 'MAXIMIN'], /^the parties maximize expected \(average\) utility/, /Harsanyi 1955; Harsanyi 1977/);
+  landsB4('Bentham', 'punishment', ['NOMEANS', 'NOSCAPEGOAT'], /^act-consequentialist deterrence$/, /Bentham 1789/);
+  landsB4('Rawls 1955', 'punishment', ['NOMEANS', 'SCAPEGOAT'], /^rule-consequentialist deterrence$/, /Rawls 1955/);
+  landsB4('Hart 1968', 'punishment', ['NOMEANS', 'NORETLIMIT'], /^mixed theory: .*retribution limits punishment to the guilty$/, /Hart 1968/);
+  landsB4('Pereboom', 'punishment', ['HARSHER', 'PUNISH'], /quarantine/, /Pereboom 2001/);
+  landsB4('Alexander & Ferzan', 'punishment', ['HARSHER'], /^attempts ought to be punished as much as completions$/, /Alexander & Ferzan 2009/);
+  landsB4('Kant on capital', 'capital', ['CONSEQPUNISH', 'IRREVERSIBLE'], /^retributivist retentionism/, /Kant 1797/);
+  landsB4('van den Haag', 'capital', ['IRREVERSIBLE'], /^deterrent retentionism/, /van den Haag 1986/);
+  landsB4('Raz / Shapiro', 'law', ['DISAGREENOTSOCIAL', 'LEXINIUSTA', 'PRINCIPLES', 'RADBRUCH'], /^exclusive positivism$/, /Shapiro 2011; see Raz 1979/);
+  landsB4('Hart 1994', 'law', ['AUTHORITYSOURCES', 'DISAGREENOTSOCIAL', 'LEXINIUSTA', 'PRINCIPLESNOTSOCIAL', 'RADBRUCH'], /^inclusive positivism$/, /Hart 1994; Coleman 2001; see Hart 1961/);
+  landsB4('Dworkin', 'law', ['AUTHORITYSOURCES', 'LEXINIUSTA', 'POSITIVISM'], /^law as integrity/, /Dworkin 1986/);
+  check(ATLAS.claims.INCOMEDESERT && !ATLAS.claims.BASICINCOME && !ATLAS.claims.VEILPATTERN && ATLAS.claims.SCAPEGOAT.formula === 'Cs ∧ ¬Lt → Pi' &&
+    !/deserve/.test(ATLAS.claims.HARSHER.claim), 'B4 political: renamed and changed claims'); }
+// ---- Encoding batch B2: mind and science (2026-11-29). Textbook profiles land exactly on their named positions, real data ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingB2 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsB2 = (label, id, drop, re, src) => { const d = deb(id), r = holdingB2(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(heldByText(p.sources || [])) && !r.incoherent(),
+      'B2: ' + label + ': ' + landingText(r, d) + ' / ' + (p && heldByText(p.sources || []))); };
+  landsB2('Bennett', 'mind', ['GAP', 'GENUINEOVER'], /^non-reductive physicalism, compatibilist reply/, /Bennett 2003/);
+  landsB2('Kim (reductive physicalism)', 'mind', ['GAP', 'NOIDENTITY'], /^reductive physicalism/, /Papineau 2002/);
+  landsB2('Swinburne (substance dualism)', 'mind', ['CLOSURE', 'NATONLY', 'NATURAL'], /^substance dualism/, /Swinburne 1986/);
+  landsB2('Descartes (substance dualism without agent causation)', 'mind', ['BRIDGE', 'CLOSURE', 'NATONLY'], /^interactionist dualism without agent causation/, /Descartes 1641/);
+  landsB2('Dawkins', 'selection', ['BOOKKEEPING', 'NOGENESELECTION'], /^the gene's-eye view/, /Dawkins 1982/);
+  landsB2('Mayr', 'selection', ['OUTLAWSELECTION', 'REPLICATORS'], /^the organism view/, /Mayr 1997/);
+  landsB2('Sober & Wilson', 'selection', ['NOGENESELECTION', 'REPLICATORS'], /^multilevel selection/, /Sober & Wilson 1998.*see Hull 1980/);
+  landsB2('Popper', 'induction', ['IBE', 'INDUCTIONJ', 'PREFERNEEDSIND'], /^deductivism or falsificationism/, /Popper 1972/);
+  landsB2('Hume', 'induction', ['CORROBORATION', 'IBE', 'INDUCTIONJ'], /^inductive skepticism/, /Hume 1739/);
+  landsB2('Worrall', 'science', ['NMA', 'PMI', 'REALISM', 'REASONTOBELIEVE', 'STRUCTURECONTENT'], /^structural realism/, /Worrall 1989/);
+  landsB2('van Fraassen', 'science', ['IBE', 'PMI', 'REALISM', 'REASONTOBELIEVE'], /^constructive empiricism$/, /van Fraassen 1980/);
+  landsB2('Leifer (preparation independence fails)', 'quantum', ['COMPLETE', 'PREPINDEP'], /^epistemic view with real states beneath it/, /Leifer 2014/);
+  landsB2('Turing (inconsistency reply)', 'lucas_penrose', ['CONSISTENTREASON'], /^we are an inconsistent formal system/, /Turing 1950/);
+  landsB2('Lucas and Penrose', 'lucas_penrose', ['FUNCTIONALISM'], /^the mind is not a machine/, /Lucas 1961/);
+  const bad = holdingB2(deb('mind'), ['GAP', 'NOOVER']);
+  check(!/Bennett/.test(landingText(bad, deb('mind'))), 'B2: genuine overdetermination is not Bennett');
+  check(ATLAS.claims.PSIONTIC.formula === 'We ∧ Qd → ¬Os' && ATLAS.claims.FUNCCOMP.formula === 'Fn → Oa' &&
+    ATLAS.claims.NOOVER.formula === '¬Od' && !/contested/.test(ATLAS.claims.BRIDGE.claim + ATLAS.claims.FUNCCOMP.claim), 'B2: new and changed claims'); }
+// ---- Encoding batch B6: atom notes under «Precise wording»; identity's unnamed combinations fold ----
+{ const fb = formulaBlock('INTERNAL'), id = ATLAS.debates.find(d => d.id === 'identity');
+  check(ATLAS.atomNotes.M[0].startsWith('Stronger than the usual source: ') && fb.includes('class="small atom-note">Note: Stronger than the usual source:'),
+    'B6: strength note of M under the precise wording');
+  check(!formulaBlock('SUCCESS').includes('Stronger than') && formulaBlock('SUCCESS').includes("Note: 'we' and 'our' mean"),
+    'B6: the «we» note, and no strength note where none applies');
+  const ov = overviewPositions(id), unnamed = id.positions.filter(p => !p.named).length, at = ov.indexOf(`+ ${unnamed} variants</summary>`);
+  check(unnamed > 50 && at > 0 && id.positions.filter(p => p.named).every(p => ov.indexOf(prose(baseName(p))) < at) && !ov.slice(0, at).includes('class="tag"'),
+    'B6: identity overview shows named views first, ' + unnamed + ' unnamed combinations folded'); }
+// ---- Spot-check fixes, group Y (2026-11-29). Textbook profiles on real data; held-by lines; variant labels; the «we» note ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingY = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsY = (label, id, drop, re, src) => { const d = deb(id), r = holdingY(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(holderText(p)) && !r.incoherent(),
+      'group Y: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const foley = landsY('Foley', 'credence', ['CONSISTENT', 'CONJCLOSE', 'BELIEFFIRST'], /^rational beliefs can be inconsistent$/, /Foley 1992; Christensen 2004/);
+  check(foley && foley.extra.join() === 'CONJCLOSE', 'group Y: Foley also rejects conjunction closure');
+  const kyb = landsY('Kyburg', 'credence', ['CONJCLOSE', 'BELIEFFIRST'], /^credence first: rational belief is not closed/, /Kyburg 1961/);
+  check(kyb && !/Foley/.test(holderText(kyb)), 'group Y: Foley not on the closure drop');
+  const bj = landsY('BonJour keeps the distinction', 'apriori', ['REVISABLE', 'EMPIRICISM', 'APUNREV', 'CONCEPTLEARN'], /^moderate rationalism/, /BonJour 1998/);
+  check(bj && !bj.drop.includes('APDISTINCTION') && /concept empiricism/.test(fieldLine(bj.also)), 'group Y: BonJour with a concept side line');
+  landsY('Fodor with Kant', 'apriori', ['REVISABLE', 'EMPIRICISM', 'CONCEPTEMP'], /^classical rationalism: mathematics is synthetic a priori$/, /Kant 1781/);
+  const ap = deb('apriori'), kant = ap.positions.filter(p => p.name === 'classical rationalism: mathematics is synthetic a priori');
+  check(kant.length === 3 && /^3 forms of «Classical rationalism/.test(matchesText(kant)) && ap.positions.every(p => !p.named || !p.name.includes('; ')),
+    'group Y: concept origin is a side line, each view named once: ' + (kant.length && matchesText(kant)));
+  landsY('Goldman', 'knowledge_analysis', ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'NOBIV'], /reliabilism about knowledge/, /Goldman 1976; Goldman 1979/);
+  const rel = deb('knowledge_analysis').positions.find(p => /^reliabilism/.test(p.name));
+  check(rel && !rel.plain.includes('. ') && flat(positionHTML(ATLAS, rel)).includes(rel.plain), 'group Y: one plain sentence for the three analyses');
+  check(/knows that p entails q, and deduces q/.test(ATLAS.reasons.KCLOSURE.for), 'group Y: closure example');
+  for (const [who, drop] of [['Worrall', ['NMA', 'PMI', 'REALISM', 'REASONTOBELIEVE', 'STRUCTURECONTENT']], ['van Fraassen', ['IBE', 'PMI', 'REALISM', 'REASONTOBELIEVE']]]) {
+    const p = landsY(who, 'science', drop, /^(structural realism|constructive empiricism)/, /Worrall 1989|van Fraassen 1980/), h = p ? flat(positionHTML(ATLAS, p)) : '';
+    check(p && !givenUp(p).includes('REALISM') && h.includes('Leaves open (neither accepts nor denies): «') && !/not approximately true|not about what/.test(p.plain),
+      'group Y: ' + who + ' leaves realism open: ' + h.slice(0, 300)); }
+  const wor = deb('science').positions.find(p => /^structural realism/.test(p.name));
+  check(overviewPosition(wor).includes('Leaves open (neither accepts nor denies):'), 'group Y: the overview shows the open claim');
+  check(heldByText([{ view: 'collapse theories', sources: 'GRW: Ghirardi, Rimini & Weber 1986; Penrose 1996' }]) === 'Held by / see: Ghirardi, Rimini & Weber 1986 (GRW); Penrose 1996' &&
+    heldByText([{ view: 'epistemic view', sources: 'QBism: Fuchs 2010' }]) === 'Held by / see: Fuchs 2010 (QBism)' && heldByText('Leifer 2014; see Spekkens 2007') === 'Held by / see: Leifer 2014; see Spekkens 2007',
+    'group Y: a «Label: names» source reads «names (Label)»');
+  const mp = deb('quantum').positions.find(p => p.drop.join() === 'MEASUREMENTPROBLEM'), cxk = deb('contextualism').positions.find(p => p.drop.join() === 'CXNODISAGREE,DISQUOTATION');
+  check(mp && !mp.named && cxk && !cxk.named, 'group Y: unsourced labels stay unnamed');
+  landsY('Parfit', 'identity', ['ANIMAL', 'BRAIN', 'BRANCH', 'IDMATTERS', 'SOUL'], /^psychological continuity view: fission keeps what matters/, /Parfit 1984/);
+  const parfit = deb('identity').positions.find(p => p.named && p.drop.join() === 'ANIMAL,BRAIN,BRANCH,IDMATTERS,SOUL');
+  check(parfit && !/constitution|Baker/.test(parfit.name + holderText(parfit)), 'group Y: Parfit without the constitution view');
+  landsY('Dawkins', 'selection', ['BOOKKEEPING', 'NOGENESELECTION'], /^the gene's-eye view/, /Dawkins 1982/);
+  check(!/Sterelny/.test(JSON.stringify(deb('selection').positions)) && ATLAS.atomNotes.Gj.some(n => /Hull 1980/.test(n)), 'group Y: selection sources and the replicator note');
+  const hyb = deb('justice').positions.find(p => p.drop.join() === 'BASES,LIBERTY'), hh = hyb ? flat(positionHTML(ATLAS, hyb)) : '';
+  check(hyb && hh.includes('Combines views — desert need not go all the way down: Nozick 1974 · transfers are not simply free: Cohen 1995') && !hh.includes('Held by'),
+    'group Y: a hybrid says it combines views: ' + hh.slice(0, 300));
+  const nozick = deb('justice').positions.find(p => p.named && p.drop.join() === 'MERIT,PATTERNED,VEIL');
+  check(nozick && holderText(nozick) === 'Held by / see: Nozick 1974', 'group Y: one view keeps «Held by»');
+  for (const id of ['theology', 'identity', 'molinism', 'virtue']) {
+    const d = deb(id), dom = gDomOf(compatibleRows(fresh(), d, d.positions)), labels = [...dom.querySelectorAll('.pos-label.variant')].map(x => flat(x.textContent));
+    const merged = [...dom.querySelectorAll('.variant-tag')].filter(x => /views without a name/.test(x.textContent)).map(x => parseInt(x.textContent));
+    check(labels.length > 10 && new Set(labels).size === labels.length && labels.every(t => t.split('«').length - 1 <= 2) &&
+      labels.length - merged.length + merged.reduce((a, n) => a + n, 0) === d.positions.filter(p => !p.named).length,
+      'group Y: ' + id + ': «Show all» has no two variant rows alike, and counts every variant'); }
+  const page = onceNotes(formulaBlock('SUCCESS') + formulaBlock('REALISM') + formulaBlock('SUCCESS'));
+  check(page.split("Note: 'we' and 'our' mean").length === 2 && formulaBlock('SUCCESS').includes("Note: 'we' and 'our' mean"), 'group Y: the «we» note once per page'); }
+// ---- Spot-check fixes, group X (2026-11-29). Foreknowledge, exclusion, metaethics, abortion, theology, meaning, punishment ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingX = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsX = (label, id, drop, re, src) => { const d = deb(id), r = holdingX(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(holderText(p)) && !r.incoherent(),
+      'group X: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  // 1. Foreknowledge: omniscience is conditional on bivalence; an open future goes only with open theism or atheism.
+  landsX('Boethius', 'time_fatalism', ['PASTTRUTH', 'INTIME'], /God is outside time$/, /Boethius c\. 524/);
+  landsX('Ockham and Plantinga', 'time_fatalism', ['PASTTRUTH', 'PASTBELIEF'], /God's past beliefs are soft facts$/, /Plantinga 1986/);
+  landsX('Hasker', 'time_fatalism', ['PASTTRUTH', 'OMNISCIENT'], /open theism$/, /Hasker 1989/);
+  landsX('Taylor', 'time_fatalism', ['LEEWAY'], /^fatalism$/, /Taylor 1962/);
+  landsX('Aristotle (open future)', 'time_fatalism', ['BIVALENCE', 'ETERNAL'], /^open future/, /Aristotle/);
+  check(ATLAS.claims.OMNISCIENT.formula === 'Y ∧ Bi → Fk' && deb('time_fatalism').positions.filter(p => p.drop.includes('BIVALENCE'))
+    .every(p => p.drop.length === 2 && !['INTIME', 'PASTBELIEF', 'FOREFIX', 'OMNISCIENT'].some(c => p.drop.includes(c))), 'group X: no open future with God knowing future acts');
+  // 2. Causation: the exclusion view keeps PRODUCTION.
+  const kim = landsX('Kim', 'causation', ['NOCOMPETE', 'SIMPLEDEP', 'TRANSFER'], /^exclusion: causes compete$/, /Kim 1998; Kim 2005/);
+  check(kim && !kim.suffix && !kim.drop.includes('PRODUCTION'), 'group X: Kim keeps the exclusion principle');
+  landsX('Woodward', 'causation', ['PRODUCTION', 'SIMPLEDEP', 'TRANSFER'], /^interventionist/, /Woodward 2003/);
+  landsX('Lewis 2000', 'causation', ['PREEMPTION', 'PRODUCTION', 'SIMPLEDEP', 'TRANSFER'], /^causation as influence/, /Lewis 2000/);
+  landsX('Dowe', 'causation', ['DIFFMAKING', 'PRODUCTION', 'SIMPLEDEP'], /^process theory/, /Dowe 2000/);
+  landsX('Bennett', 'mind', ['GAP', 'GENUINEOVER'], /^non-reductive physicalism, compatibilist reply/, /Bennett 2003/);
+  // 3. Metaethics: T without «robust»; quasi-realism keeps it minimally; no literal «unnamed».
+  landsX('Blackburn', 'metaethics', ['COGNIT', 'KNOWREQ', 'OPENQ'], /^quasi-realism/, /Blackburn 1993/);
+  landsX('Brink', 'metaethics', ['INTERNAL', 'OPENQ'], /^naturalist realism, externalist/, /Brink 1989/);
+  const me = deb('metaethics').positions, nm = me.find(p => p.drop.join() === 'BELIEFNOMOTIVE,OPENQ');
+  check(!/robust/.test(ATLAS.atoms.T) && ATLAS.atomNotes.T.some(n => /Blackburn 1993/.test(n)) && me.every(p => p.name !== 'unnamed') &&
+    nm && !nm.named, 'group X: metaethics atom, note and labels');
+  // 4. Abortion: Bp is «in every case, whatever the reason».
+  landsX('Thomson', 'abortion', ['PERMISSIBLE', 'KILLWRONGCASES', 'KILLWRONGMOST', 'PERSONVIEW'], /^the bodily rights argument: even/, /Thomson 1971/);
+  landsX('Boonin', 'abortion', ['KILLWRONG', 'KILLWRONGCASES', 'KILLWRONGMOST', 'PERSONVIEW'], /^the bodily rights argument extended/, /Boonin 2003/);
+  check(/in every case, whatever the reason/.test(ATLAS.claims.PERMISSIBLE.claim) && /in every case, whatever the reason/.test(ATLAS.claims.KILLWRONG.claim), 'group X: Bp wording');
+  // 5. Theology: the base free will defense is Plantinga's (skeptical theism, fallen angels); the theodicy is Swinburne's.
+  const pl = landsX('Plantinga', 'theology', ['ALLFEASIBLE', 'GRATUITOUS', 'NOSEEUM', 'NOANGELS', 'LOVENOHIDING', 'NATONLY'], /^the free will defense; skeptical theism$/, /Plantinga 1974/);
+  check(pl && !pl.suffix && pl === deb('theology').positions.find(p => p.named && p.name === pl.name), 'group X: Plantinga holds the base form');
+  landsX('Swinburne', 'theology', ['ALLFEASIBLE', 'GRATUITOUS', 'INSCRUTABLE', 'NATFREE', 'LOVENOHIDING', 'NATONLY'], /^free will theodicy$/, /Swinburne 1998/);
+  check(!deb('theology').positions.some(p => p.named && p.name === 'the free will defense'), 'group X: no bare theodicy-like free will defense');
+  // 6. Meaning: nihilism stays unnamed, without the self-contradicting part.
+  const mol = deb('meaning_of_life').positions;
+  check(!mol.some(p => /meaning without God/.test(p.name)) && mol.filter(p => p.drop.includes('MEANINGFUL')).every(p => !p.named && /^nihilism: no life is meaningful/.test(p.name)) &&
+    mol.some(p => p.name === 'nihilism: no life is meaningful, meaning does not need God'), 'group X: meaning labels');
+  // 7. Punishment.
+  landsX('Moore', 'punishment', ['CONTROLP'], /^retributivism: outcomes affect desert$/, /Kant 1797; M\. Moore 1997/);
+  landsX('Bentham', 'punishment', ['NOMEANS', 'NOSCAPEGOAT'], /^act-consequentialist deterrence/, /Bentham 1789/);
+  landsX('expressive', 'punishment', ['GROUNDS'], /^other justifications/, /Feinberg 1965/);
+  check(/only if that person deserves it/.test(ATLAS.claims.NOMEANS.claim) && ATLAS.claims.NOMEANS.formula === 'Cs → Rt', 'group X: NOMEANS wording'); }
 const report = () => { // Eponyms live in a term's source: searching the eponym finds the idea name.
 { const hit = termPicks('Frankfurt cases').join('');
   check(hit.includes('hidden-controller cases') && hit.includes('also known as'), 'eponym search finds idea name'); }
