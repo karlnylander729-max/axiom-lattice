@@ -2384,7 +2384,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const k4 = r4.incoherent('INTERNAL'), v4 = flat(incoherentView(ATLAS, r4, k4));
   // Round 29: after word answers only, words on screen; the numbers wait under Details.
   const v4Chain = gDomOf(incoherentView(ATLAS, r4, k4)).querySelector('.chain').textContent;
-  check(v4.includes('These degrees of belief do not fit together.') && v4.includes(`The other answers make it almost certain that ${quoted(claimText('INTERNAL'))} is false. Reject it, or soften one of them.`) &&
+  check(v4.includes('These degrees of belief do not fit together.') && v4.includes(`it follows that ${quoted(claimText('INTERNAL'))} is false. Reject it, or soften one of them.`) &&
     v4.includes(`Leaning against: ${quoted(claimText('INTERNAL'))}`) && !v4Chain.includes('%') && v4.includes('Here: 100% − 10% − 10% = 80%.') && v4.includes('Change to: reject') && !/Change to \d/.test(v4) &&
     !v4.includes('add up to') && !v4.includes('not-«') &&
     !v4.includes('Accepted: ' + quoted(claimText('INTERNAL'))) && !v4.includes('cannot all be right') && !v4.includes('Pick one to give up'), 'credence clash: ' + v4);
@@ -2435,7 +2435,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const hAll = Object.keys(ATLAS.claims), hSet = new Set(hAll.map(claimHandle));
   check(hSet.size === hAll.length, 'short handles are unique: ' + (hAll.length - hSet.size) + ' clash');
   const nb = claimHandle('NOBRUTEMORALS');
-  check(nb.includes('are not basic') && nb !== 'Moral facts that hold independently of…', 'NOBRUTEMORALS handle keeps its distinguishing words: ' + nb);
+  check(nb.includes('is basic') && nb !== 'No moral fact that holds independently of…', 'NOBRUTEMORALS handle keeps its distinguishing words: ' + nb);
   check(!hAll.some(c => claimHandle(c).endsWith(' of…') || claimHandle(c).endsWith(' not…') || claimHandle(c).endsWith(' the…')), 'no handle ends on of, not or the');
   const nbPos = ATLAS.debates.find(d => d.id === 'moral_argument').positions.find(p => p.drop.includes('NOBRUTEMORALS'));
   const nbSpan = [...gDomOf(positionHTML(ATLAS, nbPos)).querySelectorAll('.handle')].find(x => x.title === claimText('NOBRUTEMORALS'));
@@ -3635,6 +3635,26 @@ function altTextOrder() {
   landsX('Bentham', 'punishment', ['NOMEANS', 'NOSCAPEGOAT'], /^act-consequentialist deterrence/, /Bentham 1789/);
   landsX('expressive', 'punishment', ['GROUNDS'], /^other justifications/, /Feinberg 1965/);
   check(/only if that person deserves it/.test(ATLAS.claims.NOMEANS.claim) && ATLAS.claims.NOMEANS.formula === 'Cs → Rt', 'group X: NOMEANS wording'); }
+// ---- No-presupposition wording (2026-11-29): the reworded claim, and a plain lead for a word-answer shortfall ----
+{ const r = fresh(); r.answer('THEISM', false); r.answer('PERCEIVERISGOD', true); r.answer('NOPERCEIVER', 0.5);
+  const k = r.incoherent('NOPERCEIVER'), html = k && incoherentView(ATLAS, r, k), dom = html && gDomOf(html);
+  const chain = dom?.querySelector('.chain'), lead = chain?.querySelector('.follows')?.textContent.replace(/\s+/g, ' ').trim() || '';
+  check(ATLAS.claims.NOPERCEIVER.claim === 'There is no God who perceives the objects that no creature perceives.' &&
+    ATLAS.plain.NOPERCEIVER.startsWith('There is no God who perceives'), 'no presupposition: NOPERCEIVER reworded');
+  check(k && credalOnly(r, k) && chain.firstElementChild.classList.contains('follows') &&
+    lead.startsWith(`Given that ${quoted(claimText('THEISM'))} is false and ${quoted(claimText('PERCEIVERISGOD'))}, `) &&
+    lead.endsWith(`${quoted(claimText('NOPERCEIVER'))} follows. Accept it, or soften one of them.`), 'no presupposition: plain lead: ' + lead);
+  const first = dom?.querySelector('.alert button:not(.w)');
+  check(first && first.textContent === 'Accept it' && first.getAttribute('onclick') === "app.resolve('NOPERCEIVER', 0.9)", 'no presupposition: Accept it first: ' + first?.outerHTML);
+  check(!chain.textContent.includes('%') && !chain.textContent.includes('almost certain') &&
+    dom.querySelector('.alert details').textContent.includes('100% − 10% − 10% = 80%.'), 'no presupposition: arithmetic only under Details');
+  const said = plain(clashChain(ATLAS, k, r));
+  check(said.includes('follows. Accept it, or soften one of them.') && !/>Accept it<\/button>/.test(clashChain(ATLAS, k, r)), 'no presupposition: alert text has the lead, no button: ' + said);
+  // A claim that follows false: «Reject it» first.
+  const r2 = fresh(); r2.answer('THEISM', false); r2.answer('DCTGOD', true); r2.answer('DCT', 0.5);
+  const d2 = gDomOf(incoherentView(ATLAS, r2, r2.incoherent('DCT'))), b2 = d2.querySelector('.alert button:not(.w)');
+  check(b2 && b2.textContent === 'Reject it' && d2.querySelector('.follows').textContent.includes(`it follows that ${quoted(claimText('DCT'))} is false`),
+    'no presupposition: Reject it first when the claim follows false'); }
 const report = () => { // Eponyms live in a term's source: searching the eponym finds the idea name.
 { const hit = termPicks('Frankfurt cases').join('');
   check(hit.includes('hidden-controller cases') && hit.includes('also known as'), 'eponym search finds idea name'); }

@@ -1025,11 +1025,12 @@ function clashWhy(route, k) {
 
 // A credence clash in which one answer is too weak: the other answers (by), on the sides held,
 // entail the held side (x) of the one answer of k that is on the far side, so a belief in x
-// below floor does not fit. {x, by, floor, belief} in percents, or null.
+// below floor does not fit. An undecided answer (50%) is on neither side, so its item is the far one
+// when it is the only such item; x is then the side that follows. {x, by, floor, belief} in percents, or null.
 function shortfall(route, k) {
-  const far = k.items.filter(x => x.neg !== route.held(x.c).neg);
+  const far = k.items.filter(x => route.p[x.c] === 0.5 || x.neg !== route.held(x.c).neg);
   if (far.length !== 1) return null;
-  const by = k.items.filter(x => x !== far[0]), x = route.held(far[0].c);
+  const by = k.items.filter(x => x !== far[0]), x = { c: far[0].c, neg: !far[0].neg };
   return { x, by, floor: 100 - by.reduce((s, y) => s + route.doubtOf(y), 0), belief: 100 - route.doubtOf(x) };
 }
 
@@ -1053,7 +1054,7 @@ function shortfallText(route, s) {
 // With one answer too weak (shortfall), the numbers are the visitor's own: belief and doubt per answer.
 function credenceChain(route, k, act = null) {
   const s = shortfall(route, k), acts = c => act ? act(k.items.find(y => y.c === c)) : '';
-  if (wordAnswers(route)) return wordsChain(route, k, s, acts);
+  if (wordAnswers(route)) return wordsChain(route, k, s, act);
   if (s) {
     const item = x => `<li>${prose(quoted(claimText(x.c)))}: ${stateText(route, x.c)}. ${x.neg ? 'Belief that it is false:' : 'Belief:'} ${100 - route.doubtOf(x)}%, doubt ${route.doubtOf(x)}%.${acts(x.c)}</li>`;
     return `<div>${prose(shortfallText(route, s))}</div><div>Pick what to adjust:</div>
@@ -1071,16 +1072,28 @@ function credenceChain(route, k, act = null) {
 const wordAnswers = route => Object.keys(route.p).every(c => route.dropped(c) || WORD_STEPS.some(([v]) => v === percent(route.p[c])));
 
 // A credence clash after word answers only: no percentages. With one answer too weak (shortfall s):
-// "The other answers make this almost certain. Accept it, or soften one of them."; else the
-// answers cannot all be true, so one of them must be softer. Each answer by its word; acts: its buttons.
-function wordsChain(route, k, s, acts) {
+// "Given «A» and that «B» is false, «C» follows. Accept it, or soften one of them.", then (act) «Accept it»
+// first (rejectIt for a claim that follows false); else the answers cannot all be true, so one of them
+// must be softer. Each answer by its word; act: the buttons of an answer.
+function wordsChain(route, k, s, act) {
   const word = c => route.dropped(c) ? exactDropWord(c) : credText(route.p[c]);
+  const acts = c => act ? act(k.items.find(y => y.c === c)) : '';
   const item = x => `<li>${capital(word(x.c))}: ${prose(quoted(claimText(x.c)))}${acts(x.c)}</li>`;
-  const lead = !s ? `${quoteItems(k.items, true)} cannot all be true. The answers are too sure for that. Soften one of them.`
-    : prose(`The other answers make ${s.x.neg ? `it almost certain that ${quoted(claimText(s.x.c))} is false` : `${quoted(claimText(s.x.c))} almost certain`}.
-      ${s.x.neg ? 'Reject' : 'Accept'} it, or soften one of them.`);
-  return `<div>${lead}</div><ul class="clash-list">${(s ? [...s.by, s.x] : k.items).map(item).join('')}</ul>`;
+  if (!s) return `<div>${quoteItems(k.items, true)} cannot all be true. The answers are too sure for that. Soften one of them.</div>
+    <ul class="clash-list">${k.items.map(item).join('')}</ul>`;
+  const first = act ? `<div class="btns">${followButton(s.x)}</div>` : '';
+  return `<div class="follows">${prose(followsText(s))} ${s.x.neg ? 'Reject' : 'Accept'} it, or soften one of them.</div>${first}
+    <ul class="clash-list">${[...s.by, s.x].map(item).join('')}</ul>`;
 }
+
+// The entailment of a shortfall in one plain sentence: "Given «A» and that «B» is false, «C» follows."
+const followsText = s => `Given ${listText(s.by.map(sideText), s.by.length)}, ${s.x.neg
+  ? `it follows that ${quoted(claimText(s.x.c))} is false` : `${quoted(claimText(s.x.c))} follows`}.`;
+
+// The first action of a shortfall: take the side that follows (x): «Accept it», or «Reject it».
+const followButton = x => x.neg
+  ? `<button class="rej" onclick="app.resolve('${x.c}', '${DROP}')" ${about('Reject it', x.c)}>Reject it</button>`
+  : `<button class="acc" onclick="app.resolve('${x.c}', 0.9)" ${about('Accept it', x.c)}>Accept it</button>`;
 
 // For a rejected answer, what its percentage means: the credence left for its negation.
 function negNote(atlas, route, x) {

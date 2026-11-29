@@ -144,13 +144,13 @@ PLAIN = {
     "RELIEFPAST": "Relief that a pain is over is rational and concerns the pain being past.",
     "THANKGOODNESS": "If relief that a pain is over is rational and concerns its being past, then being past, present or future are objective features of events.",
     # Middle knowledge
-    "MIDDLEKNOW": "God knows what any free creature would freely do in any situation (middle knowledge).",
+    "MIDDLEKNOW": "There is a God who knows what any free creature would freely do in any situation (middle knowledge).",
     "MKCCF": "If God knows what any free creature would freely do in any situation, then true statements exist about what creatures would freely do.",
     "TRANSWORLD": "In every situation God could create, some creature would freely do wrong (transworld depravity).",
     "TWCCF": "If in every situation God could create some creature would freely do wrong, then true statements exist about what creatures would freely do.",
     "CCFINFEAS": "If true statements exist about what creatures would freely do, God cannot make some possible worlds.",
     "TWDNOGOOD": "If in every situation God could create some creature would freely do wrong, God cannot make a world where free creatures do some good and never do wrong.",
-    "GOODFEASIBLE": "God could make a world where free creatures do some good and never do wrong.",
+    "GOODFEASIBLE": "There is a God who could make a world where free creatures do some good and never do wrong.",
     "GROUNDING": "If true statements exist about what creatures would freely do, something makes those statements true.",
     "NOGROUNDS": "Nothing makes true the statements about what creatures would freely do.",
     "HARDCCF": "True statements about what creatures would freely do are facts wholly about the time before creation (hard facts).",
@@ -244,7 +244,7 @@ PLAIN = {
     # Moral arguments for God
     "MORALFACTS": "Some moral facts hold independently of human attitudes: some acts are wrong whatever anyone believes or desires.",
     "MORALGROUND": "If some moral facts hold independently of human attitudes, then God exists, or those facts are basic necessary truths that nothing outside them makes hold.",
-    "NOBRUTEMORALS": "Moral facts that hold independently of human attitudes are not basic: something outside them makes them hold.",
+    "NOBRUTEMORALS": "No moral fact that holds independently of human attitudes is basic: something outside any such fact makes it hold.",
     # Necessary connection
     "CAUSALNECESSITY": "Causes make their effects necessary: given the cause, the effect must happen.",
     "KNOWABLENECESSITY": "If causes make their effects necessary, people can know that they do.",

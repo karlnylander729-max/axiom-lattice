@@ -1530,7 +1530,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `Bc` | the actual world is feasible and no feasible world beats it | feasible | theology |
 | `Fe` | every possible world is feasible for God to create | feasible, God | theology, molinism |
 | `Bw` | some possible world without evil is better than every world with evil | evil | theology |
-| `Mk` | God has middle knowledge | middle knowledge, God | molinism |
+| `Mk` | there is a God who has middle knowledge | middle knowledge, God | molinism |
 | `Cc` | true counterfactuals of creaturely freedom exist | counterfactuals of creaturely freedom, counterfactual | molinism |
 | `Gd` | true counterfactuals of creaturely freedom have something that grounds their truth | counterfactuals of creaturely freedom, grounds, counterfactual | molinism |
 | `Hc` | true counterfactuals of creaturely freedom are wholly about what is before creation (hard facts) | counterfactuals of creaturely freedom, hard facts, counterfactual | molinism |
@@ -1856,7 +1856,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `Kj` | our experiences arise by combining the experiences of our physical parts |  | panpsychism |
 | `Oo` | ordinary physical objects exist independently of minds |  | idealism |
 | `Up` | physical objects go on existing when no human or animal perceives them |  | idealism |
-| `Yp` | God perceives the objects that no creature perceives | God | idealism |
+| `Yp` | there is a God who perceives the objects that no creature perceives | God | idealism |
 | `Jn` | we are justified in believing that we are not brains in vats | brains in vats | skeptic_responses |
 | `Xk` | our justification for believing that we are not brains in vats rests on our justified perceptual beliefs about ordinary objects | brains in vats | skeptic_responses |
 | `Xj` | we have justification to believe we are not brains in vats that does not rest on our perceptual beliefs | brains in vats | skeptic_responses |
@@ -1981,16 +1981,16 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `OPENQ` | metaethics | If moral facts hold independently of human attitudes, non-natural facts exist. | `T → Z` | non-natural facts, human attitudes |  |
 | `THEISM` | theology | God exists. | `Y` | God |  |
 | `EVIL` | theology | Evil exists. | `V` | evil |  |
-| `BESTCREATION` | theology | God creates a world that no feasible world beats. | `Y → Bc` | feasible, God |  |
+| `BESTCREATION` | theology | If God exists, God creates a world that no feasible world beats. | `Y → Bc` | feasible, God |  |
 | `ALLFEASIBLE` | theology | Every possible world is feasible for God to create. | `Fe` | feasible, God |  |
 | `BETTERNOEVIL` | theology | Some possible world without evil beats every world with evil. | `Bw` | evil | Mackie 1955, who argues that God could have made beings who always freely choose the good |
 | `NOEVILIFBEST` | theology | An unbeaten creation, all worlds feasible, and a better evil-free world leave no evil. | `Bc ∧ Fe ∧ Bw → ¬V` | evil, feasible | the atlas's reconstruction: Mackie 1955 argues that a wholly good being eliminates evil as far as it can, and that an omnipotent being can do anything |
 | `INFEASIBLEFREE` | theology | If some world is infeasible for God, that is through creatures' libertarian freedom: we have source freedom and determinism is false. | `¬Fe → S ∧ ¬D` | source freedom, determinism, feasible, God | Plantinga 1974 |
-| `GODNONNAT` | theology | God is not a natural being. | `Y → Z` | God |  |
+| `GODNONNAT` | theology | If God exists, God is not a natural being. | `Y → Z` | God |  |
 | `NATEVIL` | theology | Natural evil exists: suffering from earthquakes and disease. | `Ne` | evil, natural evil |  |
 | `NATURALISEVIL` | theology | Natural evil is evil. | `Ne → V` | evil, natural evil |  |
 | `GRATUITOUSISEVIL` | theology | Gratuitous evil is evil. | `Gr → V` | evil, gratuitous evil |  |
-| `NATFREE` | theology | God allows natural evil only if free creatures cause it. | `Y ∧ Ne → Fa` | evil, natural evil, God | what the free will defense needs to cover natural evil (Plantinga 1974) |
+| `NATFREE` | theology | If God exists, God allows natural evil only if free creatures cause it. | `Y ∧ Ne → Fa` | evil, natural evil, God | what the free will defense needs to cover natural evil (Plantinga 1974) |
 | `NOANGELS` | theology | Natural evil is not caused by free non-human creatures. | `¬Fa` | evil, natural evil | Plantinga 1974 holds only that its denial (fallen angels) is possible |
 | `GRATUITOUS` | theology | Some evil is gratuitous: a better feasible world lacks it (e.g. a fawn dying slowly in a forest fire). | `Gr` | evil, feasible | Rowe 1979, who argues only that this is probable |
 | `INSCRUTABLE` | theology | For some evil, we know of no good that would justify God in allowing it. | `Uv` | evil, God | Rowe 1979; skeptical theists grant it (Wykstra 1984; Bergmann 2001) |
@@ -2026,7 +2026,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `ANIMAL` | identity | We are human animals. | `Ab` | human animals | Olson 1997 |
 | `ANIMALBIO` | identity | Animals persist by biology, not psychology. | `Ab → ¬Ps` |  |  |
 | `SOUL` | identity | We are immaterial souls. | `So` | immaterial souls | Swinburne 1984 |
-| `SOULNOTPSY` | identity | Souls persist by soul identity, not psychology. | `So → ¬Ps` |  |  |
+| `SOULNOTPSY` | identity | If we are souls, we persist by soul identity, not psychology. | `So → ¬Ps` |  |  |
 | `SOULNONPHYS` | identity | If we are souls, the mental is non-physical. | `So → N` | non-physical |  |
 | `ONEKIND` | identity | We are not both animals and immaterial souls. | `¬(Ab ∧ So)` | immaterial souls |  |
 | `BRAIN` | identity | We go where our brain goes: personal identity over time consists in having the same brain. | `Bv` | personal identity over time | Nagel 1986; McMahan 2002 |
@@ -2040,7 +2040,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `INDISP` | mathematics | Mathematics is indispensable to science. | `Ix` | indispensable |  |
 | `INDISPEXIST` | mathematics | If science is true, believe in what it needs. | `Ix ∧ Sr → Ao` |  | Quine 1948; Putnam 1971 |
 | `REALISM` | mathematics | Our best theories are approximately true (scientific realism). | `Sr` | approximately true, realism |  |
-| `ABSNAT` | mathematics | Abstract objects are not natural. | `Ao → Z` |  |  |
+| `ABSNAT` | mathematics | If abstract objects exist, they are not natural. | `Ao → Z` |  |  |
 | `PUNISH` | punishment | Punishment is sometimes justified. | `Pn` |  |  |
 | `GROUNDS` | punishment | Punishment needs retributive or consequentialist grounds. | `Pn → Rt ∨ Cs` | grounds, consequentialist grounds |  |
 | `RETDESERT` | punishment | Retribution needs basic desert. | `Rt → De` | retribution, basic desert |  |
@@ -2240,13 +2240,13 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `APRESENT` | mctaggart | If A-properties are real, the future is not as real as the present (presentism or growing block). | `As → ¬Et` | A-properties, presentism |  |
 | `RELIEFPAST` | mctaggart | Relief that a pain is over is rational and concerns its being past. | `Tg` |  |  |
 | `THANKGOODNESS` | mctaggart | Such relief needs A-properties. | `Tg → As` | A-properties | Prior 1959 |
-| `MIDDLEKNOW` | molinism | God has middle knowledge. | `Mk` | middle knowledge, God | Molina 1588 |
+| `MIDDLEKNOW` | molinism | There is a God who has middle knowledge. | `Mk` | middle knowledge, God | Molina 1588 |
 | `MKCCF` | molinism | Middle knowledge needs true counterfactuals of creaturely freedom. | `Mk → Cc` | middle knowledge, counterfactuals of creaturely freedom, counterfactual |  |
 | `CCFINFEAS` | molinism | If true counterfactuals of creaturely freedom exist, not every possible world is feasible for God. | `Cc → ¬Fe` | feasible, counterfactuals of creaturely freedom, God, counterfactual | Plantinga 1974; Flint 1998 |
 | `TRANSWORLD` | molinism | Transworld depravity holds (stronger than the defense needs: the defense asserts only that it possibly holds). | `Tw` | transworld depravity | Plantinga 1974 (possibility only) |
 | `TWCCF` | molinism | If transworld depravity holds, true counterfactuals of creaturely freedom exist. | `Tw → Cc` | counterfactuals of creaturely freedom, transworld depravity, counterfactual | Plantinga 1974 |
 | `TWDNOGOOD` | molinism | If transworld depravity holds, no feasible world has moral good and no moral evil. | `Tw → ¬Fw` | evil, feasible, transworld depravity | Plantinga 1974 |
-| `GOODFEASIBLE` | molinism | God could make a world in which free creatures do some good and never do wrong. | `Fw` | God | Mackie 1955 |
+| `GOODFEASIBLE` | molinism | There is a God who could make a world in which free creatures do some good and never do wrong. | `Fw` | God | Mackie 1955 |
 | `GROUNDING` | molinism | True counterfactuals need grounds. | `Cc → Gd` | grounds, counterfactual | R. M. Adams 1977; Hasker 1989 |
 | `NOGROUNDS` | molinism | Nothing grounds counterfactuals of libertarian freedom. | `¬Gd` | grounds, counterfactual |  |
 | `HARDCCF` | molinism | True counterfactuals of freedom are hard facts from before creation. | `Hc` | hard facts, counterfactual | Hasker 1989 |
@@ -2705,7 +2705,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `VEILSKEPTIC` | idealism | If objects are mind-independent and we are directly conscious only of mind-dependent ones, we cannot know ordinary facts about objects: no inference from ideas to what lies beyond them gives knowledge. | `Oo ∧ Sj → ¬Kw` | mind-independent, mind-dependent | Berkeley 1710, §18-20; Hume 1748, §12 |
 | `UNPERCEIVED` | idealism | Physical objects go on existing when no human or animal perceives them. | `Up` |  |  |
 | `PERCEIVEDBYGOD` | idealism | If objects are not mind-independent, but exist when no creature perceives them, God perceives them. | `¬Oo ∧ Up → Yp` | mind-independent, God | Berkeley 1713 |
-| `NOPERCEIVER` | idealism | God does not perceive the objects that no creature perceives. | `¬Yp` | God |  |
+| `NOPERCEIVER` | idealism | There is no God who perceives the objects that no creature perceives. | `¬Yp` | God |  |
 | `PERCEIVERISGOD` | idealism | If God perceives the objects that no creature perceives, God exists: only an omniscient mind perceives every such object. | `Yp → Y` | God, omniscient | Berkeley 1713 |
 | `NOEVIDENCEEITHERWAY` | wager | Our evidence leaves it open whether God exists. | `Es` | God | Pascal 1670 (Pensées, the wager); James 1896 |
 | `WAGERVALUE` | wager | If so, believing in God has the larger expected value: an infinite gain if God exists, a finite loss if not. | `Es → Wa` | God, expected value | Pascal 1670 |
@@ -2784,7 +2784,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `MODALSYMMETRY` | ontological | By the same modal logic, if possibly no maximally great being exists, none exists: a maximally great being would exist necessarily. | `Gz → ¬Mb` | maximally great being | Oppy 1995 |
 | `GREATISGOD` | ontological | A maximally great being is God: omnipotent, omniscient and wholly good. | `Mb → Y` | God, omnipotent, omniscient, wholly good, maximally great being | Anselm, Proslogion 5; Plantinga 1974 |
 | `MORALGROUND` | moral_argument | If moral facts hold independently of human attitudes, then God exists or these facts are brute necessary truths: nothing outside them makes them hold. | `T → Y ∨ Bm` | human attitudes, God | R. M. Adams 1999; Evans 2013 |
-| `NOBRUTEMORALS` | moral_argument | Moral facts are not brute: their authority over us needs something that makes them hold. | `¬Bm` | authority | R. M. Adams 1999; Evans 2013; denied by Wielenberg 2014 |
+| `NOBRUTEMORALS` | moral_argument | No moral fact that holds independently of human attitudes is brute: the authority of such a fact over us needs something that makes it hold. | `¬Bm` | human attitudes, authority | R. M. Adams 1999; Evans 2013; denied by Wielenberg 2014 |
 | `CAUSALNECESSITY` | necessity | Causes necessitate their effects: given the cause, the effect must happen. | `Na` |  | Armstrong 1983; Ellis 2001; Bird 2007 |
 | `KNOWABLENECESSITY` | necessity | If causes necessitate their effects, we can know that they do. | `Na → Kk` |  | denied by G. Strawson 1989 and J. P. Wright 1983 (sceptical realism) |
 | `KNOWNEEDSIDEA` | necessity | We can know of necessary connection only if we have an idea of it as a feature of causes and effects themselves. | `Kk → Id` |  |  |

@@ -49,7 +49,7 @@ AXIOMS = [
           proof="lean/AuditMetaphysics.lean: MetaAudit.ANIMALBIO"),
     Axiom("SOUL", "We are immaterial souls.", "So", lambda w: w["So"],
           sources="Swinburne 1984"),
-    Axiom("SOULNOTPSY", "Souls persist by soul identity, not psychology.", "So → ¬Ps",
+    Axiom("SOULNOTPSY", "If we are souls, we persist by soul identity, not psychology.", "So → ¬Ps",
           lambda w: not w["So"] or not w["Ps"],
           proof="lean/AuditMetaphysics.lean: MetaAudit.SOULNOTPSY"),
     Axiom("SOULNONPHYS", "If we are souls, the mental is non-physical.", "So → N",

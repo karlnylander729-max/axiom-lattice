@@ -171,5 +171,12 @@
  "INDUCTIVERISK": "(Ha ∧ ¬Pu) → Lv",
  "NOMULTILOCATION": "¬Wh",
  "KILLWRONG": "Kf → ¬Bp",
- "KNOWREQ": "E → B ∧ T"
+ "KNOWREQ": "E → B ∧ T",
+ "NOBRUTEMORALS": "¬Bm",
+ "GODNONNAT": "Y → Z",
+ "BESTCREATION": "Y → Bc",
+ "NATFREE": "Y → (Ne → Fa)",
+ "SOULNOTPSY": "So → ¬Ps",
+ "ABSNAT": "Ao → Z",
+ "MIDDLEKNOW": "Mk"
 }

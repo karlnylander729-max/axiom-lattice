@@ -43,7 +43,7 @@ AXIOMS = [
           lambda w: w["Oo"] or not w["Up"] or w["Yp"],
           sources="Berkeley 1713",
           proof="lean/AuditEpistemology.lean: AEKnow.PERCEIVEDBYGOD"),
-    Axiom("NOPERCEIVER", 'God does not perceive the objects that no creature perceives.', "¬Yp",
+    Axiom("NOPERCEIVER", 'There is no God who perceives the objects that no creature perceives.', "¬Yp",
           lambda w: not w["Yp"]),
     Axiom("PERCEIVERISGOD", "If God perceives the objects that no creature perceives, God exists: "
           "only an omniscient mind perceives every such object.", "Yp → Y",

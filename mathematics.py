@@ -30,7 +30,7 @@ AXIOMS = [
           sources="Quine 1948; Putnam 1971",
           proof="lean/AuditScience.lean: SciMain.INDISPEXIST"),
     REALISM,
-    Axiom("ABSNAT", "Abstract objects are not natural.", "Ao → Z",
+    Axiom("ABSNAT", "If abstract objects exist, they are not natural.", "Ao → Z",
           lambda w: not w["Ao"] or w["Z"],
           proof="lean/AuditScience.lean: SciMain.ABSNAT"),
     NATONLY,

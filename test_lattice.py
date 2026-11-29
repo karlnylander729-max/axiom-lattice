@@ -1629,6 +1629,26 @@ def test_spot_check_group_x():
     assert ax["NOMEANS"].formula == "Cs → Rt" and "deserves it" in ax["NOMEANS"].claim
 
 
+# Entities whose existence some claim of the atlas denies or leaves open. A claim that says
+# something of one of them, unconditionally and negatively, presupposes it ("God does not perceive
+# X" when there may be no God). Such claims say "There is no God who ..." or put it in an if-clause.
+CONTESTED = r"(God|God's|souls?|moral facts?|propositions?|universals?|abstract objects?|tropes?|the future|the past)"
+NEGATED = re.compile(r"^" + CONTESTED + r"\b[^:,]*?\b(does not|do not|is not|are not|cannot|has no|have no|lacks?|never)\b",
+                     re.IGNORECASE)
+
+
+def test_no_presupposing_negations():
+    import joint
+    from dictionary import ATOMS
+    from plain import PLAIN
+    texts = {a.id: a.claim for c in joint.CLUSTERS for a in c.AXIOMS}
+    texts |= {"plain " + c: t for c, t in PLAIN.items()} | {"atom " + a: t for a, t in ATOMS.items()}
+    bad = {k: t for k, t in texts.items() if NEGATED.match(t)}
+    assert not bad, bad
+    assert texts["NOPERCEIVER"].startswith("There is no God who perceives")
+    assert texts["GODNONNAT"].startswith("If God exists,") and texts["SOULNOTPSY"].startswith("If we are souls,")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

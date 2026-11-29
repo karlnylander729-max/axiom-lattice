@@ -25,8 +25,8 @@ AXIOMS = [
     Axiom("MORALGROUND", 'If moral facts hold independently of human attitudes, then God exists or these facts are brute necessary truths: nothing outside them makes them hold.', "T → Y ∨ Bm", lambda w: not w["T"] or w["Y"] or w["Bm"],
           sources="R. M. Adams 1999; Evans 2013",
           proof="lean/AuditTheology.lean: TheoGod.MORALGROUND"),
-    Axiom("NOBRUTEMORALS", "Moral facts are not brute: their authority over us needs something "
-          "that makes them hold.", "¬Bm", lambda w: not w["Bm"],
+    Axiom("NOBRUTEMORALS", "No moral fact that holds independently of human attitudes is brute: the "
+          "authority of such a fact over us needs something that makes it hold.", "¬Bm", lambda w: not w["Bm"],
           sources="R. M. Adams 1999; Evans 2013; denied by Wielenberg 2014"),
     GODNONNAT,
     NATONLY,

@@ -148,7 +148,7 @@ ATOMS = {
     "Bc": "the actual world is feasible and no feasible world beats it",
     "Fe": "every possible world is feasible for God to create",
     "Bw": "some possible world without evil is better than every world with evil",
-    "Mk": "God has middle knowledge",
+    "Mk": "there is a God who has middle knowledge",
     "Cc": "true counterfactuals of creaturely freedom exist",
     "Gd": "true counterfactuals of creaturely freedom have something that grounds their truth",
     "Hc": "true counterfactuals of creaturely freedom are wholly about what is before creation (hard facts)",
@@ -527,7 +527,7 @@ ATOMS = {
     # idealism and the external world
     "Oo": "ordinary physical objects exist independently of minds",
     "Up": "physical objects go on existing when no human or animal perceives them",
-    "Yp": "God perceives the objects that no creature perceives",
+    "Yp": "there is a God who perceives the objects that no creature perceives",
     # responses to external-world skepticism
     "Jn": "we are justified in believing that we are not brains in vats",
     "Xk": "our justification for believing that we are not brains in vats rests on our justified perceptual beliefs about ordinary objects",

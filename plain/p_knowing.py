@@ -174,7 +174,7 @@ PLAIN = {
     "VEILSKEPTIC": "If physical objects exist apart from minds, and perception shows us directly only mind-dependent objects, we do not know ordinary facts about the outside world.",
     "UNPERCEIVED": "Physical objects go on existing when no human or animal perceives them.",
     "PERCEIVEDBYGOD": "If physical objects do not exist apart from minds but go on existing when no creature perceives them, then God perceives them.",
-    "NOPERCEIVER": "God does not perceive the objects that no human or animal perceives.",
+    "NOPERCEIVER": "There is no God who perceives the objects that no human or animal perceives.",
     "PERCEIVERISGOD": "If God perceives the objects that no human or animal perceives, then God exists.",
     # skeptic_responses
     "JUSTIFIEDNOTBIV": "We are justified in believing that we are not brains in vats fed with fake experiences.",

@@ -19,7 +19,7 @@ LEEWAY = next(a for a in freewill.AXIOMS if a.id == "LEEWAY")
 ATOMS = atoms("Mk", "Cc", "Gd", "Hc", "Tw", "Fw", "Fe", "Kp", "L")
 
 AXIOMS = [
-    Axiom("MIDDLEKNOW", "God has middle knowledge.", "Mk", lambda w: w["Mk"],
+    Axiom("MIDDLEKNOW", "There is a God who has middle knowledge.", "Mk", lambda w: w["Mk"],
           sources="Molina 1588"),
     Axiom("MKCCF", "Middle knowledge needs true counterfactuals of creaturely freedom.",
           "Mk → Cc", lambda w: not w["Mk"] or w["Cc"],
@@ -41,7 +41,7 @@ AXIOMS = [
           "no moral evil.", "Tw → ¬Fw", lambda w: not w["Tw"] or not w["Fw"],
           sources="Plantinga 1974",
           proof="lean/Theology.lean: MiddleKnowledge.TWDNOGOOD"),
-    Axiom("GOODFEASIBLE", "God could make a world in which free creatures do some good and "
+    Axiom("GOODFEASIBLE", "There is a God who could make a world in which free creatures do some good and "
           "never do wrong.", "Fw", lambda w: w["Fw"],
           sources="Mackie 1955"),
     Axiom("GROUNDING", "True counterfactuals need grounds.", "Cc → Gd",
