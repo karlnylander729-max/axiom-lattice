@@ -41,6 +41,7 @@ function click(e) {
 // A primary pointer starts a new gesture: pointers still listed are stale (an up or a cancel the page
 // never got, round 37: a stale pointer turned the next one-finger drag into a pinch).
 map.canvas.onpointerdown = e => {
+  seeHint();
   if (document.activeElement !== document.body && !mapTip.contains(document.activeElement)) document.activeElement?.blur();
   if (e.isPrimary) endPointers();
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -88,25 +89,53 @@ function dropPointer(e) {
 }
 
 // Zooms by factor k around a point of the canvas (CSS pixels from its top left), so that point
-// stays where it is (wheel, pinch, the + and − buttons). The scale stays between 0.7 × fit and 8.
+// stays where it is (wheel, pinch, the + and − buttons). The scale stays between 0.9 × fit and 8
+// (the far zoom stops near the fit: no small map afloat in empty space).
 function zoomAt(ox, oy, k) {
   map.flight = null;
   const mx = ox - map.W / map.dpr / 2, my = oy - map.H / map.dpr / 2;
   const wx = mx / map.cam.s + map.cam.x, wy = my / map.cam.s + map.cam.y;
-  map.cam.s = Math.min(8, Math.max(0.7 * map.fit(), map.cam.s * k));
+  map.cam.s = Math.min(8, Math.max(0.9 * map.fit(), map.cam.s * k));
   map.cam.x = wx - mx / map.cam.s;
   map.cam.y = wy - my / map.cam.s;
 }
 
-// The + and − buttons: zoom around the middle of the canvas. They sit in the tools bar (hidden with the map).
+// The + and − buttons: zoom around the middle of the canvas. A small pair at the bottom right of the
+// map (hidden with the map, and on phones: pinch); the keys + and − zoom too.
 function zoomBy(k) {
   zoomAt(map.W / map.dpr / 2, map.H / map.dpr / 2, k);
+  seeHint();
 }
-const zoomBtns = Object.assign(document.createElement('span'), { id: 'zoomBtns' });
+const zoomBtns = Object.assign(document.createElement('div'), { id: 'zoomBtns' });
 zoomBtns.innerHTML = `<button type="button" id="zoomIn" aria-label="Zoom in on the map" onclick="zoomBy(1.6)">+</button>
   <button type="button" id="zoomOut" aria-label="Zoom out on the map" onclick="zoomBy(1 / 1.6)">−</button>`;
-document.getElementById('mapToggle').before(zoomBtns);
-partyTools();  // «Party (3)» and the overlay legend (party.js)
+document.getElementById('map').after(zoomBtns);
+partyTools();  // the overlay chip (party.js)
+
+// + and − on the page (not in a field) zoom the map while it shows.
+document.addEventListener('keydown', e => {
+  if (!['+', '-', '−'].includes(e.key) || e.target.closest?.('input, textarea, select') || !map.canvas.offsetParent) return;
+  zoomBy(e.key === '+' ? 1.6 : 1 / 1.6);
+});
+
+// ---- The menus: the site's Menu (index.html) and the ⋯ of a debate page (panel.js toggleMenu) ----
+
+const MENU_ACTIONS = { hubs: () => app.openHubs(), view: () => app.openView(), party: () => app.openParty(), legend: () => openSheet('Map legend', mapLegend()),
+  class: () => app.openClass(), lab: () => app.openLab() };
+
+// An item of the Menu: the menu closes, then the item acts.
+function menuItem(name) {
+  closeMenus();
+  MENU_ACTIONS[name]();
+}
+
+// Escape closes an open menu and puts the focus on its button; a click outside a menu closes it.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const b = closeMenus();
+  if (b) { b.focus(); e.preventDefault(); }
+});
+document.addEventListener('click', e => e.target.closest?.('.popover, [aria-controls]') || closeMenus());
 
 // ---- The tooltip of a debate on the map: its name and its question ----
 // On hover at every zoom, on a tap, and on keyboard focus of a debate chip (data-debate) in the panel.
@@ -119,10 +148,18 @@ const MAP_HINT = TOUCH_SCREEN ? 'Hover or tap a hexagon to see its question · d
 const CLAIMS_HINT = TOUCH_SCREEN ? 'Tap a dot to open its claim · drag to move · scroll, pinch or +/− to zoom'
   : 'Click a dot to open its claim · drag to move · scroll or +/− to zoom';
 
-// The map hint for the page shown (app.show).
+// The map hint for the page shown (app.show): on the first visit only (localStorage.atlasHintSeen);
+// it fades after the first press, wheel or zoom on the map (seeHint).
 function showHint() {
   const text = ui.debate || ui.selected ? CLAIMS_HINT : MAP_HINT, hint = document.getElementById('hint');
   if (hint && hint.textContent !== text) hint.textContent = text;
+  hint?.classList.toggle('seen', !!localStorage.atlasHintSeen);
+}
+
+function seeHint() {
+  if (localStorage.atlasHintSeen) return;
+  localStorage.atlasHintSeen = '1';
+  document.getElementById('hint')?.classList.add('seen');
 }
 const mapTip = Object.assign(document.createElement('div'), { id: 'maptip', hidden: true });
 mapTip.setAttribute('role', 'tooltip');
@@ -163,6 +200,7 @@ function hideTipSoon() {
 // The pointer over the canvas: the tooltip of the debate under it.
 function hoverTip(e) {
   const d = debateAt(e.offsetX * map.dpr, e.offsetY * map.dpr);
+  map.hover = d?.id || null;  // its name and (close in) its claims show (draw.js)
   if (d) showTip(d, e.clientX, e.clientY);
   else hideTipSoon();
 }
@@ -170,7 +208,7 @@ function hoverTip(e) {
 // Hover is for a mouse or a pen; touch shows the tooltip on a tap only (click), and leaving the
 // canvas after a tap does not hide it.
 map.canvas.addEventListener('pointermove', e => { if (!drag && !pinch && e.pointerType !== 'touch') hoverTip(e); });
-map.canvas.addEventListener('pointerleave', e => e.pointerType === 'touch' || mapTip.contains(e.relatedTarget) || showTip(null));
+map.canvas.addEventListener('pointerleave', e => { map.hover = null; e.pointerType === 'touch' || mapTip.contains(e.relatedTarget) || showTip(null); });
 mapTip.addEventListener('pointerleave', hideTipSoon);
 
 // Keyboard focus on a debate chip: the tooltip at the debate's place on the map, when the map shows it.
@@ -252,6 +290,7 @@ function onTouch(e) {
 // took six notches). Trackpads send small steps and zoom smoothly.
 map.canvas.onwheel = e => {
   e.preventDefault();
+  seeHint();
   const dy = Math.max(-120, Math.min(120, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY));
   zoomAt(e.offsetX, e.offsetY, Math.exp(-dy * 0.0012));
 };
@@ -296,6 +335,7 @@ function showMap() {
   const asking = (!!(ui.debate && ui.question) || pageKind(app.path) === 'debate') && matchMedia('(max-width: 700px)').matches;
   const hidden = mapChoice === null ? asking : !mapChoice;
   document.getElementById('mapToggle').setAttribute('aria-pressed', String(!hidden));  // index.html may set nomap before the scripts (round 34)
+  document.getElementById('mapItem').setAttribute('aria-pressed', String(!hidden));
   if (hidden === document.body.classList.contains('nomap')) return;
   document.body.classList.toggle('nomap', hidden);
   map.resize();
@@ -313,10 +353,9 @@ function showWide(path) {
   map.refocus();
 }
 
-// The View button: opens or closes the theme choice (and, on phones, the projector button).
+// The Menu button (index.html): opens or closes the Menu.
 function toggleViewMenu() {
-  const open = document.getElementById('tools').classList.toggle('open');
-  document.getElementById('viewMenu').setAttribute('aria-expanded', String(open));
+  toggleMenu(document.getElementById('viewMenu'));
 }
 
 // Projector mode: no map, the panel at full width with larger text. Remembered in this browser.

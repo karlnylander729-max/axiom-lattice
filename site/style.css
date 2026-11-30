@@ -4,9 +4,15 @@ h1, h2, h3 { font: inherit; margin: 0; }
 /* Headings and the map's labels: a book serif (map.js SERIF). */
 h1, h2, h3, .name { font-family: "Iowan Old Style", Georgia, serif; }
 /* Buttons that look like text: defined words, text links, search results. */
-:where(button.w, button.linklike, button.pick) { background: none; border: 0; border-radius: 0; padding: 0; margin: 0;
+:where(button.w, button.linklike, button.pick, button.quiet) { background: none; border: 0; border-radius: 0; padding: 0; margin: 0;
   font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
-.linklike { color: #8fa6ff; font-size: 12.5px; }
+.linklike { color: #8fa6ff; font-size: 12px; }
+/* Less is more: the tokens. One accent (the primary button, this view's data, focus rings); ink and
+   grey for the rest; red only for a clash or a split; the friend colour only in tables and on the map. */
+body { --accent: #8fa6ff; --on-accent: #0e0e12; --ink: #dcdce6; --strong: #f0f0f6; --muted: #8e8ea2; --line: #3a3a4e;
+  --clash: #ff7a8a; --panel: #15151c; --friend: #c39bff; }
+body.light { --accent: #1d3fa8; --on-accent: #ffffff; --ink: #111118; --strong: #0b0b10; --muted: #55556a; --line: #c9c9d6;
+  --clash: #c22d45; --panel: #fafafc; --friend: #8f62cf; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Inside a line, hidden text stays inline: an absolute box is block-level, so copied or
    read-out text (innerText) would break the line around it (round 23). */
@@ -19,33 +25,46 @@ body { margin: 0; background: #0e0e12; color: #dcdce6; font: 14px/1.5 -apple-sys
 #map { flex: 1; height: 100vh; min-width: 0; display: block; }
 #panel { width: 390px; background: #15151c; border-left: 1px solid #2c2c3a; overflow-y: auto; padding: 20px; }
 #hint { position: absolute; left: 14px; bottom: 12px; color: #8e8ea2; font-size: 12px; pointer-events: none; }
-.k { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #8e8ea2; margin: 18px 0 6px; }
+/* The type scale (clean design): 12, 14 (body), 16 and 20 px; .k labels and headings in it too.
+   Sections: 24px above each heading, 8px below. */
+.k { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #8e8ea2; margin: 24px 0 8px; }
 .k:first-child { margin-top: 0; }
+/* The folded parts of the home page (panel.js homeFold): 24px between sections, as elsewhere. */
+section.home-fold > .k:first-child { margin-top: 24px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { background: #1c1c26; border: 1px solid #30303f; color: #c8c8d4; border-radius: 14px; padding: 3px 10px;
-        cursor: pointer; font-size: 12.5px; text-transform: inherit; letter-spacing: inherit; }
+        cursor: pointer; font-size: 12px; text-transform: inherit; letter-spacing: inherit; }
 .chip:hover { border-color: #8fa6ff; color: #8fa6ff; }
-.claim { font-size: 17px; color: #f0f0f6; margin: 6px 0 10px; }
+.claim { font-size: 16px; color: #f0f0f6; margin: 6px 0 10px; }
 .btns { display: flex; gap: 8px; margin: 12px 0; }
-button:where(:not(.w, .linklike, .pick)) { background: #1c1c26; border: 1px solid #3a3a4e; color: #dcdce6; border-radius: 6px; padding: 7px 16px;
-         cursor: pointer; font: inherit; }
-button:where(:not(.w, .linklike, .pick)):hover { border-color: #8fa6ff; }
-button.acc { border-color: #3fae88; }
-button.rej { border-color: #b04a5a; }
-.row { display: flex; gap: 8px; margin: 3px 0; font-size: 13px; }
+/* The three button tiers. Secondary (ghost): every unclassed button. Primary (.primary): one per screen.
+   Quiet (.quiet): text only, for folds, back links and menu items. acc and rej are hooks only (no colour). */
+button:where(:not(.w, .linklike, .pick, .quiet)) { background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 10px;
+  padding: 0 16px; min-height: 40px; cursor: pointer; font: inherit; font-size: 14px; }
+button:where(:not(.w, .linklike, .pick, .quiet)):hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border: 0; color: var(--on-accent); font-size: 16px; font-weight: 600; min-height: 48px;
+  min-width: 200px; padding: 0 24px; border-radius: 10px; }
+button.primary:hover { filter: brightness(1.08); }
+button.quiet { color: var(--muted); font-size: 14px; min-height: 32px; text-align: left; }
+button.quiet:hover { text-decoration: underline; color: var(--ink); }
+.row { display: flex; gap: 8px; margin: 3px 0; font-size: 14px; }
 .row .m { width: 14px; flex: none; text-align: center; }
 .a { color: #5fd3a8; } .r { color: #ff7a8a; } .e { color: #e8b85c; }
-.muted { color: #8e8ea2; font-size: 12.5px; }  /* AA: 5.4:1 or more on the dark panels */
+.muted { color: #8e8ea2; font-size: 12px; }  /* AA: 5.4:1 or more on the dark panels */
 .muted a { color: #8fa6ff; cursor: pointer; }
-.def { background: #1a1a23; border-radius: 6px; padding: 8px 10px; margin: 6px 0; font-size: 12.5px; }
+.def { margin: 8px 0; font-size: 12px; }
+/* An opened definition and a statement's definition keep a thin rule (no tinted box). */
+.tx .def, .formula .def, .keyterms .def { border-left: 2px solid var(--line); padding-left: 10px; }
 .def b { color: #b4c2ff; }
-.alert { border: 1px solid #b04a5a; background: #1f1218; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
-.name { font-size: 19px; color: #8fa6ff; font-weight: 600; }
+/* A clash: a red rule at the left, no fill. */
+.alert { border-left: 3px solid var(--clash); padding: 2px 0 2px 14px; margin: 16px 0; }
+.name { font-size: 20px; color: var(--ink); font-weight: 600; }
+h1.name { font-size: 16px; }
 .atom { color: #ccd5ff; }
 .w { border-bottom: 1px dotted #6f8dff; cursor: pointer; }
 .w:hover, .w.open { color: #b4c2ff; border-bottom-style: solid; }
 .box { background: #1a1a23; border-left: 2px solid #3d4a8a; border-radius: 0 6px 6px 0; padding: 7px 10px;
-       margin: 6px 0 2px; font-size: 13px; color: #dcdce6; }
+       margin: 6px 0 2px; font-size: 14px; color: #dcdce6; }
 .box .box { background: #20202b; }
 .box.base { border-left-color: #4d4d60; }
 .box b { color: #b4c2ff; font-weight: 600; }
@@ -54,37 +73,37 @@ button.rej { border-color: #b04a5a; }
 textarea.link, textarea.text { width: 100%; height: 90px; background: #1a1a23; color: #c8c8d4; border: 1px solid #3a3a4e;
   border-radius: 6px; padding: 8px; font: 12px monospace; margin-top: 10px; }
 .toks { background: #1a1a23; border-radius: 8px; padding: 10px; margin: 10px 0; line-height: 2; }
-.tok { border-radius: 5px; padding: 2px 7px; font-size: 13px; }
+.tok { border-radius: 5px; padding: 2px 7px; font-size: 14px; }
 .tok.atom { background: #1e2448; color: #ccd5ff; }
 .tok.op { color: #8fa6ff; font-weight: 600; }
 .btns.wrap { flex-wrap: wrap; }
 .btns.wrap button { padding: 4px 10px; }
 input.search { width: 100%; background: #1a1a23; color: #dcdce6; border: 1px solid #3a3a4e; border-radius: 6px;
                padding: 8px; font: inherit; margin: 6px 0; }
-.pick { padding: 5px 8px; border-radius: 5px; cursor: pointer; font-size: 13px; }
+.pick { padding: 5px 8px; border-radius: 5px; cursor: pointer; font-size: 14px; }
 .pick:hover { background: #1e2448; color: #ccd5ff; }
 .rest { background: #22222d; border-radius: 4px; padding: 1px 6px; margin-right: 4px; display: inline-block; }
-a.more { color: #8fa6ff; cursor: pointer; font-size: 12.5px; }
-ol.steps { margin: 6px 0; padding-left: 22px; font-size: 13px; }
+a.more { color: #8fa6ff; cursor: pointer; font-size: 12px; }
+ol.steps { margin: 6px 0; padding-left: 22px; font-size: 14px; }
 ol.steps li { margin: 4px 0; }
 button:disabled { opacity: .4; cursor: default; }
-.q { color: #e6e6ee; font-size: 14.5px; margin: 6px 0 4px; font-style: italic; }
-.alert.soft { border-color: #4a4a7a; background: #191a28; }
+.q { color: #e6e6ee; font-size: 14px; margin: 6px 0 4px; font-style: italic; }
+.alert.soft { border: 0; padding: 0; }
 .tok.def { background: #2a2140; color: #e0c9ff; }
 .w.udef { border-bottom-color: #b48aff; }
 textarea.text { font: inherit; height: 70px; }
 .tok.prim { background: #17302a; color: #b9ecd8; }
 .w.prim { border-bottom-color: #3fae88; }
 .w.concept { border-bottom-color: #d6a96b; }
-.w.opener { font-size: 10.5px; color: #8fa6ff; border-bottom: none; margin-left: 5px; letter-spacing: .04em; white-space: nowrap; }
+.w.opener { font-size: 12px; color: #8fa6ff; border-bottom: none; margin-left: 5px; letter-spacing: .04em; white-space: nowrap; }
 .w.opener::before { content: '▸ base notions'; }
 .w.opener.open::before { content: '▾ base notions'; }
-.mono { font-family: Menlo, monospace; font-size: 11px; word-break: break-word; }
-.tag { font-size: 10.5px; color: #b4c2ff; border: 1px solid #4a4a7a; border-radius: 8px; padding: 0 6px; }
+.mono { font-family: Menlo, monospace; font-size: 12px; word-break: break-word; }
+.tag { font-size: 12px; color: #b4c2ff; border: 1px solid #4a4a7a; border-radius: 8px; padding: 0 6px; }
 .side { display: flex; flex-wrap: wrap; gap: 8px; }
 .side > .def { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
-.model { background: #17171f; border-radius: 6px; padding: 6px 9px; font-size: 12.5px; margin: 4px 0; }
-.why-fails { margin: 4px 0; font-size: 13px; }
+.model { background: #17171f; border-radius: 6px; padding: 6px 9px; font-size: 12px; margin: 4px 0; }
+.why-fails { margin: 4px 0; font-size: 14px; }
 .progress { margin: 4px 0; }
 .progress button { margin-left: 6px; }
 details summary { cursor: pointer; margin: 4px 0; }
@@ -101,27 +120,27 @@ body.light .hexmark > .hole { background: #fafafc; }
 .legend { margin: 8px 0; }
 #map { touch-action: none; }
 .plain { margin-bottom: 2px; }
-details.fold > summary { font-size: 11.5px; }
-details.fold .tb { font-size: 12.5px; color: #b0b0c0; }
+details.fold > summary { font-size: 12px; }
+details.fold .tb { font-size: 12px; color: #b0b0c0; }
 .chain { margin: 6px 0; color: #f0f0f6; }
 ul.clash-list { margin: 4px 0; padding-left: 20px; }
 ul.clash-list li { margin: 2px 0; }
 .payoff > div { margin: 4px 0; }
-.payoff .name .tag { font-size: 10.5px; font-weight: 400; vertical-align: middle; }
+.payoff .name .tag { font-size: 12px; font-weight: 400; vertical-align: middle; }
 .midway { border-left: 2px solid #3fae88; }
 .qcards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .qcard { text-align: left; padding: 10px 12px; font-size: 14px; color: #f0f0f6; }
 /* Folds under their own heading (a heading inside a summary is hidden from VoiceOver). */
 .foot { margin-top: 24px; }
-details.folded > summary { margin: 0 0 6px; font-size: 12.5px; color: #8e8ea2; cursor: pointer; }
+details.folded > summary { margin: 0 0 6px; font-size: 12px; color: #8e8ea2; cursor: pointer; }
 body.light details.folded > summary { color: #46465a; }
 .lesson > .k { margin-top: 0; }
 .share-answers label { font-weight: 600; }
-ul.plan { margin: 4px 0; padding-left: 20px; font-size: 12.5px; }
-button.pick { display: block; width: 100%; text-align: left; background: none; border: none; color: inherit; font-size: 13px; }
+ul.plan { margin: 4px 0; padding-left: 20px; font-size: 12px; }
+button.pick { display: block; width: 100%; text-align: left; background: none; border: none; color: inherit; font-size: 14px; }
 button.pick:focus-visible, .qcard:focus-visible { outline: 2px solid #8fa6ff; }
-button.big { font-size: 15px; padding: 10px 18px; }
-.small { font-size: 11px; }
+button.big { font-size: 16px; padding: 10px 18px; }
+.small { font-size: 12px; }
 .variant-tag { font-size: 12px; color: #8e8ea2; font-weight: 400; }
 body.light .variant-tag { color: #55556a; }
 .w[data-kind="word"], .w[data-kind="name"] { border-bottom-color: transparent; }
@@ -135,13 +154,13 @@ details.more > summary { margin: 2px 0; }
 .tally span { display: block; height: 100%; }
 .tally .a { background: #3fae88; } .tally .a2 { background: #8fdcbf; } .tally .u { background: #74748a; }
 .tally .r2 { background: #f0a8b2; } .tally .r { background: #b04a5a; }
-/* The buttons over the map (View, projector mode, map). A bar of their own above the panel when the map
-   is hidden, in projector mode and on phones, so they never cover the back button. */
-#tools { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 410px); }
-#tools button { padding: 4px 10px; font-size: 12px; background: rgba(28, 28, 38, .9); }
-#projectorToggle[aria-pressed="true"] { border-color: #8fa6ff; font-weight: 600; }
-body.light #projectorToggle[aria-pressed="true"] { border-color: #1d3fa8; }
-body.nomap #map, body.projector #map, body.nomap #hint, body.projector #hint, body.projector #mapToggle { display: none; }
+/* The bar over the map (less is more): Menu at the left; on phones Map at the right on a debate's
+   pages. A bar of its own above the panel when the map is hidden, in projector mode and on phones. */
+#tools { position: absolute; top: 8px; left: 8px; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 410px); }
+#tools button.tool { min-height: 40px; padding: 0 12px; font-size: 14px; border: 0; border-radius: 10px; background: rgba(28, 28, 38, .9); color: var(--ink); }
+#tools button.tool:hover { text-decoration: underline; }
+#mapToggle { display: none; }
+body.nomap #map, body.projector #map, body.nomap #hint, body.projector #hint, body.projector #mapItem { display: none; }
 body.nomap, body.projector { flex-direction: column; }
 body.nomap #tools, body.projector #tools { position: static; order: -1; max-width: none; padding: 8px 8px 0; }
 body.nomap #panel, body.projector #panel { width: 100%; flex: 1; min-height: 0; border-left: none; }
@@ -149,18 +168,28 @@ body.nomap #panel, body.projector #panel { width: 100%; flex: 1; min-height: 0; 
 @media (min-width: 1200px) {
   body.wide:not(.nomap):not(.projector) #panel { width: 45%; }
   body.wide:not(.nomap):not(.projector) #tools { max-width: calc(55% - 20px); }
+  body.wide:not(.nomap):not(.projector) #zoomBtns { right: calc(45% + 12px); }
 }
 /* A claim's formula and the definitions of its statements, under «Precise wording». */
-.formula code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; overflow-wrap: anywhere; }
+.formula code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
 .formula .def { margin: 6px 0; }
-/* The View button opens the theme choice (the theme follows the system until chosen); on phones it
-   also holds the projector button. */
-#viewItems { display: contents; }
-#themeChoice { display: none; font-size: 12px; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px;
-  background: rgba(28, 28, 38, .9); }
-#tools.open #themeChoice { display: inline-flex; }
-#tools select { font-size: 12px; }
-body.light #themeChoice { background: #f1f1f6; }
+/* The menus (the site's Menu and the ⋯ of a debate page): a list of quiet items under their button.
+   A small accent dot on Menu: someone new in the party. */
+.popover { position: absolute; z-index: 6; display: grid; min-width: 220px; padding: 6px 0; border-radius: 10px;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
+.popover[hidden] { display: none; }
+#viewItems { top: 46px; left: 0; }
+.popover > button, .popover > a { display: block; width: 100%; min-height: 44px; padding: 0 16px; text-align: left; color: var(--ink); font-size: 14px; }
+.popover > button:hover, .popover > a:hover { background: rgba(127, 127, 160, .12); text-decoration: none; }
+.popover hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
+#themeChoice { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 16px; font-size: 14px; }
+#projectorToggle[aria-pressed="true"]::after, #mapItem[aria-pressed="true"]::after { content: " ✓"; color: var(--accent); }
+.menu-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: 2px; }
+.menu-dot[hidden] { display: none; }
+/* The zoom buttons: a small pair at the bottom right of the map, quiet until hovered; none on phones. */
+#zoomBtns { position: absolute; bottom: 12px; right: 402px; z-index: 2; display: grid; gap: 4px; opacity: .6; }
+#zoomBtns:hover, #zoomBtns:focus-within { opacity: 1; }
+#zoomBtns button { width: 40px; min-height: 40px; padding: 0; font-size: 18px; font-weight: 600; background: var(--panel); }
 /* Projector mode: the panel's text and controls 1.4 times as large. */
 body.projector #panel { zoom: 1.4; }
 
@@ -174,26 +203,22 @@ body.light { background: #ffffff; color: #111118; }
   body:not(.dark) #panel { background: #fafafc; border-left-color: #dcdce6; }
   /* Round 34: the tool buttons too (index.html now sets the theme class before the first paint). */
   body:not(.dark) #tools button { background: #f1f1f6; border-color: #8e8ea4; color: #111118; }
-  body:not(.dark) #themeChoice { background: #f1f1f6; }
 }
-#loading { margin: 0; font-size: 15px; }
+#loading { margin: 0; font-size: 16px; }
 body.light #panel { background: #fafafc; border-left-color: #dcdce6; }
 body.light #hint { color: #55556a; }
 body.light .k { color: #46465a; }
 body.light .chip { background: #f1f1f6; border-color: #b4b4c6; color: #111118; }
-body.light .chip:hover, body.light button:where(:not(.w, .linklike, .pick)):hover { border-color: #1d3fa8; color: #1d3fa8; }
+body.light .chip:hover { border-color: #1d3fa8; color: #1d3fa8; }
 body.light .claim, body.light .chain, body.light .q, body.light .qcard { color: #0b0b10; }
-body.light button:where(:not(.w, .linklike, .pick)), body.light #tools button { background: #f1f1f6; border-color: #8e8ea4; color: #111118; }
-body.light button.acc { border-color: #1f7a5c; } body.light button.rej { border-color: #b02a37; }
+
 body.light .a { color: #1f7a5c; } body.light .r { color: #b02a37; } body.light .e { color: #8a5300; }
 body.light .muted { color: #55556a; }
 body.light .muted a, body.light a.more, body.light .linklike { color: #1d3fa8; }
 body.light :focus-visible { outline-color: #1d3fa8; }
-body.light .def, body.light .box, body.light .model, body.light .toks { background: #f1f1f6; color: #111118; }
+body.light .box, body.light .model, body.light .toks { background: #f1f1f6; color: #111118; }
 body.light .def b, body.light .box b { color: #14307f; }
-body.light .alert { background: #fbeef0; border-color: #b02a37; }
-body.light .alert.soft { background: #f3f0fb; border-color: #9d6fd8; }
-body.light .name { color: #1d3fa8; }
+
 body.light .atom { color: #1d3fa8; }
 body.light .w { border-bottom-color: #1d3fa8; }
 body.light .w:hover, body.light .w.open { color: #14307f; }
@@ -211,19 +236,18 @@ body.light .tally { background: #e2e2ea; }
   body { flex-direction: column; height: 100dvh; }
   #map { flex: none; width: 100%; height: 28vh; border-bottom: 1px solid #2c2c3a; }
   body.nomap #map { display: none; }
-  #panel { width: 100%; flex: 1; min-height: 0; border-left: none; padding: 14px; overflow-x: hidden; overflow-wrap: anywhere; }
+  #panel { width: 100%; flex: 1; min-height: 0; border-left: none; padding: 16px 20px 24px; overflow-x: hidden; overflow-wrap: anywhere; }
   #hint { display: none; }
   #tools { position: static; order: -1; max-width: none; padding: 6px 8px; }
-  #viewMenu { display: inline-block; }
-  #viewItems { display: none; }
-  #tools.open #viewItems { display: contents; }
   .btns { flex-wrap: wrap; }
-  button:where(:not(.w, .linklike, .pick)), .chip, select, input.search { min-height: 40px; }
+  .chip, select, input.search { min-height: 40px; }
+  button.primary { width: 100%; }
   .chip { display: inline-flex; align-items: center; padding: 4px 12px; }
   details > summary { padding: 11px 0; margin: 0; }
   .qcards { grid-template-columns: 1fr; }
   input[type="range"] { flex: 1; min-width: 0; height: 40px; }
   .claim { font-size: 16px; }
+  .claim.ask { font-size: 20px; }
 }
 
 /* Calculemus: the numbered crux list, notes, and the brief (print-friendly). */
@@ -233,15 +257,15 @@ pre.brief { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
 .brief h2, .present h2 { font-size: 16px; font-weight: 600; margin: 16px 0 4px; }
 .brief h3, .brief h4 { font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
 .present h3 { font-size: 14px; font-weight: 600; margin: 8px 0 2px; }
-.present-reasons li { font-size: 13px; margin: 2px 0; }
+.present-reasons li { font-size: 14px; margin: 2px 0; }
 .variant-line { margin-top: 2px; }
-.nearest-line { font-size: 13px; margin-top: 2px; }
+.nearest-line { font-size: 14px; margin-top: 2px; }
 .brief ul, .brief ol, .present ul { padding-left: 20px; margin: 4px 0; }
 .present .why { color: #b0b0c0; font-style: italic; }
 .present-debate { margin: 10px 0; }
 
 /* Progress badges, Continue, Undo, position changes, the dense comparison table. */
-.badge { font-size: 10.5px; color: #9e9eb4; border: 1px solid #3a3a4e; border-radius: 8px; padding: 0 5px; margin-left: 4px; }
+.badge { font-size: 12px; color: #9e9eb4; border: 1px solid #3a3a4e; border-radius: 8px; padding: 0 5px; margin-left: 4px; }
 .badge.full { color: #5fd3a8; border-color: #3fae88; }
 .row.continue { align-items: center; justify-content: space-between; }
 .row.continue button, .row.compared button { padding: 2px 10px; white-space: nowrap; min-width: 4.5em; flex: none; }
@@ -255,8 +279,8 @@ details.extras > summary { cursor: pointer; }
 details.extras[open] > summary .show { display: none; }
 .row.compared { justify-content: space-between; }
 .undo .btns { margin: 6px 0 0; }
-ul.changes { padding-left: 18px; margin: 4px 0; font-size: 12.5px; }
-table.dense { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 8px 0; }
+ul.changes { padding-left: 18px; margin: 4px 0; font-size: 12px; }
+table.dense { width: 100%; border-collapse: collapse; font-size: 12px; margin: 8px 0; }
 table.dense th, table.dense td { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid #30303f; }
 table.dense th[scope="row"] { font-weight: 400; }
 table.dense caption { text-align: left; }
@@ -294,7 +318,7 @@ details.short[open] > summary { display: list-item; }
 /* A position: a named one's name as the headline, its plain line, then what it gives up (small). */
 .pos-name, .pos-plain, .pos-gives { display: block; }
 .pos-name { font-weight: 600; }
-.pos-big .pos-name, .pos-big .pos-label { font-size: 19px; color: #8fa6ff; font-weight: 600; }
+.pos-big .pos-name, .pos-big .pos-label { font-size: 20px; color: #8fa6ff; font-weight: 600; }
 body.light .pos-big .pos-name, body.light .pos-big .pos-label { color: #1d3fa8; }
 .pos-label.variant { font-weight: 400; }
 /* Round 14: neutral bound box, room above the claim counter, variant folds, held-back changes. */
@@ -304,7 +328,7 @@ details.variant-more { display: inline; }
 details.variant-more > summary { display: inline; }
 details.variant-more[open] > summary { display: list-item; }
 details.variant-more .pos-gives { display: block; }
-.closest .muted { font-weight: 400; font-size: 13px; }
+.closest .muted { font-weight: 400; font-size: 14px; }
 /* A claim mentioned again on a page: its short handle, a span with role=button that shows the full
    text (round 38: a button is one box and broke the line; a span wraps with the sentence). */
 .mention { cursor: pointer; border-bottom: 1px dotted currentColor; }
@@ -328,11 +352,11 @@ body.light table.dense tr { border-bottom-color: #dcdce6; }
 h1 .badge { text-transform: none; letter-spacing: normal; font-weight: 400; vertical-align: middle; }
 body.light .badge.clash { color: #c22d45; border-color: #c22d45; }
 .stand .landing, .def .landing { margin-top: 2px; }
-.nearest-named { font-size: 19px; color: #8fa6ff; margin-bottom: 2px; }
-.nearest-named .muted { font-weight: 400; font-size: 13px; }
+.nearest-named { font-size: 20px; color: #8fa6ff; margin-bottom: 2px; }
+.nearest-named .muted { font-weight: 400; font-size: 14px; }
 body.light .nearest-named { color: #1d3fa8; }
 ul.pressure-list { margin: 2px 0; padding-left: 20px; }
-button.secondary { font-size: 12.5px; padding: 4px 10px; border-color: #30303f; color: #b0b0c0; }
+button.secondary { font-size: 12px; padding: 4px 10px; border-color: #30303f; color: #b0b0c0; }
 .share-row { align-items: center; margin: 4px 0; }
 .share-row input.search { flex: 1 1 140px; width: auto; margin: 0; }
 details.debate-q > summary.oneline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -340,7 +364,7 @@ details.debate-q > summary.oneline { white-space: nowrap; overflow: hidden; text
 body.nomap #panel, body.projector #panel { padding-inline: max(20px, calc((100% - 75ch) / 2)); }
 /* The tooltip of a debate on the map (input.js showTip): its name and question. */
 #maptip { position: fixed; z-index: 20; max-width: 280px; padding: 6px 9px; border-radius: 6px; pointer-events: none;
-  background: #1c1c26; border: 1px solid #42425a; color: #e8e8f0; font-size: 12.5px; line-height: 1.35; }
+  background: #1c1c26; border: 1px solid #42425a; color: #e8e8f0; font-size: 12px; line-height: 1.35; }
 #maptip[hidden] { display: none; }
 #maptip b { display: block; margin-bottom: 2px; }
 body.light #maptip { background: #ffffff; border-color: #8e8ea4; color: #111118; }
@@ -352,6 +376,7 @@ details.worked-out { margin: 10px 0; }
 /* Round 29: the panel takes at least half the width below 1100px (laptops at 125%, tablets). */
 @media (min-width: 701px) and (max-width: 1100px) {
   #panel { width: 50%; }
+  #zoomBtns { right: calc(50% + 12px); }
   #tools { max-width: calc(50% - 20px); }
 }
 /* If-claim part answers (panel.js partsBlock). */
@@ -400,8 +425,6 @@ body.light .badge.new { color: #1d3fa8; border-color: #1d3fa8; }
 .thread-lands { margin: 6px 0 10px; }
 /* The zoom buttons of the map (input.js), in the tools bar; hidden with the map. */
 body.nomap #zoomBtns, body.projector #zoomBtns { display: none; }
-#zoomBtns { display: inline-flex; gap: 6px; }
-#zoomBtns button { min-width: 32px; font-weight: 600; }
 /* Round 34: thread tables that do not fit their box (thread.js fitThreadTables) take the card layout of
    phones; one that still does not fit fades at its right edge as a scroll cue. */
 .thread-wrap.cards table.dense thead { display: none; }
@@ -415,7 +438,7 @@ body.nomap #zoomBtns, body.projector #zoomBtns { display: none; }
 .thread-wrap.cards table.thread-table td:is(.acc, .rej) { padding: 2px 4px; border-radius: 4px; }
 @media (max-width: 480px) { table.thread-table td:is(.acc, .rej) { padding: 2px 4px; border-radius: 4px; } }
 /* Round 34: how the views split on a claim, at the start of its row; a chosen reading. */
-.split-count { display: inline-block; font-size: 11.5px; font-weight: 600; margin-right: 4px; white-space: nowrap; }
+.split-count { display: inline-block; font-size: 12px; font-weight: 600; margin-right: 4px; white-space: nowrap; }
 .contest-now, .reading-note, .reading-diff { overflow-wrap: anywhere; }
 /* The party (party.js): the Party button and the overlay legend in the tools bar; the sheet (a dialog,
    from the bottom on phones); the difference view. */
@@ -424,7 +447,7 @@ body.nomap #zoomBtns, body.projector #zoomBtns { display: none; }
   background: rgba(28, 28, 38, .9); border: 1px solid #3a3a4e; }
 #overlayLegend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-left: 4px; }
 #overlayLegend .sw.friend { background: none; border: 2px solid #c39bff; margin: 0 4px 0 0; vertical-align: -1px; }
-body.light #overlayLegend .sw.friend { border-color: #9d6fd8; }
+body.light #overlayLegend .sw.friend { border-color: #8f62cf; }
 #overlayLegend .ov-x { display: none; }
 /* Phones (round 38: the legend took a second row of the tools): the short form «○ «Ben» ■ agree ■
    split ✕», floating at the bottom of the map strip (the strip starts under the tools, 28vh tall). */
@@ -443,7 +466,7 @@ dialog.sheet { width: min(460px, calc(100% - 24px)); max-height: 85vh; overflow-
 dialog.sheet::backdrop { background: rgba(0, 0, 0, .45); }
 body.light dialog.sheet { background: #fafafc; color: #111118; border-color: #8e8ea4; }
 .party-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-.party-head h2 { font-size: 18px; }
+.party-head h2 { font-size: 20px; }
 ul.party-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
 .party-member { padding: 8px 0; border-top: 1px solid #30303f; }
 body.light .party-member { border-top-color: #dcdce6; }
@@ -451,9 +474,179 @@ body.light .party-member { border-top-color: #dcdce6; }
 .party-member button[aria-pressed="true"] { border: 2px solid #8fa6ff; }
 body.light .party-member button[aria-pressed="true"] { border-color: #1d3fa8; }
 .party-row { align-items: center; flex-wrap: wrap; }
-.differ-head { font-size: 19px; margin: 4px 0 6px; }
+.differ-head { font-size: 20px; margin: 4px 0 6px; }
 .differ-line { margin: 8px 0; }
 @media (max-width: 700px) {
   dialog.sheet { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 12px 12px 0 0; max-height: 80vh; }
   .party-member button, .party-close, .party-invite { min-height: 44px; }
+}
+/* Claim stepper (panel.js claimStepper): one thin row of small dots, no visible text. Each state has a colour and
+   a second cue: filled (accepted), dark with a cross (rejected), half filled (leaning or undecided), empty (open),
+   dotted ring (the other answers make it true), double ring (they rule it out); the claim shown: larger, outer ring.
+   Each dot is a 24px button (the touch target); the dot is its ::before. Dots only: the key is in the map legend. */
+.stepper { display: flex; align-items: center; gap: 8px; margin: 32px 0 8px; }
+.stepper .step-next { margin-left: auto; }
+.stepper .steps { display: flex; flex-wrap: wrap; flex: 0 1 auto; min-width: 0; }  /* a long debate on a phone: a second thin row */
+body .step { min-height: 0; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  padding: 0; border: 0; border-radius: 50%; background: none; color: #f0f0f6; }
+body .step::before { content: ""; box-sizing: border-box; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #8e8ea2;
+  font-size: 9px; line-height: 9px; text-align: center; }
+body span.step { width: 16px; height: 16px; margin: 0 10px 0 0; flex: none; }
+body .step.accepted::before { background: #6f8dff; border-color: #6f8dff; }
+body .step.rejected::before { content: "×"; background: #4a4a5c; border-color: #4a4a5c; color: #f0f0f6; }
+body .step.leaning::before { background: linear-gradient(to top, #6f8dff 50%, transparent 50%); border-color: #6f8dff; }
+body .step.settled::before { border: 1.5px dotted #6f8dff; }
+body .step.ruled-out::before { border: 3px double #ff5a6e; }
+body .step.cur::before { width: 16px; height: 16px; line-height: 13px; font-size: 11px; box-shadow: 0 0 0 2px #15151c, 0 0 0 3.5px #8fa6ff; }
+.step-key { display: flex; align-items: center; margin: 4px 0; }
+body.light .step::before { border-color: #8e8ea4; }
+body.light .step.accepted::before { background: #1d3fa8; border-color: #1d3fa8; }
+body.light .step.rejected::before { background: #3c3c4a; border-color: #3c3c4a; color: #ffffff; }
+body.light .step.leaning::before { background: linear-gradient(to top, #1d3fa8 50%, transparent 50%); border-color: #1d3fa8; }
+body.light .step.settled::before { border-color: #1d3fa8; }
+body.light .step.ruled-out::before { border-color: #c22d45; }
+body.light .step.cur::before { box-shadow: 0 0 0 2px #fafafc, 0 0 0 3.5px #1d3fa8; }
+
+/* ---- Less is more (2026-11-30): one primary thing per screen ---- */
+/* Blocks: 32px apart; 12px inside a block. */
+.quiet-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px; margin: 12px 0; }
+button.reveal::after { content: " ▾"; font-size: 12px; }
+button.reveal[aria-expanded="true"]::after { content: " ▴"; }
+.nuance:not([hidden]) { display: block; margin: 8px 0 16px; }
+.nuance.chips:not([hidden]) { display: flex; }
+.backrow { margin: 0; }
+button.quiet.back { font-size: 14px; }
+.pagehead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.head-tools { position: relative; display: flex; align-items: center; gap: 4px; }
+.head-tools .send-open { min-height: 36px; padding: 0 14px; }
+button.more-btn { min-width: 44px; min-height: 44px; padding: 0; border: 0; font-size: 20px; line-height: 1; color: var(--muted); }
+button.more-btn:hover { color: var(--ink); }
+.debate-menu { top: 46px; right: 0; }
+h1.name { font-size: 16px; color: var(--ink); }
+.q.lede { font-size: 16px; color: var(--ink); margin: 8px 0 0; }
+.claim.ask { font-size: 20px; line-height: 1.4; color: var(--strong); margin: 12px 0 20px; }
+/* The answer pair: two equal choices, 52px tall; the answer given pressed (accent fill). */
+.answer-pair { display: flex; gap: 12px; margin: 0 0 4px; }
+.answer-pair button { flex: 1 1 0; min-height: 52px; font-size: 16px; font-weight: 600; border: 2px solid var(--ink); border-radius: 10px; background: none; color: var(--ink); }
+.answer-pair button:hover { border-color: var(--accent); }
+.answer-pair button[aria-pressed="true"], .segmented button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.segmented { display: flex; }
+.segmented button { flex: 1 1 0; border-radius: 0; margin-left: -1px; padding: 0 8px; }
+.segmented button:first-child { border-radius: 10px 0 0 10px; margin-left: 0; }
+.segmented button:last-child { border-radius: 0 10px 10px 0; }
+.nuance .if-parts, .nuance .contest, .nuance .false-case { margin: 8px 0 0; }
+.level-note { margin-top: 12px; }
+.why .why-part { margin: 8px 0; }
+.open-line button { font-size: 12px; }
+.midway { margin: 24px 0; }
+.midway b { display: block; font-weight: 600; }
+details.pos-compact > summary { font-size: 14px; padding: 6px 0; }
+details.pos-compact > :not(summary) { display: block; margin-left: 16px; }
+/* A warning above the pair: a red rule, one line; the steps under «Why». */
+.def.bound { border: 0; border-left: 2px solid var(--clash); padding-left: 10px; font-size: 14px; margin: -8px 0 16px; }
+.def.bound.ruled-out, .def.bound.then-settled { border-left-color: var(--line); color: var(--muted); font-size: 12px; }
+/* Home: the title, one line, the one primary; the big questions as a plain list. */
+h1.site { font-family: "Iowan Old Style", Georgia, serif; font-size: 20px; font-weight: 600; color: var(--ink); margin: 0 0 8px; }
+p.intro { font-size: 16px; color: var(--muted); margin: 0 0 24px; }
+.lead-action { margin: 24px 0 12px; }
+input.search { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 0; font-size: 16px; margin: 16px 0 8px; color: var(--ink); }
+body.light input.search { background: none; }
+input.search:focus-visible { outline-offset: 0; }
+ul.qlist { list-style: none; margin: 16px 0 0; padding: 0; }
+ul.qlist > li { border-bottom: 1px solid var(--line); }
+button.qcard { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 0 2px;
+  border: 0; border-radius: 0; background: none; font-size: 16px; color: var(--ink); text-align: left; }
+button.qcard:not(.reveal)::after { content: "›"; color: var(--muted); font-size: 18px; }
+button.qcard .badge { border: 0; margin-left: auto; color: var(--muted); }
+button.qcard.reveal { color: var(--muted); font-size: 14px; justify-content: flex-start; }
+/* Home: Continue as one quiet line; the fields as a plain list. A field page: each debate's name over its question. */
+button.quiet.continue { color: var(--ink); font-size: 16px; min-height: 40px; }
+button.quiet.continue::after { content: " ›"; color: var(--muted); }
+ul.qlist.fields { margin-top: 16px; }
+h1.field-title { font-size: 20px; }
+ul.field-debates { list-style: none; margin: 16px 0 0; padding: 0; }
+ul.field-debates > li { border-bottom: 1px solid var(--line); padding: 12px 0; }
+ul.field-debates .chip, body.light ul.field-debates .chip { background: none; border: 0; border-radius: 0; padding: 0; min-height: 32px;
+  font-size: 16px; font-weight: 600; color: var(--ink); text-align: left; }
+ul.field-debates .chip:hover { color: var(--accent); text-decoration: underline; }
+ul.field-debates .hubq { margin-top: 2px; font-size: 14px; color: var(--muted); }
+/* The result page: the landing in the accent (this view's data), 20px serif, no box. */
+.payoff { margin-top: 24px; }
+.payoff .name.closest, .nearest-named, .name.variant-lead, .pos-big .pos-name, .pos-big .pos-label { font-family: "Iowan Old Style", Georgia, serif;
+  font-size: 20px; color: var(--accent); font-weight: 600; }
+.payoff .pos-plain { font-size: 16px; margin: 8px 0 0; }
+h3.sub { font-size: 12px; color: var(--muted); font-weight: 400; margin: 16px 0 4px; }
+.result-details .key-claim { margin: 8px 0 16px; }
+.next-debate, .payoff > .btns { margin: 12px 0; }
+/* The clash screen: a red rule, the headline, the cards; «Why?» holds the steps. */
+h1.clash-head { font-family: "Iowan Old Style", Georgia, serif; font-size: 20px; font-weight: 600; margin: 4px 0 16px; }
+.give-one { font-size: 14px; margin-bottom: 8px; }
+.clash-cards { display: grid; gap: 8px; }
+button.clash-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px; min-height: 52px;
+  border: 1px solid var(--line); border-radius: 10px; text-align: left; font-size: 16px; }
+button.clash-card .give { flex: none; color: var(--accent); font-size: 14px; font-weight: 600; }
+.softer > div { margin: 6px 0; }
+/* The comparison grid: marks in this view's colour and the friend colour; the main split in bold with a red rule. */
+table.split-grid { font-size: 14px; }
+table.split-grid td.mark { text-align: center; font-size: 16px; white-space: nowrap; width: 1%; padding: 4px 10px; }
+table.split-grid td.me { color: var(--accent); }
+table.split-grid td.friend { color: var(--friend); }
+table.split-grid th.me, table.split-grid th.friend { text-align: center; font-weight: 600; font-size: 12px; }
+table.split-grid tr.main th[scope="row"] { font-weight: 700; box-shadow: inset 2px 0 0 var(--clash); padding-left: 8px; }
+table.split-grid tr.lands-row th, table.split-grid td.lands { font-size: 12px; color: var(--muted); text-align: left; white-space: normal; }
+table.thread-table td:is(.acc, .rej) { background: none !important; box-shadow: none !important; }
+/* A grid too wide for its box takes the card layout (thread.js fitThreadTables): each row its claim, then
+   «Name: ●» items; the cells lose their narrow table width there. */
+.thread-wrap.cards table.split-grid td, .thread-wrap.cards table.split-grid td.mark { width: auto; padding: 0; text-align: left; }
+.thread-wrap.cards table.split-grid td.lands::before { content: attr(data-who) ": "; }
+@media (max-width: 480px) {
+  table.split-grid td, table.split-grid td.mark { width: auto; padding: 0; text-align: left; }
+  table.split-grid td.lands::before { content: attr(data-who) ": "; }
+}
+h2.grid-head { font-family: "Iowan Old Style", Georgia, serif; font-size: 20px; font-weight: 600; margin: 8px 0 12px; }
+h1.differ-head { font-size: 20px; margin: 8px 0 4px; }
+.differ-debate { font-size: 14px; margin-bottom: 12px; }
+.thread-head button.reveal { color: var(--ink); text-align: left; }
+.who-dot, .member-row .who-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--friend); margin-right: 4px; vertical-align: 1px; }
+/* Sheets: the title and ✕ at the top, the primary at the bottom. */
+dialog.sheet { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+body.light dialog.sheet { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.party-head h2 { font-size: 20px; color: var(--ink); }
+button.close-x { min-width: 44px; min-height: 44px; padding: 0; border: 0; font-size: 18px; color: var(--muted); }
+.share-row { display: grid; gap: 8px; margin: 8px 0 0; }
+.share-row label { font-size: 14px; }
+.share-row input.search { margin: 0; }
+.sheet-foot { margin: 20px 0 8px; }
+.sheet-foot button.primary { width: 100%; }
+.sheet-foot .send-note { display: block; margin-top: 8px; }
+ul.party-list { gap: 0; }
+.party-member { border-top: 0; padding: 4px 0; }
+button.member-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; border: 0; border-left: 2px solid transparent; border-radius: 0; padding: 0 8px; text-align: left; font-size: 16px; }
+button.member-row[aria-pressed="true"] { border-left-color: var(--accent); }
+.member-row .member-stat { margin-left: auto; }
+.party-member > .quiet, .party-member > .nuance { margin-left: 20px; }
+.overlay-key .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin: 0 4px 0 8px; vertical-align: -1px; }
+/* The overlay chip in the bar: «Ben» on the map ✕. */
+#overlayLegend { padding: 0 0 0 4px; gap: 0; border: 0; background: rgba(28, 28, 38, .9); border-radius: 10px; }
+body.light #overlayLegend { background: #f1f1f6; }
+#overlayLegend button { min-height: 40px; border: 0; background: none; padding: 0 10px; font-size: 14px; }
+#overlayLegend .ov-x { display: inline; }
+#overlayLegend .sw.friend { margin: 0 6px 0 0; }
+/* The toast of a copied link. */
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; padding: 10px 16px; border-radius: 10px;
+  background: var(--ink); color: var(--panel); font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+#toast.on { opacity: 1; }
+/* The map hint: the first visit only; it fades after the first press or zoom. */
+#hint { transition: opacity .6s; }
+#hint.seen { opacity: 0; }
+/* Menu items over the map in the light theme: no tool background (the bar's rule above). */
+body #tools .popover > button { background: none; border: 0; }
+body.light #tools button.tool { background: #f1f1f6; color: #111118; }
+.link-incomplete, .party-joined { font-size: 14px; margin: 0 0 12px; }
+.thread-head { margin: 0 0 8px; }
+@media (max-width: 700px) {
+  body:not(.home) #mapToggle { display: inline-flex; align-items: center; margin-left: auto; }
+  #tools { flex-wrap: nowrap; }
+  body #mapItem, #zoomBtns { display: none; }
+  #overlayLegend { position: absolute; left: 8px; top: calc(100% + 28vh - 6px); transform: translateY(-100%); z-index: 2; }
 }

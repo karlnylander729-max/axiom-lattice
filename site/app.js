@@ -22,6 +22,7 @@ const ROUTES = {
   overview: id => byId[id] ? app.openOverview(id) : app.openIncomplete(),
   essay: id => byId[id] ? app.openEssayBrief(id) : app.openIncomplete(),
   hub: key => HUBS.some(h => h[0] === key) ? app.openHub(key) : app.home(),
+  hubs: () => app.openHubs(),
   term: t => Object.hasOwn(ATLAS.terms, t) ? app.openTerm(t) : app.home(),
   claim: c => Object.hasOwn(ATLAS.claims, c) ? app.showClaim(c) : app.openIncomplete(),
   view: () => app.openView(),
@@ -78,7 +79,9 @@ const app = {
       ui.ownConcepts = null;
     }
     const same = !path || path === app.path, key = same && focusKey(document.activeElement);
+    if (path && path !== '#/claim/' + ui.asked) ui.asked = null;  // the claim card left (app.aboutClaim)
     panel.innerHTML = onceNotes(app.shiftBlock() + html);
+    document.body.classList.toggle('home', (path || app.path) === '#/home');  // phones: no Map button on home (style.css)
     panel.scrollTop = 0;
     if (view) app.view = view;
     if (path) app.go(path);
@@ -180,16 +183,31 @@ const app = {
 
   // Sets a credence, then checks coherence for the conflicts that hold the claim.
   answer(p) {
-    const c = ui.question;
+    const c = ui.question, path = app.path;
     app.begin(c, 'Back to the question', () => app.ask(c), () => {
       ui.notice = p !== 0.5 ? route.inconsistentBeliefs(c) : null;
       ui.clash = ui.notice?.ids || null;
       (ui.notice ? SOUND.clash : route.p[c] >= 0.5 ? SOUND.accept : SOUND.reject)();
       app.next();
       app.announceStep();
+      if (app.path === path && p !== 0.9 && p !== DROP) app.focusMore();  // an answer from More options
     });
     ui.pending.answering = true;  // changes in other debates wait for the result page
     app.change(c, p);
+  },
+
+  // After an answer from More options, the next claim's page has its choices closed again, so the
+  // focus (on the h1 then) goes to the new claim's «More options…»: near the answer, the claim in view.
+  focusMore() {
+    if (!ui.question || document.activeElement !== panel.querySelector('h1')) return;
+    panel.querySelector('.quiet-row button[aria-controls^="more-"]')?.focus();
+  },
+
+  // «More about this claim» on a debate's question page: the claim card, whose answers then go on
+  // to the next open claim of the debate as the question page's answers do (ui.asked).
+  aboutClaim(c) {
+    ui.asked = c;
+    app.showClaim(c);
   },
 
   // "The link holds, but a part is wrong" (panel.js partsBlock): part claim x gets answer p. When x
@@ -310,12 +328,18 @@ const app = {
     route.save();
     Object.assign(ui, { pending: null, clash: null, notice: null });
     back();
-    const step = pageKind(app.path) === 'debate' && ui.question && panel.querySelector('.claim-count') ? ' ' + app.claimStep() : '';
+    const step = pageKind(app.path) === 'debate' && ui.question && panel.querySelector('.stepper [aria-current]') ? ' ' + app.claimStep() : '';
     app.clashClosed(changes.length ? `Last answer undone.${step}` : 'Nothing changed.');
   },
 
-  // From the claim card's buttons and range input.
-  setExact(c, p) {
+  // From the claim card's buttons (go) and range input. Opened from a debate's question page
+  // (app.aboutClaim), a button answers as the question page does and goes on; the range input saves
+  // at once and stays (a drag or arrow keys), with «Next open claim →» under it (result.js credenceBlock).
+  setExact(c, p, go = false) {
+    if (go && ui.asked === c && ui.debate?.claims.includes(c)) {
+      ui.question = c;
+      return app.answer(p);
+    }
     app.begin(c, 'Back to the claim', () => app.showClaim(c), () => {
       SOUND.accept();
       app.showClaim(c);
@@ -346,6 +370,27 @@ const app = {
   back() {
     ui.selected = null;
     app.view();
+  },
+
+  // ⋯ → Positions: the «N positions still open» line of a question page opens; else the overview.
+  showPositions(id) {
+    const b = panel.querySelector('[data-positions]');
+    if (!b) return app.openOverview(id);
+    if (b.getAttribute('aria-expanded') === 'false') toggleNuance(b);
+    b.focus();
+    b.scrollIntoView({ block: 'start' });
+  },
+
+  // ⋯ → Questions for discussion: the debate's seminar questions in a sheet.
+  openQuestions(id) {
+    openSheet('Questions for discussion', `<ol class="steps">${seminarQuestions(ATLAS, byId[id]).map(q => `<li>${prose(q)}</li>`).join('')}</ol>`);
+  },
+
+  // ⋯ → Copy link: the debate's link (its preview page); if copying fails, the link in a field.
+  copyLink(id) {
+    const link = stubUrl(id), field = () => openSheet('Link', `<input class="search send-field" readonly aria-label="The link" value="${esc(link)}" onfocus="this.select()">`);
+    if (!navigator.clipboard) return field();
+    navigator.clipboard.writeText(link).then(() => toast('Link copied.'), field);
   },
 
   withdraw(c) {

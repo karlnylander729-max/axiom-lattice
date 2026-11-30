@@ -334,23 +334,26 @@ def test_every_debate_has_a_subfield_and_title():
 
 
 def test_hex_map_layout():
-    """The hex map in data.js: every debate on a hex of its own, inside its field's territory;
-    each field's territory is one connected group of hexes; the field name sits in its territory;
-    the placement is stable (the same input gives the same output)."""
+    """The hex map in data.js has only debate hexes: every debate on a hex of its own (105 debates,
+    105 hexes, no other cells exported); each field is one connected cluster of its debates; no
+    empty hex is shut in between the clusters; the field name's hex is in its cluster; the
+    placement is stable (the same input in another order gives the same output)."""
     import json
     import export
     import layout
     atlas = json.loads(export.OUT.read_text()[len("const ATLAS = "):-2])
     hexes = [(d["hq"], d["hr"]) for d in atlas["debates"]]
-    assert len(set(hexes)) == len(hexes), "two debates share a hex"
-    cells = {(q, r): f for q, r, f in atlas["hexCells"]}
-    assert all(cells.get((d["hq"], d["hr"])) == d["field"] for d in atlas["debates"])
+    assert len(set(hexes)) == len(hexes) == len(atlas["debates"]), "two debates share a hex"
+    assert "hexCells" not in atlas, "only the debates' hexes: no territory cells"
+    cells = {(d["hq"], d["hr"]): d["field"] for d in atlas["debates"]}
     split = {f: len(layout.components([c for c, x in cells.items() if x == f])) for f in atlas["fields"]}
-    assert all(n == 1 for n in split.values()), f"territories in more than one part: {split}"
+    assert all(n == 1 for n in split.values()), f"clusters in more than one part: {split}"
+    assert not layout.pockets(cells), "empty hexes shut in between clusters"
     assert all(cells[tuple(atlas["fieldHex"][f])] == f for f in atlas["fields"])
-    toy = [{"id": f"d{i}", "field": "AB"[i % 2], "positions": [0] * (i % 3)} for i in range(12)]
+    toy = [{"id": f"d{i}", "field": "AB"[i % 2], "positions": [0] * (i % 3), "atoms": ["xy"[i % 3 == 0]]}
+           for i in range(12)]
     where = {d["id"]: ((i * 37) % 200, (i * 53) % 200) for i, d in enumerate(toy)}
-    assert layout.hex_map(toy, where) == layout.hex_map(toy, dict(reversed(where.items())))
+    assert layout.hex_map(toy, where) == layout.hex_map(list(reversed(toy)), dict(reversed(where.items())))
 
 
 def test_segments_keep_text_and_link_terms():

@@ -107,16 +107,15 @@ function fitCountText(r, d, comp) {
   return x?.also.length ? `${count} ${matchText(x)}.` : count;
 }
 
-// The Continue block: a comparison stored in this browser (comparisonRow); the debates the visitor
-// opened, the unfinished first ("n of m answered", Resume), then the finished ones ("Done:
-// <position>"), each by last visit; then the next debate after the one opened last (nextRow).
+// Continue for a returning visitor (one quiet line): the unfinished debate opened last; else the next
+// debate after the one opened last (nextDebate, the rule of the result page). Nothing before a debate
+// was opened. Then a comparison stored in this browser (comparisonRow). Finished debates show as lamps
+// on the map and in My view.
 function continueBlock(r) {
   const played = debateSplit(r).played, done = d => debateProgress(r, d).n === debateProgress(r, d).m;
-  const list = [...played.filter(d => !done(d)), ...played.filter(done)], compared = comparisonRow();
-  if (!list.length && !compared) return '';
-  const item = d => done(d) ? continueRow(d, `Done: ${landingText(r, d, true)}`, 'Open')
-    : continueRow(d, debateProgressText(debateProgress(r, d)), 'Resume');
-  return section('Continue', compared + list.slice(0, 6).map(item).join('') + moreFold(list.slice(6), item) + nextRow(r, played));
+  const x = played.find(d => !done(d)) || (played[0] && nextDebate(ATLAS, r, played[0]));
+  const go = x ? `<div class="quiet-row"><button type="button" class="quiet continue" onclick="app.openDebate('${x.id}')">Continue: ${esc(x.title)}</button></div>` : '';
+  return go + comparisonRow();
 }
 
 // After a reload: "Compare with <name>" for the comparison stored in this browser; '' when there is
@@ -125,26 +124,7 @@ function comparisonRow() {
   const x = !ui.other && storedComparison();
   if (!x) return '';
   const label = 'Compare with ' + inSentence(x.label);
-  return `<div class="row continue compare-again"><span>${esc(label)}</span>
-  <button type="button" onclick="app.reopenComparison()" aria-label="${esc(label)}">Open</button></div>`;
-}
-
-// One row of the Continue block: the title, a short state, and a button that opens the debate.
-// The state is plain text (no term buttons in a small line).
-const continueRow = (d, state, verb) => `<div class="row continue"><span>${esc(d.title)} <span class="muted state">${esc(state)}</span></span>
-  <button type="button" onclick="app.openDebate('${d.id}')" aria-label="${esc(verb + ': ' + d.title)}">${verb}</button></div>`;
-
-// The next debate after the one opened last (result.js nextDebate, the rule of the result page).
-function nextRow(r, played) {
-  const x = played.length ? nextDebate(ATLAS, r, played[0]) : null;
-  return x ? continueRow(x, `Next after ${quoted(played[0].title)}`, 'Start') : '';
-}
-
-// «Start here» with the suggested first debate, until there is any answer.
-function startButton(r) {
-  if (Object.keys(r.p).length) return '';
-  const first = ATLAS.debates.find(d => d.id === FIRST_DEBATE);
-  return `<div class="btns"><button class="acc" onclick="app.openDebate('${first.id}')">Start here: ${esc(first.title)}</button></div>`;
+  return `<div class="quiet-row compare-again"><button type="button" class="quiet" onclick="app.reopenComparison()">${esc(label)} ›</button></div>`;
 }
 
 // ---- Changes of answers ----
@@ -268,7 +248,10 @@ Object.assign(app, {
     const later = answering ? shifts.filter(x => x.d !== ui.debate) : [];
     const unfinished = x => answering && x.d === ui.debate && x.done < x.d.claims.length;
     later.forEach(app.holdShift);
-    ui.shift = shifts.filter(x => !later.includes(x) && !unfinished(x)).map(shiftSentence).join(' ') || null;
+    // Less is more: the debate's own result page shows its landing, so its change is said, not shown.
+    const own = x => answering && x.d === ui.debate && !unfinished(x);
+    ui.shift = shifts.filter(x => !later.includes(x) && !unfinished(x) && !own(x)).map(shiftSentence).join(' ') || null;
+    ui.shiftQuiet = shifts.filter(own).map(shiftSentence).join(' ') || null;
   },
 
   // Keeps a change in another debate for the result page: the first "from", the latest "to".
@@ -280,8 +263,8 @@ Object.assign(app, {
   // The block of a position change for the page now shown; the text waits for withShift.
   shiftBlock() {
     const text = ui.shift;
-    ui.shift = null;
-    ui.shiftSaid = text;
+    ui.shiftSaid = [text, ui.shiftQuiet].filter(Boolean).join(' ') || null;
+    ui.shift = ui.shiftQuiet = null;
     return text ? `<div class="alert soft shift">${esc(text)}</div>` : '';
   },
 

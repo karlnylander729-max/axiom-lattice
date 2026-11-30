@@ -7,6 +7,17 @@ function announce(text) {
   if (box) box.textContent = box.textContent === text ? text + ' ' : text;
 }
 
+// A short line at the bottom of the screen for a moment (a copied link), said in the live region too.
+function toast(text) {
+  let el = document.getElementById('toast');
+  if (!el) document.body.append(el = Object.assign(document.createElement('div'), { id: 'toast' }));
+  el.textContent = text;
+  el.classList.add('on');
+  clearTimeout(el.timer);
+  el.timer = setTimeout(() => el.classList.remove('on'), 2500);
+  announce(text);
+}
+
 // Says text in the alert region (#alert), at once.
 function alertText(text) {
   const box = document.getElementById('alert');
@@ -51,8 +62,9 @@ function escapeTarget(el) {
   const box = el.closest('.tx > [id^="tele"]'), word = box && panel.querySelector(`[aria-controls="${box.id}"]`);
   if (word) return [() => tele(word), word];
   if (el.matches('.w[aria-expanded="true"]')) return [() => tele(el), el];
-  const nuance = el.closest('.nuance') || (el.nextElementSibling?.matches('.nuance') ? el.nextElementSibling : null);
-  if (nuance && !nuance.hidden) return [() => toggleNuance(nuance.previousElementSibling), nuance.previousElementSibling];
+  const nuance = el.closest('.nuance') || document.getElementById(el.getAttribute('aria-controls') || '-');
+  const opener = nuance && panel.querySelector(`[aria-controls="${nuance.id}"]`);
+  if (opener && !nuance.hidden && nuance.classList.contains('nuance')) return [() => toggleNuance(opener), opener];
   const fold = el.closest('details[open]'), summary = fold?.querySelector(':scope > summary');
   return summary ? [() => { fold.open = false; }, summary] : null;
 }
