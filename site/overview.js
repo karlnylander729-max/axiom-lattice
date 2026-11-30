@@ -187,7 +187,7 @@ function deepLink(hash, atlas) {
 // debate also shows where the view lands, and any debate its open contradictions.
 function hubView(atlas, route, key) {
   const [, q, ids] = HUBS.find(h => h[0] === key);
-  const g = d => debateProgress(route, d), landing = d => g(d).n === g(d).m ? `<div class="landing">${prose(landingText(route, d, true))}</div>` : '';
+  const landing = d => debateFinished(route, d) ? `<div class="landing">${prose(landingText(route, d, true))}</div>` : '';
   const item = d => `<div class="def">${debateChip(route, d)}${contradictionBadge(debateContradictions(resultViewOf(route), d))} ${claimCount(d)}
     ${pageLink(`#/overview/${d.id}`, `app.openOverview('${d.id}')`, 'Overview', ` aria-label="${esc('Overview: ' + d.title)}"`)}
     ${landing(d)}${proseBlock(d.question, 'hubq')}</div>`;

@@ -262,7 +262,8 @@ function friendDebates(atlas, ui) {
 // Whether route r has an answer on any claim of debate d (also claims shared with other debates).
 const hasAnyAnswer = (r, d) => d.claims.some(c => r.decided(c));
 
-// The state of each debate's hex: {id: 'fog' | 'opened' | 'shared' | 'lit'}, the friend's debates, the split
+// The state of each debate's hex: {id: 'fog' | 'opened' | 'shared' | 'lit'}, the finished debates (done: a ✓
+// after the name, draw.js debateLabel), the friend's debates, the split
 // debates (a claim of the last comparison's disagreements at home there). With a
 // party overlay (party.js overlayState): the member's debates, and of those both answered the split and
 // the agreed ones (agree).
@@ -275,7 +276,8 @@ function lampState(atlas, route, ui) {
     state[d.id] = open && any ? 'lit' : any ? 'shared' : open ? 'opened' : 'fog';
   }
   const split = new Set([...ui.crux || []].map(c => atlas.claims[c]?.home).filter(Boolean));
+  const done = new Set(atlas.debates.filter(d => debateFinished(route, d)).map(d => d.id));  // finished (progress.js)
   const ov = typeof overlayState === 'function' ? overlayState(atlas, route) : null;  // a party member on the map (party.js)
-  if (ov) return { state, friend: ov.friend, split: ov.split, agree: ov.agree, overlay: true };
-  return { state, friend: friendDebates(atlas, ui), split, agree: new Set() };
+  if (ov) return { state, done, friend: ov.friend, split: ov.split, agree: ov.agree, overlay: true };
+  return { state, done, friend: friendDebates(atlas, ui), split, agree: new Set() };
 }

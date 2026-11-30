@@ -1260,7 +1260,8 @@ const hed = ATLAS.debates.find(d => d.id === 'hedonism'), wk = fresh();
 homeOf(fw).slice(0, 2).forEach(c => wk.answer(c, 0.9));
 homeOf(hed).slice(0, 1).forEach(c => wk.answer(c, 0.9));
 localStorage.atlasOpened = JSON.stringify({ [fw.id]: 2, [hed.id]: 1 });
-const wkLead = () => [...wkDom(homeView(ATLAS, wk)).querySelectorAll('button.continue')].map(b => b.textContent);
+const leadText = b => b.firstChild.textContent.trim();  // the button's text before its progress mark
+const wkLead = () => [...wkDom(homeView(ATLAS, wk)).querySelectorAll('button.continue')].map(leadText);
 check(same(wkLead(), [`Continue: ${fw.title}`]) && !wkDom(homeView(ATLAS, wk)).querySelector('button.primary'), 'continue (fields home): one quiet line, the unfinished debate opened last: ' + wkLead());
 localStorage.atlasOpened = JSON.stringify({ [fw.id]: 1, [hed.id]: 2 });
 check(same(wkLead(), [`Continue: ${hed.title}`]), 'continue: most recently touched first');
@@ -1271,17 +1272,51 @@ homeOf(hed).forEach(c => wk.answer(c, 0.9));
 // debate, by the result page's rule (nextDebate after the debate opened last).
 const wkNext = homeView(ATLAS, wk);
 check(!wkNext.includes('Start here') && same(wkLead(), [`Continue: ${fw.title}`]), 'continue: an unfinished debate before the next one: ' + wkLead());
-{ const done = decodeRoute(encodeRoute(wk)), lead = () => [...wkDom(homeView(ATLAS, done)).querySelectorAll('button.continue')].map(b => b.textContent);
+{ const done = decodeRoute(encodeRoute(wk)), lead = () => [...wkDom(homeView(ATLAS, done)).querySelectorAll('button.continue')].map(leadText);
   homeOf(fw).forEach(c => done.answer(c, 0.9));
   check(same(lead(), [`Continue: ${nextDebate(ATLAS, done, hed).title}`]), 'continue: all opened debates done: the next after the one opened last: ' + lead()); }
 const fwBadge = wkDom(fieldView(ATLAS, wk, fw.field)).querySelector(`button[onclick="app.openDebate('${fw.id}')"] .badge`);
-check(fwBadge && fwBadge.querySelector('[aria-hidden="true"]').textContent === `2/${homeOf(fw).length}` &&
-  fwBadge.querySelector('.sr-only').textContent === `, 2 of ${homeOf(fw).length} answered`, 'field chips: n/m badge, with words for screen readers');
-check(progressBadge(wk, hed).includes('complete') && progressBadge(fresh(), hed) === '' && relatedBlock(ATLAS, hed, wk).includes('class="chip"') &&
-  claimView(ATLAS, wk, homeOf(fw)[0]).includes('class="badge'), 'badges: complete, none before answers, on related and claim-card chips');
+check(fwBadge && fwBadge.classList.contains('count') && fwBadge.querySelector('[aria-hidden="true"]').textContent === `2 of ${homeOf(fw).length}` &&
+  fwBadge.querySelector('.sr-only').textContent === `, 2 of ${homeOf(fw).length} answered`, 'field page: a started debate shows a quiet «2 of N», with words for screen readers');
+check(progressBadge(wk, hed).includes('class="badge done"') && progressBadge(fresh(), hed) === '' && relatedBlock(ATLAS, hed, wk).includes('class="chip"') &&
+  claimView(ATLAS, wk, homeOf(fw)[0]).includes('class="badge'), 'badges: finished, none before answers, on related and claim-card chips');
 check(homeResults(ATLAS, 'free will', wk).includes('class="badge') && hubsView(ATLAS, wk).match(/class="qcard"[^>]*><span>[^<]*<\/span> <span class="badge/) &&
   homeView(ATLAS, wk).match(/class="qcard field-card"[^>]*><span>[^<]*<\/span> <span class="badge"><span aria-hidden="true">\d+\/\d+<\/span><span class="sr-only">, \d+ of \d+ debates with answers/) &&
   !homeView(ATLAS, fresh()).includes('class="badge'), 'badges in search results, question cards and field rows (none before answers)');
+
+// Clear finished signal: one rule (debateFinished: every claim the debate asks decided, shared claims
+// too; the «n of m answered» count), for the lists, the stepper, the result page and the map.
+{ const n = hed.claims.length, chipOf = (dom, d) => dom.querySelector(`button[onclick="app.openDebate('${d.id}')"]`);
+  check(debateFinished(wk, hed) && !debateFinished(wk, fw) && !debateFinished(fresh(), hed) &&
+    ATLAS.debates.every(d => debateFinished(wk, d) === (debateProgress(wk, d).n === debateProgress(wk, d).m)), 'finished: one rule, the same as the «n of m answered» count');
+  const mark = wkDom(progressBadge(wk, hed)).querySelector('.badge.done');
+  check(mark && mark.querySelector('[aria-hidden="true"]').textContent === '✓' && mark.querySelector('.sr-only').textContent === ', finished' &&
+    !mark.textContent.includes('/'), 'finished: a ✓ after the name, «finished» for screen readers');
+  const fv = wkDom(fieldView(ATLAS, wk, hed.field)), inField = ATLAS.debates.filter(d => d.field === hed.field);
+  const untouched = inField.find(d => !debateProgress(wk, d).n);
+  check(chipOf(fv, hed)?.querySelector('.badge.done') && (!untouched || !chipOf(fv, untouched).querySelector('.badge')) &&
+    fv.querySelectorAll('.badge').length === inField.filter(d => debateProgress(wk, d).n).length, 'field page: ✓ when finished, nothing when untouched');
+  const hk = HUBS.find(h => h[2].includes(hed.id)), hv = hk && wkDom(hubView(ATLAS, wk, hk[0]));
+  check(hv && chipOf(hv, hed)?.querySelector('.badge.done') && [...hv.querySelectorAll('.badge')].every(b => !/\d\/\d/.test(b.textContent)), 'big-question page: ✓ after a finished debate, no «n/m» pills');
+  const cont = wkDom(homeView(ATLAS, wk)).querySelector('button.continue .badge.count');
+  check(cont && cont.querySelector('[aria-hidden="true"]').textContent === `2 of ${fw.claims.length}`, 'Continue: a started debate shows a quiet «2 of N»: ' + cont?.textContent);
+  const st = wkDom(claimStepper(wk, hed)).querySelector('nav.stepper > .steps-done');
+  check(st && st.textContent === '✓' && st.getAttribute('role') === 'img' && st.getAttribute('aria-label') === `All ${n} claims answered` &&
+    st.previousElementSibling?.classList.contains('steps') && !claimStepper(wk, fw).includes('steps-done') &&
+    wkDom(claimStepper(wk, hed, hed.claims[0])).querySelector('.steps-done'), 'stepper: a finished debate ends with ✓ («All N claims answered»), also on a question page');
+  const pay = wkDom(resultView(ATLAS, wk, hed)).querySelector('.payoff'), fl = pay.querySelector('.finished-line');
+  check(fl && flat(fl.textContent) === `Finished ✓ · ${n} of ${n} claims answered` && fl.querySelector('.tick[aria-hidden="true"]')?.textContent === '✓' &&
+    !fl.querySelector('button') && fl.nextElementSibling && !fl.nextElementSibling.matches('.lead-action, .btns, .quiet-row') &&
+    [...pay.children].indexOf(fl) <= 1, 'result page: «Finished ✓ · N of N claims answered» right above the landing: ' + flat(fl?.textContent || ''));
+  const part = wkDom(resultView(ATLAS, wk, fw)).querySelector('.payoff .finished-line'), rest = part?.querySelector('button.quiet.rest');
+  check(part && flat(part.textContent) === `2 of ${fw.claims.length} claims answered · Answer the rest ›` && rest?.getAttribute('onclick') === 'app.next()' &&
+    !part.textContent.includes('Finished'), 'result page reached early: «2 of N claims answered» and a quiet «Answer the rest ›»: ' + flat(part?.textContent || ''));
+  const L = lampState(ATLAS, wk, {});
+  check(L.done.has(hed.id) && !L.done.has(fw.id) && L.done.size === ATLAS.debates.filter(d => debateFinished(wk, d)).length && !lampState(ATLAS, fresh(), {}).done.size,
+    'map: the finished debates (lampState done), by the same rule');
+  check(flat(mapLegend()).includes("A ✓ after a debate's name: every claim of the debate is answered (finished).") &&
+    gDomOf(mapLegend()).querySelectorAll('.step-key').length === 7, 'map legend: one entry for the ✓');
+}
 
 // 10. The shared view counts a debate by its own claims: a finished debate is "complete".
 const wkShared = positionRoute(fw, fw.positions[0]);
@@ -1572,6 +1607,7 @@ function frameTests() {
   partyFrameTests(win, doc);
   round38FrameTests(win, doc);
   moreOptionsFrameTests(win, doc);
+  finishedFrameTests(win, doc);
 }
 
 // Party system in the frame: «Party (1)» on home and in the map tools, the sheet, the overlay (state and
@@ -3383,7 +3419,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   }
   const sPay = gDomOf(payoffCard(ATLAS, sHit.r1, fw)).querySelector('.payoff'), sHead = sPay.querySelector('.closest');
   const sFold = sPay.querySelector('.landing-diff');  // less is more: «1 difference from this position» opens it in place
-  check(sHead && flat(sHead.textContent) === `Closest to ${quoted(sentenceCase(sHit.p.name))} (1 answer differs)` && sPay.firstElementChild === sHead &&
+  check(sHead && flat(sHead.textContent) === `Closest to ${quoted(sentenceCase(sHit.p.name))} (1 answer differs)` && sPay.firstElementChild.matches('.finished-line') && sPay.firstElementChild.nextElementSibling === sHead &&
     (!sHit.p.plain || sPay.querySelector('.pos-plain')) && sFold && sFold.hidden && flat(sFold.textContent).includes(claimText(sHit.c).replace(/\.$/, '')) &&
     !flat(resultView(ATLAS, sHit.r1, fw)).includes('No exact position'), 'closest: one extra rejection leads with the named position: ' + (sHead && flat(sHead.textContent)));
   check(classClusters([{ label: 'A', route: sHit.r1 }, { label: 'B', route: sFar }], fw).map(g => g.label).join('|') ===
@@ -3624,7 +3660,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   localStorage.atlasOpened = JSON.stringify({ [fw.id]: 5 });
 // 2. Continue: only opened debates (a finished one as «Done: <position>»); spillover debates absent; no Start here.
   const eHome = homeView(ATLAS, eR), eFirst = wkDom(eHome).querySelectorAll('button.continue');
-  check(eSpill.length && eFirst.length === 1 && eFirst[0].textContent === `Continue: ${nextDebate(ATLAS, eR, fw).title}` && !eHome.includes('Start here'),
+  check(eSpill.length && eFirst.length === 1 && eFirst[0].firstChild.textContent.trim() === `Continue: ${nextDebate(ATLAS, eR, fw).title}` && !eHome.includes('Start here'),
     'continue (fields home): one quiet line, the next step after the finished debate: ' + [...eFirst].map(b => b.textContent));
   const eIds = xs => xs.map(d => d.id).sort();
   check(same(debateSplit(eR).played, [fw]) && same(eIds(debateSplit(eR).spill), eIds(eSpill)), 'opened and spillover debates split');
@@ -5737,6 +5773,91 @@ function moreOptionsFrameTests(win, doc) {
   appFrame.style.width = '1000px';
   void appFrame.offsetWidth;
   stepperFrameTests(win, doc);
+}
+
+// Clear finished signal in the frame: finish a 5-claim debate by its last answer; the announcement,
+// the line above the landing (muted, the ✓ in the accent), the stepper's ✓, an early result with
+// «Answer the rest ›», the field page and Continue, and «Name ✓» on the map at the mid and close zooms.
+function finishedFrameTests(win, doc) {
+  const w = win.eval('({ app, route, ui })'), m = win.eval('map'), q = sel => doc.querySelector('#panel ' + sel), css = el => win.getComputedStyle(el);
+  const d = ATLAS.debates.filter(x => x.claims.length === 5 && x.positions.some(p => p.named)).sort((a, b) => a.title.localeCompare(b.title))[0];
+  const p = d.positions.find(x => x.named), ord = claimOrder(d), last = ord[ord.length - 1];
+  w.route.reset();
+  win.localStorage.atlasOpened = '{}';
+  ord.slice(0, -1).forEach(c => w.route.answer(c, !p.drop.includes(c)));
+  w.route.save();
+  w.app.openDebate(d.id);
+  q(`button.${p.drop.includes(last) ? 'rej' : 'acc'}`).click();
+  const said = doc.getElementById('announce').textContent, fl = q('.payoff .finished-line');
+  const probe = Object.assign(doc.createElement('span'), { style: 'color: var(--accent)' });
+  doc.body.append(probe);
+  const accent = css(probe).color;
+  probe.style.color = 'var(--muted)';
+  const muted = css(probe).color;
+  probe.remove();
+  check(said.startsWith('Debate finished. All 5 claims answered.') && !w.ui.question, 'finished frame: the announcement starts with «Debate finished.»: ' + said);
+  const head = fl?.nextElementSibling?.querySelector('.pos-name') || fl?.nextElementSibling;
+  check(fl && fl.offsetHeight > 0 && flat(fl.textContent) === 'Finished ✓ · 5 of 5 claims answered' && css(fl).color === muted && css(fl).fontSize === '14px' &&
+    css(fl.querySelector('.tick')).color === accent && css(head).fontSize === '20px' && css(head).color === accent,
+    'finished frame: a small muted line, the ✓ in the accent, directly above the 20px landing: ' + (head && [css(head).fontSize, css(head).color]));
+  const tick = q('nav.stepper > .steps-done');
+  check(tick && tick.offsetHeight > 0 && css(tick).color === accent && tick.getAttribute('aria-label') === 'All 5 claims answered' &&
+    tick.getBoundingClientRect().left > q('nav.stepper .steps > button:last-child').getBoundingClientRect().right, 'finished frame: the stepper ends with a small ✓');
+  finishedEarly(win, doc, w, d, last);
+  finishedMap(win, m, w, d);
+  finishedLists(win, doc, w, d);
+  w.route.reset();
+  win.localStorage.atlasOpened = '{}';
+  w.app.home();
+}
+
+// A result page reached with a claim open: «4 of 5 claims answered · Answer the rest ›», which opens it.
+function finishedEarly(win, doc, w, d, last) {
+  w.route.withdraw(last);
+  w.route.save();
+  w.app.finish();
+  const fl = doc.querySelector('#panel .payoff .finished-line');
+  check(fl && flat(fl.textContent) === '4 of 5 claims answered · Answer the rest ›' && !doc.querySelector('#panel .steps-done'), 'finished frame: an early result says what is left: ' + flat(fl?.textContent || ''));
+  fl.querySelector('button.rest').click();
+  check(w.ui.question === last && doc.querySelector('#panel h1')?.textContent === d.title && win.location.hash === '#/debate/' + d.id,
+    'finished frame: «Answer the rest ›» opens the open claim');
+  w.route.answer(last, true);
+  w.route.save();
+}
+
+// The field page and Continue at 1000px and 390px: ✓ after the finished name, a quiet «1 of N» after a started one.
+function finishedLists(win, doc, w, d) {
+  const other = ATLAS.debates.find(x => x.field === d.field && x !== d && x.claims.some(c => !w.route.decided(c)) && !debateProgress(w.route, x).n);
+  w.route.answer(other.claims.find(c => !w.route.decided(c)), true);
+  w.route.save();
+  win.localStorage.atlasOpened = JSON.stringify({ [d.id]: 1, [other.id]: 2 });
+  for (const width of ['1000px', '390px']) {
+    appFrame.style.width = width;
+    void appFrame.offsetWidth;
+    w.app.openField(d.field);
+    const chip = x => doc.querySelector(`#panel ul.field-debates button[data-debate="${x.id}"]`), done = chip(d).querySelector('.badge.done');
+    const count = chip(other).querySelector('.badge.count'), g = debateProgress(w.route, other);
+    check(done?.offsetHeight > 0 && done.getBoundingClientRect().top < chip(d).getBoundingClientRect().bottom && count?.querySelector('[aria-hidden]').textContent === `${g.n} of ${g.m}` &&
+      win.getComputedStyle(count).borderTopStyle === 'none' && chip(d).scrollWidth <= chip(d).clientWidth + 1, `finished frame (${width}): field page ✓ and a quiet count`);
+    w.app.home();
+    check(doc.querySelector('#panel button.continue .badge.count')?.textContent.startsWith(`${g.n} of ${g.m}`), `finished frame (${width}): Continue shows the count`);
+  }
+  appFrame.style.width = '1000px';
+  void appFrame.offsetWidth;
+}
+
+// The map: «Name ✓» for the finished debate at the mid and close zooms; no ✓ at the far zoom or on other names.
+function finishedMap(win, m, w, d) {
+  const keep = win.text, drawn = [];
+  win.text = (map, at, s, style) => { drawn.push(s); return keep(map, at, s, style); };
+  const at = s => { drawn.length = 0; Object.assign(m.cam, { ...m.pos.debate[d.id], s }); m.lampCache = null; m.draw(); return [...drawn]; };
+  w.app.openDebate(d.id);
+  m.step(performance.now() + 1000);  // the fly to the debate ends first
+  const mid = at(0.5), close = at(1.5), far = at(0.15);
+  win.text = keep;
+  const ticks = xs => xs.filter(s => s.includes('✓'));
+  check(same(ticks(mid), [d.title + ' ✓']) && same(ticks(close), [d.title + ' ✓']) && !ticks(far).length && m.level() === 'out',
+    'finished map: «Name ✓» at the mid and close zooms only: ' + JSON.stringify([ticks(mid), ticks(close)]));
 }
 function nuanceAnswerTests(win, doc, width) {
   const w = win.eval('({ app, route, ui })'), said = () => doc.getElementById('announce').textContent, firstOpen = () => fwOrder.find(c => !w.route.decided(c));
