@@ -266,8 +266,17 @@ function sendPeople(r, d) {
 
 // The one Send button of debate d; the note after it says what happened. fn: the app action
 // (party.js: sendComparison).
-const sendButton = (d, label = 'Send', fn = 'send') => `<button class="send" onclick="app.${fn}('${d.id}', this)"
+const sendButton = (d, label = 'Send', fn = 'send', cls = '') => `<button class="send${cls ? ' ' + cls : ''}" onclick="app.${fn}('${d.id}', this)"
   aria-label="${esc(`${label}: ${d.title}`)}">${label}</button><span class="muted send-note"></span>`;
+
+// Send on a debate page: a button (label, cls: its tier) that opens a sheet with the optional name and
+// the primary «Copy link» (sendRow). The sheet is part of the page: its controls exist before it opens.
+function sendSheet(r, d, label = 'Send', cls = '') {
+  const id = 'send-' + d.id;
+  return `<button type="button" class="send-open${cls ? ' ' + cls : ''}" aria-haspopup="dialog" onclick="document.getElementById('${id}').showModal()">${label}</button>
+    <dialog class="sheet send-sheet" id="${id}" aria-labelledby="${id}-h"><div class="party-head"><h2 class="name" id="${id}-h">${label}</h2>
+    ${closeX("this.closest('dialog').close()")}</div>${sendRow(r, d, 'Copy link')}</dialog>`;
+}
 
 // ---- The landing header and the payoff ----
 
@@ -287,12 +296,6 @@ function stanceCell(r, c, who, side) {
 // The claims of d that the views split on: some accept, some reject.
 function splitClaims(d, views) {
   return d.claims.filter(c => views.some(x => x.route.accepted.has(c)) && views.some(x => x.route.rejected.has(c)));
-}
-
-// "4 accept · 3 reject": how the views split on claim c (round 34: at the start of each row).
-function splitCount(c, views) {
-  const n = set => views.filter(x => x.route[set].has(c)).length;
-  return [n('accepted') && `${n('accepted')} accept`, n('rejected') && `${n('rejected')} reject`].filter(Boolean).join(' · ');
 }
 
 // ---- Words read differently (round 37: Class view and «Show their answers» ignored readings) ----
@@ -323,35 +326,16 @@ const MIXED_BADGE = '<span class="badge mixed">mixed readings</span>';
 // The lines of mixedLine as HTML.
 const mixedLines = (ws, xs) => ws.map(w => `<div class="muted reading-mixed">${esc(mixedLine(w, xs))}</div>`).join('');
 
-// Who accepts and who rejects the claims: one row per claim, one column per view {name, route}.
-// With three or more views each row starts with the count of accepts and rejects; a claim in mixed
-// has «mixed readings».
-function threadTable(claims, views, caption, mixed = new Set()) {
-  if (!claims.length) return '';
-  const head = views.map(x => `<th scope="col">${esc(x.name)}${x.isNew ? NEW_BADGE : ''}</th>`).join('');
-  const side = x => x.mine ? 'me' : 'friend', tag = c => mixed.has(c) ? MIXED_BADGE : '';
-  const count = c => views.length > 2 ? splitCount(c, views) : '';  // round 38: two views need no count
-  const rows = claims.map(c => `<tr><th scope="row">${count(c) ? `<span class="split-count">${count(c)}</span> ` : ''}${esc(capital(claimText(c)))}${tag(c)}</th>${views.map(x => stanceCell(x.route, c, x.name, side(x))).join('')}</tr>`);
-  return `<div class="thread-wrap"><table class="dense thread-table"><caption class="muted">${caption}</caption>
-    <thead><tr><th scope="col" class="claim-col">Claim</th>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
-}
-
-// Who answered debate d: "«Ana» and «Ben» answered «question»."; a person who has not finished
-// (round 35): "«Cleo» answered 3 of 16 claims of «question»."
-function answeredText(d, others) {
-  const n = x => d.claims.filter(c => x.route.decided(c)).length, full = others.filter(x => n(x) === d.claims.length);
-  const part = others.filter(x => !full.includes(x)).map(x => `${quoted(x.name)} answered ${n(x)} of ${d.claims.length} claims of ${quoted(d.question)}.`);
-  return [full.length ? `${peopleText(full)} answered ${quoted(d.question)}.` : '', ...part].filter(Boolean).join(' ');
-}
-
-// On the debate's question pages: who answered, and their answers in a closed fold, with a line per
-// word they read differently (round 37).
+// On the debate's question pages, above the title: one line with a dot per person, "«Ana» answered
+// this. Answer to compare." The line opens their answers in place (closed at first: seeing them first
+// would bias the answers), with a line per word they read differently (round 37).
 function threadHeader(r, d) {
   const others = threadOthers(d.id);
   if (!others.length) return '';
-  const claims = d.claims.filter(c => others.some(x => x.route.decided(c))), ws = mixedWords(d, others);
-  return `<div class="def thread-head"><div>${esc(answeredText(d, others))} Answer it to see where the views differ.</div>${newLine(others)}
-    <details class="their-answers" ontoggle="fitThreadTables(this)"><summary>Show their answers</summary>${mixedLines(ws, others)}${threadTable(claims, others, 'Their answers', mixedClaims(d, ws))}</details></div>`;
+  const ws = mixedWords(d, others);
+  const dots = others.slice(0, 4).map(() => '<span class="who-dot" aria-hidden="true"></span>').join('');
+  return `<div class="thread-head">${revealButton('their-answers', `${dots}${esc(peopleText(others))} answered this. Answer to compare.`)}${newLine(others)}
+    <div class="nuance their-answers" id="their-answers" hidden>${mixedLines(ws, others)}${splitGrid(d, others, null, mixedClaims(d, ws))}</div></div>`;
 }
 
 // Whether route r accepts or rejects claim c (not undecided, not unanswered).
@@ -360,9 +344,6 @@ const takesSide = (r, c) => r.accepted.has(c) || r.rejected.has(c);
 // The claims of d that routes a and b both decided (each accepts or rejects): the one base of the
 // person lines and of agreeMost (round 32).
 const bothDecided = (d, a, b) => d.claims.filter(c => takesSide(a, c) && takesSide(b, c));
-
-// "4 decided claims; 3 undecided": the base, and the claims both answered that one leaves undecided.
-const baseText = (n, undecided) => countText(n, 'decided claim', 'decided claims') + (undecided ? `; ${undecided} undecided` : '');
 
 // The main split of routes a and b in debate d, the same from either side (round 34: it was the first
 // crux from the viewer's side): of the cruxes that touch d, the heaviest (ties: more claims, then the
@@ -375,25 +356,8 @@ function mainSplit(a, b, d) {
   return groups[0]?.mine[0] ?? null;
 }
 
-// One plain line for person x against route r in debate d: on how many of the claims both decided
-// they split (one accepts, one rejects), how many of the claims both answered stay undecided, and
-// the main split (mainSplit).
-function personLine(r, d, x) {
-  const own = new Set(d.claims), who = quoted(x.name), answered = d.claims.filter(c => r.decided(c) && x.route.decided(c));
-  if (!answered.length) return `${who}: no answers in common with this view here.`;
-  const sided = bothDecided(d, r, x.route), undecided = answered.length - sided.length, split = disagreements(r, x.route).filter(c => own.has(c));
-  if (!sided.length) return `${who}: no claim here that both decided; ${undecided} undecided.`;
-  if (!split.length) return `${who}: ${undecided ? `agrees on all ${baseText(sided.length, undecided)}` : 'agrees on everything here'}.`;
-  const main = mainSplit(r, x.route, d) ?? split[0];
-  return `${who}: differs on ${split.length} of ${baseText(sided.length, undecided)}; the main split: ${quoted(capital(claimText(main)))}.`;
-}
-
-// Where route r lands in d: the one landing sentence (progress.js landingText), first letter in
-// lower case, after a name: "«Ben»: closest to «X» (2 answers differ)."
-const landingWords = (r, d) => landingText(r, d, true).replace(/^./, t => t.toLowerCase());
-
 // The pair of views (three or more) that agree on the largest share of the claims both decided
-// (the base of personLine): "«A» and «B» agree most (7 of 8 decided claims)."; '' with fewer views
+// (bothDecided): "«A» and «B» agree most (7 of 8 decided claims)."; '' with fewer views
 // or no claim both decided.
 function agreeMost(d, views) {
   if (views.length < 3) return '';
@@ -412,9 +376,10 @@ const viewWho = x => x.mine ? 'This view' : quoted(x.name);
 // The name field of this view (answers r) and a Send button (label): the name goes with the answers. Under
 // it, the label others see without a name (round 32), and a note when the view holds a
 // contradiction there (round 36).
-const sendRow = (r, d, label) => `<div class="btns wrap share-row"><label for="shareName">Name (optional)</label>
+const sendRow = (r, d, label) => `<div class="share-row"><label for="shareName">Name (optional)</label>
   <input id="shareName" class="search" maxlength="${NAME_MAX}" value="${esc(myViewName)}" oninput="app.setViewName(this.value)" aria-describedby="ownLabel">
-  ${sendButton(d, label)}</div><div class="muted own-label" id="ownLabel">${esc(ownLabelText())}</div>${hasContradiction(r, d) ? SEND_CONTRA : ''}`;
+  <div class="muted own-label" id="ownLabel">${esc(ownLabelText())}</div>${hasContradiction(r, d) ? SEND_CONTRA : ''}
+  <div class="sheet-foot">${sendButton(d, label, 'send', 'primary')}</div></div>`;
 
 // Next to Send when this view's answers in the debate contain a contradiction (round 36).
 const SEND_CONTRA = '<div class="muted send-contra">This view contains a contradiction; the link carries it.</div>';
@@ -422,21 +387,69 @@ const SEND_CONTRA = '<div class="muted send-contra">This view contains a contrad
 // Under the name field: the label others see without a name; with one, the name (round 34).
 const ownLabelText = () => myViewName ? `Others see this view as ${quoted(myViewName)}.` : `Without a name, others see this view as ${quoted(myLabel())}.`;
 
-// The result page's lead when others in a thread answered d: a line per person, the pair that
-// agrees most, where each view lands, who accepts and rejects the disputed claims, Send to the
-// group and Explore nearby debates. '' without a thread.
+// The comparison grid (thread payoff, difference view): a row per claim (its short handle) that some
+// view answered, a column per view {name, route, mine}; cells are marks (● accepts, ○ rejects, ◌ undecided,
+// · no answer; their names say the words). This view's column in the accent, the others in the friend
+// colour. The main split (main) is bold with a red rule. The last row: where each view lands.
+function splitGrid(d, views, main = null, mixed = new Set()) {
+  const claims = d.claims.filter(c => views.some(x => x.route.decided(c)));
+  const head = views.map(x => `<th scope="col" class="${x.mine ? 'me' : 'friend'}">${esc(x.name)}${x.isNew ? NEW_BADGE : ''}</th>`).join('');
+  const rowOf = c => `<tr${c === main ? ' class="main"' : ''}><th scope="row">${esc(capital(claimHandle(c)))}${mixed.has(c) ? MIXED_BADGE : ''}</th>${views.map(x => markCell(x, c)).join('')}</tr>`;
+  const lands = views.map(x => `<td class="lands" data-who="${esc(x.name)}">${esc(shortLanding(x.route, d))}</td>`).join('');
+  return `<div class="thread-wrap"><table class="dense thread-table split-grid"><caption class="sr-only">How each view answered the claims</caption>
+    <thead><tr><th scope="col" class="claim-col"><span class="sr-only">Claim</span></th>${head}</tr></thead>
+    <tbody>${claims.map(rowOf).join('')}<tr class="lands-row"><th scope="row">Closest to</th>${lands}</tr></tbody></table></div>`;
+}
+
+// Where route r lands in d in a few words, for the grid's last row: the position held or closest
+// («Name»), the number of positions still open, or a contradiction.
+function shortLanding(r, d) {
+  if (hasContradiction(r, d)) return 'A contradiction';
+  const s = standing(r, d), named = d.positions.some(p => p.named);
+  if (s.here) return s.here.named ? quoted(baseName(s.here)) : 'A view without a name';
+  if (s.comp.length > 1) return `${s.comp.length} positions open`;
+  return named ? quoted(positionHead(nearestPositions(r, d)[0].p)) : 'No named position';
+}
+
+// One cell of the grid: the mark of view x on claim c, its words for screen readers and the hover note.
+const MARKS = { accepts: '●', rejects: '○', undecided: '◌', 'no answer': '·' };
+function markCell(x, c) {
+  const word = stanceWord(x.route, c), cls = `${x.mine ? 'me' : 'friend'}${word === 'accepts' ? ' acc' : word === 'rejects' ? ' rej' : ''}`;
+  return `<td class="answer mark ${cls}" data-who="${esc(x.name)}" title="${esc(`${x.name}: ${word}`)}"><span aria-hidden="true">${MARKS[word]}</span><span class="sr-only">${word}</span></td>`;
+}
+
+// The claim the views split on most: two views, their main split (mainSplit); more, the claim of d
+// whose accepts and rejects are the most even. null when no claim divides them.
+function groupSplit(d, views) {
+  const split = splitClaims(d, views);
+  if (!split.length) return null;
+  if (views.length === 2) return mainSplit(views[0].route, views[1].route, d) ?? split[0];
+  const n = (c, set) => views.filter(x => x.route[set].has(c)).length, even = c => Math.min(n(c, 'accepted'), n(c, 'rejected'));
+  return split.reduce((a, c) => even(c) > even(a) ? c : a);
+}
+
+// The one headline of a comparison: "«Ana» and this view differ on 3 of 5." (two views; the claims
+// both decided); with more, "The views split most on «A»."; or "The views agree on every claim here."
+function gridHeadline(d, views, main) {
+  if (main === null) return 'The views agree on every claim here.';
+  if (views.length > 2) return `The views split most on ${quoted(claimHandle(main))}.`;
+  const [a, b] = views, n = bothDecided(d, a.route, b.route).length, split = disagreements(a.route, b.route).filter(c => d.claims.includes(c)).length;
+  return `${capital(inSentence(viewWho(b)))} and this view differ on ${split} of ${n}.`;
+}
+
+// The result page's lead when others in a thread answered d: the headline, the grid, Send to the group
+// (the primary) and Explore nearby debates. Word readings and the pair that agrees most: small, under
+// the grid. '' without a thread.
 function threadPayoff(r, d) {
   const others = threadOthers(d.id);
   if (!others.length) return '';
   markThreadSeen(d.id);
-  const lines = others.map(x => `<div class="muted person-line">${esc(personLine(r, d, x))}${x.isNew ? NEW_BADGE : ''}</div>`).join('');
-  const views = [{ name: 'This view', route: r, mine: true, rd: readingCode(d) }, ...others], most = agreeMost(d, views);
-  const lands = views.map(x => `<div>${esc(`${viewWho(x)}: ${landingWords(x.route, d)}.`)}</div>`).join('');
-  const mixed = mixedClaims(d, mixedWords(d, views));
-  const table = threadTable(splitClaims(d, views), views, 'Disputed claims', mixed) || '<div class="muted">No claim divides the group.</div>';
-  return section('Where the views differ', `<div class="def thread-payoff">${newLine(others)}${lines}${threadReadings(d, others)}${most ? `<div class="agree-most">${esc(most)}</div>` : ''}
-    <div class="thread-lands"><h3 class="k">Where each view lands</h3>${lands}</div>${table}${sendRow(r, d, 'Send to the group')}
-    <div class="btns"><button onclick="app.exploreNearby('${d.id}')">Explore nearby debates</button></div></div>`);
+  const views = [{ name: 'This view', route: r, mine: true, rd: readingCode(d) }, ...others], main = groupSplit(d, views), most = agreeMost(d, views);
+  const grid = splitGrid(d, views, main, mixedClaims(d, mixedWords(d, views)));
+  return `<div class="thread-payoff"><h2 class="headline grid-head">${prose(gridHeadline(d, views, main))}</h2>${newLine(others)}${grid}
+    ${threadReadings(d, others)}${most ? `<div class="agree-most muted small">${esc(most)}</div>` : ''}
+    <div class="lead-action">${sendSheet(r, d, 'Send to the group', 'primary')}</div>
+    <div class="btns"><button onclick="app.exploreNearby('${d.id}')">Explore nearby debates</button></div></div>`;
 }
 
 // Thread tables that do not fit their box switch to the card layout of phones (round 34: 7 people
@@ -476,8 +489,8 @@ Object.assign(app, {
   },
 
   // Copies the link; if copying fails, the link in a field to select and copy.
-  copySend(link, note) {
-    const ok = () => { note.textContent = SENT_NOTE; announce(SENT_NOTE); };
+  copySend(link, note, said = SENT_NOTE) {
+    const ok = () => { note.textContent = said; announce(said); };
     const fail = () => {
       note.innerHTML = `<label>Copy this link: <input class="search send-field" readonly value="${esc(link)}" onfocus="this.select()"></label>`;
       announce('Copy the link from the field.');
@@ -504,7 +517,8 @@ Object.assign(app, {
     showMap();
     map.focusOn(near.flatMap(homeClaims), near.map(x => x.id));
     map.glow(near.map(x => x.id));
-    const target = panel.querySelector('.next-debate button') || panel.querySelector('.chips.related button');
+    const target = panel.querySelector('.next-debate button') || panel.querySelector('.chips.related button'), box = target?.closest('.nuance[hidden]');
+    if (box) toggleNuance(panel.querySelector(`[aria-controls="${box.id}"]`));  // under «This view's result»: open it
     target?.focus();
     target?.scrollIntoView({ block: 'center' });
     announce(`The map shows ${countText(near.length, 'nearby debate', 'nearby debates')}.${next ? ` Next: ${next.title}.` : ''}`);

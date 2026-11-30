@@ -45,10 +45,17 @@ const appFrame = document.createElement('iframe');
 const frameLoaded = new Promise(res => { appFrame.onload = res; });
 appFrame.style.cssText = 'width: 1000px; height: 700px';
 appFrame.srcdoc = `<link rel="stylesheet" href="style.css"><canvas id="map" aria-hidden="true"></canvas>
-  <div id="tools"><button id="viewMenu" type="button" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()">View</button>
-  <span id="viewItems"><label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-  <button id="projectorToggle" type="button" aria-pressed="false" onclick="toggleProjector()">Projector mode</button></span>
-  <button id="mapToggle" type="button" aria-pressed="true" onclick="toggleMap()">Map</button></div><main id="panel" aria-label="Atlas of arguments"><p id="loading" role="status">Loading the atlas…</p></main><div id="hint" aria-hidden="true"></div>
+  <div id="tools"><button id="viewMenu" type="button" class="tool" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()"><span aria-hidden="true">☰</span> Menu<span class="menu-dot" hidden></span></button>
+  <div id="viewItems" class="popover" hidden><button type="button" class="quiet" onclick="menuItem('hubs')">Big questions</button>
+  <button type="button" class="quiet" onclick="menuItem('view')">My view</button>
+  <button type="button" class="quiet" id="partyBtn" onclick="menuItem('party')">Party</button>
+  <button type="button" class="quiet" onclick="menuItem('legend')">Map legend</button>
+  <button type="button" class="quiet" onclick="menuItem('class')">Class view &amp; lesson plan</button>
+  <button type="button" class="quiet" onclick="menuItem('lab')">Lab</button><hr>
+  <label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <button id="projectorToggle" type="button" class="quiet" aria-pressed="false" onclick="toggleProjector()">Projector mode</button>
+  <button id="mapItem" type="button" class="quiet" aria-pressed="true" onclick="toggleMap()">Show the map</button></div>
+  <button id="mapToggle" type="button" class="tool" aria-pressed="true" onclick="toggleMap()">Map</button></div><main id="panel" aria-label="Atlas of arguments"><p id="loading" role="status">Loading the atlas…</p></main><div id="hint" aria-hidden="true"></div>
   <div id="announce" class="sr-only" aria-live="polite"></div><div id="alert" class="sr-only" role="alert"></div>
   ${SITE_SCRIPTS.map(f => `<script src="${f}.js"><\/script>`).join('')}`;
 const keepStorage = { ...localStorage };
@@ -58,6 +65,8 @@ const fails = [];
 const check = (ok, msg) => { if (!ok) fails.push(msg); };
 const fw = ATLAS.debates.find(d => d.id === 'freewill');
 const fresh = () => new Route(ATLAS);
+// The landing in the middle of a sentence (the old thread.js landingWords).
+const lowerLanding = (r, d) => landingText(r, d, true).replace(/^./, t => t.toLowerCase());
 
 // Every formula parses, and uses only the atoms of its home debate.
 for (const [id, c] of Object.entries(ATLAS.claims)) {
@@ -465,13 +474,14 @@ const keepReasons = ATLAS.reasons;
 ATLAS.reasons = { PAP: { for: 'A reason for.', against: 'A reason against.', read: '' } };
 check(reasonsFold(ATLAS, 'PAP').includes('Why accept.</b> A reason for.') && !reasonsFold(ATLAS, 'PAP').includes('Readings.</b>'), 'reasons fold');
 check(reasonsFold(ATLAS, 'LEEWAY') === '', 'no fold without reasons');
-check(/<details class="reasons" >/.test(questionView(ATLAS, fresh(), fw, 'PAP')), 'question view: reasons folded');
-check(/<details class="reasons" open>/.test(claimView(ATLAS, fresh(), 'PAP')), 'claim card: reasons open');
+check(/<div class="nuance why" id="why-PAP" hidden><div class="why-part"><b>Why accept.<\/b> A reason for./.test(questionView(ATLAS, fresh(), fw, 'PAP')), 'question view: reasons behind «Why accept or reject?»');
+check(claimView(ATLAS, fresh(), 'PAP').includes('aria-controls="why-PAP"'), 'claim card: reasons behind «Why accept or reject?» too');
 ATLAS.reasons = keepReasons;
 
 // Reject commitment of a conditional (PAP: R → L) and of a "not both".
 check(plain(rejectLine(ATLAS, 'PAP')).replace(/\s+/g, ' ') === `Rejecting this means: not accepting it as a principle. To say it fails in this case, use More options. False in this case means: ${ATLAS.atoms.R}, and not: ${ATLAS.atoms.L}.`, 'reject line: ' + plain(rejectLine(ATLAS, 'PAP')));
-check(rejectLine(ATLAS, 'LEEWAY') === '' && questionView(ATLAS, fresh(), fw, 'PAP').includes('Rejecting this means'), 'reject line only for conditionals');
+check(rejectLine(ATLAS, 'LEEWAY') === '' && claimView(ATLAS, fresh(), 'PAP').includes('Rejecting this means') && !questionView(ATLAS, fresh(), fw, 'PAP').includes('Rejecting this means'),
+  'reject line only for conditionals, on the claim card (less is more: not on the question page)');
 check(same(rejectParts(parse('¬(A ∧ B)')), [['atom', 'A'], ['atom', 'B']]), 'rejecting "not both" means both');
 check(same(rejectParts(parse('D ∧ Kp ∧ Kl → ¬L')), [['atom', 'D'], ['atom', 'Kp'], ['atom', 'Kl'], ['atom', 'L']]), 'rejecting the Consequence Argument');
 
@@ -502,7 +512,7 @@ r = fresh();
 fw.claims.forEach(c => r.answer(c, c !== 'KEEPLAWS'));
 const rv = resultView(ATLAS, r, fw);
 const rvDom = Object.assign(document.createElement("div"), { innerHTML: rv }), rvPay = rvDom.querySelector('.payoff');
-check(rvDom.querySelectorAll('.payoff').length === 1 && rv.indexOf('payoff') < rv.indexOf('>Accepted:') &&
+check(rvDom.querySelectorAll('.payoff').length === 1 && rv.indexOf('payoff') < rv.indexOf('>Accepted<') &&
   rvPay.textContent.includes(plain(prose(sentenceCase(r.compatible(fw)[0].name)))) && r.compatible(fw)[0].name === 'local-miracle compatibilism' &&
   /^This view depends most on «/.test(rvPay.querySelector('.key-claim')?.textContent), 'one position block with what the view depends on');
 check(!/\byou/i.test(rvPay.textContent), 'position block in neutral voice');
@@ -533,10 +543,11 @@ check(homeResults(ATLAS, 'free will').includes(`app.openDebate('freewill')`) && 
 const keepPlain = ATLAS.plain;
 ATLAS.plain = { PAP: 'A plain PAP sentence.' };
 const qv = questionView(ATLAS, fresh(), fw, 'PAP'), cv = claimView(ATLAS, fresh(), 'PAP');
-for (const [name, html] of [['question view', qv], ['claim card', cv]]) {
+for (const [name, html] of [['claim card', cv]]) {
   const at = html.indexOf('A plain PAP sentence.'), fold = html.indexOf('Precise wording');
   check(at >= 0 && fold > at && html.slice(fold).includes(segsHTML(ATLAS.claims.PAP.segs)), name + ': plain first, precise wording folded');
 }
+check(qv.includes('A plain PAP sentence.') && !qv.includes('Precise wording') && qv.includes(`app.aboutClaim('PAP')`), 'question view: the plain claim; the precise wording one tap away (⋯ → More about this claim)');
 check(claimLine('PAP').startsWith('A plain PAP sentence.') && claimLine('PAP').includes('Precise wording'), 'list line: plain first');
 ATLAS.plain = {};
 check(!questionView(ATLAS, fresh(), fw, 'PAP').includes('Precise wording') && claimHTML('PAP').includes(segsHTML(ATLAS.claims.PAP.segs)),
@@ -570,11 +581,10 @@ r.answer('REASONSRESP', true); r.answer('SOURCERR', true); r.answer('SOURCE', fa
 const ck = r.incoherent('SOURCE'), iv = plain(incoherentView(ATLAS, r, ck));
 const qS = quoted(claimText('SOURCE'));
 // Item 6: the clashing answers as a short list under «Pick one to give up:».
-const liText = li => { const x = li.cloneNode(true); x.querySelectorAll('.btns').forEach(b => b.remove()); return x.textContent.trim(); };
-const ivDom = gDomOf(incoherentView(ATLAS, r, ck)), ivItems = [...ivDom.querySelectorAll('.alert ul.clash-list > li')].map(liText);
-check(iv.includes('These answers cannot all be right.') && iv.includes('Pick one to give up:') && ivItems.length === ck.items.length &&
-  ivItems.includes(`Rejected: ${qS}`) && ivItems.filter(t => t.startsWith('Accepted: «')).length === ck.items.length - 1 &&
-  iv.includes('The accepted claims together entail the rejected one.') && !iv.includes('This view says'), 'clash: a short list: ' + JSON.stringify(ivItems));
+const ivDom = gDomOf(incoherentView(ATLAS, r, ck)), ivItems = [...ivDom.querySelectorAll('.alert button.clash-card')].map(b => b.querySelector('.card-claim').textContent.replace(/\s+/g, ' ').trim());
+check(iv.includes('These answers cannot all hold.') && iv.includes('Give one up:') && ivItems.length === ck.items.length &&
+  ivItems.includes(`${capital(claimText('SOURCE'))} (rejected)`) && ivDom.querySelector(`button.clash-card[aria-label="Accept instead: ${claimText('SOURCE')}"]`) &&
+  !iv.includes('Accepted:') && !iv.includes('This view says'), 'clash: one card per answer, «Give one up:»: ' + JSON.stringify(ivItems));
 check(!iv.includes('Lower to') && !iv.includes('Raise to') && /<summary class="muted">Details<\/summary>/.test(incoherentView(ATLAS, r, ck)), 'clash: numbers behind Details');
 check(iv.indexOf('Rule of probability') > iv.indexOf('Details'), 'probability rule inside Details');
 r = fresh();
@@ -582,13 +592,13 @@ five.forEach(c => r.answer(c, true));
 // More than 4 members: a compact list, one action per member.
 const big = incoherentView(ATLAS, r, r.incoherent('DETERM'));
 check(plain(clashChain(ATLAS, r.incoherent('DETERM'), r)).startsWith('These 5 answers of this view cannot all be true. Pick one to give up:') &&
-  (big.match(/>Reject this</g) || []).length === 5 && !big.includes('class="def"'), 'large clash: one list, one give-up action each');
+  (big.match(/class="give">Give up</g) || []).length === 5 && plain(big).includes('These 5 answers cannot all be true. Give one up:') && !big.includes('class="def"'), 'large clash: one card each');
 const small = ATLAS.conflicts.find(k => k.length >= 2 && k.length <= 4);
 r = fresh();
 small.forEach(c => r.answer(c, true));
 const sk = r.incoherent(small[0]);
 check(plain(clashChain(ATLAS, sk, r)).endsWith('These cannot all be true.') && (clashChain(ATLAS, sk, r).match(/<li>Accepted: /g) || []).length === sk.items.length, 'clash list without a rejection');
-const sv = incoherentView(ATLAS, r, sk), actions = (sv.match(/>(Reject this|Accept instead)</g) || []).length;
+const sv = incoherentView(ATLAS, r, sk), actions = (sv.match(/class="give">(Give up|Accept instead)</g) || []).length;
 check(actions === sk.items.length && (sv.indexOf('just enough') < 0 || sv.indexOf('just enough') > sv.indexOf('Details')), 'one action per member, exact values in Details');
 r = fresh();
 five.forEach(c => r.answer(c, true));
@@ -611,7 +621,7 @@ const depTail = dep && (dep.n === 1 ? 'one of its rejections no longer follows' 
 check(dep && r.accepted.has(dep.c) && pay.includes(`This view depends most on ${quoted(claimText(dep.c))} (accepted): without it, ${depTail}.`) &&
   !/oppose|Key claim|Only \d+ of|Biggest pressure/.test(pay) && gDomOf(payoffCard(ATLAS, r, fw)).querySelectorAll('.key-claim').length === 1 &&
   !gDomOf(payoffCard(ATLAS, r, fw)).querySelector('.pressure-list') && pay.includes('Closest alternative: '), 'payoff: ' + pay);
-check(resultView(ATLAS, r, fw).indexOf('payoff') < resultView(ATLAS, r, fw).indexOf('>Accepted:'), 'payoff leads');
+check(resultView(ATLAS, r, fw).indexOf('payoff') < resultView(ATLAS, r, fw).indexOf('>Accepted<'), 'payoff leads');
 // Item 2: after a claim's full text has shown once on the result page, later mentions use a short handle.
 const mvDom = gDomOf(resultView(ATLAS, r, fw)), mvPay = mvDom.querySelector('.payoff');
 const mvLater = [...mvPay.querySelectorAll('.mention[role=button]')];
@@ -634,11 +644,13 @@ check(cmp.includes('Where the two views differ') && cmp.indexOf('Where the two v
   !/View [AB]\b/.test(cmp) && cmp.indexOf('Cruxes') < cmp.indexOf('Shared ground'), 'comparison side names: ' + cmp.slice(0, 300));
 Object.assign(ui, { other: null, otherShared: false, otherLabel: null });
 
-// Home: plain question cards; no builder blocks, a Lab link at the foot; no jargon example.
-const hv = homeView(ATLAS, fresh()), cards = [...hv.matchAll(/class="qcard" onclick="app.openHub\('([^']+)'\)"/g)].map(m => m[1]);
-check(cards.length >= 4 && cards.length <= 8 && cards.every(key => hubDebates(ATLAS, HUBS.find(h => h[0] === key)[2]).length), 'question cards: ' + cards);
-check(!/Build a statement|app\.openBuilder\(\)|app\.openMine\(\)|app\.openNotions\(\)|app\.openContested\(\)|app\.openPostulates\(\)|Advanced/.test(hv) &&
-  hv.indexOf('qcard') < hv.indexOf('Map legend') && hv.indexOf('Map legend') < hv.indexOf('href="#/lab"') && !hv.includes(esc(ATLAS.atoms.L)), 'home: no builder blocks; the Lab link at the foot');
+// Home: the nine fields as entry points; the big questions on their own page (Menu → Big questions); no builder blocks.
+const hv = homeView(ATLAS, fresh()), fieldKeys = [...hv.matchAll(/class="qcard field-card" onclick="app.openField\('([^']+)'\)"/g)].map(m => m[1].replace(/&amp;/g, '&'));
+check(same(fieldKeys, ATLAS.fields) && !hv.includes('app.openHub(') && !hv.includes('Big questions'), 'home: the fields, no big questions: ' + fieldKeys);
+const hubsHtml = hubsView(ATLAS, fresh()), cards = [...hubsHtml.matchAll(/class="qcard" onclick="app.openHub\('([^']+)'\)"/g)].map(m => m[1]);
+check(cards.length >= 4 && cards.length <= 8 && cards.every(key => hubDebates(ATLAS, HUBS.find(h => h[0] === key)[2]).length) && hubsHtml.includes('app.home()'), 'big questions page: question cards: ' + cards);
+check(!/Build a statement|app\.openBuilder\(\)|app\.openMine\(\)|app\.openNotions\(\)|app\.openContested\(\)|app\.openPostulates\(\)|Advanced|Map legend|href="#\/lab"/.test(hv) &&
+  !hv.includes(esc(ATLAS.atoms.L)), 'home: no builder blocks; the Lab and the map legend are in the Menu (less is more)');
 check(/^<button class="pick"/.test(homeResults(ATLAS, 'free will')), 'search results are buttons');
 
 // ---- Seminar round: class mode, undecided, positions, shared wording, deep links ----
@@ -687,10 +699,11 @@ const ovFlat = plain(ov).replace(/\s+/g, ' ');
 check(fw.positions.every(p => ovFlat.includes(p.named ? sentenceCase(p.name) : p.name)) && fw.claims.every(c => ovFlat.includes(claimShort(c).replace(/^./, x => x.toUpperCase()))) &&
   ovFlat.includes(fw.question) && ovFlat.includes(fw.summary.replace(/\s+/g, ' ')) && !ov.includes('Questions for discussion'), 'overview lists all');
 ATLAS.seminar = { freewill: ['A test question?'] };
-check(overviewView(ATLAS, fresh(), fw).includes('Questions for discussion') && resultView(ATLAS, r, fw).includes('A test question?'), 'seminar questions');
+check(overviewView(ATLAS, fresh(), fw).includes('Questions for discussion') && resultView(ATLAS, r, fw).includes(`app.openQuestions('freewill')`) && !resultView(ATLAS, r, fw).includes('A test question?'),
+  'seminar questions: on the overview; on the result page one tap away (⋯ → Questions for discussion)');
 ATLAS.seminar = keepSeminar;
 check(questionView(ATLAS, fresh(), fw, fw.claims[0]).includes(`app.openOverview('freewill')`) &&
-  plain(fieldView(ATLAS, fresh(), fw.field)).includes('Overview'), 'overview linked from the header and the field list');
+  !plain(fieldView(ATLAS, fresh(), fw.field)).includes('Overview'), 'overview linked from the header; the field page lists names and questions only');
 
 // 4. Shared summary: "The shared view accepts …"; inferred rejections said so, not counted.
 r = fresh();
@@ -954,13 +967,13 @@ const answeredD = fresh(); answeredD.answer('DETERM', 0.1);
 check(!ownEntailments({ ...ownD, route: answeredD }, fw).accepted.has('DETERM'), 'answers stay as answered');
 check(folFollows([{ fol: true, tree: F('free(we)'), kind: 'own', text: 'we are free' }])(F('exists x. free(x)')), 'first-order own statements count proved results');
 // Item 5: the toggle shows only when the view has own statements or links.
-const keepMine = myStatements;
+const keepMine = myStatements, qv1rOwn = () => { const x = fresh(); x.answer('LEEWAY', 0.9); return x; };
 myStatements = [];
 check(countOwnBlock(null) === '' && !flat(questionView(ATLAS, fresh(), fw, 'PAP')).includes("Also count what this view's own statements imply"),
   'no own statements or links: no toggle');
 myStatements = ownD.own;
 check(flat(countOwnBlock(null)).includes('Positions use only answered claims.') && flat(countOwnBlock(ownX)).includes('Also counted as rejected (ruled out)'), 'toggle text');
-check(flat(questionView(ATLAS, fresh(), fw, 'PAP')).includes('Positions use only answered claims.'), 'question view states the filter');
+check(flat(questionView(ATLAS, qv1rOwn(), fw, 'PAP')).includes('Positions use only answered claims.'), 'question view states the filter (inside the positions line)');
 myStatements = keepMine;
 check(!flat(assertBlock()).includes('and debates then count it') && flat(assertBlock()).includes("Also count what this view's own statements imply"), 'add-to-view promise fixed');
 
@@ -1220,10 +1233,11 @@ delete app.show;
 
 // 7. Positions before answers: only their number, the list behind «Show all».
 const qv0 = questionView(ATLAS, fresh(), fw, claimOrder(fw)[0]);
-check(flat(qv0).includes(`Compatible positions (${fw.positions.length}, ${namedViews(fw.positions)} named views)No answers yet. All remain possible.`) && qv0.includes('>Show all</summary>') &&
-  qv0.indexOf(positionHTML(ATLAS, fw.positions[0])) > qv0.indexOf('>Show all</summary>'), 'no answers: the count, the list folded');
+check(!qv0.includes('data-positions') && qv0.includes(`app.showPositions('freewill')`), 'less is more: no answers, no positions line (⋯ → Positions)');
 const qv1r = fresh(); qv1r.answer(claimOrder(fw)[0], 0.9);
-check(!flat(questionView(ATLAS, qv1r, fw, claimOrder(fw)[1])).includes('No answers yet'), 'after an answer: the list');
+const qv1 = gDomOf(questionView(ATLAS, qv1r, fw, claimOrder(fw)[1])), comp1 = qv1r.compatible(fw);
+check(qv1.querySelector('[data-positions]')?.textContent === `${comp1.length} of ${fw.positions.length} positions still open` && qv1.querySelector('.open-positions').hidden &&
+  qv1.querySelectorAll('.open-positions details.pos-compact').length === nameGroups(comp1).length, 'after an answer: one quiet line «N of M positions still open», the list in place behind it');
 check(flat(resultView(ATLAS, fresh(), fw)).includes('No answers yet.'), 'result view with no answers');
 
 // 8. Headings: «… fits «name»» by default; «we» marked; the statement's own facts first in an example.
@@ -1242,32 +1256,32 @@ const keepTouched = localStorage.atlasTouched, keepOpened = localStorage.atlasOp
 const homeOf = d => d.claims;  // progress counts every claim the debate asks
 const wkDom = html => Object.assign(document.createElement('div'), { innerHTML: html });
 // 3. Continue and badges: debates in progress, most recently touched first; "n/m" badges with words.
-const hed = ATLAS.debates.find(d => d.id === FIRST_DEBATE), wk = fresh();
+const hed = ATLAS.debates.find(d => d.id === 'hedonism'), wk = fresh();
 homeOf(fw).slice(0, 2).forEach(c => wk.answer(c, 0.9));
 homeOf(hed).slice(0, 1).forEach(c => wk.answer(c, 0.9));
 localStorage.atlasOpened = JSON.stringify({ [fw.id]: 2, [hed.id]: 1 });
-let wkHome = homeView(ATLAS, wk), wkCont = flat(wkHome.slice(wkHome.indexOf('Continue')));
-check(wkHome.indexOf('Continue') < wkHome.indexOf('Big questions') && wkCont.indexOf(fw.title) < wkCont.indexOf(hed.title) &&
-  wkCont.includes(`2 of ${homeOf(fw).length} answered`) && wkHome.includes(`aria-label="Resume: ${esc(fw.title)}"`), 'continue block: ' + wkCont.slice(0, 160));
+const wkLead = () => [...wkDom(homeView(ATLAS, wk)).querySelectorAll('button.continue')].map(b => b.textContent);
+check(same(wkLead(), [`Continue: ${fw.title}`]) && !wkDom(homeView(ATLAS, wk)).querySelector('button.primary'), 'continue (fields home): one quiet line, the unfinished debate opened last: ' + wkLead());
 localStorage.atlasOpened = JSON.stringify({ [fw.id]: 1, [hed.id]: 2 });
-wkCont = flat(homeView(ATLAS, wk));
-check(wkCont.indexOf(hed.title, wkCont.indexOf('Continue')) < wkCont.indexOf(fw.title, wkCont.indexOf('Continue')), 'continue: most recently touched first');
-check(!homeView(ATLAS, fresh()).includes('Continue') && homeView(ATLAS, fresh()).includes(`Start here: ${esc(hed.title)}`), 'no Continue block without answers; Start here');
-check(!homeView(ATLAS, wk).includes('Start here'), 'Start here hides once any answer exists');
+check(same(wkLead(), [`Continue: ${hed.title}`]), 'continue: most recently touched first');
+check(!homeView(ATLAS, fresh()).includes('Continue') && !homeView(ATLAS, fresh()).includes('Start here'), 'no Continue block without answers; no Start here');
+check(!homeView(ATLAS, wk).includes('Start here'), 'no Start here with answers');
 homeOf(hed).forEach(c => wk.answer(c, 0.9));
 // Round 15: finished debates come after the unfinished ones, as «Done: <position>». Round 28: one next
 // debate, by the result page's rule (nextDebate after the debate opened last).
-const wkNext = homeView(ATLAS, wk), wkNextText = flat(wkNext.slice(wkNext.indexOf('Continue'), wkNext.indexOf('Big questions')));
-const wkNextIn = nextDebate(ATLAS, wk, hed);
-check(!wkNext.includes('Start here') && wkNextText.indexOf(fw.title) < wkNextText.indexOf(hed.title) &&
-  wkNextText.includes(`${hed.title} Done: ${landingText(wk, hed, true)}`) &&
-  wkNextText.includes(`${wkNextIn.title} Next after ${quoted(hed.title)}`), 'continue: unfinished first, then Done: <position>, then Next: ' + wkNextText);
+const wkNext = homeView(ATLAS, wk);
+check(!wkNext.includes('Start here') && same(wkLead(), [`Continue: ${fw.title}`]), 'continue: an unfinished debate before the next one: ' + wkLead());
+{ const done = decodeRoute(encodeRoute(wk)), lead = () => [...wkDom(homeView(ATLAS, done)).querySelectorAll('button.continue')].map(b => b.textContent);
+  homeOf(fw).forEach(c => done.answer(c, 0.9));
+  check(same(lead(), [`Continue: ${nextDebate(ATLAS, done, hed).title}`]), 'continue: all opened debates done: the next after the one opened last: ' + lead()); }
 const fwBadge = wkDom(fieldView(ATLAS, wk, fw.field)).querySelector(`button[onclick="app.openDebate('${fw.id}')"] .badge`);
 check(fwBadge && fwBadge.querySelector('[aria-hidden="true"]').textContent === `2/${homeOf(fw).length}` &&
   fwBadge.querySelector('.sr-only').textContent === `, 2 of ${homeOf(fw).length} answered`, 'field chips: n/m badge, with words for screen readers');
 check(progressBadge(wk, hed).includes('complete') && progressBadge(fresh(), hed) === '' && relatedBlock(ATLAS, hed, wk).includes('class="chip"') &&
   claimView(ATLAS, wk, homeOf(fw)[0]).includes('class="badge'), 'badges: complete, none before answers, on related and claim-card chips');
-check(homeResults(ATLAS, 'free will', wk).includes('class="badge') && homeView(ATLAS, wk).match(/class="qcard"[^>]*>[^<]*<span class="badge/), 'badges in search results and question cards');
+check(homeResults(ATLAS, 'free will', wk).includes('class="badge') && hubsView(ATLAS, wk).match(/class="qcard"[^>]*><span>[^<]*<\/span> <span class="badge/) &&
+  homeView(ATLAS, wk).match(/class="qcard field-card"[^>]*><span>[^<]*<\/span> <span class="badge"><span aria-hidden="true">\d+\/\d+<\/span><span class="sr-only">, \d+ of \d+ debates with answers/) &&
+  !homeView(ATLAS, fresh()).includes('class="badge'), 'badges in search results, question cards and field rows (none before answers)');
 
 // 10. The shared view counts a debate by its own claims: a finished debate is "complete".
 const wkShared = positionRoute(fw, fw.positions[0]);
@@ -1377,6 +1391,7 @@ const slotTokens = [{ pred: 'free', args: [null] }];
 const A11Y_VIEWS = {
   home: () => homeView(ATLAS, a11yR),
   field: () => fieldView(ATLAS, a11yR, fw.field),
+  'big questions': () => hubsView(ATLAS, a11yR),
   question: () => questionView(ATLAS, a11yR, fw, fwOrder[3]),
   'claim card': () => claimView(ATLAS, a11yR, fwOrder[0]),
   'unanswered claim card': () => claimView(ATLAS, a11yR, fwOrder[4]),
@@ -1435,11 +1450,10 @@ const fragments = { 'home search': homeResults(ATLAS, 'free will'), 'builder sea
 for (const [name, html] of Object.entries(fragments)) check(!mouseOnly(a11yDom(html)).length && a11yDom(html).querySelector('button'), `${name}: buttons, no mouse-only control`);
 check(a11yDoms.home.querySelector('h1').textContent === 'Atlas of arguments' && a11yDoms.question.querySelector('h1').textContent === fw.title &&
   a11yDoms['claim card'].querySelector('h1').textContent === 'Claim' && a11yDoms.clash.querySelector('.alert h1'), 'the h1 of home, question, claim card and clash');
-check(a11yDoms.home.querySelector('footer.foot a.more[href="#/lab"]') && a11yDom(labView()).querySelectorAll('h2.k').length === 3 &&
-  !Object.values(a11yDoms).some(b => b.querySelector('summary h1, summary h2, summary h3, summary h4')) &&
-  a11yDoms.result.querySelectorAll('h2.k').length > 3, 'sections are h2, nested sections h3');
-check(a11yDom(back('Atlas', 'app.home()')).querySelector('button.chip[type="button"]') &&
-  a11yDoms.field.querySelector(`a.more[href="#/overview/${fw.id}"]`)?.getAttribute('aria-label') === 'Overview: ' + fw.title, 'chips are buttons; overview links have a route');
+check(a11yDom(labView()).querySelectorAll('h2.k').length === 3 && !Object.values(a11yDoms).some(b => b.querySelector('summary h1, summary h2, summary h3, summary h4')) &&
+  !a11yDoms.result.querySelector('summary h3'), 'sections are h2, nested sections h3; no heading inside a summary');
+check(a11yDom(back('Atlas', 'app.home()')).querySelector('button.quiet.back[type="button"]') &&
+  a11yDoms.hub.querySelector(`a.more[href="#/overview/moral_argument"]`)?.getAttribute('aria-label') === 'Overview: ' + ATLAS.debates.find(d => d.id === 'moral_argument').title, 'chips are buttons; overview links have a route');
 
 // Defined words: buttons that open and close their definition box (aria-expanded, aria-controls); nested words too.
 const teleBox0 = a11yDom(claimView(ATLAS, fresh(), fwOrder[0]));
@@ -1462,14 +1476,14 @@ check(opener.getAttribute('aria-expanded') === 'false' && !teleBox0.querySelecto
 const qDom = a11yDoms.question, qc = fwOrder[3], qPlain = claimText(qc);
 check(qDom.querySelector('button.rej').getAttribute('aria-label') === 'Reject: ' + qPlain &&
   qDom.querySelector('button.acc').getAttribute('aria-label') === 'Accept: ' + qPlain, 'Accept and Reject name their claim');
-check(qDom.querySelector('details.reasons > summary')?.getAttribute('aria-label') === 'Why accept and reject: ' + qPlain || !ATLAS.reasons?.[qc], 'reasons fold names its claim');
-check(!ATLAS.plain?.[qc] || [...qDom.querySelectorAll('summary')].some(x => x.getAttribute('aria-label') === 'Precise wording of: ' + qPlain), 'precise wording names its claim');
-const nuance = [...qDom.querySelectorAll('button')].find(b => b.textContent === 'More options…');
+check(!ATLAS.reasons?.[qc] || qDom.querySelector(`button[aria-controls="why-${qc}"]`)?.textContent === 'Why accept or reject?', 'less is more: the reasons open in place under «Why accept or reject?»');
+check(!ATLAS.plain?.[qc] || [...gDomOf(claimView(ATLAS, fresh(), qc)).querySelectorAll('summary')].some(x => x.getAttribute('aria-label') === 'Precise wording of: ' + qPlain), 'precise wording (claim card) names its claim');
+const nuance = [...qDom.querySelectorAll('button')].find(b => b.textContent === 'More options');
 check(nuance.getAttribute('aria-expanded') === 'false', 'Nuance starts closed');
 toggleNuance(nuance);
-check(nuance.getAttribute('aria-expanded') === 'true' && !nuance.nextElementSibling.hidden, 'Nuance opens and says so');
-const resolveLabels = [...a11yDoms.clash.querySelectorAll('.clash-list .btns button')].map(b => [b.textContent, b.getAttribute('aria-label') || '']);
-check(resolveLabels.length && resolveLabels.every(([t, l]) => l.startsWith(t + ': ') && l.length > t.length + 2), 'clash buttons name their claim: ' + JSON.stringify(resolveLabels));
+check(nuance.getAttribute('aria-expanded') === 'true' && !qDom.querySelector('#' + nuance.getAttribute('aria-controls')).hidden && nuance.textContent === 'Fewer options', 'Nuance opens, says so and reads «Fewer options»');
+const resolveLabels = [...a11yDoms.clash.querySelectorAll('button.clash-card')].map(b => [b.querySelector('.give').textContent, b.getAttribute('aria-label') || '']);
+check(resolveLabels.length && resolveLabels.every(([t, l]) => l.startsWith(t + ': ') && l.length > t.length + 2), 'clash cards name their claim: ' + JSON.stringify(resolveLabels));
 check([...a11yDoms.builder.querySelectorAll('button')].some(b => b.textContent === '⌫' && b.getAttribute('aria-label') === 'Delete last word'), '⌫ is «Delete last word»');
 const cmpDom = a11yDoms.compare, argue = [...cmpDom.querySelectorAll('summary')].filter(x => x.textContent === 'Argue from shared ground');
 check(argue.length && argue.every(x => x.getAttribute('aria-label')?.startsWith('Argue from shared ground: ')), 'argue fold names its claim');
@@ -1557,6 +1571,7 @@ function frameTests() {
   round37FrameTests(win, doc);
   partyFrameTests(win, doc);
   round38FrameTests(win, doc);
+  moreOptionsFrameTests(win, doc);
 }
 
 // Party system in the frame: «Party (1)» on home and in the map tools, the sheet, the overlay (state and
@@ -1575,19 +1590,20 @@ function partyFrameTests(win, doc) {
   win.eval('mapChoice = null');
   w.app.home();
   const btn = doc.getElementById('partyBtn');
-  check(shown(btn) && btn.textContent === 'Party (1)' && doc.querySelector('#panel .party-open')?.textContent === 'Party (1)', 'party frame: «Party (1)» on home and in the map tools');
+  check(!shown(btn) && btn.textContent === 'Party (1)' && !doc.querySelector('#panel .party-open'), 'party frame (less is more): «Party (1)» only in the Menu');
   btn.click();
   const sheet = doc.getElementById('partySheet'), row = sheet.querySelector('.party-member');
-  check(sheet.open && row?.querySelector('.name').textContent === '«Ben»' && /^Answered 2 debates \(\d+ more through shared claims\) · 2 debates both answered · agrees on \d+ of \d+ shared claims\.$/.test(row.querySelector('.muted').textContent) &&
-    sheet.querySelector('.party-invite')?.textContent === 'Invite to party', 'party frame: the sheet lists Ben with counts and agreement: ' + row?.textContent.replace(/\s+/g, ' '));
+  check(sheet.open && row?.querySelector('.member-name').textContent === '«Ben»' && /^agrees on \d+ of \d+ shared claims$/.test(row.querySelector('.member-stat').textContent) &&
+    sheet.querySelector('.party-invite')?.textContent === 'Invite to the party' && sheet.querySelector('.party-invite').classList.contains('primary') &&
+    [...sheet.querySelectorAll('.member-row')].at(-1).textContent === 'Nobody on the map', 'party frame: the sheet lists Ben with one stat; Nobody on the map; Invite the primary: ' + row?.textContent.replace(/\s+/g, ' '));
   row.querySelector('button[aria-pressed]').click();
   const legend = doc.getElementById('overlayLegend');
-  check(!sheet.open && win.sessionStorage.atlasOverlay === 'n:ben' && shown(legend) && legend.textContent.includes('Overlay: «Ben»') &&
+  check(!sheet.open && win.sessionStorage.atlasOverlay === 'n:ben' && shown(legend) && flat(legend.textContent).includes('«Ben» on the map') &&
     doc.getElementById('announce').textContent.startsWith('The map shows «Ben»: 1 debate agreed, 1 debate split.'), 'party frame: the overlay goes on; the legend says whose: ' + doc.getElementById('announce').textContent);
   partyPixels(win, m, xd);
   partyTap(win, doc, w, m, xd);
   w.app.home();
-  legend.querySelector('button').click();
+  legend.querySelector('.ov-x').click();
   m.lampCache = null;
   check(!shown(legend) && !win.sessionStorage.atlasOverlay && m.lamps().agree.size === 0 && !m.lamps().split.size, 'party frame: Off returns to the normal map: ' +
     [shown(legend), win.sessionStorage.atlasOverlay, m.lamps().agree.size, [...m.lamps().split], [...w.ui.crux || []]]);
@@ -1617,8 +1633,8 @@ function round38FrameTests(win, doc) {
   w.app.home();
   w.app.setOverlay('i:bbbbbb');
   const legend = doc.getElementById('overlayLegend');
-  check(legend.querySelector('.sw.friend') && flat(legend.textContent).includes('Overlay: «Ben» answered') && legend.querySelector('.sw.agree') && legend.querySelector('.sw.split'),
-    'round 38: the legend has the friend\'s ring: ' + flat(legend.textContent));
+  check(legend.querySelector('.sw.friend') && flat(legend.textContent).includes('«Ben» on the map') && !legend.querySelector('.sw.agree'),
+    'less is more: the overlay chip has the friend\'s ring and the name; the colour key is in the Party sheet: ' + flat(legend.textContent));
   round38Ring(win, m, xd);
   const order = win.eval('labelOrder')(m, m.lamps()).slice(0, 2).map(d => d.id).sort();
   check(same(order, ['freewill', xd.id].sort()), 'round 38: in the overlay the split and agreed hexes name first: ' + order);
@@ -1677,7 +1693,7 @@ function round38Mentions(win, doc) {
   panel.querySelectorAll('details').forEach(x => x.open = true);
   const spans = [...panel.querySelectorAll('.mention[role=button]')], lis = [...panel.querySelectorAll('ol.clash-steps li')];
   const firstLine = li => { const r = doc.createRange(); r.selectNodeContents(li); return r.getClientRects()[0]?.top ?? li.getBoundingClientRect().top; };
-  check(spans.length && spans.every(x => win.getComputedStyle(x).display === 'inline') && lis.every(li => Math.abs(firstLine(li) - li.getBoundingClientRect().top) < 4),
+  check(spans.length && spans.every(x => win.getComputedStyle(x).display === 'inline') && lis.every(li => Math.abs(firstLine(li) - li.getBoundingClientRect().top) < 6),  // a second line is 18px or more down; 12px text in a 14px line sits 4px down
     'round 38: mentions in the steps are inline; each number on its first line: ' + spans.length);
   const sp = spans[0], full = sp.dataset.full, e = new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
   sp.dispatchEvent(e);
@@ -1690,12 +1706,11 @@ function round38Phone(win, doc, w) {
   void appFrame.offsetWidth;
   w.app.home();
   win.eval('mapChoice = true; showMap()');
-  const legend = doc.getElementById('overlayLegend'), lb = legend.getBoundingClientRect(), pb = doc.getElementById('partyBtn').getBoundingClientRect();
-  const mb = doc.getElementById('mapToggle').getBoundingClientRect(), map = doc.getElementById('map').getBoundingClientRect();
-  const x = legend.querySelector('.ov-x'), word = legend.querySelector('.ov-word'), row = Math.abs(mb.top - pb.top) < 4 && map.top - pb.bottom < 20;
-  check(legend.offsetParent && x.offsetParent && !word.offsetParent && legend.innerText.replace(/\s+/g, ' ').trim() === '«Ben» agree split ✕' && row &&
+  const legend = doc.getElementById('overlayLegend'), lb = legend.getBoundingClientRect(), mb = doc.getElementById('viewMenu').getBoundingClientRect(), map = doc.getElementById('map').getBoundingClientRect();
+  const x = legend.querySelector('.ov-x');
+  check(legend.offsetParent && x.offsetParent && legend.innerText.replace(/\s+/g, ' ').trim() === '«Ben» on the map ✕' && map.top - mb.bottom < 20 &&
     lb.top >= map.top && lb.bottom <= map.bottom && lb.left >= 0 && lb.right <= 390,
-    `round 38: 390px: the short legend floats in the map strip; the tools keep one row: ${legend.innerText.replace(/\s+/g, ' ')} ${[lb.top, lb.bottom, map.top, map.bottom, pb.top, mb.top]}`);
+    `less is more: 390px: the overlay chip floats in the map strip; the bar keeps one row: ${legend.innerText.replace(/\s+/g, ' ')} ${[lb.top, lb.bottom, map.top, map.bottom, mb.top]}`);
   appFrame.style.width = '1000px';
   void appFrame.offsetWidth;
   win.eval('map').resize();
@@ -1743,17 +1758,17 @@ function partyTap(win, doc, w, m, xd) {
   check(w.app.path === '#/home' && !doc.getElementById('maptip').hidden && doc.getElementById('maptip').dataset.debate === xd.id, 'party frame: a tap on an agreed hex shows its tooltip');
   win.showTip(null);
   tap('freewill');
-  const ben = win.eval('overlayMember()'), want = splitClaims(fw, [{ route: partyFix.me }, { route: ben.route }]);
-  const rows = [...doc.querySelectorAll('#panel table.thread-table tbody tr')].map(tr => tr.querySelector('th').textContent);
-  check(w.app.path === '#/differ/freewill' && doc.querySelector('#panel h1').textContent === 'Where «Ben» and this view differ' && want.length && rows.length === want.length &&
-    want.every((c, i) => rows[i].includes(capital(claimText(c)))) && doc.activeElement === doc.querySelector('#panel h1'), 'party frame: a tap on the crimson hex opens the difference view: ' + rows.length);
+  const ben = win.eval('overlayMember()'), want = fw.claims.filter(c => partyFix.me.decided(c) || ben.route.decided(c));
+  const rows = [...doc.querySelectorAll('#panel table.thread-table tbody tr:not(.lands-row)')].map(tr => tr.querySelector('th').textContent);
+  check(w.app.path === '#/differ/freewill' && doc.querySelector('#panel h1').textContent === '«Ben» vs this view' && want.length && rows.length === want.length &&
+    want.every((c, i) => rows[i].startsWith(capital(claimHandle(c)))) && doc.activeElement === doc.querySelector('#panel h1'), 'party frame: a tap on the crimson hex opens the difference view: ' + rows.length);
   let copied = '';
   Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
   [...doc.querySelectorAll('#panel button.send')].find(b => b.textContent === 'Send this comparison').click();
   const t = parseThread('#' + copied.split('#')[1]);
   check(copied.startsWith(new URL('d/freewill.html', location.href).href) && t.people.length === 2 && t.people[0].name === 'Ben', 'party frame: Send this comparison sends the thread of the debate with Ben and this view');
   w.app.openPath('#/differ/freewill');
-  check(doc.querySelector('#panel h1').textContent === 'Where «Ben» and this view differ', 'party frame: the difference view has its own address');
+  check(doc.querySelector('#panel h1').textContent === '«Ben» vs this view', 'party frame: the difference view has its own address');
 }
 
 // An invite link lands on home with the map and the overlay of the sender; a cut-off invite says so.
@@ -1762,7 +1777,8 @@ function partyInvite(win, doc, w) {
   win.eval('mapChoice = null');
   w.app.openPath('#party=1&p=' + cleo);
   const joined = doc.querySelector('#panel .party-joined')?.textContent;
-  check(joined === '«Cleo» joined the party (2 debates answered). The map shows where «Cleo» and this view agree and split.' && win.sessionStorage.atlasOverlay === 'n:cleo' &&
+  check(flat(joined) === '«Cleo» joined. agree split' && doc.querySelector('#panel .party-joined .overlay-key .sw.split') && doc.getElementById('announce').textContent.startsWith('«Cleo» joined. The map shows where «Cleo»') &&
+    win.sessionStorage.atlasOverlay === 'n:cleo' &&
     w.app.path === '#/home' && !doc.body.classList.contains('nomap') && doc.getElementById('overlayLegend').textContent.includes('«Cleo»') && doc.getElementById('partyBtn').textContent === 'Party (2)',
     'party frame: an invite lands on the map with the overlay on: ' + joined);
   const before = win.localStorage.atlasThreads;
@@ -1918,12 +1934,12 @@ function round35FrameTests(win, doc) {
   m.lampCache = null;
   m.draw();
   const lit = Object.values(m.lamps().state).filter(x => x === 'lit').length, names = m.hits.filter(h => !h.id).length;
-  check(lit >= 20 && names === ATLAS.fields.length, `round 35: at 390px every field keeps its name with ${lit} lamps: ${names} ` + [m.W, m.H, m.dpr, m.cam.s, m.fit(), m.level(), doc.body.className, win.eval('INK.scale'), JSON.stringify(m.bounds()), m.atlas.hexCells.length, m.atlas === win.ATLAS]);
+  check(lit >= 20 && names === ATLAS.fields.length, `round 35: at 390px every field keeps its name with ${lit} lamps: ${names} ` + [m.W, m.H, m.dpr, m.cam.s, m.fit(), m.level(), doc.body.className, win.eval('INK.scale'), JSON.stringify(m.bounds()), m.atlas.debates.length, m.atlas === win.ATLAS]);
   const box = doc.createElement('div'), views = [{ name: 'Me', route: positionRoute(fw, fw.positions[0]), mine: true }, { name: 'Ben', route: positionRoute(fw, fw.positions[1]) }];
-  box.innerHTML = win.eval('threadTable')(fw.claims, views, 'x');
+  box.innerHTML = win.eval('splitGrid')(fw, views);
   doc.getElementById('panel').append(box);
-  const tinted = [...box.querySelectorAll('td.acc, td.rej')], pad = td => win.getComputedStyle(td).padding;
-  check(tinted.length && tinted.every(td => pad(td) === '2px 4px'), 'round 35: phone: tinted answer cells keep 2px 4px of padding: ' + (tinted[0] && pad(tinted[0])));
+  const marks = [...box.querySelectorAll('td.acc, td.rej')], bg = td => win.getComputedStyle(td).backgroundColor;
+  check(marks.length && marks.every(td => /^[●○]/.test(td.textContent) && bg(td) === 'rgba(0, 0, 0, 0)'), 'less is more: phone: answer cells are marks, no tint: ' + (marks[0] && bg(marks[0])));
   box.remove();
   w.route.reset();
   if (keepOpened === undefined) delete win.localStorage.atlasOpened; else win.localStorage.atlasOpened = keepOpened;
@@ -2037,8 +2053,8 @@ function round33Readings(win, doc, w) {
   w.route.reset();
 }
 
-// 9. Far out, field names keep off every lamp, the core of every fog mark and each other; in the
-// middle zoom, debate name plates keep NAME_GAP apart (at 1000px and 390px).
+// 9. At the fit, field names keep off each other and off the debate names; in the middle zoom,
+// debate name plates keep NAME_GAP apart (at 1000px and 390px).
 function round33Names(win, m, settle) {
   const pad = (b, k) => ({ x0: b.x0 - k, x1: b.x1 + k, y0: b.y0 - k, y1: b.y1 + k }), out = [];
   for (const width of ['1000px', '390px']) {
@@ -2046,13 +2062,16 @@ function round33Names(win, m, settle) {
     void appFrame.offsetWidth;
     win.eval('app.home()');
     m.resize();
+    m.flight = null;  // home's flight was planned at the old width
     m.cam = { ...m.centre(), s: m.fit() };
     settle();
-    const marks = win.eval('markBoxes')(m, m.lamps()).map(([, b, big]) => big ? b : pad(b, -0.3 * (b.x1 - b.x0)));
     const names = m.hits.filter(h => !h.id);
     // Round 35: at 390px every field keeps its name, on a plate over the hexes, 3px apart.
+    // Clean design: the land is only debate hexes, so a field name may sit on a plate over its own
+    // cluster's hexes; it keeps clear of the other field names and of the debate names.
+    const debateNames = m.hits.filter(h => h.id);
     out.push(width === '390px' ? names.length === ATLAS.fields.length && names.every((b, i) => names.slice(i + 1).every(c => !overlapsOf(pad(b, 3 * m.dpr - 0.5), c)))
-      : names.length >= 4 && names.every((b, i) => !marks.some(x => overlapsOf(b, x)) && names.slice(i + 1).every(c => !overlapsOf(pad(b, 4 * m.dpr), c))));
+      : names.length >= 4 && names.every((b, i) => !debateNames.some(x => overlapsOf(b, x)) && names.slice(i + 1).every(c => !overlapsOf(pad(b, 4 * m.dpr), c))));
     for (const f of ATLAS.fields) {
       m.cam = { ...m.pos.field[f], s: 0.6 };
       m.draw();
@@ -2118,9 +2137,9 @@ function round32FrameTests(win, doc) {
 // 2. After + (the focus stays on it), one tap on a hex shows a tooltip that stays: the browser's
 // follow-up focus change (a blur of the focused button) no longer hides it.
 function round32Tap(win, doc, m, settle, tip) {
-  const zin = doc.getElementById('zoomIn');
+  const zin = doc.getElementById('viewMenu');  // a focused button over the map (the zoom buttons hide on phones)
   zin.focus();
-  zin.click();
+  win.zoomBy(1.6);
   settle();
   const fieldBoxes = m.hits.filter(h => !h.id), box = m.canvas.getBoundingClientRect();
   const d = ATLAS.debates.find(x => { const a = m.screen(m.pos.debate[x.id]); return a.x > 20 && a.x < m.W - 20 && a.y > 20 && a.y < m.H - 20 && m.hexAt(a.x, a.y)?.id === x.id &&
@@ -2138,7 +2157,7 @@ function round32Tap(win, doc, m, settle, tip) {
 function round32Edges(m, settle) {
   const inside = () => m.hits.filter(h => !h.id).every(b => b.x0 >= 8 * m.dpr - 0.5 && b.x1 <= m.W - 8 * m.dpr + 0.5);
   const cases = [];
-  for (const s of [m.fit(), 0.7 * m.fit()]) {
+  for (const s of [0.9 * m.fit(), 0.15]) {  // the far zoom: 0.9 × fit is the farthest (input.js zoomAt; the fit may be mid now)
     m.cam.s = s;
     Object.assign(m.cam, m.centre());
     settle();
@@ -2206,7 +2225,7 @@ function round31FrameTests(win, doc) {
 // 3. Zoom on a phone: the + and − buttons, a pinch, and a field page that fits its debates.
 function round31Zoom(win, doc, m, w, settle) {
   const zin = doc.getElementById('zoomIn'), zout = doc.getElementById('zoomOut'), s0 = m.cam.s;
-  check(zin?.offsetParent && zout?.offsetParent && zin.getAttribute('aria-label') === 'Zoom in on the map' && zin.textContent === '+' && zout.textContent === '−', 'round 31: phone: zoom buttons show, with names');
+  check(zin && !zin.offsetParent && !zout.offsetParent && zin.getAttribute('aria-label') === 'Zoom in on the map' && zin.textContent === '+' && zout.textContent === '−', 'less is more: phone: no zoom buttons (pinch, and the keys + and −); they keep their names');
   zin.click();
   check(Math.abs(m.cam.s / s0 - 1.6) < 1e-6, 'round 31: + zooms in');
   zout.click();
@@ -2258,7 +2277,7 @@ function round31Result(win, doc, m, w, settle) {
   fw.claims.forEach(c => w.route.set(c, pA.drop.includes(c) ? (isPrinciple(c) ? DROP : 0.1) : 0.9));
   delete win.localStorage.atlasThreads;
   w.app.openDebate(fw.id);
-  const send = doc.querySelector('#panel .payoff .share-answers button.send'), next = doc.querySelector('#panel .next-debate');
+  const send = doc.querySelector('#panel .payoff button.send-open'), next = doc.querySelector('#panel .next-debate');
   check(nomap() && send && send.getBoundingClientRect().bottom <= win.innerHeight && next && send.compareDocumentPosition(next) & win.Node.DOCUMENT_POSITION_FOLLOWING,
     'round 31: phone: Send under the headline, in the first screen, above Next: ' + send?.getBoundingClientRect().bottom);
   win.localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Alice', code: debateCode(positionRoute(fw, fw.positions[1]), fw) }] });
@@ -2278,6 +2297,8 @@ function round31Desktop(win, doc, m, w, settle) {
   w.app.home();
   settle();
   check(doc.getElementById('zoomIn').offsetParent && doc.getElementById('zoomOut').offsetParent, 'round 31: zoom buttons on a laptop too');
+  Object.assign(m.cam, { ...m.centre(), s: 0.15 });  // the far zoom (clean design: a laptop's fit is mid; phones fit at the far zoom)
+  m.draw();
   const box = m.canvas.getBoundingClientRect(), a = m.screen(m.pos.debate.hedonism), at = { clientX: box.left + a.x / m.dpr, clientY: box.top + a.y / m.dpr, bubbles: true };
   m.canvas.dispatchEvent(new win.PointerEvent('pointerdown', at));
   m.canvas.dispatchEvent(new win.PointerEvent('pointerup', at));
@@ -2296,7 +2317,8 @@ function round31Desktop(win, doc, m, w, settle) {
   wheel();
   check(m.cam.s > before && m.cam.s / before <= Math.exp(0.144) + 1e-9, 'round 31: one large wheel step zooms by 14% at most: ' + m.cam.s / before);
   while (m.level() !== 'close' && notches < 100) { wheel(); notches++; }
-  check(notches >= 12, 'round 31: far to close takes a dozen notches or more: ' + notches);
+  // Clean design: the fit is closer now (debate hexes only), so fewer notches; each still 14% at most.
+  check(notches >= Math.floor(Math.log(1 / before) / 0.144) && notches >= 6, 'round 31: fit to close takes many small notches: ' + notches);
 }
 
 // 9. While a debate is answered, no position notice at the top; the result page may say it.
@@ -2339,24 +2361,26 @@ function sharingFrameTests(win, doc) {
   delete win.localStorage.atlasThreads;
   w.app.openPath(hash);
   const head = doc.querySelector('#panel .thread-head');
-  check(w.app.path === '#/debate/freewill' && head && head.textContent.includes('«Alice» and «Ben» answered «Can we') && !head.querySelector('details').open &&
-    doc.querySelector('#panel .claim-count')?.textContent === `Claim 1 of ${fw.claims.length}`, 'frame: a thread link lands on the debate with the header: ' + [win.location.hash, head?.textContent.slice(0, 90), head?.querySelector('details').open, doc.querySelector('#panel .claim-count')?.textContent]);
+  check(w.app.path === '#/debate/freewill' && head && head.textContent.includes('«Alice» and «Ben» answered this. Answer to compare.') && head.querySelector('.their-answers').hidden &&
+    doc.querySelector('#panel nav.stepper')?.getAttribute('aria-label') === `Claim 1 of ${fw.claims.length}`, 'frame: a thread link lands on the debate with the line: ' + [win.location.hash, head?.textContent.slice(0, 90)]);
   check(w.route.p[outside] === 0.9 && fw.claims.every(c => !w.route.decided(c)) && JSON.parse(win.localStorage.atlasThreads).freewill.length === 2, 'frame: landing leaves this view\'s answers alone');
   fw.claims.forEach(c => w.route.set(c, pB.drop.includes(c) ? (isPrinciple(c) ? DROP : 0.1) : 0.9));
   w.app.next();
-  const lines = [...doc.querySelectorAll('#panel .thread-payoff > .person-line')].map(x => x.textContent);
-  check(doc.querySelector('#panel h2')?.textContent === 'Where the views differ' && lines.length === 2 && lines[1].includes('«Ben»: agrees on everything here.') &&
-    /«Alice»: differs on \d+ of \d+ decided claims; the main split: «/.test(lines[0]), 'frame: the payoff leads the result page: ' + lines.join(' | '));
+  const gh = doc.querySelector('#panel .thread-payoff h2.grid-head')?.textContent || '';
+  check(/^The views split most on «/.test(gh) && doc.querySelectorAll('#panel .thread-table thead th').length === 4 && doc.querySelector('#panel .own-result[hidden]'),
+    'frame: the comparison leads the result page; this view\'s result behind a line: ' + gh);
   let copied = '';
   Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
   Object.defineProperty(win.navigator, 'share', { value: undefined, configurable: true });
-  const send = [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'Send to the group');
+  [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'Send to the group').click();
+  const send = doc.querySelector('#panel dialog.send-sheet[open] button.send');
   send.click();
+  send.closest('dialog').close();
   const t = parseThread('#' + copied.split('#')[1]);
   check(copied.startsWith(new URL('d/freewill.html', location.href).href + '#t=freewill&') && t.people.map(p => p.name).join() === 'Alice,Ben,Cy' &&
     send.nextElementSibling.textContent === 'Copied. Paste it into a chat.', 'frame: Send to the group carries everyone so far plus this view: ' + copied.slice(0, 120));
   [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'Explore nearby debates').click();
-  check(doc.activeElement.matches('#panel .next-debate button') && doc.getElementById('announce').textContent.startsWith('The map shows '), 'frame: Explore nearby debates goes to Next');
+  check(doc.activeElement.matches('#panel .next-debate button') && doc.getElementById('announce').textContent.startsWith('The map shows '), 'frame: Explore nearby debates goes to Next: ' + [doc.activeElement.outerHTML.slice(0, 80), !!doc.querySelector('#panel .next-debate button'), doc.querySelector('#panel .own-result')?.hidden]);
   w.app.showClaim('PAP');
   doc.querySelector('#panel button.send').click();
   check(parseThread('#' + copied.split('#')[1])?.people.length === 3, 'frame: the claim card sends the debate with the thread');
@@ -2380,8 +2404,8 @@ function partFrameTests(win, doc) {
   const ch = choice(), box = ch?.nextElementSibling, hint = doc.querySelector('#panel .if-hint');
   check(ch && ch.tagName === 'BUTTON' && ch.getAttribute('aria-expanded') === 'false' && box.hidden &&
     ch.getAttribute('aria-label') === PART_CHOICE + ': ' + claimText('PANPSYCHISMARGUMENT'), 'parts: a closed choice button with a name');
-  check(hint && hint.textContent === 'This claim is only the link: if the first parts held, the last would follow. To disagree with a part, use «The link holds, but a part is wrong».' &&
-    hint.classList.contains('muted') && hint.classList.contains('small'), 'parts: the hint under the if-claim: ' + hint?.textContent);
+  check(!hint && ch.closest('.nuance[id^="more-"]'), 'less is more: no hint under the if-claim (the label explains itself); the choice is under More options');
+  moreButton(doc).click();
   ch.click();
   const parts = [...box.querySelectorAll('button.part')].map(b => b.dataset.claim), none = box.querySelector('.part-none');
   check(ch.getAttribute('aria-expanded') === 'true' && !box.hidden && parts.join() === 'QUALIA,NOEMERGENCE', 'parts: open, the parts QUALIA and NOEMERGENCE as buttons: ' + parts);
@@ -2409,6 +2433,7 @@ function partConfirmTests(win, doc, choice, partButton) {
   w.app.ask('NOEMERGENCE');
   w.app.answer(0.9);
   w.app.ask('PANPSYCHISMARGUMENT');
+  moreButton(doc).click();
   choice().click();
   partButton('NOEMERGENCE').click();
   const ask = doc.querySelector('#panel .part-confirm .def'), text = `This changes the answer to ${quoted(claimShort('NOEMERGENCE'))} from accepted to rejected.`;
@@ -2441,7 +2466,7 @@ function partConfirmTests(win, doc, choice, partButton) {
 // Round 30 in the frame: the overview's back chip returns to the debate; a clash closes for screen
 // readers (alert cleared, the step said, focus on Accept); the map hint per page; the claim column.
 function round30FrameTests(win, doc) {
-  const w = win.eval('({ app, route, ui })'), chipText = () => doc.querySelector('#panel .k .chip')?.textContent;
+  const w = win.eval('({ app, route, ui })'), chipText = () => doc.querySelector('#panel .back')?.textContent;
   const alertBox = doc.getElementById('alert'), said = () => doc.getElementById('announce').textContent, hint = () => doc.getElementById('hint').textContent;
   appFrame.style.width = '1000px'; void appFrame.offsetWidth;
   w.route.reset();
@@ -2450,7 +2475,7 @@ function round30FrameTests(win, doc) {
   check(hint() === win.eval('CLAIMS_HINT') && hint() === 'Click a dot to open its claim · drag to move · scroll or +/− to zoom', 'round 30: claims map hint on a debate (round 37: «Click» without a touch screen): ' + hint());
   w.app.openOverview(fw.id);
   const overviewChip = chipText();
-  doc.querySelector('#panel .k .chip').click();
+  doc.querySelector('#panel .back').click();
   check(overviewChip === '← ' + fw.title && win.location.hash === '#/debate/' + fw.id && chipText() === '← ' + fw.field,
     'round 30: overview from a debate: back names the debate and returns to it; the debate keeps its own back: ' + overviewChip + ' / ' + chipText());
   w.app.home();
@@ -2507,8 +2532,8 @@ function round29FrameTests(win, doc) {
   check(!doc.body.classList.contains('nomap'), 'round 29: wide result page keeps the map');
   const panelW = doc.getElementById('panel').getBoundingClientRect().width;
   check(panelW >= 500, 'round 29: below 1100px the panel takes at least half the width: ' + panelW);
-  doc.querySelector('#panel button[onclick^="app.openEssayBrief"]').click();
-  const eBack = doc.querySelector('#panel .k .chip');
+  doc.querySelector('#panel button[onclick*="app.openEssayBrief"]').click();
+  const eBack = doc.querySelector('#panel .back');
   check(eBack.textContent === '← ' + fw.title, 'round 29: essay brief back names the result page: ' + eBack.textContent);
   check(doc.querySelector('#panel .brief').textContent.startsWith('This view: matches «'), 'round 29: the essay brief page starts with this view');
   eBack.click();
@@ -2535,12 +2560,12 @@ function round29Reload() {
       'round 29: reloading #/compare shows the stored comparison: ' + doc2.querySelector('#panel h1')?.textContent + ' ' + w2.location.hash);
     w2.eval('ui.other = null');
     w2.eval('app.home()');
-    const row = doc2.querySelector('#panel .row.compare-again');
+    const row = doc2.querySelector('#panel .compare-again');
     check(row && row.textContent.includes('Compare with ' + w2.eval('inSentence')(name)), 'round 29: Continue offers the stored comparison: ' + row?.textContent);
     row.querySelector('button').click();
     check(doc2.querySelector('#panel h1').textContent === 'Where the two views differ', 'round 29: Continue reopens it');
     w2.eval('app.endCompare()');
-    check(!w2.localStorage.atlasComparing && !doc2.querySelector('#panel .row.compare-again'), 'round 29: End comparison forgets it');
+    check(!w2.localStorage.atlasComparing && !doc2.querySelector('#panel .compare-again'), 'round 29: End comparison forgets it');
   });
 }
 
@@ -2598,8 +2623,32 @@ function contestFrameTests() {
     w.app.openBuilder();
     check(reached.join() === tools.join() && btn('← Lab'), 'frame: #/lab reaches every builder tool: ' + reached);
     w.app.home();
-    doc.querySelector('#panel footer a[href="#/lab"]').click();
-    check(h1() === 'Lab' && win.location.hash === '#/lab', 'frame: the home foot link opens the Lab');
+    doc.getElementById('viewMenu').click();
+    [...doc.querySelectorAll('#viewItems button')].find(b => b.textContent === 'Lab').click();
+    check(h1() === 'Lab' && win.location.hash === '#/lab' && doc.getElementById('viewItems').hidden, 'frame: Menu → Lab opens the Lab and closes the Menu');
+    doc.getElementById('viewMenu').click();
+    [...doc.querySelectorAll('#viewItems button')].find(b => b.textContent === 'Map legend').click();
+    const legendSheet = doc.getElementById('infoSheet');
+    check(legendSheet?.open && legendSheet.querySelector('h2').textContent === 'Map legend' && legendSheet.querySelectorAll('.step-key').length === 7, 'frame: Menu → Map legend opens a sheet');
+    legendSheet.querySelector('.close-x').click();
+    doc.getElementById('viewMenu').click();
+    [...doc.querySelectorAll('#viewItems button')].find(b => b.textContent === 'Class view & lesson plan').click();
+    check(h1() === 'Class view' && doc.querySelector('#panel .lesson'), 'frame: Menu → Class view & lesson plan');
+    doc.getElementById('viewMenu').click();
+    [...doc.querySelectorAll('#viewItems button')].find(b => b.textContent === 'My view').click();
+    check(win.location.hash === '#/view', 'frame: Menu → My view');
+    doc.getElementById('viewMenu').click();
+    [...doc.querySelectorAll('#viewItems button')].find(b => b.textContent === 'Big questions').click();
+    check(h1() === 'Big questions' && win.location.hash === '#/hubs' && doc.querySelectorAll('#panel ul.qlist button.qcard').length === win.eval('HUBS.length'), 'frame: Menu → Big questions lists the questions');
+    doc.querySelector(`#panel button.qcard[onclick="app.openHub('god')"]`).click();
+    check(h1() === 'Does God exist?' && btn('← Big questions'), 'frame: a big question opens its hub; back goes to Big questions');
+    btn('← Big questions').click();
+    check(h1() === 'Big questions', 'frame: the hub\'s back link returns to Big questions');
+    w.app.home();
+    const fieldRow = doc.querySelector(`#panel button.field-card[onclick="app.openField('Ethics')"]`);
+    fieldRow.click();
+    check(h1() === 'Ethics' && win.location.hash === '#/field/Ethics' && doc.querySelectorAll('#panel ul.field-debates > li').length === win.eval("ATLAS.debates.filter(d => d.field === 'Ethics').length") && btn('← Atlas'),
+      'frame: a field row on home opens the field page');
     win.eval('concepts = new Concepts(); saveConcepts(concepts)');
     w.route.reset();
     w.route.save();
@@ -2630,7 +2679,7 @@ function round18FrameTests(win, doc) {
   settle();
   const chip = [...doc.querySelectorAll('#panel .chip[data-debate]')].find(c => m.onScreen(m.pos.debate[c.dataset.debate]));
   chip.focus();
-  check(!tip.hidden && tip.textContent === tipOf(win.eval("byId")[chip.dataset.debate]), 'map: keyboard focus on a debate shows its tooltip');
+  check(!tip.hidden && tip.textContent === tipOf(win.eval("byId")[chip.dataset.debate]), 'map: keyboard focus on a debate shows its tooltip: ' + [tip.hidden, doc.activeElement === chip, !!m.canvas.offsetParent, doc.body.className, doc.hasFocus()]);
   chip.blur();
   check(tip.hidden, 'map: the tooltip hides on blur');
   backLabelTests(win, doc, w);
@@ -2641,7 +2690,7 @@ function backLabelTests(win, doc, w) {
   const ben = positionRoute(fw, fw.positions[0]);
   w.app.loadShared(win.eval('parseShared')(win.eval('shareHash')(win.eval('decodeRoute')(encodeRoute(ben)), '', '', 'Ben')));
   w.app.openDebate(fw.id);
-  const backChip = doc.querySelector('#panel .k .chip');
+  const backChip = doc.querySelector('#panel .back');
   check(backChip.textContent === "← Ben's view", 'a debate opened from the shared page: back to Ben\'s view: ' + backChip.textContent);
   backChip.click();
   check(win.location.hash === '#/shared' && doc.querySelector('#panel h1').textContent === 'Shared view', 'back returns to the shared page');
@@ -2649,7 +2698,7 @@ function backLabelTests(win, doc, w) {
   w.app.openBuilder();
   const from = doc.querySelector('#panel h1').firstChild.textContent.trim();
   w.app.openPostulates();
-  const pBack = doc.querySelector('#panel .k .chip');
+  const pBack = doc.querySelector('#panel .back');
   check(pBack.textContent === '← ' + from && from !== 'Back', 'rules of meaning: back label names the source page: ' + pBack.textContent);
   pBack.click();
   check(doc.querySelector('#panel h1').firstChild.textContent.trim() === from, 'rules of meaning: back returns there');
@@ -2674,7 +2723,7 @@ function abortionFrameTests(win, doc) {
   check(doc.getElementById('panel').textContent.includes('accepted (changed to resolve a clash)'), 'frame: My view shows the mark');
   w.route.set('PERMISSIBLE', 0.9);
   w.app.compareWithPosition('abortion', 0);
-  doc.querySelector('#panel .k .chip').click();
+  doc.querySelector('#panel .back').click();
   check(w.ui.other && doc.getElementById('panel').textContent.includes('End comparison'), 'frame: ← Atlas keeps the comparison');
   appFrame.style.width = '390px';
   void appFrame.offsetWidth;
@@ -2732,7 +2781,7 @@ function phoneTests(win, doc) {
   check(win.matchMedia('(max-width: 700px)').matches && doc.body.classList.contains('nomap') && !shown('map') &&
     doc.getElementById('mapToggle').getAttribute('aria-pressed') === 'false', 'phone: no map while a debate is answered: ' +
     [win.matchMedia('(max-width: 700px)').matches, doc.body.className, win.innerWidth, w.app.path]);
-  check(shown('viewMenu') && !shown('themeSelect') && !shown('projectorToggle') && menu.getAttribute('aria-expanded') === 'false', 'phone: one View button');
+  check(shown('viewMenu') && shown('mapToggle') && !shown('zoomIn') && !shown('themeSelect') && !shown('projectorToggle') && menu.getAttribute('aria-expanded') === 'false', 'phone: Menu and Map; no zoom buttons');
   menu.click();
   check(menu.getAttribute('aria-expanded') === 'true' && shown('themeSelect') && shown('projectorToggle') && menu.getAttribute('aria-controls') === 'viewItems', 'phone: View opens the menu');
   menu.click();
@@ -2745,7 +2794,13 @@ function phoneTests(win, doc) {
   appFrame.style.width = '1000px';
   void appFrame.offsetWidth;
   w.app.openDebate(fw.id);
-  check(!doc.body.classList.contains('nomap') && shown('viewMenu') && shown('projectorToggle') && !shown('themeSelect'), 'wide: map, View and projector buttons; the theme choice only in the View menu');
+  check(!doc.body.classList.contains('nomap') && shown('viewMenu') && !shown('projectorToggle') && !shown('themeSelect') &&
+    !shown('mapToggle') && shown('zoomIn'), 'wide (less is more): the bar holds Menu only; + and − at the map corner; the rest in the Menu');
+  menu.click();
+  check(shown('projectorToggle') && shown('themeSelect') && shown('mapItem') && shown('partyBtn') &&
+    [...doc.querySelectorAll('#viewItems > button')].map(b => b.textContent).slice(0, 6).join() === 'Big questions,My view,Party,Map legend,Class view & lesson plan,Lab',
+    'wide: the Menu holds Big questions, My view, Party, Map legend, Class view, Lab, the theme, projector mode and the map');
+  menu.click();
   w.app.home();
 }
 
@@ -2785,11 +2840,13 @@ function answersLinkTest(win, doc, w, copied) {
   nameBox.value = 'Lea';
   nameBox.dispatchEvent(new win.Event('input'));
   Object.defineProperty(win.navigator, 'share', { value: undefined, configurable: true });
-  const send = doc.querySelector('#panel .share-answers button.send');
+  doc.querySelector('#panel .payoff button.send-open').click();  // the Send sheet opens; Copy link is its primary
+  const send = doc.querySelector('#panel dialog.send-sheet[open] button.send');
   send.click();
   const t = win.parseThread('#' + copied().split('#')[1]);
   check(t && t.debate === fw.id && t.people.length === 1 && t.people[0].name === 'Lea' && classLine(copied())?.at(-1).name === 'Lea' &&
     win.localStorage.atlasViewName === 'Lea' && send.nextElementSibling.textContent.startsWith('Copied'), 'frame: the result page copies a named link: ' + copied());
+  send.closest('dialog').close();
 }
 
 // The week-of-use round in the running site: clear with confirm and Undo, Make this my view,
@@ -2925,7 +2982,7 @@ function inputTests(win, doc, w) {
 // Escape closes the Nuance choices and an open definition; the focus goes back to the control.
 // Item 4: the back button of a debate or overview returns to the page it was opened from, by name.
 function backTests(win, doc, h1) {
-  const w = win.eval('({ app, route })'), backChip = () => doc.querySelector('#panel .k .chip');
+  const w = win.eval('({ app, route })'), backChip = () => doc.querySelector('#panel .back');
   w.app.openHub('goodlife');
   w.app.openDebate('hedonism');
   check(backChip().textContent === '← What makes a life good?', 'frame: back from a debate opened from a hub names the hub: ' + backChip().textContent);
@@ -2957,7 +3014,7 @@ function backTests(win, doc, h1) {
 // over the map never cover the back button; the Map button works at every width and reads in the light theme.
 function projectorTests(win, doc) {
   const w = win.eval('({ app })'), panelEl = doc.getElementById('panel'), toggle = doc.getElementById('projectorToggle');
-  const backRect = () => doc.querySelector('#panel .k .chip').getBoundingClientRect();
+  const backRect = () => doc.querySelector('#panel .back').getBoundingClientRect();
   const clear = () => ['viewMenu', 'projectorToggle', 'mapToggle'].map(id => doc.getElementById(id)).filter(el => el.offsetParent)
     .every(el => !overlapsOf(rectBox(el.getBoundingClientRect()), rectBox(backRect())));
   w.app.openOverview(fw.id);
@@ -2972,7 +3029,9 @@ function projectorTests(win, doc) {
   win.toggleProjector();
   check(!doc.body.classList.contains('projector') && doc.getElementById('map').offsetParent && !win.localStorage.atlasProjector, 'frame: projector mode off');
   const mapBtn = doc.getElementById('mapToggle');
-  check(mapBtn.offsetParent, 'frame: the Map button shows at desktop width');
+  win.toggleViewMenu();
+  check(!mapBtn.offsetParent && doc.getElementById('mapItem').offsetParent && doc.getElementById('mapItem').getAttribute('aria-pressed') === 'true', 'frame: at desktop width the map switch is in the Menu (less is more)');
+  win.closeMenus();
   for (const width of ['1000px', '500px']) {
     appFrame.style.width = width;
     win.toggleMap();
@@ -3040,6 +3099,8 @@ function hexMapTests(win, doc) {
   w.app.home();
   settle();
   const fieldHits = () => m.hits.filter(h => !h.id), debateHits = () => m.hits.filter(h => h.id);
+  Object.assign(m.cam, { ...m.centre(), s: 0.15 });  // the far zoom (a phone's fit; a laptop's fit is mid)
+  m.draw();
   check(m.level() === 'out' && fieldHits().length === ATLAS.fields.length && !debateHits().length, 'hex map: zoomed out, the field names and no debate names');
   Object.assign(m.cam, { ...m.pos.debate.freewill, s: 0.5 });
   m.draw();
@@ -3047,7 +3108,7 @@ function hexMapTests(win, doc) {
   check(m.level() === 'mid' && names.length >= 4 && names.every((a, i) => names.every((b, j) => i === j || !overlapsOf(a, b))) &&
     fieldHits().every(f => names.every(b => !overlapsOf(f, b))), 'hex map: mid zoom, debate names that do not overlap: ' + names.length);
   const L = m.lamps(performance.now() + 1000);
-  check(Object.values(L.state).every(x => x === 'fog') && L.start === win.eval('FIRST_DEBATE'), 'hex map: before any answer every debate is in the fog; the start is suggested');
+  check(Object.values(L.state).every(x => x === 'fog') && !('start' in L), 'hex map: before any answer every debate is in the fog; no suggested start');
   check(pixelNear(m, offCentre(m, 'freewill', 0.4), win.eval('PAL.fog')), 'hex map: a debate in the fog has a pale mark');
   lampTests(win, m, w, settle);
   closeTests(win, m, w, settle);
@@ -3100,11 +3161,13 @@ function compareMapTests(win, m, w, settle) {
   const L = m.lamps(), at = id => m.screen(m.pos.debate[id]);
   check(L.friend.has(fw.id) && L.friend.has(th.id) && L.state.theology === 'lit', 'hex map: the friend\'s debates in a comparison');
   check(L.split.has(th.id) && !L.split.has('mind'), 'hex map: after a comparison the split debates are marked');
+  const ring = (id, k) => ({ x: at(id).x, y: at(id).y - k * m.cam.s * win.eval('HEX') * m.dpr });
+  Object.assign(m.cam, { ...m.pos.debate[fw.id], s: 0.6 });  // clean design: free will and theology are farther apart
+  settle();
+  check(pixelNear(m, ring(fw.id, 0.8), win.eval('PAL.friend')), 'hex map: the friend\'s debate is an outlined hex in the friend colour');
   Object.assign(m.cam, { ...m.pos.debate.theology, s: 0.6 });
   settle();
-  const ring = (id, k) => ({ x: at(id).x, y: at(id).y - k * m.cam.s * win.eval('HEX') * m.dpr });
-  check(pixelNear(m, ring(fw.id, 0.8), win.eval('PAL.friend')), 'hex map: the friend\'s debate is an outlined hex in the friend colour');
-  check(pixelNear(m, offCentre(m, th.id, 0.5), win.eval('PAL.me')) && pixelNear(m, ring(th.id, 0.9), win.eval('PAL.friend')), 'hex map: a debate both answered has fill and ring');
+  check(pixelNear(m, offCentre(m, th.id, 0.5), win.eval('PAL.me')) && !pixelNear(m, ring(th.id, 0.9), win.eval('PAL.friend')), 'hex map: a debate both answered and split: its fill, one ring (crimson, not also the friend ring)');
   check(pixelNear(m, ring(th.id, 0.97), win.eval('PAL.crimson')), 'hex map: the Crimson Hexagon on a split debate');
   w.app.endCompare();
 }
@@ -3163,11 +3226,22 @@ const overlapsOf = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 <
 
 function escapeTests(w, doc, key) {
   w.app.openDebate(fw.id);
-  const nu = [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'More options…');
+  const nu = [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'More options'), box = () => doc.getElementById(nu.getAttribute('aria-controls'));
   nu.click();
-  nu.nextElementSibling.querySelector('button').focus();
+  box().querySelector('button').focus();
   key(doc.activeElement, 'Escape');
-  check(nu.nextElementSibling.hidden && nu.getAttribute('aria-expanded') === 'false' && doc.activeElement === nu, 'frame: Escape closes Nuance, focus back on it');
+  check(box().hidden && nu.getAttribute('aria-expanded') === 'false' && doc.activeElement === nu && nu.textContent === 'More options', 'frame: Escape closes More options, focus back on it');
+  doc.getElementById('viewMenu').click();
+  check(!doc.getElementById('viewItems').hidden && doc.activeElement === doc.querySelector('#viewItems button'), 'frame: Menu opens, focus on its first item');
+  key(doc.activeElement, 'Escape');
+  check(doc.getElementById('viewItems').hidden && doc.activeElement === doc.getElementById('viewMenu') && doc.getElementById('viewMenu').getAttribute('aria-expanded') === 'false',
+    'frame: Escape closes the Menu, focus back on it');
+  const more = doc.querySelector('#panel .more-btn');
+  more.click();
+  check(!doc.getElementById(more.getAttribute('aria-controls')).hidden && [...doc.querySelectorAll('#panel .debate-menu button')].map(b => b.textContent).join() ===
+    `Overview,Essay brief,Positions,More about this claim,${seminarQuestions(ATLAS, fw).length ? 'Questions for discussion,' : ''}Copy link` && more.getAttribute('aria-expanded') === 'true', 'frame: ⋯ opens the debate menu');
+  doc.body.click();
+  check(doc.getElementById(more.getAttribute('aria-controls')).hidden && more.getAttribute('aria-expanded') === 'false', 'frame: a click elsewhere closes ⋯');
   w.app.showClaim(fwOrder[0]);
   const word = [...doc.querySelectorAll('#panel .w')].find(b => b.checkVisibility());
   word.click();
@@ -3185,7 +3259,7 @@ function clashTest(w, doc, h1) {
   w.app.ask('SOURCE');
   w.app.answer(0.1);
   const alert = doc.getElementById('alert').textContent;
-  check(alert.startsWith('These answers cannot all be right. Pick one to give up: Accepted: «') && doc.activeElement === h1() && h1().classList.contains('clash-head'),
+  check(alert.startsWith('These answers cannot all hold. Pick one to give up: Accepted: «') && doc.activeElement === h1() && h1().classList.contains('clash-head'),
     'frame: the clash goes to the alert region, focus on its title: ' + alert);
   w.app.undoAnswer();
 }
@@ -3230,17 +3304,17 @@ check(claimShort('PAP') === 'the Test Argument' && claimListHTML('PAP').includes
 Object.assign(ATLAS, gKeep);
 // 3. Big-question hubs: the God card opens a page with the debates on God.
 const gHub = hubView(ATLAS, fresh(), 'god'), gGod = hubDebates(ATLAS, ['theology', 'ontological', 'sufficient_reason', 'finetuning', 'moral_argument', 'wager']);
-check(homeView(ATLAS, fresh()).includes(`app.openHub('god')`) && gDom(gHub).querySelector('h1').textContent === 'Does God exist?' &&
+check(hubsView(ATLAS, fresh()).includes(`app.openHub('god')`) && gDom(gHub).querySelector('h1').textContent === 'Does God exist?' &&
   gGod.length && gGod.every(d => gHub.includes(`app.openDebate('${d.id}')`) && gHub.includes(prose(d.question))), 'God hub lists its debates with their questions');
 check(HUBS.every(([key]) => gDom(hubView(ATLAS, fresh(), key)).querySelectorAll('.def').length), 'every hub lists debates');
 // 5. Plainer interface words.
 const gHome = flat(homeView(ATLAS, fresh())), gQ = flat(questionView(ATLAS, fresh(), fw, claimOrder(fw)[0]));
 const gLab = flat(labView());
-check(['a check that the answers fit together', 'the votes, the claims with the most disagreement'].every(w => gHome.includes(w)) &&
+check(ATLAS.fields.every(f => gHome.includes(f)) &&
   ['Basic words (base notions)', 'Disputed ideas', 'Rules of meaning'].every(w => gLab.includes(w)) &&
   ![gHome, gLab].some(t => /Nuance|Meaning postulates|Contested concepts|coherence check|tallies|divisive/.test(t)), 'home and Lab: plain words');
 myStatements = [{ tokens: [{ atom: 'D' }], p: 0.9 }];
-check(gQ.includes('More options…') && !gQ.includes('Nuance') && flat(countOwnBlock(null)).includes("Also count what this view's own statements imply"), 'question: plain words');
+check(gQ.includes('More options') && !gQ.includes('Nuance') && flat(countOwnBlock(null)).includes("Also count what this view's own statements imply"), 'question: plain words');
 myStatements = [];
 check(flat(notionsView('')).includes('Basic words (base notions)') && flat(contestedView()).includes('Disputed ideas') && flat(postulatesView()).includes('Rules of meaning'),
   'page titles in plain words');
@@ -3251,23 +3325,21 @@ check(gClass.includes('Votes per claim') && gClass.includes('Claims with the mos
 // 1. The result page: a name field (the name of My view) and «Send» at the top.
 { const keepName = myViewName;
   myViewName = 'Lea';
-  const tRes = gDomOf(resultView(ATLAS, positionRoute(fw, fw.positions[0]), fw)), tShare = tRes.querySelector('.share-answers');
-  const tBtn = [...tRes.querySelectorAll('button')].find(b => b.textContent === 'Send');
-  check(tShare && tBtn && tShare.contains(tBtn) && tShare.querySelector('input#shareName').value === 'Lea' && tRes.querySelector('label[for="shareName"]') &&
-    tBtn.getAttribute('onclick') === "app.send('freewill', this)" && tRes.querySelectorAll('button.send').length === 1 && !tShare.previousElementSibling?.matches('h2'), 'result page: name and copy-link action at the top');
-  // Round 31 (was round 15): the share row right under the headline, inside the card, above Next and the rest.
-  const tHtml = tRes.innerHTML, tPay = tRes.querySelector('.payoff');
-  check(tHtml.indexOf('Where this view lands') < tHtml.indexOf('share-answers') && tHtml.indexOf('share-answers') < tHtml.indexOf('next-debate') &&
-    tHtml.indexOf('share-answers') < tHtml.indexOf('>Accepted:') && tHtml.indexOf('share-answers') < tHtml.indexOf('class="q"') &&
-    tPay.parentElement === tRes && tShare.parentElement === tPay && tShare.previousElementSibling?.matches('.name, .pos-big, .closest, .nearest-named, .extras, .version') &&
-    tShare.querySelector('.share-row').contains(tBtn) && tShare.querySelector('.share-row').contains(tShare.querySelector('input#shareName')),
-    'result page: the headline, then the share row, then Next and the rest: ' + tShare?.previousElementSibling?.className);
+  const tRes = gDomOf(resultView(ATLAS, positionRoute(fw, fw.positions[0]), fw)), tOpen = tRes.querySelector('.payoff button.primary.send-open'), tSheet = tRes.querySelector('dialog.send-sheet');
+  const tBtn = tSheet?.querySelector('button.send');
+  check(tOpen?.textContent === 'Send to a friend' && tBtn && tBtn.textContent === 'Copy link' && tSheet.querySelector('input#shareName').value === 'Lea' && tSheet.querySelector('label[for="shareName"]') &&
+    tBtn.getAttribute('onclick') === "app.send('freewill', this)" && tRes.querySelectorAll('button.send').length === 1 && tRes.querySelectorAll('button.primary:not(dialog *)').length === 1,
+    'result page: Send to a friend is the one primary; the name and Copy link in its sheet');
+  const tHtml = tRes.innerHTML, tLead = tRes.querySelector('.payoff .name, .payoff .pos-big');
+  check(tLead && tHtml.indexOf(tLead.outerHTML.slice(0, 30)) < tHtml.indexOf('send-open') && tHtml.indexOf('send-open') < tHtml.indexOf('next-debate') &&
+    tHtml.indexOf('next-debate') < tHtml.indexOf('All answers and details') && tHtml.indexOf('All answers and details') < tHtml.indexOf('>Accepted<'),
+    'result page: the landing, then Send, then Next, then «All answers and details»');
   myViewName = keepName; }
 // 2. Run a lesson: four steps and a 45-minute plan under «For teachers».
-{ const tHome = gDomOf(homeView(ATLAS, fresh())), tLesson = tHome.querySelector('.lesson');
+{ const tHome = gDomOf(classView([], '')), tLesson = tHome.querySelector('.lesson');
   const tMinutes = [...(tLesson?.querySelectorAll('ul.plan li') || [])].map(li => +li.textContent.match(/^(\d+) minutes/)[1]);
-  check(tLesson?.querySelector('h3').textContent === 'Run a lesson' && tLesson.querySelectorAll('ol.steps li').length === 4 &&
-    tMinutes.reduce((a, b) => a + b, 0) === 45 && !/\byou(r)?\b/i.test(tLesson.textContent), 'home: Run a lesson, 4 steps and 45 minutes: ' + tMinutes); }
+  check(tLesson?.querySelector('h2').textContent === 'Run a lesson' && tLesson.querySelectorAll('ol.steps li').length === 4 &&
+    tMinutes.reduce((a, b) => a + b, 0) === 45 && !/\byou(r)?\b/i.test(tLesson.textContent), 'Class view: Run a lesson, 4 steps and 45 minutes: ' + tMinutes); }
 // 4. The overview note: no claim about classic names when no position is named.
 { const tNone = overviewPositions({ positions: [{ name: 'hard determinism', drop: [fw.claims[0]], named: false }, { name: 'a variant', drop: [fw.claims[1]], named: false }] });
   const tSome = overviewPositions({ positions: [{ name: 'hard determinism', drop: [fw.claims[0]], named: true }, { name: 'a variant', drop: [fw.claims[1]], named: false }] });
@@ -3310,9 +3382,9 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
     if (!sHit && !r1.asPrinciple(c) && !r1.compatible(fw).length && closestPosition(r1, fw)?.p === p) sHit = { p, c, r1 };
   }
   const sPay = gDomOf(payoffCard(ATLAS, sHit.r1, fw)).querySelector('.payoff'), sHead = sPay.querySelector('.closest');
-  const sFold = [...sPay.querySelectorAll('details.fold')].find(x => x.querySelector('summary').textContent === 'Where this view differs');
+  const sFold = sPay.querySelector('.landing-diff');  // less is more: «1 difference from this position» opens it in place
   check(sHead && flat(sHead.textContent) === `Closest to ${quoted(sentenceCase(sHit.p.name))} (1 answer differs)` && sPay.firstElementChild === sHead &&
-    (!sHit.p.plain || sPay.querySelector('.pos-plain')) && sFold && !sFold.open && flat(sFold.textContent).includes(claimText(sHit.c).replace(/\.$/, '')) &&
+    (!sHit.p.plain || sPay.querySelector('.pos-plain')) && sFold && sFold.hidden && flat(sFold.textContent).includes(claimText(sHit.c).replace(/\.$/, '')) &&
     !flat(resultView(ATLAS, sHit.r1, fw)).includes('No exact position'), 'closest: one extra rejection leads with the named position: ' + (sHead && flat(sHead.textContent)));
   check(classClusters([{ label: 'A', route: sHit.r1 }, { label: 'B', route: sFar }], fw).map(g => g.label).join('|') ===
     `Closest to ${quoted(sentenceCase(sHit.p.name))} (1 answer differs)|${landingText(sFar, fw, true)}` && /^(Closest to «[^»]+» \(\d+ answers differ\)|Contains a contradiction)$/.test(landingText(sFar, fw, true)),
@@ -3329,11 +3401,11 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   check([...sQv.querySelectorAll('.pos-label')].every(x => x.textContent.split('«').length - 1 <= 2), 'compatible positions: no wall of quoted claims');
   check((flat(resultView(ATLAS, sFar, fw)).match(/except/g) || []).length <= 1, 'result: at most one «except»'); }
 // 3. Question screen: «Built from» and the reject note in a closed fold; the entail box is not red.
-{ const sCq = gDomOf(questionView(ATLAS, fresh(), fw, 'CONSEQ'));
+{ const sCq = gDomOf(claimView(ATLAS, fresh(), 'CONSEQ'));
   const sHow = [...sCq.querySelectorAll('details.fold')].find(x => x.querySelector('summary').textContent === 'How this claim is built');
-  const sBuilt = [...sCq.querySelectorAll('h2')].find(h => h.textContent === 'Built from');
-  check(sHow && !sHow.open && sBuilt && sHow.contains(sBuilt) && sHow.contains(sCq.querySelector('.reject-line')) &&
-    sCq.innerHTML.indexOf('How this claim is built') > sCq.innerHTML.indexOf('>Accept<'), 'question: Built from and the reject note folded, after the buttons');
+  const sBuilt = [...sCq.querySelectorAll('h3')].find(h => h.textContent === 'Built from');
+  check(sHow && !sHow.open && sBuilt && sHow.contains(sBuilt) && sCq.querySelector('.reject-line') && !questionView(ATLAS, fresh(), fw, 'CONSEQ').includes('How this claim is built') &&
+    sCq.innerHTML.indexOf('How this claim is built') > sCq.innerHTML.indexOf('>Accept<'), 'claim card (less is more: moved from the question page): Built from folded, after the buttons');
   const sR = fresh(); sR.answer('DETERM', 0.1);
   const sBox = gDomOf(questionView(ATLAS, sR, fw, 'CONSEQ')).querySelector('.bound');
   check(sBox && !sBox.matches('.alert') && !gDomOf(questionView(ATLAS, sR, fw, 'CONSEQ')).querySelector('.alert'), 'question: the entail box is neutral');
@@ -3352,8 +3424,8 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
 // 6. Position counts in one format (round 28: named views count names): "23 positions (10 named views)",
 // parts as "5 of 23 positions (2 of 10 named views)"; headings "Positions (23, 10 named views)".
 { const sN = namedViews(fw.positions), sAll = `${fw.positions.length}, ${sN} named views`;
-  const sHeads = [...gDomOf(questionView(ATLAS, fresh(), fw, claimOrder(fw)[0])).querySelectorAll('h2')].map(h => h.textContent);
-  check(sHeads.includes(`Compatible positions (${sAll})`) && overviewView(ATLAS, fresh(), fw).includes(`Positions (${sAll})`) &&
+  const sHeads = [...gDomOf(overviewView(ATLAS, fresh(), fw)).querySelectorAll('h2')].map(h => h.textContent);
+  check(overviewView(ATLAS, fresh(), fw).includes(`Positions (${sAll})`) &&
     positionCount(fw.positions.slice(0, 3), fw.positions) === `3 of ${fw.positions.length} positions (${namedViews(fw.positions.slice(0, 3))} of ${sN} named views)`,
     'position counts: one format: ' + sHeads.join(' | ')); }
 
@@ -3541,8 +3613,8 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   check(inText.includes('Ben has 8 answers.') && !/\b0 /.test(inText) && !inText.includes('atlas claim') && !inText.includes('principle') &&
     inBtns.indexOf('Compare now') < inBtns.indexOf('Make this my view') && wkDom(inHtml).querySelector('button.acc').textContent === 'Compare now', 'incoming page: ' + inText.slice(0, 300));
 // 6. Share wording.
-  const shareBox = flat(shareAnswersBlock(fresh(), fw));
-  check(shareBox.includes('The name shows with the answers.') && shareBox.includes('where the views differ') && !shareBox.includes('teacher'), 'share wording: ' + shareBox);
+  const shareBox = flat(sendSheet(fresh(), fw, 'Send to a friend', 'primary'));
+  check(shareBox.includes('Name (optional)') && shareBox.includes('Copy link') && shareBox.includes('this view as «') && !shareBox.includes('teacher'), 'share wording (the Send sheet): ' + shareBox);
   myViewName = ''; Object.assign(ui, { other: null, otherOwn: null, otherConcepts: null, otherName: '', otherLabel: null }); }
 
 // ---- Evaluator round (retired engineer: one afternoon, return visit, 2026-11-28) ----
@@ -3551,9 +3623,9 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const eHere = fw.positions.find(p => p.named), eR = positionRoute(fw, eHere), eSpill = ATLAS.debates.filter(d => d !== fw && debateProgress(eR, d).n);
   localStorage.atlasOpened = JSON.stringify({ [fw.id]: 5 });
 // 2. Continue: only opened debates (a finished one as «Done: <position>»); spillover debates absent; no Start here.
-  const eHome = homeView(ATLAS, eR), eCont = flat(eHome.slice(eHome.indexOf('>Continue<'), eHome.indexOf('class="q"')));
-  check(eSpill.length && eCont.includes(`${fw.title} Done: Matches ${quoted(sentenceCase(eHere.name))}`) && eSpill.every(d => !eHome.includes(`aria-label="Resume: ${esc(d.title)}"`) && !eHome.includes(`aria-label="Open: ${esc(d.title)}"`)) &&
-    !eHome.includes('Start here') && eCont.includes(`${nextDebate(ATLAS, eR, fw).title} Next after ${quoted(fw.title)}`), 'continue: opened debates only: ' + eCont.slice(0, 300));
+  const eHome = homeView(ATLAS, eR), eFirst = wkDom(eHome).querySelectorAll('button.continue');
+  check(eSpill.length && eFirst.length === 1 && eFirst[0].textContent === `Continue: ${nextDebate(ATLAS, eR, fw).title}` && !eHome.includes('Start here'),
+    'continue (fields home): one quiet line, the next step after the finished debate: ' + [...eFirst].map(b => b.textContent));
   const eIds = xs => xs.map(d => d.id).sort();
   check(same(debateSplit(eR).played, [fw]) && same(eIds(debateSplit(eR).spill), eIds(eSpill)), 'opened and spillover debates split');
 // 1. My view: «Where this view stands» first; per big question; spillover under a closed fold.
@@ -3574,7 +3646,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const wb = ATLAS.debates.find(d => d.id === 'wellbeing'), eW = fresh();
   wb.claims.forEach(c => eW.answer(c, 0.9));
   const eK = eW.incoherent(wb.claims[0]), eClash = incoherentView(ATLAS, eW, eK), eClashT = flat(eClash);
-  check(eK && (eClash.match(/>Reject this</g) || []).length === eK.items.length && eClash.includes('>Make this less certain<') &&
+  check(eK && (eClash.match(/class="give">Give up</g) || []).length === eK.items.length && eClash.includes('>Make this less certain<') &&
     eClashT.includes(LOWER_NOTE), 'logical clash: Reject this next to Make this less certain: ' + eClashT.slice(0, 300));
   const eLess = eClash.match(/app\.resolve\('(\w+)', (0\.\d+)\)/);
   eW.set(eLess[1], +eLess[2]);
@@ -3607,9 +3679,8 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const eGodK = ATLAS.conflicts.find(k => k.length <= 4 && k.every(c => ATLAS.claims[c].home === 'theology')), eGodR = fresh();
   eGodK.forEach(c => eGodR.answer(c, 0.9));
   [[eIdR, 'ONEONE'], [eGodR, eGodK[0]]].forEach(([r0, c]) => {
-    const k = r0.incoherent(c), dom = gDomOf(incoherentView(ATLAS, r0, k)), lis = [...dom.querySelectorAll('.alert ul.clash-list > li')];
-    check(k && lis.length === k.items.length && lis.every(li => li.querySelector('.btns button')) && dom.querySelectorAll('ul.clash-list').length === 1 &&
-      !dom.querySelector('.def'), 'clash: one list with inline buttons: ' + c);
+    const k = r0.incoherent(c), dom = gDomOf(incoherentView(ATLAS, r0, k)), cards = [...dom.querySelectorAll('.alert button.clash-card')];
+    check(k && cards.length === k.items.length && !dom.querySelector('ul.clash-list') && !dom.querySelector('.def'), 'clash: one card per answer, no second list: ' + c);
   });
 // 9. Personal identity sits under a big question; at most 8 hubs.
   check(HUBS.length <= 8 && HUBS.some(h => h[2].includes('identity')) && HUBS.every(h => hubDebates(ATLAS, h[2]).length === h[2].length), 'identity hub');
@@ -3622,8 +3693,9 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
     eSum.includes('rejects 1 claim (an if-claim):') && same(eCounts, [['Accepted', '1 claim'], ['Leaning towards', '1 claim'], ['Leaning against', '1 claim'], ['Rejected', '1 claim (an if-claim)']]),
     'one count for the summary and the list: ' + JSON.stringify(eCounts));
   Object.assign(window, { route: undefined }); delete window.route;
-  const eQ = gDomOf(questionView(ATLAS, fresh(), fw, claimOrder(fw)[2])).querySelector('details.debate-q');
-  check(eQ && !eQ.open && eQ.querySelector('summary').textContent === fw.question && eQ.textContent.includes(plain(prose(fw.summary)).slice(0, 30)), 'the debate question on every claim, folded');
+  const eQ = gDomOf(questionView(ATLAS, fresh(), fw, claimOrder(fw)[2])), eQ1 = gDomOf(questionView(ATLAS, fresh(), fw, claimOrder(fw)[0]));
+  check(!eQ.querySelector('.debate-q, .lede') && eQ1.querySelector('.lede') && eQ1.querySelector('.background').hidden && eQ1.querySelector('.background').textContent.includes(plain(prose(fw.summary)).slice(0, 30)),
+    'less is more: the question on claim 1 with «Background» in place; later claims show the title only');
   if (keepO === undefined) delete localStorage.atlasOpened; else localStorage.atlasOpened = keepO;
   myViewName = keepName; myStatements = keepMine; }
 
@@ -3665,10 +3737,10 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
     ATLAS.debates.filter(x => x !== fw && debateProgress(rr, x).n < x.claims.length).every(x => share(fw, x) <= share(fw, nd)), 'result: Next is the most related unfinished debate');
   const pv = decodeRoute(encodeRoute(rr)), pvC = nd.claims.find(c => !fw.claims.includes(c)), pvN = nd.claims.filter(c => rr.decided(c)).length + 1;
   pv.answer(pvC, 0.9);
-  check(nextDebate(ATLAS, pv, fw) === nd && flat(nextBlock(ATLAS, pv, fw)) === `Next: ${nd.title} (${pvN} of ${nd.claims.length} answered through shared claims)`, 'Next: n of m answered through shared claims (never opened): ' + flat(nextBlock(ATLAS, pv, fw)));
-  const rHeads = [...rDom.querySelectorAll('h2')].map(h => h.textContent), rBtns = [...rDom.querySelectorAll('button')].map(b => b.textContent);
-  check(rHeads.indexOf('This debate') > rHeads.indexOf('Related debates') && rBtns.indexOf('← Previous claim') > rBtns.indexOf('Essay brief') &&
-    rBtns.indexOf('Essay brief') > rBtns.indexOf('Send') && rBtns.filter(t => t === 'Send').length === 1, 'result: debate controls at the bottom: ' + rHeads);
+  check(nextDebate(ATLAS, pv, fw) === nd && flat(nextBlock(ATLAS, pv, fw)) === `Next: ${nd.title}`, 'Next: no count (less is more): ' + flat(nextBlock(ATLAS, pv, fw)));
+  const rMenu = [...rDom.querySelectorAll('.debate-menu button')].map(b => b.textContent), rBtns = [...rDom.querySelectorAll('button')].map(b => b.textContent);
+  check(same(rMenu, ['Overview', 'Essay brief', 'Positions', ...seminarQuestions(ATLAS, fw).length ? ['Questions for discussion'] : [], 'Copy link']) && !rBtns.includes('← Previous claim') && rDom.querySelectorAll('nav.stepper .step').length === fw.claims.length &&
+    rBtns.filter(t => t === 'Send to a friend').length === 1, 'result: the debate controls in ⋯; the dots revisit claims: ' + rMenu);
 // 6. Shared link: the sharer's answers folded and Compare now off until there is overlap; sides named.
   Object.assign(ui, { other: ben, otherOwn: [], otherConcepts: new Concepts(), otherName: 'Ben', otherLabel: 'Ben' });
   const in0 = wkDom(incomingView(ben, fresh())), in0c = [...in0.querySelectorAll('button')].find(b => b.textContent === 'Compare now');
@@ -3679,16 +3751,17 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   check(!in1c.disabled && !in1.querySelector('#noOverlap') && [...in1.querySelectorAll('h2')].some(h => h.textContent === 'Summary') && !in1.querySelector('details.fold'), 'shared page after an answer in common');
   check(pageName({ path: '#/shared', query: '' }) === "Ben's view", 'back label to the shared page');
   Object.assign(ui, { other: null, otherOwn: null, otherConcepts: null, otherName: '', otherLabel: null });
-// 7, 8. Hub and field lists: claim counts; hubs shorter first (the suggested first debate first); field pages show the question.
+// 7, 8. Hub and field lists: claim counts and shorter first on hubs; field pages show the name and the question only.
   HUBS.forEach(([key, , ids]) => {
     const ds = hubDebates(ATLAS, ids), dom = wkDom(hubView(ATLAS, fresh(), key)), rows = [...dom.querySelectorAll('.def')];
-    const order = ds.filter(d => d.id !== FIRST_DEBATE).map(d => d.claims.length), shown = ownNameFirst(key, HUBS.find(h => h[0] === key)[1], ds);
-    check(order.every((n, i) => !i || order[i - 1] <= n) && (!ids.includes(FIRST_DEBATE) || ds[0].id === FIRST_DEBATE) &&
+    const order = ds.map(d => d.claims.length), shown = ownNameFirst(key, HUBS.find(h => h[0] === key)[1], ds);
+    check(order.every((n, i) => !i || order[i - 1] <= n) &&
       rows.every((x, i) => x.querySelector('.claim-count')?.textContent === countText(shown[i].claims.length, 'claim', 'claims')), 'hub: counts and shorter first (round 37: the own-name debate first): ' + key);
   });
-  const fDom = wkDom(fieldView(ATLAS, fresh(), fw.field)), fDs = ATLAS.debates.filter(d => d.field === fw.field), fRows = [...fDom.querySelectorAll('.def')];
-  check(fRows.length === fDs.length && fRows.every((x, i) => x.querySelector('.claim-count')?.textContent === countText(fDs[i].claims.length, 'claim', 'claims') &&
-    x.querySelector('.hubq')?.textContent === plain(prose(fDs[i].question))), 'field page: counts and the question under each debate');
+  const fDom = wkDom(fieldView(ATLAS, fresh(), fw.field)), fDs = ATLAS.debates.filter(d => d.field === fw.field), fRows = [...fDom.querySelectorAll('ul.field-debates > li')];
+  check(fRows.length === fDs.length && !fDom.querySelector('.claim-count') && fDom.querySelector('h1').textContent === fw.field && fDom.querySelector('.backrow button.back') &&
+    fRows.every((x, i) => x.querySelector(`button[onclick="app.openDebate('${fDs[i].id}')"]`)?.textContent === fDs[i].title &&
+    x.querySelector('.hubq')?.textContent === plain(prose(fDs[i].question))), 'field page: back, title, each debate\'s name over its question, no counts');
 // 9. Search: stop words ignored; trolley finds Double effect in the top 3; at most 2 positions per debate.
   check(wordScore('is there a god').full === 1 && wordScore('what is the trolley').full === 1, 'search: stop words ignored');
   const top3 = [...wkDom(homeResults(ATLAS, 'trolley')).querySelectorAll('button.pick')].slice(0, 3).map(b => b.textContent);
@@ -3703,11 +3776,10 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const pages = ATLAS.debates.slice(0, 40).flatMap(d => d.positions.slice(0, 3).map(p => resultView(ATLAS, positionRoute(d, p), d)));
   check(!pages.some(h => one.test(flat(h))) && !pages.some(h => /restates? rejections/.test(flat(h))), 'plural agreement on result pages (no restates toggle)');
 // 11. Home: Run a lesson folded closed; the name field before the Send button.
-  const home = wkDom(homeView(ATLAS, fresh())), lesson = home.querySelector('.lesson > details.folded');
-  check(lesson && !lesson.open && home.querySelector('.lesson > h3')?.textContent === 'Run a lesson', 'home: Run a lesson is folded closed');
-  const shareRow = wkDom(shareAnswersBlock(fresh(), fw)).querySelector('.share-row'), kids = [...shareRow.children].map(x => x.tagName + (x.id ? '#' + x.id : ''));
-  check(kids.indexOf('INPUT#shareName') < kids.indexOf('BUTTON') && kids.indexOf('LABEL') < kids.indexOf('INPUT#shareName'), 'share row: name field before Send: ' + kids);
-  check(continueRow(fw, 'Done: X', 'Open').includes('class="muted state"'), 'Continue row: the state wraps as one piece');
+  const classPage = wkDom(classView([], null)), lesson = classPage.querySelector('.lesson > details.folded');
+  check(lesson && !lesson.open && classPage.querySelector('.lesson > h2')?.textContent === 'Run a lesson', 'Class view: Run a lesson is folded closed (moved from home)');
+  const shareRow = wkDom(sendRow(fresh(), fw, 'Copy link')).querySelector('.share-row'), order = [...shareRow.querySelectorAll('label, input, button')].map(x => x.tagName);
+  check(order.join() === 'LABEL,INPUT,BUTTON', 'share row: name field before Copy link: ' + order);
   myViewName = keepName; }
 
 // Usability round 19 (essay student).
@@ -3799,7 +3871,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   // Round 36: same answers plus an unforced rejection: "Closest to «X»: the same answers, except this view also rejects «A»"
   // (no change advice); the big headline holds the name only, the short line the handle, the fold the full claim.
   const lewisText = `Closest to ${quoted(sentenceCase(lm.name))}: the same answers, except this view also rejects ${quoted(claimHandle('SOURCEULT'))}`, lewisPay = flat(payoffCard(ATLAS, lewis, fw));
-  const lewisDom = dom(payoffCard(ATLAS, lewis, fw)), lewisFold = [...lewisDom.querySelectorAll('details.fold')].find(x => x.querySelector('summary').textContent === 'Where this view differs');
+  const lewisDom = dom(payoffCard(ATLAS, lewis, fw)), lewisFold = lewisDom.querySelector('.landing-diff');
   check(lewis.dropped('SOURCEULT') && !lewis.compatible(fw).length && landingText(lewis, fw) === lewisText && flat(lewisDom.querySelector('.closest').textContent) === `Closest to ${quoted(sentenceCase(lm.name))}` &&
     flat(lewisDom.querySelector('.match-tail').textContent) === `The same answers, except this view also rejects ${quoted(claimHandle('SOURCEULT'))}.` &&
     lewisFold && flat(lewisFold.textContent).includes(quoted(claimText('SOURCEULT'))) && !lewisPay.includes('This view also rejects') &&
@@ -4124,7 +4196,7 @@ function altTextOrder() {
   check(!notes(resultView(ATLAS, lmR, fw)) && !offNamed(lmR, fw), 'round 26: no note on a named position');
 // Clash screens keep "Pick one to give up".
   const cr = fresh(); ['PSYCH', 'FISSION', 'ONEORIGINAL', 'BRANCH', 'ONEONE'].forEach(c => cr.answer(c, 0.9));
-  check(flat(incoherentView(ATLAS, cr, cr.incoherent('ONEONE'))).includes('Pick one to give up'), 'round 26: clash keeps Pick one to give up');
+  check(flat(incoherentView(ATLAS, cr, cr.incoherent('ONEONE'))).includes('Give one up:'), 'round 26: the clash says «Give one up:»');
 // The closest alternative is described, not advised.
   const altP = fw.positions.find(p => adjacent(fw, p)[0]), alt = flat(alternativeText(ATLAS, fw, altP));
   check(/^Closest alternative: («[^»]+»|A view without a name) (gives up|accepts) .*, unlike this view\./.test(alt) && !/: it |That is this/.test(alt), 'round 26 (round 37 wording): closest alternative: ' + alt);
@@ -4229,7 +4301,6 @@ function altTextOrder() {
   const brief = essayBriefMarkdown(th), briefPos = brief.slice(brief.indexOf('## Positions'), brief.indexOf('## Claims'));
   check([...ov.querySelectorAll('h2')].some(h => h.textContent === 'Positions ' + head) && briefPos.includes(count + '.') &&
     (briefPos.match(/^### /gm) || []).length === 7 && briefPos.includes('Versions (') && /^- \+ fallen-angel defense: (also gives up|keeps) «/m.test(briefPos) &&
-    [...gDomOf(questionView(ATLAS, fresh(), th, claimOrder(th)[0])).querySelectorAll('h2')].some(h => h.textContent === 'Compatible positions ' + head) &&
     ![overviewView(ATLAS, fresh(), th), brief, questionView(ATLAS, fresh(), th, claimOrder(th)[0])].some(h => /25 named|named\)/.test(h)),
     'round 28: one count wording on overview, essay brief and question: ' + briefPos.slice(0, 200));
   const thOpen = mk({ THEISM: 0.9 }), thComp = thOpen.compatible(th);
@@ -4237,14 +4308,14 @@ function altTextOrder() {
     flat28(positionRows(thComp)).split('Versions: ').length - 1 === 5, 'round 28: result: open positions grouped, same count wording: ' + positionCount(thComp));
 // 2. Headlines: base name only; the extras on a small second line behind a toggle; the version small under the name.
   const lm = fw.positions.find(p => p.named && same(p.drop, ['KEEPLAWS'])), lewis = mk(Object.fromEntries(fw.claims.map(c => [c, !['KEEPLAWS', 'SOURCEULT'].includes(c)])));
-  const lPay = gDomOf(payoffCard(ATLAS, lewis, fw)).querySelector('.payoff'), lHead = lPay.querySelector('.closest'), lExtra = lPay.querySelector('details.extras');
+  const lPay = gDomOf(payoffCard(ATLAS, lewis, fw)).querySelector('.payoff');
+  lPay.querySelector('.result-details').remove();  // the lead only (the details list every position)
+  const lHead = lPay.querySelector('.closest'), lExtra = lPay.querySelector('details.extras');
   check(lHead.textContent === `Closest to ${quoted(sentenceCase(lm.name))}` && !lExtra && flat28(lPay.innerHTML).split(sentenceCase(lm.name)).length - 1 === 1,
     'round 28: headline is the base name; one extras line; the name not repeated: ' + flat28(lPay.innerHTML).slice(0, 200));
   const thV = th.positions.find(p => p.named && p.suffix), thR = positionRoute(th, thV), thHead = gDomOf(payoffCard(ATLAS, thR, th));
   check(thHead.querySelector('.pos-name').textContent === sentenceCase(thV.name) && thHead.querySelector('.pos-version').textContent === `Version: + ${thV.suffix}` &&
     landingText(thR, th) === `Matches ${quoted(sentenceCase(thV.name))}`, 'round 28: an exact version: base name, the suffix small under it');
-  const crow = continueRow(th, `Done: ${landingText(thR, th, true)}`, 'Open');
-  check((crow.match(/<button/g) || []).length === 1 && crow.includes(`Done: Matches ${esc(quoted(sentenceCase(thV.name)))}`), 'round 28: Continue: name only, plain text: ' + crow);
 // 3. One distance function: a hard determinist who accepts leeway and rejects a principle (an open contradiction
 // with the Consequence Argument): headline and box agree.
   const hd = fw.positions.find(p => p.named && /^hard determinism/.test(p.name)), hdR = positionRoute(fw, hd);
@@ -4263,7 +4334,7 @@ function altTextOrder() {
     'round 28: entailed lines in claim wording');
 // 6. One "Where this view differs" and no second box under a closest headline.
   const one28 = gDomOf(resultView(ATLAS, hdR, fw));
-  check([...one28.querySelectorAll('summary')].filter(x => x.textContent === 'Where this view differs').length === 1 && !one28.querySelector('.payoff .zero'),
+  check(one28.querySelectorAll('.landing-diff').length === 1 && !one28.querySelector('.payoff .zero'),
     'round 28: one place for the differences');
 // 7. The overview intro: one short line; «Holders also reject» explained only where it shows.
   const noExtra = ATLAS.debates.find(d => d.positions.some(p => p.named) && !d.positions.some(p => p.extra));
@@ -4273,11 +4344,11 @@ function altTextOrder() {
   const ifs = fw.claims.filter(isIfClaim).slice(0, 3), rj = mk({ LEEWAY: false, ...Object.fromEntries(ifs.map(c => [c, DROP])) });
   const rjWant = 'rejects 4 claims (3 of them if-claims)', rjMy = [...gDomOf(answerRows(rj)).querySelectorAll('h3')].find(h => h.textContent === 'Rejected');
   check(viewSummary({ route: rj, concepts: new Concepts(), own: [] }).includes(`This view ${rjWant}: «`) && rjMy?.nextElementSibling.textContent === '4 claims (3 of them if-claims)' &&
-    flat28(resultView(ATLAS, rj, fw)).includes('Rejected: 4 claims (3 of them if-claims)'), 'round 28: one count wording for rejections');
+    [...gDomOf(resultView(ATLAS, rj, fw)).querySelectorAll('h3.sub')].some(h => h.textContent === 'Rejected'), 'round 28: one count wording for rejections (the result page: no count in its label)');
 // 10. One next-debate rule on the result page and on home.
   const nx = nextDebate(ATLAS, lewis, fw), keepO28 = localStorage.atlasOpened;
   localStorage.atlasOpened = JSON.stringify({ [fw.id]: 9 });
-  check(nx && resultView(ATLAS, lewis, fw).includes(`Next: ${esc(nx.title)}`) && flat28(continueBlock(lewis)).includes(`${nx.title} Next after ${quoted(fw.title)}`), 'round 28: one next debate');
+  check(nx && resultView(ATLAS, lewis, fw).includes(`Next: ${esc(nx.title)}`) && flat28(continueBlock(lewis)).includes(`Continue: ${nx.title}`), 'round 28: one next debate');
   if (keepO28 === undefined) delete localStorage.atlasOpened; else localStorage.atlasOpened = keepO28;
 // 11. Clash after word answers: word options with the % in a title; numbers say what they are.
   const w4 = mk({ COGNIT: 0.9, BELIEFNOMOTIVE: 0.9, INTERNAL: 0.3 }), w4h = incoherentView(ATLAS, w4, w4.incoherent('INTERNAL'));
@@ -4290,10 +4361,10 @@ function altTextOrder() {
   check(!offNamed(lewis, fw) && !resultView(ATLAS, lewis, fw).includes(UNNAMED_NOTE) && offNamed(hdR, fw), 'round 28: unnamed note only for unnamed or closest views');
   frameLoaded.then(() => {
     const fdoc = appFrame.contentDocument, box = fdoc.createElement('div');
-    box.innerHTML = continueRow(fw, 'Done: X', 'Open') + `<button class="qcard">Q<span class="badge">2/16</span></button>`;
+    box.innerHTML = `<button class="qcard">Q<span class="badge">2/16</span></button>`;
     fdoc.body.append(box);
     const cs = sel => appFrame.contentWindow.getComputedStyle(box.querySelector(sel)).whiteSpace;
-    check(cs('.row.continue button') === 'nowrap' && cs('.qcard .badge') === 'nowrap', 'round 28: Continue button and badge do not wrap');
+    check(cs('.qcard .badge') === 'nowrap', 'round 28: the badge does not wrap');
     box.remove();
     appFrame.contentWindow.eval('SOUND.accept()');
     check(appFrame.contentWindow.eval('audioContext') === null, 'round 28: no AudioContext before a user gesture');
@@ -4315,10 +4386,9 @@ function altTextOrder() {
   localStorage.atlasOpened = JSON.stringify(Object.fromEntries(ATLAS.debates.map(d => [d.id, 1])));
   const seenNext = flat29(nextBlock(ATLAS, lewis, fw)), seenCards = questionCards(ATLAS, lewis);
   const g = debateProgress(lewis, nx);
-  check(!g.n || viaNext === `Next: ${nx.title} (${g.n} of ${g.m} answered through shared claims)` && seenNext === `Next: ${nx.title} (${g.n} of ${g.m} already answered)`,
-    'round 29: Next says how the answers came: ' + viaNext + ' / ' + seenNext);
-  check(viaCards.includes('answered through shared claims') && !seenCards.includes('answered through shared claims') &&
-    (viaCards.match(/answered through shared claims/g) || []).length === (viaCards.match(/class="badge/g) || []).length, 'round 29: home badges of unopened questions explained');
+  check(g.n >= 0 && viaNext === `Next: ${nx.title}` && seenNext === viaNext, 'less is more: Next has no count: ' + viaNext + ' / ' + seenNext);
+  check(!viaCards.includes('answered through shared claims') && !seenCards.includes('answered through shared claims') && viaCards.includes('class="badge'),
+    'less is more: home badges only (the count line is gone)');
 // 10. Changes in other debates: those opened show; the others wait in a closed fold with their number.
   const [d1, d2, d3] = ATLAS.debates.filter(d => d !== fw).slice(0, 3), shift = d => ({ d, from: '', to: '«X»', done: d.claims.length });
   localStorage.atlasOpened = JSON.stringify({ [d1.id]: 1 });
@@ -4353,21 +4423,21 @@ function altTextOrder() {
 // 11. One sentence for the extras; one Precise wording per list; Accepted and Rejected counted the same way.
   const rp = flat29(resultView(ATLAS, lewis, fw)), rpDom = gDomOf(resultView(ATLAS, lewis, fw));
   const precise = [...rpDom.querySelectorAll('summary')].filter(x => x.textContent === 'Precise wording').length;
-  const acc = fw.claims.filter(c => lewis.accepted.has(c)).length, heads = [...rpDom.querySelectorAll('h2')].map(h => h.textContent);
+  const acc = fw.claims.filter(c => lewis.accepted.has(c)).length, heads = [...rpDom.querySelectorAll('h3.sub')].map(h => h.textContent);
   check(rp.includes(`The same answers, except this view also rejects ${quoted(claimHandle('SOURCEULT'))}.`) && !rp.includes('This view also rejects') && precise <= 3 &&
-    heads.includes(`Accepted: ${acc} claims`) && heads.some(h => /^Rejected: 2 claims( \(.*\))?$/.test(h)), 'round 29: extras sentence, one precise fold per list, counts: ' + precise + ' ' + heads.join('|'));
+    acc && heads.includes('Accepted') && heads.includes('Rejected'), 'round 29: extras sentence, one precise fold, labels without counts: ' + precise + ' ' + heads.join('|'));
   check(!continueBlock(positionRoute(fw, fw.positions.find(p => !p.named))).includes(UNNAMED_NOTE), 'round 29: no unnamed note on home'); }
 // ---- Usability round 30 (mixed panel: screen reader, debate coach, phone) ----
 { const flat30 = h => plain(h).replace(/\s+/g, ' '), mk = ans => { const r = fresh(); Object.entries(ans).forEach(([c, v]) => r.answer(c, v)); return r; };
   const far = mk(Object.fromEntries(fw.claims.map(c => [c, !farRejects.includes(c)]))), farPay = gDomOf(payoffCard(ATLAS, far, fw));
 // 3. No heading inside a summary: the heading stands before its fold, the summary is a plain label.
   const res30 = gDomOf(resultView(ATLAS, positionRoute(fw, fw.positions[0]), fw)), cmpHead = [...res30.querySelectorAll('h2.k')].find(h => h.textContent === 'Compare with a position');
-  const home30 = gDomOf(homeView(ATLAS, fresh()));
+  const home30 = gDomOf(homeView(ATLAS, fresh())), class30 = gDomOf(classView([], ''));
   check(cmpHead?.nextElementSibling?.matches('details.folded') && cmpHead.nextElementSibling.querySelector(':scope > summary').textContent === 'Show the positions' &&
-    home30.querySelector('.lesson > h3 + details.folded > summary')?.textContent === 'Show the steps and a lesson plan' &&
-    ![res30, home30].some(b => b.querySelector('summary h1, summary h2, summary h3, summary h4')), 'round 30: headings stand before their folds');
+    class30.querySelector('.lesson > h2 + details.folded > summary')?.textContent === 'Show the steps and a lesson plan' &&
+    ![res30, home30, class30].some(b => b.querySelector('summary h1, summary h2, summary h3, summary h4')), 'round 30: headings stand before their folds');
 // 5. One sentence for no exact match; the lists say what they hold; no position at all: the incomplete-list note.
-  const farText = flat30(farPay.innerHTML), rows = [...farPay.querySelectorAll('.row')].map(x => flat30(x.textContent));
+  const farText = flat30(farPay.innerHTML), rows = [...farPay.querySelectorAll('.row')].filter(x => x.querySelector('.m')?.textContent === '◇').map(x => flat30(x.textContent));
   check((farText.match(/no named position/gi) || []).length === 1 && rows.length && rows.every(t => /\(\d answers differ\)\. Differs on: «/.test(t)) &&
     !/, and also rejects|Nearest named|nearest named/.test(farText) && rows.some(t => / Also rejects: «/.test(t)), 'round 30: far view: one no-match sentence, labelled lists: ' + farText.slice(0, 400));
   const allYes = mk(Object.fromEntries(fw.claims.map(c => [c, 0.9]))), pi = ATLAS.debates.find(d => d.id === 'identity');
@@ -4408,7 +4478,7 @@ function altTextOrder() {
     !/total/i.test(cards.textContent), 'round 30: big-question badge counts distinct claims: ' + b30?.title);
   const search30 = home30.querySelector('input.search');
   // Round 36: a short placeholder; the aria-label keeps the full description.
-  check(search30.placeholder === 'Search the atlas' && search30.getAttribute('aria-label') === 'Search debates, terms, positions, claims and base notions', 'round 30/36: search placeholder and label: ' + search30.placeholder);
+  check(search30.placeholder === 'Search' && search30.getAttribute('aria-label') === 'Search debates, terms, positions, claims and base notions', 'round 30/36: search placeholder and label: ' + search30.placeholder);
   check(COPIED_NOTE.endsWith('press «Compare now».'), 'round 30: the copy note names «Compare now»'); }
 { const pd = ATLAS.debates.find(d => d.id === 'panpsychism');
   check(JSON.stringify(partClaim(['not', ['atom', 'Ny']], pd, null)) === JSON.stringify({ c: 'NOEMERGENCE', p: 0.9 }) && partClaim(['atom', 'Ny'], pd, null).p === DROP,
@@ -4881,30 +4951,29 @@ function altTextOrder() {
   storeThread(t2);
   // Landing header: names, the question, the answers hidden in a closed fold.
   const head = gDomOf(threadHeader(fresh(), fw));
-  check(flat(head.querySelector('.thread-head > div').innerHTML) === `«Alice» and «Ben» answered ${quoted(fw.question)}. Answer it to see where the views differ.` &&
-    !head.querySelector('details.their-answers').open && head.querySelector('details.their-answers > summary').textContent === 'Show their answers' &&
-    head.querySelectorAll('details.their-answers td.answer').length === 2 * fw.claims.length, 'landing: header text, answers folded: ' + flat(head.innerHTML).slice(0, 160));
+  const headBtn = head.querySelector('.thread-head > button.reveal'), headBox = head.querySelector('.their-answers');
+  check(flat(headBtn.textContent) === '«Alice» and «Ben» answered this. Answer to compare.' && headBtn.getAttribute('aria-expanded') === 'false' && headBox.hidden &&
+    head.querySelectorAll('.their-answers td.answer').length === 2 * fw.claims.length, 'landing: one line, their answers hidden until the line is tapped: ' + flat(head.innerHTML).slice(0, 160));
   storeThread({ debate: 'freewill', people: [{ name: 'Dee', code: codeA }, { name: 'Eve', code: codeA }, { name: 'Cy', code: codeA }] });
-  check(flat(threadHeader(fresh(), fw)).startsWith('«Alice», «Ben» and 2 more answered «Can we'), 'landing: «A», «B» and 2 more (this view left out by name): ' + flat(threadHeader(fresh(), fw)).slice(0, 60));
+  check(flat(threadHeader(fresh(), fw)).startsWith('«Alice», «Ben» and 2 more answered this.'), 'landing: «A», «B» and 2 more (this view left out by name): ' + flat(threadHeader(fresh(), fw)).slice(0, 60));
   const qPage = gDomOf(questionView(ATLAS, fresh(), fw, claimOrder(fw)[0]));
-  check(qPage.querySelector('h1').nextElementSibling?.matches('.thread-head') && qPage.querySelector('.claim-count') && !threadHeader(fresh(), ATLAS.debates.find(d => d.id === 'mind')),
-    'landing: header right under the title, first claim on the page; other debates without');
+  check(qPage.querySelector('h1').previousElementSibling?.matches('.thread-head') && qPage.querySelector('nav.stepper[aria-label="Claim 1 of ' + fw.claims.length + '"]') && !threadHeader(fresh(), ATLAS.debates.find(d => d.id === 'mind')),
+    'landing: the line right above the title, first claim on the page; other debates without');
   // Payoff: a line per person, the table of disputed claims, two buttons; one Send on the page.
   localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Alice', code: codeA }, { name: 'Ben', code: codeB }] });
-  const res = gDomOf(resultView(ATLAS, rA, fw)), lines = [...res.querySelectorAll('.thread-payoff > .person-line')].map(x => flat(x.innerHTML).replace(/^·\s*/, ''));
-  check(res.querySelector('h2')?.textContent === 'Where the views differ' && lines[0] === '«Alice»: agrees on everything here.' &&
-    lines[1] === `«Ben»: differs on ${disagreements(rA, rB).filter(c => fw.claims.includes(c)).length} of ${countText(fw.claims.filter(c => rA.decided(c) && rB.decided(c)).length, 'decided claim', 'decided claims')}; the main split: ${quoted(capital(claimText(mainSplit(rA, rB, fw))))}.`,
-    'payoff: one plain line per person: ' + lines.join(' | '));
-  const heads = [...res.querySelectorAll('.thread-table thead th')].map(x => x.textContent), dRows = res.querySelectorAll('.thread-table tbody tr');
-  check(heads.join() === 'Claim,This view,Alice,Ben' && dRows.length === disagreements(rA, rB).filter(c => fw.claims.includes(c)).length &&
-    [...dRows].every(r => /accepts|rejects/.test(r.textContent)), 'payoff: who accepts and rejects the disputed claims: ' + heads);
-  const pBtns = [...res.querySelectorAll('.thread-payoff button')].map(b => b.textContent);
-  check(pBtns.join() === 'Send to the group,Explore nearby debates' && res.querySelectorAll('button.send').length === 1 && !res.querySelector('.share-answers') &&
-    res.querySelector('.thread-payoff input#shareName'), 'payoff: Send to the group and Explore nearby debates; one Send: ' + pBtns);
+  const res = gDomOf(resultView(ATLAS, rA, fw)), nSplit = disagreements(rA, rB).filter(c => fw.claims.includes(c)).length;
+  check(flat(res.querySelector('h2.grid-head')?.textContent) === `The views split most on ${quoted(claimHandle(groupSplit(fw, [{ route: rA }, { route: rA }, { route: rB }])))}.`,
+    'payoff: one headline: ' + flat(res.querySelector('h2.grid-head')?.textContent));
+  const heads = [...res.querySelectorAll('.thread-table thead th')].map(x => x.textContent), dRows = res.querySelectorAll('.thread-table tbody tr:not(.lands-row)');
+  check(nSplit && heads.join() === 'Claim,This view,Alice,Ben' && dRows.length === fw.claims.filter(c => rA.decided(c) || rB.decided(c)).length &&
+    res.querySelectorAll('.thread-table tr.main').length === 1 && res.querySelector('.thread-table tr.lands-row'), 'payoff: the grid of every answered claim, the main split, where each lands: ' + heads);
+  const pBtns = [...res.querySelectorAll('.thread-payoff > .lead-action > button, .thread-payoff > .btns button')].map(b => b.textContent);
+  check(pBtns.join() === 'Send to the group,Explore nearby debates' && res.querySelectorAll('button.send').length === 1 && res.querySelectorAll('button.primary:not(dialog *)').length === 1 &&
+    res.querySelector('.thread-payoff dialog input#shareName') && res.querySelector('.own-result[hidden] .payoff'), 'payoff: Send to the group (the primary) and Explore nearby debates; this view\'s result behind a line: ' + pBtns);
   localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Alice', code: codeA }] });
-  check(flat(threadPayoff(rA, fw)).includes('No claim divides the group.'), 'payoff: no disputed claim');
+  check(flat(threadPayoff(rA, fw)).includes('The views agree on every claim here.'), 'payoff: no disputed claim');
   // One Send on each page where a debate is in focus.
-  check(gDomOf(claimView(ATLAS, fresh(), 'PAP')).querySelector('button.send')?.getAttribute('aria-label') === 'Send: ' + fw.title &&
+  check(gDomOf(claimView(ATLAS, fresh(), 'PAP')).querySelector('button.send')?.getAttribute('aria-label') === 'Send: ' + fw.title && qPage.querySelector('.send-open')?.textContent === 'Send' &&
     gDomOf(overviewView(ATLAS, fresh(), fw)).querySelectorAll('button.send').length === 1 && qPage.querySelectorAll('button.send').length === 1, 'Send on claim cards, overview and question pages');
   myViewName = keepName;
   if (keepThreads === undefined) delete localStorage.atlasThreads; else localStorage.atlasThreads = keepThreads; }
@@ -4946,19 +5015,19 @@ function altTextOrder() {
   localStorage.atlasThreadId = 'cccccc';
   myViewName = 'Cy';
   localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: '', code: codeA, id: 'aaaaaa' }, { name: '', code: codeB, id: 'bbbbbb' }] });
-  const pay = gDomOf(threadPayoff(rA, fw)), lines = [...pay.querySelectorAll('.thread-payoff > .person-line')].map(x => flat(x.textContent).replace(/^·\s*/, ''));
-  const nSplit = disagreements(rA, rB).filter(c => fw.claims.includes(c)).length, nBoth = fw.claims.filter(c => rA.decided(c) && rB.decided(c)).length;
-  check(lines[0] === `«${L1}»: agrees on everything here.` && new RegExp(`^«${L2}»: differs on ${nSplit} of ${nBoth} decided claims; the main split: «.+»\\.$`).test(lines[1]) &&
-    !/point/.test(lines.join()), 'round 31: payoff lines count claims: ' + lines.join(' | '));
-  const lands = [...pay.querySelectorAll('.thread-lands > div')].map(x => flat(x.textContent));
-  check(lands.length === 3 && lands[0] === `This view: matches ${quoted(positionHead(pA))}.` && lands[2] === `«${L2}»: matches ${quoted(positionHead(pB))}.`, 'round 31: where each view lands: ' + lands.join(' | '));
+  const pay = gDomOf(threadPayoff(rA, fw)), headline = flat(pay.querySelector('.grid-head').textContent);
+  const views3 = [{ name: 'This view', route: rA, mine: true }, { name: L1, route: rA }, { name: L2, route: rB }], main3 = groupSplit(fw, views3);
+  check(main3 && headline === `The views split most on ${quoted(claimHandle(main3))}.` && pay.querySelector('tr.main th').textContent.startsWith(capital(claimHandle(main3)).slice(0, 20)),
+    'less is more: one headline for three views, the main split row in bold: ' + headline);
+  const lands = [...pay.querySelectorAll('tr.lands-row td')].map(x => flat(x.textContent));
+  check(lands.length === 3 && lands[0] === quoted(positionHead(pA)) && lands[2] === quoted(positionHead(pB)), 'less is more: the grid\'s last row says where each view lands: ' + lands.join(' | '));
   check(flat(pay.querySelector('.agree-most').textContent) === `This view and «${L1}» agree most (${fw.claims.length} of ${fw.claims.length} decided claims).`, 'round 31: the pair that agrees most: ' + flat(pay.querySelector('.agree-most')?.textContent));
-  const cells = [...pay.querySelectorAll('.thread-table td.answer')], coloured = cells.filter(td => /\b(me|friend)\b/.test(td.className));
+  const cells = [...pay.querySelectorAll('.thread-table td.answer')], marks = { accepts: '●', rejects: '○' };
   check(cells.some(td => td.matches('.me.acc, .me.rej')) && cells.some(td => td.matches('.friend.acc, .friend.rej')) &&
-    coloured.every(td => /^(accepts|rejects)$/.test(td.textContent) && td.classList.contains(td.textContent === 'accepts' ? 'acc' : 'rej')) &&
-    cells.filter(td => td.dataset.who === 'This view').every(td => !td.classList.contains('friend')), 'round 31: accept and reject cells coloured by column, the words kept');
+    cells.filter(td => td.matches('.acc, .rej')).every(td => td.querySelector('[aria-hidden]').textContent === marks[td.querySelector('.sr-only').textContent] && td.classList.contains(td.querySelector('.sr-only').textContent === 'accepts' ? 'acc' : 'rej')) &&
+    cells.filter(td => td.dataset.who === 'This view').every(td => !td.classList.contains('friend')), 'less is more: marks coloured by column; the words for screen readers');
   const pi = ATLAS.debates.find(d => d.id === 'identity'), un = pi.positions.find(p => !p.named && standing(positionRoute(pi, p), pi).here === p);
-  check(/^closest to «[^«]+» \(\d+ answers? differs?\)$/.test(landingWords(positionRoute(pi, un), pi)), 'round 31: an unnamed landing: the closest named position and its count: ' + landingWords(positionRoute(pi, un), pi));
+  check(/^Closest to «[^«]+» \(\d+ answers? differs?\)$/.test(landingText(positionRoute(pi, un), pi, true)), 'round 31: an unnamed landing: the closest named position and its count: ' + landingText(positionRoute(pi, un), pi, true));
   check(!agreeMost(fw, [{ name: 'A', route: rA }, { name: 'B', route: rB }]), 'round 31: two views: no «agree most» line');
 // 8. The headline of an unnamed exact match: short, fair, the claims folded.
   const head = gDomOf(payoffCard(ATLAS, positionRoute(pi, un), pi));
@@ -5000,14 +5069,15 @@ function altTextOrder() {
   const rU = positionRoute(fw, pA), und = fw.claims.slice(0, 3);
   und.forEach(c => rU.set(c, 0.5));
   const sided = fw.claims.filter(c => (rU.accepted.has(c) || rU.rejected.has(c)) && (rB.accepted.has(c) || rB.rejected.has(c)));
-  const split = disagreements(rU, rB).filter(c => fw.claims.includes(c)).length, line = personLine(rU, fw, { name: 'Ben', route: rB });
-  check(und.length === 3 && line.startsWith(`«Ben»: ${split ? `differs on ${split} of ${sided.length} decided claims; 3 undecided; the main split` : `agrees on all ${sided.length} decided claims; 3 undecided.`}`),
-    'round 32: a person line counts decided claims and the undecided: ' + line);
+  const split = disagreements(rU, rB).filter(c => fw.claims.includes(c)).length, uv = [{ name: 'This view', route: rU, mine: true }, { name: 'Ben', route: rB }];
+  const line = gridHeadline(fw, uv, groupSplit(fw, uv));
+  check(und.length === 3 && line === (split ? `«Ben» and this view differ on ${split} of ${sided.length}.` : 'The views agree on every claim here.'),
+    'round 32: the two-view headline counts the claims both decided: ' + line);
   const most = agreeMost(fw, [{ name: 'Me', route: rU }, { name: 'Ann', route: rA }, { name: 'Ben', route: rB }]);
   check(most === `«Me» and «Ann» agree most (${fw.claims.length - 3} of ${fw.claims.length - 3} decided claims).`, 'round 32: agree most on the same base: ' + most);
   const rAllU = fresh();
   fw.claims.forEach(c => rAllU.set(c, 0.5));
-  check(personLine(rAllU, fw, { name: 'Ben', route: rB }) === `«Ben»: no claim here that both decided; ${fw.claims.length} undecided.`, 'round 32: no claim both decided');
+  check(gridHeadline(fw, [{ name: 'This view', route: rAllU, mine: true }, { name: 'Ben', route: rB }], null) === 'The views agree on every claim here.', 'round 32: no claim both decided');
 // 6. A returning visitor: entries not in the stored thread are new; the line and the badge say so.
   myViewName = 'Cy';
   delete localStorage.atlasThreads;
@@ -5016,7 +5086,7 @@ function altTextOrder() {
   const later = { debate: 'freewill', people: [{ name: 'Alice', code: codeA }, { name: 'Ben', code: codeB }, { name: 'Cy', code: codeB }] };
   storeThread(later);
   const others = threadOthers('freewill'), head = gDomOf(threadHeader(fresh(), fw)), pay = gDomOf(threadPayoff(rA, fw));
-  const rows = [...pay.querySelectorAll('.thread-payoff > .person-line')];
+  const rows = [...pay.querySelectorAll('thead th.friend')];  // the «new» badge sits in the person's column head
   check(others.map(x => x.name + ':' + x.isNew).join() === 'Alice:false,Ben:true' && flat(head.querySelector('.new-since')?.textContent) === '1 new answer since the last visit.' &&
     flat(pay.querySelector('.new-since')?.textContent) === '1 new answer since the last visit.' && rows[1].querySelector('.badge.new')?.textContent === 'new' && !rows[0].querySelector('.badge.new'),
     'round 32: one new answer since the last visit, a «new» badge on it: ' + others.map(x => x.name + ':' + x.isNew));
@@ -5091,8 +5161,8 @@ function altTextOrder() {
   // The Lab holds every builder tool; the home page only links to it.
   const lab = gDomOf(labView()), calls = [...lab.querySelectorAll('button')].map(b => b.getAttribute('onclick'));
   check(['app.openBuilder()', 'app.openMine()', 'app.openNotions()', 'app.openContested()', 'app.openPostulates()'].every(x => calls.includes(x)) &&
-    lab.querySelector('h1').textContent === 'Lab' && gDomOf(mineView(new Concepts())).querySelector('.chip').textContent === '← Lab' &&
-    gDomOf(notionsView('')).querySelector('.chip').textContent === '← Lab', 'the Lab reaches every builder tool; their back buttons say Lab'); }
+    lab.querySelector('h1').textContent === 'Lab' && gDomOf(mineView(new Concepts())).querySelector('.back').textContent === '← Lab' &&
+    gDomOf(notionsView('')).querySelector('.back').textContent === '← Lab', 'the Lab reaches every builder tool; their back buttons say Lab'); }
 // Usability round 33 (university group chat).
 // 1. Concepts: no save before a successful load, so a failed load never overwrites the stored copy.
 { const keepC = concepts, keepLoaded = conceptsLoaded, keepStore = localStorage.atlasConcepts;
@@ -5131,15 +5201,15 @@ function altTextOrder() {
   const split = splitClaims(fw, [{ route: rA }, { route: rB }]), named2 = split.find(c => claimName(c)) || split[0];
   localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Lou', code: codeB }] });
   const pay = gDomOf(threadPayoff(rA, fw)), th = [...pay.querySelectorAll('.thread-table tbody th')].map(x => x.textContent);
-  const line = flat(pay.querySelector('.thread-payoff > .person-line').innerHTML);
-  check(th.some(t => t.endsWith(capital(claimText(named2)))) && th.every(t => t[0] === t[0].toUpperCase()) && !th.includes(claimShort(named2)) &&
-    /the main split: «[A-Z][^«»]{30,}»\.$/.test(line), 'round 33: disputed claims and the main split show the full claim, capitalised: ' + line);
+  const line = flat(pay.querySelector('.grid-head').textContent);
+  check(th.some(t => t.startsWith(capital(claimHandle(named2)))) && th.every(t => t[0] === t[0].toUpperCase()) && /^«Lou» and this view differ on \d+ of \d+\.$/.test(line),
+    'less is more: grid rows by the claim\'s short handle, capitalised; one headline for two views: ' + line);
   myViewName = keepName;
   if (keepThreads === undefined) delete localStorage.atlasThreads; else localStorage.atlasThreads = keepThreads;
   if (keepId === undefined) delete localStorage.atlasThreadId; else localStorage.atlasThreadId = keepId; }
 // 8. The home page gives the real range of claims per debate.
-{ const ns = ATLAS.debates.map(d => d.claims.length), text = flat(homeView(ATLAS, fresh()));
-  check(text.includes(`one big question through ${Math.min(...ns)} to ${Math.max(...ns)} short claims.`) && !text.includes('a few short claims'), 'round 33: home gives the claim range'); }
+{ const text = flat(homeView(ATLAS, fresh()));
+  check(!text.includes('debates ·') && !text.includes('Each debate asks') && text.includes('Answer short claims. See where they lead, and where they clash.'), 'less is more: home has one intro line, no subfield stats'); }
 // Usability round 34 (mixed panel: couple, tutor, returning, slow phone).
 // 1. Class view: a pasted thread link gives all its people, unnamed ones by the thread's labels; one person once.
 { const codes = fw.positions.slice(0, 7).map(p => debateCode(positionRoute(fw, p), fw));
@@ -5153,13 +5223,11 @@ function altTextOrder() {
     'round 34: a 7-person thread link gives 7 students with the thread\'s labels; one person once: ' + students.map(x => x.label) + ' / ' + again.map(e => e.name)); }
 // 2. The main split is the same from either side.
 { let pairs = 0, asym = 0;
-  const main = line => line.match(/the main split: (.*)$/)?.[1];
   for (const d of ['freewill', 'mind', 'personal_identity', 'abortion'].map(debateOf).filter(Boolean)) {
     const rs = d.positions.filter(p => p.named).slice(0, 6).map(p => positionRoute(d, p));
     rs.forEach((a, i) => rs.slice(i + 1).forEach(b => {
-      const ab = main(personLine(a, d, { name: 'B', route: b })), ba = main(personLine(b, d, { name: 'A', route: a }));
       pairs++;
-      if (ab !== ba || mainSplit(a, b, d) !== mainSplit(b, a, d)) asym++;
+      if (mainSplit(a, b, d) !== mainSplit(b, a, d)) asym++;
     }));
   }
   check(pairs > 20 && !asym, `round 34: A vs B and B vs A give the same main split (${pairs} pairs, ${asym} differ)`); }
@@ -5217,8 +5285,8 @@ function altTextOrder() {
   const ps = fw.positions.filter(p => p.named).slice(0, 3).map(p => positionRoute(fw, p));
   const views = ps.map((route, i) => ({ name: 'P' + i, route })), c = splitClaims(fw, views)[0];
   const acc = views.filter(x => x.route.accepted.has(c)).length, rej = views.filter(x => x.route.rejected.has(c)).length;
-  const th = gDomOf(threadTable([c], views, 'x')).querySelector('tbody th');
-  check(th.firstElementChild?.matches('.split-count') && th.firstElementChild.textContent === `${acc} accept · ${rej} reject`, 'round 34: each row starts with «N accept · M reject»: ' + th.textContent);
+  const th = gDomOf(splitGrid(fw, views)).querySelector('tbody th');
+  check(acc && rej && !th.querySelector('.split-count') && !/accept ·/.test(th.textContent), 'less is more: no «N accept · M reject» tally; the marks show it: ' + th.textContent);
   const r = fresh(), keepOpened34 = localStorage.atlasOpened;
   r.set('NATURAL', 0.9);
   localStorage.atlasOpened = JSON.stringify({ freewill: 1 });
@@ -5250,8 +5318,8 @@ function altTextOrder() {
   const r = mk(ans), x = namedMatch(r, hed), name = '«Hedonism; death is not bad»', tail = `the same answers, except this view also rejects ${quoted(claimHandle(x.also[0]))}`, head = `Closest to ${name}: ${tail}`;
   const pay = gDomOf(payoffCard(ATLAS, r, hed)), res = plain(resultView(ATLAS, r, hed)).replace(/\s+/g, ' ');
   check(x && same(x.also, ['EXPNODEATHHARM']) && landingText(r, hed) === head && clusterLabel(r, hed) === head && placeText(r, hed) === 'c' + head.slice(1) &&
-    landingWords(r, hed) === 'c' + head.slice(1) && pay.querySelector('.closest').textContent === `Closest to ${name}` && !res.includes('no longer match') && !res.includes('This view also rejects'),
-    'round 35: one landing wording: ' + [landingText(r, hed), landingWords(r, hed), pay.querySelector('.closest')?.textContent]);
+    lowerLanding(r, hed) === 'c' + head.slice(1) && pay.querySelector('.closest').textContent === `Closest to ${name}` && !res.includes('no longer match') && !res.includes('This view also rejects'),
+    'round 35: one landing wording: ' + [landingText(r, hed), lowerLanding(r, hed), pay.querySelector('.closest')?.textContent]);
   check(fitCountText(r, hed, r.compatible(hed)) === `0 of 5 positions (0 of 3 named views) fit the answers. ${head}.` &&
     fitCountText(fresh(), hed, fresh().compatible(hed)) === '5 positions (3 named views) fit the answers.',
     'round 35: the live region counts the match: ' + fitCountText(r, hed, r.compatible(hed)));
@@ -5291,16 +5359,16 @@ function altTextOrder() {
 // 6. A sender who has not finished: "«Cleo» answered 3 of 16 claims of «…»."
 { const part = fresh();
   claimOrder(fw).slice(0, 3).forEach(c => part.answer(c, 0.9));
-  const full = positionRoute(fw, fw.positions[0]), text = answeredText(fw, [{ name: 'Ana', route: full }, { name: 'Cleo', route: part }]);
-  check(text === `«Ana» answered ${quoted(fw.question)}. «Cleo» answered 3 of ${fw.claims.length} claims of ${quoted(fw.question)}.` &&
-    answeredText(fw, [{ name: 'Cleo', route: part }]) === `«Cleo» answered 3 of ${fw.claims.length} claims of ${quoted(fw.question)}.`, 'round 35: partial senders: ' + text); }
+  const dots = [...gDomOf(splitGrid(fw, [{ name: 'Cleo', route: part }])).querySelectorAll('td.mark')].filter(td => td.textContent.startsWith('·'));
+  check(dots.length === 0 && gDomOf(splitGrid(fw, [{ name: 'Cleo', route: part }])).querySelectorAll('tbody tr').length === 4,
+    'round 35 (less is more): a partial sender shows by the rows answered in the grid, no count sentence'); }
 // ---- Usability round 36 (tech reviewer) ----
 // 2, 6. One landing sentence: exact, same answers with an extra rejection, real differences, a contradiction, none.
 { const mk = ans => { const r = fresh(); Object.entries(ans).forEach(([c, v]) => r.answer(c, v)); return r; }, all = f => Object.fromEntries(fw.claims.map(c => [c, f(c)]));
   const lm = fw.positions.find(p => p.named && same(p.drop, ['KEEPLAWS'])), exactR = positionRoute(fw, lm), lewis = mk(all(c => !['KEEPLAWS', 'SOURCEULT'].includes(c)));
   const contra = mk(all(c => !['KEEPLAWS', 'SOURCEULT', 'DETERM'].includes(c))), far = mk(all(c => !farRejects.includes(c)));
   const exactText = `Matches ${quoted(sentenceCase(lm.name))}`, lewisText = `Closest to ${quoted(sentenceCase(lm.name))}: the same answers, except this view also rejects ${quoted(claimHandle('SOURCEULT'))}`;
-  const say = r => [landingText(r, fw), landingText(r, fw, true), clusterLabel(r, fw), capital(placeText(r, fw)), capital(landingWords(r, fw))];
+  const say = r => [landingText(r, fw), landingText(r, fw, true), clusterLabel(r, fw), capital(placeText(r, fw)), capital(lowerLanding(r, fw))];
   check(say(exactR).every(t => t === exactText) && say(lewis).every(t => t === lewisText) && say(contra).every(t => t === 'Contains a contradiction') &&
     say(far).every(t => /^Closest to «[^«]+» \(3 answers differ\)$/.test(t)), 'round 36: one landing sentence in every place: ' + [say(exactR)[0], say(lewis)[2], say(contra)[3], say(far)[4]].join(' | '));
   const bare = { ...fw, positions: fw.positions.filter(p => !p.named) }, bareFar = !heldContradictions(far).length && !far.compatible(bare).length;
@@ -5308,8 +5376,6 @@ function altTextOrder() {
   const head = gDomOf(payoffCard(ATLAS, lewis, fw));
   check(flat(head.querySelector('.closest').textContent) === `Closest to ${quoted(sentenceCase(lm.name))}` && !head.querySelector('.closest').textContent.includes(claimText('SOURCEULT').slice(0, 30)),
     'round 36: the big headline holds the name only, never the whole claim');
-  const crow = continueRow(fw, `Done: ${landingText(lewis, fw, true)}`, 'Open');
-  check(flat(crow).includes(`Done: ${lewisText}`), 'round 36: the Continue card uses the same sentence');
   check(flat(sendRow(contra, fw, 'Send')).includes('This view contains a contradiction; the link carries it.') && !flat(sendRow(exactR, fw, 'Send')).includes('contradiction'),
     'round 36: a note near Send when the view holds a contradiction');
   check(classClusters([{ label: 'Kim', route: contra }], fw)[0].label === 'Contains a contradiction', 'round 36: Class view says «Contains a contradiction»'); }
@@ -5324,9 +5390,8 @@ function altTextOrder() {
   check(before === 'false,true' && first.querySelector('.new-since') && first.querySelector('.badge.new') && !second.querySelector('.new-since') && !second.querySelector('.badge.new') &&
     !threadOthers('freewill').some(x => x.isNew) && !localStorage.atlasThreads.includes('isNew'), 'round 36: the «new» marks show once, then clear');
 // 9. The person lines have no list mark; this view's own row is «This view», also after naming.
-  check(!first.querySelector('.thread-payoff > .row') && [...first.querySelectorAll('.person-line')].every(x => !x.textContent.startsWith('·')) &&
-    flat(first.querySelector('.thread-lands > div').textContent).startsWith('This view: ') && !first.querySelector('.thread-lands').textContent.includes('«Cy»') &&
-    [...first.querySelectorAll('.thread-table thead th')].map(x => x.textContent).includes('This view'), 'round 36: «This view» for the own row; no stray «·»');
+  check(![...first.querySelectorAll('.thread-table th')].some(x => x.textContent.includes('«Cy»')) &&
+    [...first.querySelectorAll('.thread-table thead th')].map(x => x.textContent).includes('This view'), 'round 36: «This view» for the own column, also after naming');
   myViewName = keepName;
   if (keepThreads === undefined) delete localStorage.atlasThreads; else localStorage.atlasThreads = keepThreads; }
 // 4, 5. Class view: the intro names the fixed labels; pair work pairs each student once, odd counts get one triple.
@@ -5367,8 +5432,8 @@ function altTextOrder() {
   const fwc = firstClash(fw, c => c !== 'DETERM');
   check(fwc.c === 'LUCK' && fwc.k.items.length <= 6 && has(fwc.k, 'DETERM', true) && has(fwc.k, 'LUCK', false),
     'clash core: free will, all accepted but DETERM: the Mind Argument clash has ≤ 6 answers with «Rejected: Determinism is true»: ' + JSON.stringify(fwc.k?.items));
-  const view = gDomOf(incoherentView(ATLAS, fwc.r, fwc.k)), lis = [...view.querySelectorAll('.clash-list li')].map(x => x.textContent);
-  check(lis.some(t => t.startsWith('Rejected: ' + quoted(claimText('DETERM')))), 'clash core: the screen lists «Rejected: Determinism is true»: ' + lis.join(' | '));
+  const view = gDomOf(incoherentView(ATLAS, fwc.r, fwc.k)), lis = [...view.querySelectorAll('button.clash-card')].map(x => flat(x.textContent).trim());
+  check(lis.some(t => t.startsWith(capital(claimText('DETERM')) + ' (rejected)') && t.endsWith('Accept instead')), 'clash core: the screen has a card «Determinism is true (rejected) · Accept instead»: ' + lis.join(' | '));
   const idd = ATLAS.debates.find(d => d.id === 'identity'), idc = firstClash(idd, c => c !== 'ONEORIGINAL');
   check(idc.c === 'SHAREDSTAGES' && idc.k.items.length === 3 && has(idc.k, 'ONEORIGINAL', true) && has(idc.k, 'SHAREDSTAGES', false),
     'clash core: personal identity, all accepted but ONEORIGINAL: a 3-answer clash with the rejection: ' + JSON.stringify(idc.k?.items));
@@ -5394,8 +5459,9 @@ function altTextOrder() {
   const ids = steps(clashStepsHTML(clashPremises(idc.r, idc.k)));
   check(ids.length <= 4 && ids[ids.length - 1].endsWith(`Steps ${ids.length - 1} and ${ids.length} cannot both hold.`), 'clash steps: a 3-answer clash in ≤ 4 steps: ' + ids.join(' | '));
   const why = view.querySelector('.clash-why');
-  check(why && why.querySelector('h2')?.textContent === 'Why these cannot all hold' && why.querySelector('ol.clash-steps') && !why.closest('details') &&
-    view.querySelector('details.fold')?.textContent.includes('Rule of probability'), 'clash steps: visible on the clash screen as an ordered list; the numbers stay in Details');
+  check(why && why.querySelector('h3')?.textContent === 'Why these cannot all hold' && why.querySelector('ol.clash-steps') && why.closest('#clash-why[hidden]') &&
+    view.querySelector('button[aria-controls="clash-why"]')?.textContent === 'Why?' && view.querySelector('details.fold')?.textContent.includes('Rule of probability'),
+    'clash steps (less is more): behind «Why?», an ordered list; the numbers stay in Details');
   // More than 6 steps: the rest in a fold «and N more steps», numbered on.
   const nine = ['CONSEQ', 'GUARANTEE', 'KEEPLAWS', 'KEEPPAST', 'LEEWAY', 'LUCK', 'NATURAL', 'NEEDSRC', 'RESP'].map(c => ({ id: c, neg: false, tree: parse(ATLAS.claims[c].formula) }));
   const long = gDomOf(clashStepsHTML(nine)), more = long.querySelector('details');
@@ -5475,7 +5541,7 @@ function altTextOrder() {
     rowOf('SOURCE')?.querySelector('.badge.mixed')?.textContent === 'mixed readings' && !rowOf('DETERM')?.querySelector('.badge.mixed'), 'round 37: Class view: the line and «mixed readings» on its votes');
   myViewName = 'Kim';
   localStorage.atlasThreads = JSON.stringify({ freewill: entries.map(e => ({ name: e.name, code: e.code, rd: e.rd })) });
-  const fold = gDomOf(threadHeader(fresh(), fw)).querySelector('details.their-answers'), th = c => [...fold.querySelectorAll('tbody th')].find(x => x.textContent.includes(claimText(c)));
+  const fold = gDomOf(threadHeader(fresh(), fw)).querySelector('.their-answers'), th = c => [...fold.querySelectorAll('tbody th')].find(x => x.textContent.includes(capital(claimHandle(c))));
   check(flat(fold.querySelector('.reading-mixed')?.textContent ?? '') === want + '.' && th('SOURCE')?.querySelector('.badge.mixed') && !th('DETERM')?.querySelector('.badge.mixed'),
     'round 37: «Show their answers»: the line and «mixed readings»');
   myViewName = keepName;
@@ -5522,8 +5588,7 @@ const partyFix = (() => {
   check(fw.claims.concat(xd.claims).every(c => b.route.p[c] === ben.p[c] || (b.route.dropped(c) && ben.dropped(c))) && memberStats(b, me).answered.length === 2,
     'party: the member\'s answers joined across debates; 2 debates answered');
   const s = memberStats(b, me), split = disagreements(me, b.route).length;
-  check(s.both.length === 2 && s.n === s.same + split && split > 0 && agreeText(s) === `agrees on ${s.same} of ${s.n} shared claims` &&
-    statsText(s) === `Answered 2 debates${spillText(s)} · 2 debates both answered · agrees on ${s.same} of ${s.n} shared claims.`, 'party: the member line: ' + statsText(s));
+  check(s.both.length === 2 && s.n === s.same + split && split > 0 && agreeText(s) === `agrees on ${s.same} of ${s.n} shared claims`, 'party: the member\'s one stat: ' + agreeText(s));
   check(agreeText({ n: 0, same: 0 }) === 'no shared claims yet' && agreeText({ n: 4, same: 4 }) === 'agrees on all 4 shared claims' && agreeText({ n: 1, same: 1 }) === 'agrees on the 1 shared claim', 'party: agreement texts');
   check(newestParts([{ code: 'A:9.B:1', v: '000002' }, { code: 'A:1.C:9', v: '000001' }], 'code', '.', ':') === 'A:9.C:9.B:1', 'party: per claim, the newest entry\'s answer wins');
 // 2. Overlay state: split where a debate's claim divides them, agreed where both decided and none divides.
@@ -5534,16 +5599,16 @@ const partyFix = (() => {
   delete sessionStorage.atlasOverlay;
   check(!overlayState(ATLAS, me) && lampState(ATLAS, me, {}).agree.size === 0, 'party: overlay off: the normal map');
 // 3. The difference view: the claims split on, the main split, both landings, Open debate and Send this comparison.
-  const dv = gDomOf(differenceView(b, fw, me)), rows = [...dv.querySelectorAll('table.thread-table tbody tr')];
-  const want = splitClaims(fw, [{ route: me }, { route: b.route }]);
-  check(flat(dv.querySelector('h1').textContent) === `Where ${quoted(b.name)} and this view differ` && rows.length === want.length && want.length > 0 &&
-    rows.every((tr, i) => tr.querySelector('th').textContent.includes(capital(claimText(want[i])))) && dv.querySelector('.differ-line').textContent.includes('the main split') &&
-    dv.querySelectorAll('.thread-lands > div').length === 2 && [...dv.querySelectorAll('button')].map(x => x.textContent).filter(t => /Open debate|Send this comparison/.test(t)).length === 2,
-    'party: the difference view: ' + rows.length + ' claims');
+  const dv = gDomOf(differenceView(b, fw, me)), rows = [...dv.querySelectorAll('table.thread-table tbody tr:not(.lands-row)')];
+  const want = fw.claims.filter(c => me.decided(c) || b.route.decided(c)), main = dv.querySelector('tr.main th');
+  check(flat(dv.querySelector('h1').textContent) === `${quoted(b.name)} vs this view` && rows.length === want.length && splitClaims(fw, [{ route: me }, { route: b.route }]).length > 0 &&
+    rows.every((tr, i) => tr.querySelector('th').textContent.startsWith(capital(claimHandle(want[i])))) && main && dv.querySelectorAll('tr.lands-row td').length === 2 &&
+    dv.querySelector('button.primary')?.textContent === 'Send this comparison' && [...dv.querySelectorAll('button')].some(x => x.textContent === 'Open debate'),
+    'party: the difference view (less is more): headline, grid with the main split and where each lands, Send the primary: ' + rows.length + ' claims');
   const k = ATLAS.conflicts.find(x => x.length <= 6 && x.every(c => ATLAS.claims[c].home === fw.id)), rC = fresh();
   k.forEach(c => rC.set(c, 1));
   const why = gDomOf(differWhy(fw, { name: 'Ben', route: rC }));
-  check(flat(why.querySelector('b')?.textContent) === '«Ben»\'s answers here contain a contradiction.' && why.querySelector('details ol.clash-steps') && differWhy(fw, { name: 'Ben', route: b.route }) === '',
+  check(flat(why.querySelector('.differ-why')?.firstChild.textContent) === '«Ben»\'s answers here contain a contradiction.' && why.querySelector('details ol.clash-steps') && differWhy(fw, { name: 'Ben', route: b.route }) === '',
     'party: a view with a contradiction gets the steps of why');
 // 4. Invite links: round trip with versions and readings; the cut-off rule; older and subset links keep the stored answers.
   const wi = CONTESTED_WORDS.findIndex(w => w.word === 'source freedom'), rd = `${wi}-${CONCEPT_NAMES.indexOf('free will')}-0`;
@@ -5617,8 +5682,8 @@ const partyFix = (() => {
   const spillD = ATLAS.debates.filter(d => d !== fw && d !== xd && hasAnyAnswer(me, d));
   storeParty(parseParty(`#party=1&p=${entryPart({ name: 'Ana', code: encodeRoute(me), id: 'aaaaaa', O: fw.id, v: '00d000' })}`));
   const ana = partyMembers()[0], st = memberStats(ana, me), ov = overlayOf(ATLAS, me, ana);
-  check(Object.keys(loadThreads()).join() === fw.id && same(ana.debates, [fw.id]) && st.answered.length === 1 && st.spill.length === spillD.length && spillD.length > 0 &&
-    statsText(st).startsWith(`Answered 1 debate (${st.spill.length} more through shared claims) · 1 debate both answered`), 'round 38: an invite stores only the debates opened; the rest «through shared claims»: ' + statsText(st));
+  check(Object.keys(loadThreads()).join() === fw.id && same(ana.debates, [fw.id]) && st.answered.length === 1 && st.both.length === 1 && spillD.length > 0,
+    'round 38: an invite stores only the debates opened (not those answered through shared claims)');
   check(same([...ov.friend], [fw.id]) && !ov.agree.has(xd.id) && !ov.split.has(xd.id), 'round 38: the overlay leaves out debates answered only through shared claims');
   localStorage.atlasOpened = JSON.stringify({ [xd.id]: 1 });
   check(!overlayOf(ATLAS, me, ana).split.size && !overlayOf(ATLAS, me, ana).agree.size && memberStats(ana, me).both.length === 0, 'round 38: agree and split only where this view opened the debate too');
@@ -5644,13 +5709,179 @@ const partyFix = (() => {
   check(two.length === 2 && two[0].name === 'Ben' && two[1].name === 'Me' && sendPeople(me, fw).length === 3, 'round 38: the comparison carries two views, not the thread');
 // 12. Two views: no «1 accept · 1 reject» counts; three views keep them.
   const sc = splitClaims(fw, [{ route: me }, { route: benM.route }]), v2 = [{ name: 'This view', route: me, mine: true }, { name: 'Ben', route: benM.route }];
-  check(sc.length && !gDomOf(threadTable(sc, v2, 'x')).querySelector('.split-count') && gDomOf(threadTable(sc, [...v2, { name: 'Cy', route: rA }], 'x')).querySelector('.split-count'),
-    'round 38: a two-person table hides the counts');
+  check(sc.length && !gDomOf(splitGrid(fw, v2)).querySelector('.split-count') && !gDomOf(splitGrid(fw, [...v2, { name: 'Cy', route: rA }])).querySelector('.split-count'),
+    'less is more: the grid has no counts, for two or three views');
   myViewName = keepName;
   if (keepThreads === undefined) delete localStorage.atlasThreads; else localStorage.atlasThreads = keepThreads;
   if (keepId === undefined) delete localStorage.atlasThreadId; else localStorage.atlasThreadId = keepId;
   if (keepOv === undefined) delete sessionStorage.atlasOverlay; else sessionStorage.atlasOverlay = keepOv;
   if (keepOpen === undefined) delete localStorage.atlasOpened; else localStorage.atlasOpened = keepOpen; }
+// More-options fix and claim stepper (2026-11-30). Every control under More options saves its answer and goes
+// on to the next open claim, at 1000px and at 390px; the claim card opened from a question page goes on too.
+const moreButton = doc => doc.querySelector('#panel .quiet-row button[aria-controls^="more-"]');
+const namedButton = (doc, label, c) => [...doc.querySelectorAll('#panel button')].find(b => b.getAttribute('aria-label') === `${label}: ${claimText(c)}`);
+// Whether button b is on top at its centre once scrolled into view (nothing covers it).
+function onTop(doc, b) {
+  b.scrollIntoView({ block: 'center' });
+  const r = b.getBoundingClientRect(), e = doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return e === b || b.contains(e);
+}
+function moreOptionsFrameTests(win, doc) {
+  for (const width of ['1000px', '390px']) {
+    appFrame.style.width = width;
+    void appFrame.offsetWidth;
+    nuanceAnswerTests(win, doc, width);
+    nuanceExtraTests(win, doc, width);
+    cardAnswerTests(win, doc, width);
+  }
+  appFrame.style.width = '1000px';
+  void appFrame.offsetWidth;
+  stepperFrameTests(win, doc);
+}
+function nuanceAnswerTests(win, doc, width) {
+  const w = win.eval('({ app, route, ui })'), said = () => doc.getElementById('announce').textContent, firstOpen = () => fwOrder.find(c => !w.route.decided(c));
+  w.route.reset();
+  w.app.openDebate(fw.id);
+  for (const [label, p] of [['Lean towards', 0.7], ['Undecided', 0.5], ['Lean against', 0.3], ['Accept', 0.9], ['Reject', 0.1]]) {
+    const c = w.ui.question, more = moreButton(doc);
+    more.click();
+    const b = namedButton(doc, label, c), open = more.getAttribute('aria-expanded') === 'true' && !!b?.offsetParent, top = onTop(doc, b);
+    b.focus();
+    b.click();
+    const next = w.ui.question, ok = w.route.p[c] === p && !w.ui.pending && next === firstOpen() && next !== c && win.location.hash === '#/debate/' + fw.id &&
+      said().startsWith(`Claim ${fwOrder.indexOf(next) + 1} of `);
+    const focus = ['Accept', 'Reject'].includes(label) ? doc.activeElement === namedButton(doc, label, next)
+      : doc.activeElement === moreButton(doc) && moreButton(doc).getAttribute('aria-expanded') === 'false';
+    check(open && top && ok && focus, `more options (${width}): «${label}» with More options open saves ${p} and goes on: ` +
+      [open, top, w.route.p[c], c, next, said().slice(0, 20), doc.activeElement.textContent.slice(0, 20)]);
+  }
+}
+// «Believe it is false in this case»; a part answer with More options open; a More-options answer that clashes.
+function nuanceExtraTests(win, doc, width) {
+  const w = win.eval('({ app, route, ui })'), hd = ATLAS.debates.find(d => d.id === 'hedonism'), hOrder = claimOrder(hd), pr = 'MACHINEHD';
+  const panelBox = () => doc.getElementById('panel').getBoundingClientRect();
+  w.route.reset();
+  w.app.openDebate(hd.id);
+  w.app.ask(pr);
+  moreButton(doc).click();
+  const fb = namedButton(doc, 'Believe it is false in this case', pr), top = onTop(doc, fb);
+  fb.focus();
+  fb.click();
+  check(isPrinciple(pr) && top && w.route.p[pr] === 0.1 && !w.route.dropped(pr) && !w.ui.pending && w.ui.question === hOrder.find(c => !w.route.decided(c)) &&
+    doc.activeElement === moreButton(doc), `more options (${width}): «Believe it is false in this case» saves 10% and goes on: ` + [top, w.route.p[pr], w.ui.question]);
+  w.route.reset();
+  w.route.answer('HEDONISM', 0.7);
+  w.route.answer('MACHINE', 0.5);
+  w.app.ask(pr);
+  moreButton(doc).click();
+  namedButton(doc, 'Believe it is false in this case', pr).click();
+  const head = doc.querySelector('#panel h1.clash-head'), r = head?.getBoundingClientRect();
+  check(w.ui.pending && head && r.top >= panelBox().top && r.bottom <= panelBox().bottom && doc.activeElement === doc.querySelector('#panel h1'),
+    `more options (${width}): a More-options answer that clashes shows the clash screen in view, focus on its heading`);
+  for (let k = 0; k < 3 && w.ui.pending; k++) [...doc.querySelectorAll('#panel button')].find(b => /^app\.resolve/.test(b.getAttribute('onclick') || '')).click();
+  check(!w.ui.pending && w.route.decided(pr) && w.ui.question !== pr && w.ui.question === hOrder.find(c => !w.route.decided(c)), `more options (${width}): resolving that clash goes on to the next open claim`);
+  const pd = ATLAS.debates.find(d => d.id === 'panpsychism');
+  w.route.reset();
+  w.app.openDebate(pd.id);
+  w.app.ask('PANPSYCHISMARGUMENT');
+  moreButton(doc).click();
+  [...doc.querySelectorAll('#panel .if-parts > button')].find(b => b.textContent === PART_CHOICE).click();
+  const part = doc.querySelector('#panel button.part[data-claim="NOEMERGENCE"]'), ptop = onTop(doc, part);
+  part.focus();
+  part.click();
+  check(ptop && w.route.p.PANPSYCHISMARGUMENT === 0.9 && w.route.p.NOEMERGENCE < 0.5 && w.ui.question === claimOrder(pd).find(c => !w.route.decided(c)) &&
+    w.ui.question !== 'PANPSYCHISMARGUMENT' && doc.activeElement === namedButton(doc, 'Accept', w.ui.question), `more options (${width}): a part answer with More options open goes on`);
+}
+// The claim card opened by «More about this claim»: its buttons save and go on; its slider saves and stays, with «Next open claim →».
+function cardAnswerTests(win, doc, width) {
+  const w = win.eval('({ app, route, ui })'), firstOpen = () => fwOrder.find(c => !w.route.decided(c));
+  const about = () => [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'More about this claim');
+  w.route.reset();
+  w.app.openDebate(fw.id);
+  const c = w.ui.question;
+  check(about() && !about().closest('.btns.wrap'), `card (${width}): «More about this claim» sits apart from the answer buttons`);
+  about().click();
+  check(win.location.hash === '#/claim/' + c && w.ui.asked === c && !doc.querySelector('#panel .next-open') && doc.querySelector('#panel input[type=range]'),
+    `card (${width}): opened from the question page, not answered yet: no «Next open claim →»`);
+  moreButton(doc).click();
+  namedButton(doc, 'Lean towards', c).click();
+  check(w.route.p[c] === 0.7 && win.location.hash === '#/debate/' + fw.id && w.ui.question === firstOpen() && w.ui.question !== c && !w.ui.asked,
+    `card (${width}): a More-options answer on the card goes on to the next open claim: ` + [w.route.p[c], win.location.hash, w.ui.question]);
+  const c2 = w.ui.question;
+  about().click();
+  const range = doc.querySelector('#panel input[type=range]');
+  range.value = 65;
+  range.dispatchEvent(new win.Event('change', { bubbles: true }));
+  check(w.route.p[c2] === 0.65 && win.location.hash === '#/claim/' + c2 && doc.querySelector('#panel .next-open')?.textContent === 'Next open claim →',
+    `card (${width}): the slider saves at once and stays; «Next open claim →» shows`);
+  doc.querySelector('#panel .next-open').click();
+  check(win.location.hash === '#/debate/' + fw.id && w.ui.question === firstOpen() && w.ui.question !== c2, `card (${width}): «Next open claim →» goes on`);
+  const c3 = w.ui.question;
+  w.app.showClaim(c3);
+  namedButton(doc, 'Accept', c3).click();
+  check(w.route.p[c3] === 0.9 && win.location.hash === '#/claim/' + c3 && !doc.querySelector('#panel .next-open'), `card (${width}): a card opened elsewhere keeps its page after an answer`);
+}
+function stepperFrameTests(win, doc) {
+  const w = win.eval('({ app, route, ui })'), dots = () => [...doc.querySelectorAll('#panel nav.stepper .steps > button.step')], at = c => fwOrder.indexOf(c);
+  // Unit: the answered states (80% or more, 20% or less, a dropped principle, between).
+  const u = fresh(), pr = fwOrder.find(isPrinciple);
+  u.answer('LEEWAY', 0.85); u.answer('SOURCE', 0.75); u.answer('RESP', 0.15); u.answer(pr, DROP);
+  check(stepState(u, 'LEEWAY') === 'accepted' && stepState(u, 'SOURCE') === 'leaning' && stepState(u, 'RESP') === 'rejected' && stepState(u, pr) === 'rejected' &&
+    stepState(fresh(), 'LEEWAY') === 'open', 'stepper: answered states by credence');
+  w.route.reset();
+  ['LEEWAY', 'KEEPPAST', 'KEEPLAWS', 'CONSEQ'].forEach(c => w.route.answer(c, true));
+  w.route.answer('SOURCE', 0.7);
+  w.route.answer('RESP', 0.5);
+  w.route.answer('NATURAL', false);
+  w.app.openDebate(fw.id);
+  w.app.ask('SOURCE');
+  const nav = doc.querySelector('#panel nav.stepper'), ds = dots(), cls = c => ds[at(c)].classList, name = c => ds[at(c)].getAttribute('aria-label');
+  check(nav?.getAttribute('aria-label') === `Claim ${at('SOURCE') + 1} of ${fw.claims.length}` && !doc.querySelector('#panel .claim-count') && ds.length === fw.claims.length && ds.every((b, k) => b.textContent === '' &&
+    b.getAttribute('aria-label').startsWith(`Claim ${k + 1}: `) && b.title === claimText(fwOrder[k])), 'stepper: one named dot per claim, in claim order, no visible text');
+  check(cls('LEEWAY').contains('accepted') && cls('SOURCE').contains('leaning') && cls('RESP').contains('leaning') && cls('NATURAL').contains('rejected') &&
+    cls('DETERM').contains('ruled-out'), 'stepper: accepted, leaning, undecided, rejected and ruled-out dots: ' + ['LEEWAY', 'SOURCE', 'RESP', 'NATURAL', 'DETERM'].map(c => cls(c).value));
+  check(name('NATURAL') === `Claim ${at('NATURAL') + 1}: rejected` && name('SOURCE') === `Claim ${at('SOURCE') + 1}: leaning towards 70%` &&
+    name('RESP') === `Claim ${at('RESP') + 1}: undecided` && name('DETERM') === `Claim ${at('DETERM') + 1}: open; the other answers rule it out` &&
+    name('LEEWAY') === 'Claim 1: accepted', 'stepper: dot names: ' + ['NATURAL', 'SOURCE', 'RESP', 'DETERM'].map(name));
+  const cur = ds.filter(b => b.getAttribute('aria-current') === 'step');
+  check(cur.length === 1 && cur[0] === ds[at('SOURCE')] && cur[0].classList.contains('cur'), 'stepper: the claim shown is the one current dot');
+  // Open dots agree with the logic: settled when the firm answers entail the claim, ruled out when they entail its negation.
+  const firm = Object.keys(w.route.p).filter(x => w.route.counted(x) && w.route.p[x] !== 0.5).map(x => w.route.signed(w.route.held(x)));
+  const entails = t => !satisfiable([['not', t], ...firm]), opens = fwOrder.filter(x => !w.route.decided(x));
+  const wrong = opens.filter(x => { const t = parse(ATLAS.claims[x].formula), s = cls(x), yes = entails(t), no = entails(['not', t]);
+    return s.contains('settled') !== (yes && !no) || s.contains('ruled-out') !== no || s.contains('open') !== (!yes && !no); });
+  check(!wrong.length && opens.some(x => cls(x).contains('settled')) && opens.some(x => cls(x).contains('open')) &&
+    opens.filter(x => cls(x).contains('settled')).every(x => name(x).endsWith(': open; the other answers make it true')), 'stepper: open, settled and ruled-out dots follow the logic: ' + wrong);
+  check(doc.querySelector('#panel .stepper .step-next')?.textContent === 'Next ›', 'stepper: an answered claim: «Next ›» at the end of the row');
+  ds[at('DETERM')].click();
+  const navName = () => doc.querySelector('#panel nav.stepper').getAttribute('aria-label'), dotKey = (k, c) => {
+    const d = dots()[at(c)]; d.focus(); d.dispatchEvent(new win.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); };
+  check(w.ui.question === 'DETERM' && navName() === `Claim ${at('DETERM') + 1} of ${fw.claims.length}` &&
+    win.location.hash === '#/debate/' + fw.id, 'stepper: a dot opens its claim; the row\'s name says «Claim N of M»');
+  dotKey('ArrowRight', 'DETERM');
+  const after = w.ui.question, focusAfter = doc.activeElement === dots()[at(after)];
+  dotKey('ArrowLeft', after);
+  check(after === fwOrder[at('DETERM') + 1] && focusAfter && w.ui.question === 'DETERM' && doc.activeElement === dots()[at('DETERM')] &&
+    !doc.querySelector('#panel .step-prev, #panel .step-arrow'), 'stepper: no arrows; ← and → on a dot step through the claim order, the focus on the new dot');
+  w.app.ask(fwOrder[0]);
+  dotKey('ArrowLeft', fwOrder[0]);
+  const firstEnds = w.ui.question === fwOrder[0];
+  w.app.ask(fwOrder[fwOrder.length - 1]);
+  dotKey('ArrowRight', fwOrder[fwOrder.length - 1]);
+  check(firstEnds && w.ui.question === fwOrder[fwOrder.length - 1], 'stepper: ← on the first claim and → on the last do nothing');
+  const lg = gDomOf(mapLegend());
+  check(!doc.querySelector('#panel .step-legend') && lg.querySelectorAll('.step-key').length === 7 &&
+    [...lg.querySelectorAll('.step-key > span.step')].every(s => s.getAttribute('aria-hidden') === 'true'), 'stepper: no «?» on the page; the 7 keys in Menu → Map legend');
+  appFrame.style.width = '390px';
+  void appFrame.offsetWidth;
+  w.app.ask('SOURCE');
+  const box = doc.querySelector('#panel nav.stepper'), rows = new Set(dots().map(b => b.offsetTop)).size;
+  check(rows <= 2 && box.scrollWidth <= box.clientWidth && dots()[0].offsetWidth >= 24 && dots()[0].offsetHeight >= 24 && box.offsetHeight <= 56,
+    'stepper (390px): 16 dots in at most two thin rows, 24px targets: ' + [rows, box.scrollWidth, box.clientWidth, dots()[0].offsetWidth, box.offsetHeight]);
+  appFrame.style.width = '1000px';
+  void appFrame.offsetWidth;
+  w.route.reset();
+}
 const report = () => { // Eponyms live in a term's source: searching the eponym finds the idea name.
 { const hit = termPicks('Frankfurt cases').join('');
   check(hit.includes('hidden-controller cases') && hit.includes('also known as'), 'eponym search finds idea name'); }

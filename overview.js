@@ -9,6 +9,16 @@ function seminarBlock(atlas, d) {
   return section('Questions for discussion', qs.length ? `<ol class="steps">${qs.map(q => `<li>${prose(q)}</li>`).join('')}</ol>` : '');
 }
 
+// The ⋯ menu of a debate page (question, result and thread pages): tools few people need. c: the
+// claim of a question page (More about this claim); questions for discussion only when the debate has some.
+function debateMenu(d, c = null) {
+  const id = 'dm-' + d.id, item = (call, label) => `<button type="button" class="quiet" onclick="closeMenus(); ${call}">${label}</button>`;
+  const asks = seminarQuestions(ATLAS, d).length ? item(`app.openQuestions('${d.id}')`, 'Questions for discussion') : '';
+  return `<button type="button" class="more-btn" aria-label="${esc('More: ' + d.title)}" aria-expanded="false" aria-controls="${id}" onclick="toggleMenu(this)"><span aria-hidden="true">⋯</span></button>
+    <div class="popover debate-menu" id="${id}" hidden>${item(`app.openOverview('${d.id}')`, 'Overview')}${item(`app.openEssayBrief('${d.id}')`, 'Essay brief')}
+    ${item(`app.showPositions('${d.id}')`, 'Positions')}${c ? item(`app.aboutClaim('${c}')`, 'More about this claim') : ''}${asks}${item(`app.copyLink('${d.id}')`, 'Copy link')}</div>`;
+}
+
 // The tools in a debate's header: its overview page, the essay brief (positions, reasons and
 // readings on one page, to print or download; no answers needed) and Send (thread.js; send: false
 // on the result page, which has its own).
@@ -181,10 +191,14 @@ function hubView(atlas, route, key) {
   const item = d => `<div class="def">${debateChip(route, d)}${contradictionBadge(debateContradictions(resultViewOf(route), d))} ${claimCount(d)}
     ${pageLink(`#/overview/${d.id}`, `app.openOverview('${d.id}')`, 'Overview', ` aria-label="${esc('Overview: ' + d.title)}"`)}
     ${landing(d)}${proseBlock(d.question, 'hubq')}</div>`;
-  return `${back('Atlas', 'app.home()')}<h1 class="name">${esc(q)}</h1>
+  return `${back('Big questions', 'app.openHubs()')}<h1 class="name">${esc(q)}</h1>
     <div class="muted">Each debate takes up one part of this question. A name starts the debate. «Overview» shows its positions and claims.</div>
     ${section('Debates', ownNameFirst(key, q, hubDebates(atlas, ids)).map(item).join(''))}`;
 }
+
+// The big questions (Menu → Big questions): one row each, with its progress (panel.js questionCards).
+const hubsView = (atlas, route) => `${back('Atlas', 'app.home()')}<h1 class="name">Big questions</h1>
+  <ul class="qlist" aria-label="Big questions">${questionCards(atlas, route)}</ul>`;
 
 // The debates of hub key (question q) with the debate named by the hub first (round 37: «Free will»
 // first in «Do we have free will?»): the debate whose id is the key, or whose title the question holds.
@@ -194,6 +208,12 @@ function ownNameFirst(key, q, ds) {
 }
 
 Object.assign(app, {
+  openHubs() {
+    Object.assign(ui, { debate: null, question: null, clash: null, selected: null });
+    map.fly(map.centre(), map.fit());
+    app.show(hubsView(ATLAS, route), () => app.openHubs(), '#/hubs');
+  },
+
   openHub(key) {
     Object.assign(ui, { debate: null, question: null, clash: null, selected: null });
     map.fly(map.centre(), map.fit());

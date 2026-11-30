@@ -7,7 +7,13 @@ const section = (title, body, level = 2) => body ? `<h${level} class="k">${title
 // The list marks ● ○ ◇ ◆ · only decorate (the headings say what a list holds): hidden from screen readers.
 const row = (mark, cls, html) => `<div class="row"><span class="m ${cls}"${mark && '●○◇◆·'.includes(mark) ? ' aria-hidden="true"' : ''}>${mark}</span><span>${html}</span></div>`;
 const chip = (label, call) => `<button type="button" class="chip" onclick="${call}">${esc(label)}</button>`;
-const back = (label, call) => `<div class="k">${chip('← ' + label, call)}</div>`;
+// The back link: quiet text at the top left ("← Atlas").
+const back = (label, call) => `<div class="backrow"><button type="button" class="quiet back" onclick="${call}">← ${esc(label)}</button></div>`;
+// The head of a debate page: the back link at the left; at the right, its tools (Send, the ⋯ menu).
+const pageHead = (backHTML, tools) => `<div class="pagehead">${backHTML}<div class="head-tools">${tools}</div></div>`;
+// A quiet text button that shows or hides the box with id `box` in place (toggleNuance). open: shown at first.
+const revealButton = (box, label, open = false, attrs = '') =>
+  `<button type="button" class="quiet reveal" aria-expanded="${open}" aria-controls="${box}" onclick="toggleNuance(this)"${attrs}>${label}</button>`;
 // A link to a page with a hash route (app.js ROUTES): keyboard and new tabs work; a click opens it in place.
 const pageLink = (path, call, html, attrs = '') => `<a class="more" href="${path}" onclick="${call}; return false"${attrs}>${html}</a>`;
 // An action that looks like a text link.
@@ -16,6 +22,46 @@ const pct = p => percent(p) + '%';
 // aria: a name for the summary that says what it belongs to (repeated summaries).
 const details = (body, label = 'Details', aria = '') => body
   ? `<details class="fold"><summary class="muted"${aria ? ` aria-label="${esc(aria)}"` : ''}>${label}</summary>${body}</details>` : '';
+
+// ---- Menus and sheets ----
+
+// Opens or closes the popover menu of button b (its aria-controls); one menu at a time. Open, the
+// focus goes to its first item. Escape and a click elsewhere close it (input.js).
+function toggleMenu(b) {
+  const box = document.getElementById(b.getAttribute('aria-controls')), open = box.hidden;
+  closeMenus();
+  box.hidden = !open;
+  b.setAttribute('aria-expanded', String(open));
+  if (open) box.querySelector('button, select')?.focus();
+}
+
+// Closes every open popover menu; returns the button of the last one closed (or null).
+function closeMenus() {
+  let last = null;
+  for (const b of document.querySelectorAll('[aria-controls][aria-expanded="true"]')) {
+    const box = document.getElementById(b.getAttribute('aria-controls'));
+    if (!box?.classList.contains('popover')) continue;
+    box.hidden = true;
+    b.setAttribute('aria-expanded', 'false');
+    last = b;
+  }
+  return last;
+}
+
+// The ✕ of a sheet.
+const closeX = call => `<button type="button" class="icon close-x" onclick="${call}" aria-label="Close">✕</button>`;
+
+// A sheet (a dialog; from the bottom on phones) with a title and html: the map legend, questions for discussion.
+function openSheet(title, html) {
+  let el = document.getElementById('infoSheet');
+  if (!el) {
+    el = Object.assign(document.createElement('dialog'), { id: 'infoSheet', className: 'sheet' });
+    el.setAttribute('aria-labelledby', 'infoTitle');
+    document.body.append(el);
+  }
+  el.innerHTML = `<div class="party-head"><h2 class="name" id="infoTitle">${esc(title)}</h2>${closeX("this.closest('dialog').close()")}</div>${html}`;
+  if (!el.open) el.showModal();
+}
 
 // The plain sentence of claim c (plain/ in the export), else its precise wording.
 const claimText = c => ATLAS.plain?.[c] || ATLAS.claims[c].claim;
@@ -74,12 +120,31 @@ const isPrinciple = c => !isLiteral(parse(ATLAS.claims[c].formula));
 // The name of a button for claim c: "Reject: <plain claim>".
 const about = (label, c) => `aria-label="${esc(label + ': ' + claimText(c))}"`;
 const falseButton = (call, c) => isPrinciple(c)
-  ? `<button class="rej" onclick="${call(0.1)}" ${about('Believe it is false in this case', c)}>Believe it is false in this case</button>` : '';
-const levelButtons = (call, c) => `<button class="acc" onclick="${call(0.9)}" ${about('Accept', c)}>Accept</button>
-  <button class="rej" onclick="${call(`'${DROP}'`)}" ${about('Reject', c)}>Reject</button>
-  <button type="button" aria-expanded="false" onclick="toggleNuance(this)">More options…</button>
-  <span class="nuance" hidden>${NUANCES.map(([p, label, cls]) =>
-    `<button class="${cls}" onclick="${call(p)}" ${about(label, c)}>${label}</button>`).join('')}${falseButton(call, c)}</span>`;
+  ? `<div><button class="rej quiet false-case" onclick="${call(0.1)}" ${about('Believe it is false in this case', c)}>Believe it is false in this case</button></div>` : '';
+// The answer pair: Accept and Reject, two equal choices (no colour hints at a right answer). The
+// button of the answer given shows pressed (accent fill): accepted at 80% or more, rejected at 20% or
+// less or as a principle (stepState).
+function answerPair(route, c, call) {
+  const on = side => route.decided(c) && stepState(route, c) === side;
+  return `<div class="answer-pair"><button class="acc" aria-pressed="${on('accepted')}" onclick="${call(0.9)}" ${about('Accept', c)}>Accept</button>
+    <button class="rej" aria-pressed="${on('rejected')}" onclick="${call(`'${DROP}'`)}" ${about('Reject', c)}>Reject</button></div>`;
+}
+
+// What More options holds: the in-between steps as one segmented row, «Believe it is false in this
+// case» for a principle, then (question page: extra) the parts and the contest controls, then the note.
+function moreBox(route, c, call, extra = '') {
+  const on = p => route.decided(c) && !route.dropped(c) && route.p[c] === p;
+  const seg = NUANCES.map(([p, label, cls]) => `<button class="${cls}" aria-pressed="${on(p)}" onclick="${call(p)}" ${about(label, c)}>${label}</button>`).join('');
+  return `<div class="segmented">${seg}</div>${falseButton(call, c)}${extra}<div class="muted level-note">${LEVEL_NOTE}</div>`;
+}
+
+// The quiet row under the pair: «More options» and «Why accept or reject?», each opening its box in
+// place. More options starts open when the answer given is one of its steps.
+function answerMore(route, c, call, extra = '') {
+  const lean = route.decided(c) && stepState(route, c) === 'leaning', why = whyBox(c);
+  return `<div class="quiet-row">${revealButton('more-' + c, 'More options', lean)}${why ? revealButton('why-' + c, 'Why accept or reject?') : ''}</div>
+    <div class="nuance" id="more-${c}"${lean ? '' : ' hidden'}>${moreBox(route, c, call, extra)}</div>${why ? `<div class="nuance why" id="why-${c}" hidden>${why}</div>` : ''}`;
+}
 
 // A credence slider in 5% steps from min to 100, with its value shown after it.
 // attrs: more attributes (onchange, id); label: its accessible name.
@@ -91,14 +156,19 @@ function showPercent(input) {
   input.setAttribute('aria-valuetext', input.value + ' percent');
 }
 
-// Shows or hides the finer choices after a "More options" button.
+// Shows or hides the box of a reveal button (revealButton: its aria-controls; else the next element).
+// «More options» reads «Fewer options» while open.
 function toggleNuance(button) {
-  const box = button.nextElementSibling;
+  let top = button;
+  while (top.parentElement) top = top.parentElement;  // also in a page not yet in the document
+  const id = button.getAttribute('aria-controls'), box = id ? top.querySelector('#' + CSS.escape(id)) : button.nextElementSibling;
   box.hidden = !box.hidden;
   button.setAttribute('aria-expanded', String(!box.hidden));
+  if (/^(More|Fewer) options$/.test(button.textContent)) button.textContent = box.hidden ? 'More options' : 'Fewer options';
 }
 
-const LEVEL_NOTE = '<div class="muted">Accept means confident, not certain. More options gives finer choices.</div>';
+// Shown once, inside More options (less is more: not under every claim).
+const LEVEL_NOTE = 'Accept and Reject mean confident, not certain.';
 
 // A credence in words when it is one of the five steps, else as a percentage.
 const STEP_WORDS = { 90: 'accepted', 70: 'leaning towards', 50: 'undecided', 30: 'leaning against', 10: 'rejected' };
@@ -156,6 +226,12 @@ function calcEnglish(t, names = {}) {
 // A raw formula, folded away behind "Show the logic".
 const logicFold = text => `<details><summary class="muted">Show the logic</summary><div class="muted mono">${esc(text)}</div></details>`;
 
+// Why accept, why reject and readings for claim c (the «Why accept or reject?» box), or ''.
+function whyBox(c) {
+  const r = ATLAS.reasons?.[c], part = (title, text) => text ? `<div class="why-part"><b>${title}.</b> ${prose(text)}</div>` : '';
+  return r ? part('Why accept', r.for) + part('Why reject', r.against) + part('Readings', r.read) : '';
+}
+
 // Why accept, why reject and readings for claim c (reasons/ in the export), or ''.
 function reasonsFold(atlas, c, open = false) {
   const r = atlas.reasons?.[c];
@@ -190,7 +266,6 @@ function rejectLine(atlas, c) {
 // If-claim part answers: "The link holds, but a part is wrong". The parts of if-claim c: each
 // conjunct of its "if", then its "then" part (the conclusion).
 const PART_CHOICE = 'The link holds, but a part is wrong';
-const IF_HINT = `This claim is only the link: if the first parts held, the last would follow. To disagree with a part, use «${PART_CHOICE}».`;
 function ifParts(c) {
   const t = parse(ATLAS.claims[c].formula), both = x => x[0] === 'and' ? [...both(x[1]), ...both(x[2])] : [x];
   return [...both(t[1]).map(x => ({ t: x })), { t: t[2], conclusion: true }];
@@ -221,10 +296,9 @@ function partItem(d, c, part) {
 // Under the answer buttons of an if-claim c in debate d: the parts choice and the hint; '' for other claims.
 function partsBlock(d, c) {
   if (!isIfClaim(c)) return '';
-  return `<div class="if-parts"><button type="button" aria-expanded="false" onclick="toggleNuance(this)" ${about(PART_CHOICE, c)}>${PART_CHOICE}</button>
+  return `<div class="if-parts"><button type="button" class="quiet" aria-expanded="false" onclick="toggleNuance(this)" ${about(PART_CHOICE, c)}>${PART_CHOICE}</button>
     <div class="parts" hidden><div class="muted">Which part is wrong?</div>${ifParts(c).map(x => partItem(d, c, x)).join('')}
-    <div class="part-confirm"></div></div></div>
-    <div class="muted small if-hint">${esc(IF_HINT)}</div>`;
+    <div class="part-confirm"></div></div></div>`;
 }
 
 // A claim that no position of debate d drops (d.links): a muted note with the debate where it can
@@ -347,10 +421,15 @@ const leavesOpenText = (p, full = false) => (p.suspends || []).length
 // variant: "Rejects: «…»" as its label (variantHTML). Terms are definition buttons.
 function positionHTML(atlas, p, lead) {
   if (!p.named) return variantHTML(p, lead);
+  return `<span class="pos-name">${prose(baseName(p))}</span>${versionTag(p)}${positionBody(p)}`;
+}
+
+// A named position under its name: its plain line, any side claims, its sources and what it gives up.
+function positionBody(p) {
   const plainLine = p.plain ? `<span class="pos-plain">${prose(p.plain)}</span>` : '';
   const also = fieldLine(p.also) ? `<span class="pos-plain muted">Also: ${prose(fieldLine(p.also))}</span>` : '';
   const held = holderText(p) ? `<span class="pos-held muted small">${esc(holderText(p))}</span>` : '';
-  return `<span class="pos-name">${prose(baseName(p))}</span>${versionTag(p)}${plainLine}${also}${held}${givesUpHTML(p)}`;
+  return `${plainLine}${also}${held}${givesUpHTML(p)}`;
 }
 
 // A named position's base name (sentence case), without the version suffix: the headline everywhere.
@@ -544,10 +623,8 @@ function searchClaims(atlas, q) {
     .sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c]) => c);
 }
 
-const FIRST_DEBATE = 'hedonism';
-
-// Big questions in everyday words: [key, question, debates]. Each card opens a hub page
-// (overview.js hubView) with the debates that bear on the question.
+// Big questions in everyday words: [key, question, debates]. Menu → Big questions lists them (overview.js
+// hubsView); each opens a hub page (hubView) with the debates that bear on the question.
 const HUBS = [
   ['freewill', 'Do we have free will?', ['freewill', 'moral_luck', 'punishment', 'ought_can', 'libet']],
   ['god', 'Does God exist?', ['theology', 'ontological', 'sufficient_reason', 'finetuning', 'moral_argument', 'wager']],
@@ -557,32 +634,24 @@ const HUBS = [
   ['morality', 'Is morality objective?', ['metaethics', 'euthyphro', 'normative', 'particularism']],
   ['person', 'Who is a person over time?', ['identity', 'survival', 'persistence']]];
 
-// The debates of a hub that the atlas has: the suggested first debate (FIRST_DEBATE) first, then the
-// shorter debates (fewer claims) first; HUBS lists no deliberate order beyond that.
+// The debates of a hub that the atlas has: the shorter debates (fewer claims) first; HUBS lists no
+// deliberate order beyond that.
 const hubDebates = (atlas, ids) => ids.map(id => atlas.debates.find(d => d.id === id)).filter(Boolean)
-  .sort((x, y) => (y.id === FIRST_DEBATE) - (x.id === FIRST_DEBATE) || x.claims.length - y.claims.length);
+  .sort((x, y) => x.claims.length - y.claims.length);
 
 // "5 claims" after a debate's name in hub and field lists.
 const claimCount = d => `<span class="muted small claim-count">${countText(d.claims.length, 'claim', 'claims')}</span>`;
 
-// A card per big question; its badge counts the distinct claims answered over all the hub's debates
-// (debates share claims, so it is not the sum of the debates' badges; hubBadge says so).
-// A question none of whose debates was opened, with answers through shared claims, says so under its badge.
+// A row per big question, with its progress at the right ("5/29", only when some claim has an answer);
+// the badge counts the distinct claims answered over all the hub's debates (hubBadge).
 function questionCards(atlas, route) {
-  const opened = loadOpened(), card = ([key, q, ds]) => {
-    const badge = hubBadge(route, [...new Set(ds.flatMap(d => d.claims))]);
-    const via = badge && !ds.some(d => Object.hasOwn(opened, d.id)) ? '<span class="via muted small">answered through shared claims</span>' : '';
-    return `<button type="button" class="qcard" onclick="app.openHub('${key}')">${esc(q)}${badge}${via}</button>`;
-  };
+  const card = ([key, q, ds]) => `<li><button type="button" class="qcard" onclick="app.openHub('${key}')"><span>${esc(q)}</span>${hubBadge(route, [...new Set(ds.flatMap(d => d.claims))])}</button></li>`;
   return HUBS.map(([key, q, ids]) => [key, q, hubDebates(atlas, ids)]).filter(([, , ds]) => ds.length).map(card).join('');
 }
 
-// The foot of the home page: the link to the Lab (notions.js labView), off the main path.
-const labLink = () => `<footer class="foot muted">${pageLink('#/lab', 'app.openLab()', 'Lab')}: build statements, concepts and postulates.</footer>`;
-
-// The teacher's workflow on the home page, folded closed under its heading: four steps, then a 45-minute lesson plan.
+// The teacher's workflow on the Class view page, folded closed under its heading: four steps, then a 45-minute lesson plan.
 function lessonBox() {
-  return `<div class="def lesson"><h3 class="k">Run a lesson</h3><details class="folded"><summary>Show the steps and a lesson plan</summary><ol class="steps">
+  return `<div class="lesson"><h2 class="k">Run a lesson</h2><details class="folded"><summary>Show the steps and a lesson plan</summary><ol class="steps">
     <li>Open a debate. Press «Send» and send the link to the class.</li>
     <li>The students answer the claims of the debate.</li>
     <li>On the result page, each student types a name and presses «Send». The students send their links back.</li>
@@ -600,49 +669,40 @@ const comparisonBlock = () => ui.other ? section('Comparison', `<div class="btns
   <button class="acc" onclick="app.compare()">Compare with ${esc(inSentence(otherName()))}</button>
   <button onclick="app.endCompare()">End comparison</button></div>`) : '';
 
-// "5 to 20": the fewest and the most claims of a debate (round 33: «a few» undersold 20).
-function claimRange(atlas) {
-  const ns = atlas.debates.map(d => d.claims.length);
-  return `${Math.min(...ns)} to ${Math.max(...ns)}`;
-}
-
+// The home page: the title, one line, Continue for a returning visitor (one quiet line), the search,
+// then the nine fields as the entry points (fieldCards). The big questions, My view, Party, Class view,
+// the map legend and the Lab are in the Menu (index.html).
 function homeView(atlas, route) {
-  const fields = atlas.fields.map(f => chip(f, `app.openField('${f}')`)).join('');
-  const n = Object.keys(route.p).length;
-  return `<h1 class="k">Atlas of arguments</h1>${undoBlock()}${comparisonBlock()}${partyHome(route)}${continueBlock(route)}
-    <div class="q">Pick a debate, answer its claims, and see what follows and where the answers clash.</div>
-    ${startButton(route)}
-    <input class="search" placeholder="Search the atlas" aria-label="Search debates, terms, positions, claims and base notions"
+  return `<h1 class="site">Atlas of arguments</h1>${undoBlock()}${comparisonBlock()}
+    <p class="intro">Answer short claims. See where they lead, and where they clash.</p>
+    ${continueBlock(route)}
+    <input class="search" placeholder="Search" aria-label="Search debates, terms, positions, claims and base notions"
       value="${esc(app.query || '')}" oninput="app.query = this.value; document.getElementById('homeResults').innerHTML = homeResults(ATLAS, this.value, route); announceMatches('homeResults')">
     <div id="homeResults">${homeResults(atlas, app.query || '', route)}</div>
-    ${section('Big questions', `<div class="qcards">${questionCards(atlas, route)}</div>`)}
-    <div class="muted">${atlas.debates.length} debates · ${Object.keys(atlas.claims).length} claims to answer.
-      Each debate asks one big question through ${claimRange(atlas)} short claims. Accept or reject each claim.
-      The atlas then shows what follows and where the answers clash.</div>
-    ${section('Subfields', `<div class="chips">${fields}</div>`)}
-    ${section('My view', `<div class="btns"><button onclick="app.openView()">My view</button></div>
-      <div class="muted">Accepted claims, own statements and concepts: a summary and a check that the answers fit together.</div>`)}
-    ${section('Answers so far', `<div class="muted">${countText(n, 'claim', 'claims')} answered</div>
-      ${n || concepts.size() || myStatements.length ? `<div class="btns"><button onclick="app.share()">Share this view</button></div>` : ''}`)}
-    ${section('For teachers', `<div class="btns"><button onclick="app.openClass()">Class view</button></div>
-      <div class="muted">Paste the shared links of a class. The class view shows the votes, the claims with the most disagreement and the positions reached.</div>
-      ${lessonBox()}`)}
-
-    ${mapLegend()}${labLink()}`;
+    <ul class="qlist fields" aria-label="Fields">${fieldCards(atlas, route)}</ul>`;
 }
 
-// What the colours of the map mean (collapsible). Matches debateHex and dotStyle in draw.js.
+// A row per field: its name, and a quiet "2/12" at the right once some of its debates have answers.
+function fieldCards(atlas, route) {
+  const card = f => {
+    const ds = atlas.debates.filter(d => d.field === f), n = ds.filter(d => debateProgress(route, d).n).length;
+    const mark = n ? ` <span class="badge"><span aria-hidden="true">${n}/${ds.length}</span><span class="sr-only">, ${n} of ${ds.length} debates with answers</span></span>` : '';
+    return `<li><button type="button" class="qcard field-card" onclick="app.openField('${esc(f)}')"><span>${esc(f)}</span>${mark}</button></li>`;
+  };
+  return atlas.fields.map(card).join('');
+}
+
+// What the colours of the map mean (Menu → Map legend, a sheet). Matches debateHex and dotStyle in
+// draw.js; then the dots of the claim stepper.
 function mapLegend() {
   const dot = (color, ring) => `<span class="dot" style="${ring ? `border: 2px solid ${color}` : `background: ${color}`}"></span>`;
   const hexMark = (fill, ring) => `<span class="hexmark" style="background: ${ring || fill}"><span${fill ? ` style="background: ${fill}"` : ' class="hole"'}></span></span>`;
   const item = (d, text) => `<div class="row"><span class="m">${d}</span><span>${text}</span></div>`;
   const dark = document.body.classList.contains('light') ? 'Black' : 'White';
-  return `<details class="legend"><summary class="muted">Map legend</summary>
-    <div class="muted">Each hexagon is a debate; each coloured region is a field. Zoom in to see a debate's claims on its walls.</div>
+  return `<div class="legend"><div class="muted">Each hexagon is a debate; each coloured region is a field. Zoom in to see a debate's claims on its walls.</div>
     ${item(hexMark(PAL.fog), 'Small pale hexagon: a debate not opened yet.')}
     ${item(hexMark(PAL.me), 'Filled hexagon: a debate opened and answered (a lamp). Paler: opened, no answers yet.')}
     ${item(hexMark(null, `repeating-linear-gradient(90deg, ${PAL.me} 0 2px, transparent 2px 4px)`), 'Dotted outline: a debate not opened yet, with answers given elsewhere (claims it shares).')}
-    ${item(hexMark(PAL.start), 'Green hexagon: the suggested start.')}
     ${item(hexMark(null, PAL.friend), 'Outlined hexagon: a debate the other view in a comparison or thread answered.')}
     ${item(hexMark(null, PAL.crimson), 'Crimson hexagon: after a comparison or in a party overlay, a debate where the two views split.')}
     ${item(hexMark(null, PAL.agree), 'Green outline: in a party overlay, a debate where both views agree.')}
@@ -654,7 +714,8 @@ function mapLegend() {
     ${item(dot(INK.now, true), `${dark} ring: the claim asked now.`)}
     ${item(dot(COLORS.blue, true), 'Lavender ring: the claim open in the panel.')}
     ${item('<span aria-hidden="true">╌</span>', 'Dashed lines: claims that clash.')}
-    <div class="muted">In a comparison: ${dark.toLowerCase()} = both views accept, this view's colour = only this view, the other colour = only the other view.</div></details>`;
+    <div class="muted">In a comparison: ${dark.toLowerCase()} = both views accept, this view's colour = only this view, the other colour = only the other view.</div>
+    <h3 class="k">The dots above a claim</h3>${stepLegend()}</div>`;
 }
 
 // The name of a page a debate was opened from ({path, query}, app.js app.from): «Search results»,
@@ -663,6 +724,7 @@ function pageName({ path, query }) {
   const [name, arg] = path.slice(2).split('/').map(decodeURIComponent);
   if (name === 'home') return query ? 'Search results' : 'Atlas';
   if (name === 'hub') return HUBS.find(h => h[0] === arg)[1];
+  if (name === 'hubs') return 'Big questions';
   if (name === 'shared') return ui.otherName ? `${ui.otherName}'s view` : 'The shared view';
   if (name === 'debate') return ATLAS.debates.find(d => d.id === arg).title;
   return name === 'overview' ? ATLAS.debates.find(d => d.id === arg).title : arg;
@@ -675,13 +737,11 @@ function debateBack(d, path) {
   return from ? back(pageName(from), `app.returnFrom('${path}')`) : back(d.field, `app.openField('${d.field}')`);
 }
 
-// A field's debates, each with its claim count and its one-line question (as on hub pages).
+// A field's page: its name and its debates as a plain list, each name over its one-line question.
 function fieldView(atlas, route, f) {
-  const debates = atlas.debates.filter(d => d.field === f).map(d => `<div class="def">${debateChip(route, d)} ${claimCount(d)}
-    ${pageLink(`#/overview/${d.id}`, `app.openOverview('${d.id}')`, 'Overview', ` aria-label="${esc('Overview: ' + d.title)}"`)}
-    ${proseBlock(d.question, 'hubq')}</div>`).join('');
-  return `${back('Atlas', 'app.home()')}<h1 class="name">${esc(f)}</h1>
-    ${section('Debates', `<div class="muted">A name starts the debate. «Overview» shows its positions and claims.</div>${debates}`)}`;
+  const item = d => `<li>${debateChip(route, d)}${proseBlock(d.question, 'hubq')}</li>`;
+  return `${back('Atlas', 'app.home()')}<h1 class="name field-title">${esc(f)}</h1>
+    <ul class="field-debates">${atlas.debates.filter(d => d.field === f).map(item).join('')}</ul>`;
 }
 
 // The lines that follow from the accepted claims, in claim wording only (entailedText): lines
@@ -946,34 +1006,99 @@ function midwayCard(atlas, route, d) {
   const s = standing(route, d), x = namedMatch(route, d);  // a match with extra rejections (round 35)
   const body = x ? `<div>${prose(matchText(x))}.</div>` : s.here ? `<div>Only ${prose('t' + positionPhrase(s.here).slice(1))} fits the answers so far.</div>`
     : s.comp.length ? openText(s) : '<div class="muted">No named position fits all the answers so far.</div>';
-  return `<div class="def midway"><b>Where this view stands so far</b>${body}
+  return `<div class="midway"><b>Where this view stands so far</b>${body}
     <div class="muted">${countText(left, 'claim', 'claims')} left.</div></div>`;
 }
 
-// After the first claim: the debate's question as a collapsed one-liner; open, the question and its context.
-const debateQuestionFold = d => `<details class="debate-q"><summary class="q oneline">${esc(d.question)}</summary>
-  ${proseBlock(d.question, 'q')}${proseBlock(d.summary, 'muted')}</details>`;
+// Claim c as the one thing on the question page: its plain sentence (else its precise wording with
+// its definition links), 20px. The precise wording is on the claim card (More about this claim).
+const askedClaim = c => ATLAS.plain?.[c] ? `<div class="claim ask plain">${prose(ATLAS.plain[c])}</div>` : teleBlock(segsHTML(ATLAS.claims[c].segs), 'claim ask');
+
+// The first claim's lead: the debate's question, then «Background» that shows its summary in place.
+const debateLede = d => `${proseBlock(d.question, 'q lede')}<div class="quiet-row">${revealButton('bg-' + d.id, 'Background')}</div>
+  <div class="nuance background" id="bg-${d.id}" hidden>${proseBlock(d.summary, 'muted')}</div>`;
 
 function questionView(atlas, route, d, c) {
-  const order = claimOrder(d), i = order.indexOf(c), extra = ownExtra(route, d), comp = route.compatible(d, extra);
-  const prev = i > 0 ? `<button onclick="app.ask('${order[i - 1]}')">← Previous claim</button>` : '';
-  const now = route.decided(c) ? `<div class="muted">Answered: ${answerWord(route, c)}. A new answer replaces it.</div>` : '';
-  return `${noticeBlock(atlas, route)}${debateBack(d, '#/debate/' + d.id)}
-    <h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>${threadHeader(route, d)}${debateTools(d)}
-    ${i === 0 ? proseBlock(d.question, 'q') + proseBlock(d.summary, 'muted') : debateQuestionFold(d)}
-    <div class="muted claim-count">Claim ${i + 1} of ${d.claims.length}</div>
-    ${claimHTML(c)}${linkNote(atlas, d, c)}${now}${capAlert(atlas, route, c)}
-    ${reasonsFold(atlas, c)}
-    <div class="btns wrap">${levelButtons(p => `app.answer(${p})`, c)}
-      <button onclick="app.showClaim('${c}')">More about this claim</button></div>
-    ${partsBlock(d, c)}${LEVEL_NOTE}${contestBlock(route, d, c)}
-    ${details(section('Built from', builtFrom(atlas, c)) + rejectLine(atlas, c), 'How this claim is built', 'How this claim is built: ' + claimText(c))}
-    <div class="btns">${prev}${route.decided(c) ? '<button onclick="app.next()">Keep this answer</button>' : ''}</div>
-    ${midwayCard(atlas, route, d)}
-    <div class="muted">An underlined word opens its definition.</div>
-    ${section('Entailed', entailedRows(atlas, newEntailed(atlas, route, d), route, d))}
-    ${section(positionsHeading('Compatible positions', comp, d.positions), (comp.length ? '' : zeroPositionsBlock(route, d, extra) + debateNote(route, d)) +
-      countOwnBlock(extra) + compatibleRows(route, d, comp))}`;
+  const i = claimOrder(d).indexOf(c), extra = ownExtra(route, d), comp = route.compatible(d, extra), call = p => `app.answer(${p})`;
+  const more = partsBlock(d, c) + contestBlock(route, d, c);
+  return `${noticeBlock(atlas, route)}${pageHead(debateBack(d, '#/debate/' + d.id), sendSheet(route, d) + debateMenu(d, c))}
+    ${threadHeader(route, d)}<h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>
+    ${i === 0 ? debateLede(d) : ''}${claimStepper(route, d, c)}
+    ${askedClaim(c)}${capAlert(atlas, route, c)}
+    ${answerPair(route, c, call)}${answerMore(route, c, call, more + linkNote(atlas, d, c))}
+    ${midwayCard(atlas, route, d)}${openPositions(route, d, comp, extra)}`;
+}
+
+// One quiet line under the answers once the debate has answers: "4 of 5 positions still open ›". It
+// opens in place: what follows (entailed), the toggle for own statements, then the compatible positions
+// (each by its name; its summary on a tap). No position left: why, and the changes that reach one.
+function openPositions(route, d, comp, extra) {
+  if (!d.claims.some(c => route.decided(c))) return '';
+  const ent = section('Entailed', entailedRows(ATLAS, newEntailed(ATLAS, route, d), route, d), 3);
+  const none = comp.length ? '' : zeroPositionsBlock(route, d, extra) + debateNote(route, d);
+  const line = comp.length ? `${comp.length} of ${countText(d.positions.length, 'position', 'positions')} still open` : 'No position fits these answers';
+  return `<div class="quiet-row open-line">${revealButton('open-' + d.id, line, false, ' data-positions')}</div>
+    <div class="nuance open-positions" id="open-${d.id}" hidden>${ent}${none}${countOwnBlock(extra)}${compactRows(comp)}</div>`;
+}
+
+// Positions in a short list: each named view once, by its name, its summary and sources in a fold;
+// the unnamed variants under «+ N variants».
+function compactRows(list) {
+  const groups = nameGroups(list), variants = list.filter(p => !p.named), leads = variantLeads(list);
+  const one = g => `<details class="pos-compact"><summary>${prose(baseName(g.p))}</summary>${positionBody(g.p)}${versionsHTML(g.p, g.versions)}</details>`;
+  const rest = variants.length ? variantRows(variants, leads) : '';
+  if (!groups.length) return rest;
+  return groups.map(one).join('') + (rest ? `<details class="more"><summary class="muted">+ ${countText(variants.length, 'variant', 'variants')}</summary>${rest}</details>` : '');
+}
+
+// ---- Claim stepper (question and result pages): one dot per claim of the debate ----
+// Each dot is a button that opens its claim; its state shows by colour and by a second cue
+// (fill, cross, half fill, dotted or double ring), and is in its name ("Claim 3: rejected").
+
+// The state of claim c: answered as accepted (80% or more), rejected (20% or less, or a dropped
+// principle) or leaning (between, undecided too); open as settled (the other firm answers entail
+// it, as for an idle if-claim), ruled-out (they entail its negation) or open.
+function stepState(route, c) {
+  if (route.decided(c)) {
+    const p = route.p[c];
+    return route.dropped(c) || p <= 0.2 ? 'rejected' : p >= 0.8 ? 'accepted' : 'leaning';
+  }
+  if (route.support(c, false, true)) return 'ruled-out';
+  return route.support(c, true, true) ? 'settled' : 'open';
+}
+
+// The state of claim c in words, for its dot's name: the answer (stateText), else the open state.
+const OPEN_WORDS = { open: 'open', settled: 'open; the other answers make it true', 'ruled-out': 'open; the other answers rule it out' };
+const stepWords = (route, c, s) => route.decided(c) ? stateText(route, c) : OPEN_WORDS[s];
+
+// What the dots mean: in the map legend (Menu → Map legend), never on the page.
+const STEP_KEYS = [['accepted', 'Accepted: filled'], ['rejected', 'Rejected: dark, with a cross'], ['leaning', 'Leaning or undecided: half filled'],
+  ['open', 'Open: empty'], ['settled', 'Open, but the other answers make it true: dotted ring'],
+  ['ruled-out', 'Open, but the other answers rule it out: double ring'], ['open cur', 'The claim shown now: larger, with an outer ring']];
+const stepLegend = () => STEP_KEYS.map(([cls, text]) => `<div class="step-key"><span class="step ${cls}" aria-hidden="true"></span>${text}</div>`).join('');
+
+// Dots only: a small dot per claim of debate d in claimOrder, no visible text. The row's name says
+// "Claim 2 of 5" (c: the claim shown; none on the result page); each dot names its claim and state.
+// ← and → on a dot step through the claims. A claim with an answer: «Next ›» at the right end.
+function claimStepper(route, d, c = null) {
+  const order = claimOrder(d), i = order.indexOf(c);
+  const dot = (x, k) => {
+    const s = stepState(route, x), cur = x === c;
+    return `<button type="button" class="step ${s}${cur ? ' cur' : ''}"${cur ? ' aria-current="step"' : ''} onclick="app.ask('${x}')"
+      title="${esc(claimText(x))}" aria-label="${esc(`Claim ${k + 1}: ${stepWords(route, x, s)}`)}"></button>`;
+  };
+  const name = c ? `Claim ${i + 1} of ${order.length}` : 'Claims of this debate';
+  const next = c && route.decided(c) ? '<button type="button" class="quiet step-next" onclick="app.next()">Next ›</button>' : '';
+  return `<nav class="stepper" aria-label="${name}"><div class="steps" onkeydown="stepKey(event)">${order.map(dot).join('')}</div>${next}</nav>`;
+}
+
+// ← and → on a dot of the stepper: the claim before or after it, and the focus on its dot.
+function stepKey(e) {
+  const dots = [...e.currentTarget.children], i = dots.indexOf(document.activeElement), j = i + (e.key === 'ArrowRight') - (e.key === 'ArrowLeft');
+  if (i < 0 || j === i || j < 0 || j >= dots.length) return;
+  e.preventDefault();
+  dots[j].click();
+  panel.querySelectorAll('.stepper .step')[j]?.focus();
 }
 
 // The credence that moves answer x of an incoherent conflict k just far enough to make
@@ -988,15 +1113,6 @@ function enoughFor(route, k, x) {
 function softer(route, k, x) {
   const enough = enoughFor(route, k, x);
   return enough !== null && (x.neg ? enough < 50 : enough > 50) ? enough : null;
-}
-
-// The actions for answer x of a conflict k whose answers contradict each other: give it up (reject an
-// accepted claim, accept a rejected one); and, when that keeps its side, make it just less certain.
-function resolveButtons(route, k, x) {
-  const enough = softer(route, k, x);
-  const give = x.neg ? `<button class="acc" onclick="app.resolve('${x.c}', 0.9)" ${about('Accept instead', x.c)}>Accept instead</button>`
-    : `<button class="rej" onclick="app.resolve('${x.c}', '${DROP}')" ${about('Reject this', x.c)}>Reject this</button>`;
-  return give + (enough === null ? '' : ` <button onclick="app.resolve('${x.c}', ${enough / 100})" ${about('Make this less certain', x.c)}>Make this less certain</button>`);
 }
 
 // Answers as quoted claims: "«A», «B» and «C»". says: rejections read as not-«C».
@@ -1094,9 +1210,9 @@ function clashStepItems(premises, r, ids) {
 // "and N more steps". When the simple rules stall: the premises, then the full check. Each claim
 // shows in full the first time in the steps, then by its handle (round 38).
 const CLASH_STEPS = 6;
-function clashStepsHTML(premises) {
+function clashStepsHTML(premises, shown = []) {
   const ids = premises.map(p => p.id).filter(Boolean), r = clashDerivation(premises.map(p => p.tree)), page = mentioned;
-  mentioned = new Set();
+  mentioned = new Set(shown);
   try {
     return stepsList(r ? clashStepItems(premises, r, ids)
       : [...premises.map(p => premiseStep(p, ids, false)), 'A check of every case shows that these cannot all hold together.']);
@@ -1119,10 +1235,11 @@ const clashPremises = (route, k) => k.items.filter(x => route.p[x.c] !== 0.5).ma
 
 // The section on a clash screen: the heading, then the steps.
 const CLASH_WHY = 'Why these cannot all hold';
-const clashWhyBlock = premises => `<div class="clash-why">${section(CLASH_WHY, clashStepsHTML(premises))}</div>`;
+// shown: claims the page already shows in full (the clash cards): the steps name them by their handles.
+const clashWhyBlock = (premises, shown = []) => `<div class="clash-why">${section(CLASH_WHY, clashStepsHTML(premises, shown), 3)}</div>`;
 
 // The same, folded (bounds, My view): closed until opened.
-const clashWhyFold = premises => details(clashStepsHTML(premises), CLASH_WHY);
+const clashWhyFold = (premises, label = CLASH_WHY) => details(clashStepsHTML(premises), label);
 
 // The parts of a view's contradiction k (view.js conflictOf) as premises.
 const partPremises = k => k.parts.map(x => ['accept', 'reject'].includes(x.kind) ? { tree: x.tree, id: x.id, neg: x.kind === 'reject' }
@@ -1251,8 +1368,8 @@ function baseNote(atlas, k) {
 }
 
 // The title of a clash. state: '' (first clash), 'also' (another clash follows a change), 'still' (the change was not enough).
-const CLASH_HEADS = { '': 'These answers cannot all be right.', also: 'That clash is resolved. This also clashes with other answers.',
-  still: 'The change was not enough. These answers still cannot all be right.' };
+const CLASH_HEADS = { '': 'These answers cannot all hold.', also: 'That clash is resolved. This also clashes with other answers.',
+  still: 'The change was not enough. These answers still cannot all hold.' };
 const CREDENCE_HEADS = { '': 'These degrees of belief do not fit together.',
   also: 'That clash is resolved. These degrees of belief also do not fit together.',
   still: 'The change was not enough. These degrees of belief still do not fit together.' };
@@ -1292,17 +1409,39 @@ function principleButton(route, k, x) {
 // c's home debate.
 const answeredIn = (atlas, c) => ui.debate?.claims.includes(c) ? ui.debate.id : atlas.claims[c].home;
 
-// state: as in CLASH_HEADS. One list of the answers with their actions inline; the numbers in Details.
-// The debate of each answer shows only when the answers come from more than one debate: the
-// current debate for its own claims (where the visitor answers them), else the claim's home.
+// The clash screen. One thing to do: give one answer up. A quiet «← Undo last answer» at the top;
+// the headline; then each answer as a card that gives it up (a logical clash), or the adjust choices
+// (degrees of belief that do not fit); «Why?» opens the steps (claims by their short handles, as the
+// cards show them in full) and the numbers. The debate of each answer shows only when they come from
+// more than one debate.
 function incoherentView(atlas, route, k, state = '') {
   const credal = credalOnly(route, k), home = c => answeredIn(atlas, c), mixed = new Set(k.items.map(x => home(x.c))).size > 1;
   const title = c => mixed ? ` <span class="muted">(${esc(atlas.debates.find(d => d.id === home(c)).title)})</span>` : '';
-  const act = x => `${title(x.c)}<span class="btns wrap inline">${credal ? adjustButton(route, k, x) : resolveButtons(route, k, x)}</span>`;
-  const lower = !credal && k.items.some(x => softer(route, k, x) !== null) ? `<div class="muted">${LOWER_NOTE}</div>` : '';
-  return `${back(ui.pending?.label || 'Back', 'app.undoAnswer()')}
-    <div class="alert"><h1 class="clash-head">${clashHead(route, k, state)}</h1><div class="chain">${clashChain(atlas, k, route, act)}</div>${lower}
-    ${credal ? '' : clashWhyBlock(clashPremises(route, k))}${whyFold(atlas, route, k, credal)}</div>
-    <div class="muted">To resolve it, change one answer above. Or go back: the last answer is then undone.</div>
-    <div class="btns"><button onclick="app.undoAnswer()">Go back without deciding</button></div>`;
+  const act = x => `${title(x.c)}<span class="btns wrap inline">${adjustButton(route, k, x)}</span>`;
+  const body = credal ? `<div class="chain">${clashChain(atlas, k, route, act)}</div>` : clashCards(route, k, title);
+  const why = (credal ? '' : clashWhyBlock(clashPremises(route, k), k.items.map(x => x.c))) + softerList(route, k, credal) + whyFold(atlas, route, k, credal);
+  return `${back('Undo last answer', 'app.undoAnswer()')}
+    <div class="alert"><h1 class="clash-head">${clashHead(route, k, state)}</h1>${body}
+    <div class="quiet-row">${revealButton('clash-why', 'Why?')}</div><div class="nuance" id="clash-why" hidden>${why}</div></div>`;
+}
+
+// The answers of a logical clash k as cards, accepted ones first: each a whole button that gives it up
+// (rejects an accepted claim, accepts a rejected one). title: the debate after the claim, or ''.
+function clashCards(route, k, title) {
+  const held = k.items.map(x => route.held(x.c)), order = [...held.filter(x => !x.neg), ...held.filter(x => x.neg)];
+  const card = x => {
+    const to = x.neg ? '0.9' : `'${DROP}'`, label = x.neg ? 'Accept instead' : 'Give up', tag = x.neg ? '<span class="muted small"> (rejected)</span>' : '';
+    return `<button type="button" class="clash-card ${x.neg ? 'acc' : 'rej'}" onclick="app.resolve('${x.c}', ${to})" ${about(label, x.c)}>
+      <span class="card-claim">${esc(capital(claimText(x.c)))}${tag}${title(x.c)}</span><span class="give">${label}</span></button>`;
+  };
+  return `<div class="give-one">${k.items.length > 4 ? `These ${k.items.length} answers cannot all be true. Give one up:` : 'Give one up:'}</div>
+    <div class="clash-cards">${order.map(card).join('')}</div>`;
+}
+
+// Inside «Why?» of a logical clash: the answers that can also be made just less certain, each a button.
+function softerList(route, k, credal) {
+  const xs = credal ? [] : k.items.filter(x => softer(route, k, x) !== null);
+  if (!xs.length) return '';
+  const one = x => `<div>${claimMention(x.c)} <button onclick="app.resolve('${x.c}', ${softer(route, k, x) / 100})" ${about('Make this less certain', x.c)}>Make this less certain</button></div>`;
+  return `<div class="softer"><div class="muted">Or keep it, less certain. ${LOWER_NOTE}</div>${xs.map(one).join('')}</div>`;
 }

@@ -283,6 +283,8 @@ Object.assign(app, {
     ui.debate = byId[id];
     ui.contest = { c, k: contestedWords(c)[0] };
     app.ask(c);
+    const more = panel.querySelector(`[aria-controls="more-${c}"][aria-expanded="false"]`);
+    if (more) toggleNuance(more);  // the control sits under More options
     panel.querySelector('.contest-open')?.focus();
   },
 
@@ -294,7 +296,8 @@ Object.assign(app, {
 
   // The box is not the button's next sibling once a reading shows (readingNow), so it is found by class.
   toggleContest(button) {
-    const box = button.parentElement.querySelector('.contest-box');
+    const box = button.parentElement.querySelector('.contest-box'), more = button.closest('.nuance[hidden]');
+    if (more) toggleNuance(panel.querySelector(`[aria-controls="${more.id}"]`));  // a click from script while More options is closed
     box.hidden = !box.hidden;
     button.setAttribute('aria-expanded', String(!box.hidden));
     const { c } = app.contestPlace(), ks = contestedWords(c);

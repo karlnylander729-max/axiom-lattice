@@ -1,25 +1,28 @@
-// The map: one pointy-top hex per debate (hq, hr from export.py layout.hex_map), each field a
-// territory of hexes. Three zoom levels: out (field names), mid (debate names), close (a debate's
-// claims on shelves along its walls). Fog: debates not opened are dim; opened ones are lamps.
+// The map: one pointy-top hex per debate (hq, hr from export.py layout.hex_map), each field one
+// compact cluster of its debates' hexes (no empty land). Three zoom levels: out (field names), mid
+// (debate names), close (a debate's claims on shelves along its walls). Fog: debates not opened are
+// dim; opened ones are lamps.
 const HEX = 100;              // a hex's radius in map units
 const MID = 0.2, CLOSE = 1;   // the camera scales where the mid and the close levels start
 const SQ3 = Math.sqrt(3);
 const SERIF = '"Iowan Old Style", Georgia, serif';
 
 // Two themes with the same keys. map: the hex map (ink as "r,g,b" for alphas; bg: the page, also
-// the plate under a debate name; fogInk: the alpha
-// of a dim label, 4.5:1 or more on every field tint). colors: claim dots and rings. ink: labels.
+// the plate under a debate name; fogInk: the alpha of a dim label, 4.5:1 or more on every field tint;
+// cell: the alpha of a field's tint; border: the ink alpha of the field borders; fields: one tint per
+// field, nine hues at one lightness, so the territories read by their tint). colors: claim dots and
+// rings. ink: labels.
 const THEMES = {
   dark: {  // blue/purple on near-black
-    map: { ink: '232,232,240', bg: '#0e0e12', line: '#2c2c3a', me: '#6f8dff', friend: '#c39bff', start: '#5fd3a8', crimson: '#ff5a6e', agree: '#5fd3a8',
-      fog: '#24242e', fogInk: 0.66, cell: 0.75, empty: 0.5, border: 0.4,
-      fields: ['#18203a', '#251a35', '#1c1f28', '#16223c', '#2a1c33', '#1a2432', '#211d38', '#1f1f27', '#172238'] },
+    map: { ink: '232,232,240', bg: '#0e0e12', line: '#2c2c3a', me: '#6f8dff', friend: '#c39bff', crimson: '#ff5a6e', agree: '#5fd3a8',
+      fog: '#24242e', fogInk: 0.66, cell: 0.8, border: 0.28,
+      fields: ['#1d2335', '#271d35', '#1d3135', '#351d35', '#35291d', '#351d23', '#1d352b', '#1d2b35', '#35311d'] },
     colors: { gold: '#6f8dff', red: '#e57373', dim: '#4a4a60', excluded: '#6b4450', blue: '#c39bff', grey: '#9e9eb4', crimson: '#ff5a6e' },
     ink: { claim: '#c8c8d4', now: '#ffffff', scale: 1 } },
-  light: {  // blue/lavender on white; friend: lavender #b48be6 darkened to 3.3:1 or more on every field tint
-    map: { ink: '17,17,24', bg: '#ffffff', line: '#dcdce6', me: '#1d3fa8', friend: '#9d6fd8', start: '#2a8a6a', crimson: '#c22d45', agree: '#2a8a6a',
-      fog: '#ececf2', fogInk: 0.66, cell: 0.8, empty: 0.5, border: 0.55,
-      fields: ['#eef1fb', '#f3eefa', '#eef0f4', '#ebeefa', '#f5eff8', '#eef2f7', '#f1eefa', '#efeff3', '#ecf0fa'] },
+  light: {  // blue/lavender on white; friend: lavender #b48be6 darkened to 3.4:1 or more on every field tint
+    map: { ink: '17,17,24', bg: '#ffffff', line: '#dcdce6', me: '#1d3fa8', friend: '#8f62cf', crimson: '#c22d45', agree: '#2a8a6a',
+      fog: '#ececf2', fogInk: 0.66, cell: 1, border: 0.28,
+      fields: ['#e1e6f4', '#e9e1f4', '#e1f1f4', '#f4e1f4', '#f4ebe1', '#f4e1e6', '#e1f4ec', '#e1ecf4', '#f4f1e1'] },
     colors: { gold: '#1d3fa8', red: '#3c3c4a', dim: '#8e8ea4', excluded: '#b4b4c6', blue: '#9d6fd8', grey: '#6a6a7e', crimson: '#c22d45' },
     ink: { claim: '#111118', now: '#000000', scale: 1 } },
 };
@@ -84,19 +87,18 @@ function addHex(path, p, rad) {
   path.closePath();
 }
 
-// The static layer, built once: per field a Path2D of its debate hexes and one of its other hexes;
-// one Path2D of the borders between fields (and around the land).
+// The static layer, built once: per field a Path2D of its debates' hexes (each field is one cluster of
+// its debates, layout.py hex_map); one Path2D of the field borders (along the edges of the clusters).
 function territories(atlas) {
   const owner = {}, debateAt = {}, fills = {}, borders = new Path2D();
-  for (const [q, r, f] of atlas.hexCells) owner[hexKey(q, r)] = f;
-  for (const d of atlas.debates) debateAt[hexKey(d.hq, d.hr)] = d;
-  for (const f of atlas.fields) fills[f] = { debates: new Path2D(), empty: new Path2D() };
+  for (const d of atlas.debates) { owner[hexKey(d.hq, d.hr)] = d.field; debateAt[hexKey(d.hq, d.hr)] = d; }
+  for (const f of atlas.fields) fills[f] = new Path2D();
   const NB = [[1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1]];  // the neighbour beyond wall i (corners i, i+1)
-  for (const [q, r, f] of atlas.hexCells) {
-    const p = hexCentre(q, r);
-    addHex(debateAt[hexKey(q, r)] ? fills[f].debates : fills[f].empty, p, HEX * 0.97);
+  for (const d of atlas.debates) {
+    const p = hexCentre(d.hq, d.hr);
+    addHex(fills[d.field], p, HEX * 0.97);  // a thin seam of the page between hexes
     NB.forEach(([dq, dr], i) => {
-      if (owner[hexKey(q + dq, r + dr)] === f) return;
+      if (owner[hexKey(d.hq + dq, d.hr + dr)] === d.field) return;
       const a = corner(p, HEX, i), b = corner(p, HEX, i + 1);
       borders.moveTo(a.x, a.y);
       borders.lineTo(b.x, b.y);
@@ -139,17 +141,30 @@ class AtlasMap {
   // The zoom level: 'out', 'mid' or 'close'.
   level() { return this.cam.s < MID ? 'out' : this.cam.s < CLOSE ? 'mid' : 'close'; }
 
-  // Scale and centre that show the whole land, with a margin.
+  // Centre and size of the whole land: the debate hexes' outer edges and a margin of 0.3 hex.
   bounds() {
-    const ps = this.atlas.hexCells.map(([q, r]) => hexCentre(q, r)), xs = ps.map(p => p.x), ys = ps.map(p => p.y);
+    const ps = this.atlas.debates.map(d => hexCentre(d.hq, d.hr)), xs = ps.map(p => p.x), ys = ps.map(p => p.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0 + 3 * HEX, h: y1 - y0 + 3 * HEX };
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0 + (SQ3 + 0.6) * HEX, h: y1 - y0 + 2.6 * HEX };
   }
 
-  // At least 0.02: a hidden map (phones) has no size.
-  fit() { const b = this.bounds(); return Math.max(0.02, Math.min(this.W / this.dpr / b.w, this.H / this.dpr / b.h)); }
+  // The CSS pixels at the top and the bottom of the canvas that the tools bar and the hint cover.
+  insets() {
+    const c = this.canvas.getBoundingClientRect(), tools = document.getElementById('tools'), hint = document.getElementById('hint');
+    const top = tools?.offsetParent ? Math.max(0, tools.getBoundingClientRect().bottom - c.top) : 0;
+    const bottom = hint?.offsetParent ? Math.max(0, c.bottom - hint.getBoundingClientRect().top) : 0;
+    return { top, bottom };
+  }
 
-  centre() { const b = this.bounds(); return { x: b.cx, y: b.cy }; }
+  // The scale at which the land fills the canvas below the tools and above the hint. At least 0.02:
+  // a hidden map (phones) has no size.
+  fit() {
+    const b = this.bounds(), i = this.insets();
+    return Math.max(0.02, Math.min(this.W / this.dpr / b.w, (this.H / this.dpr - i.top - i.bottom) / b.h));
+  }
+
+  // The map point at the canvas's middle when the land fills it (fit): the land sits between the tools and the hint.
+  centre() { const b = this.bounds(), i = this.insets(); return { x: b.cx, y: b.cy - (i.top - i.bottom) / 2 / this.fit() }; }
 
   // Whether a point of the map shows on the canvas.
   onScreen(p) { const a = this.screen(p); return a.x >= 0 && a.x <= this.W && a.y >= 0 && a.y <= this.H; }
@@ -248,7 +263,7 @@ function friendDebates(atlas, ui) {
 const hasAnyAnswer = (r, d) => d.claims.some(c => r.decided(c));
 
 // The state of each debate's hex: {id: 'fog' | 'opened' | 'shared' | 'lit'}, the friend's debates, the split
-// debates (a claim of the last comparison's disagreements at home there) and the suggested start. With a
+// debates (a claim of the last comparison's disagreements at home there). With a
 // party overlay (party.js overlayState): the member's debates, and of those both answered the split and
 // the agreed ones (agree).
 // 'lit' only when the visitor opened the debate and answered one of its claims (round 35: a claim's
@@ -260,8 +275,7 @@ function lampState(atlas, route, ui) {
     state[d.id] = open && any ? 'lit' : any ? 'shared' : open ? 'opened' : 'fog';
   }
   const split = new Set([...ui.crux || []].map(c => atlas.claims[c]?.home).filter(Boolean));
-  const start = typeof FIRST_DEBATE === 'string' && state[FIRST_DEBATE] !== 'lit' ? FIRST_DEBATE : null;
   const ov = typeof overlayState === 'function' ? overlayState(atlas, route) : null;  // a party member on the map (party.js)
-  if (ov) return { state, friend: ov.friend, split: ov.split, agree: ov.agree, start, overlay: true };
-  return { state, friend: friendDebates(atlas, ui), split, agree: new Set(), start };
+  if (ov) return { state, friend: ov.friend, split: ov.split, agree: ov.agree, overlay: true };
+  return { state, friend: friendDebates(atlas, ui), split, agree: new Set() };
 }

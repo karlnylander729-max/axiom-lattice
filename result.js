@@ -21,8 +21,14 @@ function adjacentRows(atlas, list) {
 const foldedSection = (title, body, label) => body
   ? `<h2 class="k">${title}</h2><details class="folded"><summary>${label}</summary>${body}</details>` : '';
 
-// A position's name in the one position format (positionHTML).
-const positionNameHTML = (atlas, p) => `<div class="pos-big">${positionHTML(atlas, p)}</div>`;
+// A position held, as the landing: its name (base name, its version small) and its one-line summary;
+// its sources and what it gives up are under «All answers and details» (positionMore).
+const positionNameHTML = (atlas, p) => p.named
+  ? `<div class="pos-big"><span class="pos-name">${prose(baseName(p))}</span>${versionTag(p)}${p.plain ? `<span class="pos-plain">${prose(p.plain)}</span>` : ''}</div>`
+  : `<div class="pos-big">${positionHTML(atlas, p)}</div>`;
+
+// The rest of a named position held: side claims, sources, what it gives up; '' for others.
+const positionMore = p => p?.named ? `<div class="pos-more">${positionBody({ ...p, plain: '' })}</div>` : '';
 
 // Under the position in the lead card: the own-statements toggle, then what goes with the
 // position: its adjacent positions (folded), the open positions, or the single changes of answer
@@ -197,13 +203,17 @@ const nearestRows = (route, d) => nearestPositions(route, d).map(x => row('◇',
 // it ("The same answers, except this view also rejects «A»."); the version small; the extras line
 // (extrasHTML); its plain line; and the answers that differ, or the extra rejections in full, in one
 // closed fold (round 36: never a whole conditional in the big headline).
+// Less is more: the headline and the position's one line show; the tail, the version, the extras and
+// the answers that differ open in place under «1 difference from this position».
 function closestHTML(route, x) {
   const plainLine = x.p.plain ? `<div class="pos-plain">${prose(x.p.plain)}</div>` : '', tail = matchTail(x);
   const why = c => row('◇', 'muted', `This view ${answerVerb(route, c)} ${claimMention(c)}. The position ${x.p.drop.includes(c) ? 'gives it up' : 'holds it'}.`);
   const whyAlso = c => row('◇', 'muted', `This view does not accept ${prose(quoted(claimText(c)))}. The position holds it.`);
   const also = x.diff.length || x.fits > 1 && !x.sameAlso ? '' : x.also.map(whyAlso).join('');
-  return `<div class="name closest">${prose(matchHead(x))}</div>${tail ? `<div class="match-tail">${prose(capital(tail))}.</div>` : ''}
-    ${x.fits > 1 ? '' : versionTag(x.p)}${extrasHTML(x)}${plainLine}${details(x.diff.map(why).join('') + also, 'Where this view differs')}`;
+  const inner = `${tail ? `<div class="match-tail">${prose(capital(tail))}.</div>` : ''}${x.fits > 1 ? '' : versionTag(x.p)}${extrasHTML(x)}${x.diff.map(why).join('')}${also}`;
+  const n = x.diff.length + x.also.length + x.open.length, label = n ? countText(n, 'difference from this position', 'differences from this position') : 'About this match';
+  const more = inner.trim() ? `<div class="quiet-row">${revealButton('landing-diff', label)}</div><div class="nuance landing-diff" id="landing-diff" hidden>${inner}</div>` : '';
+  return `<div class="name closest">${prose(matchHead(x))}</div>${plainLine}${more}`;
 }
 
 // Accepted claims of d, most confident first; rejected claims, most firmly rejected first.
@@ -339,16 +349,43 @@ function readingsFold(atlas, route, d) {
   return details(claimsPart + posPart, 'Readings');
 }
 
-// The lead of the end of a debate, the one position block of the page: the debate's open
-// contradictions, the position (an unnamed one or none under the nearest named position) with
-// what goes with it (positionExtras), the key claim (keyClaim), the closest alternative.
-// send: the name field and Send of the result page, right under the headline (round 31: on a phone
-// it was more than a screen below).
-function payoffCard(atlas, route, d, send = '') {
-  const s = standing(route, d, ownExtra(route, d)), here = s.here, name = positionLead(atlas, route, d, s);
-  const contra = contradictionBlock(debateContradictions(resultViewOf(route), d), nameA(), true), key = keyClaim(atlas, route, d);
-  return `<div class="def payoff">${contra}${name}${send}${positionExtras(atlas, route, d)}${key ? `<div class="key-claim">${key.html}</div>` : ''}
-    ${here ? alternativeText(atlas, d, here) : ''}${debateNote(route, d)}${readingNotes(d)}${readingsFold(atlas, route, d)}</div>`;
+// The end of a debate (less is more): the stepper with this view's answers, the landing (the debate's
+// open contradictions, then the position as the 20px headline with its one line), Send to a friend
+// (the primary; send: false under a thread, which has its own), Next, and «All answers and details».
+function resultLead(atlas, route, d, send) {
+  return claimStepper(route, d) + payoffCard(atlas, route, d, send);
+}
+
+// The landing block of the result page (resultLead), without the stepper.
+function payoffCard(atlas, route, d, send = false) {
+  const s = standing(route, d, ownExtra(route, d)), contra = contradictionBlock(debateContradictions(resultViewOf(route), d), nameA(), true);
+  const share = send ? `<div class="lead-action">${sendSheet(route, d, 'Send to a friend', 'primary')}</div>` : '';
+  return `<div class="payoff">${contra}${positionLead(atlas, route, d, s)}${share}${ui.other ? sharedButton() : ''}${nextBlock(atlas, route, d)}
+    <div class="quiet-row">${revealButton('details-' + d.id, 'All answers and details')}</div>
+    <div class="nuance result-details" id="details-${d.id}" hidden>${resultDetails(atlas, route, d, s)}</div></div>`;
+}
+
+// Under «All answers and details»: the key claim, the answers, one «Precise wording» for all, the
+// readings, the positions around this view, the positions to compare with, related debates and the
+// changes in other debates.
+function resultDetails(atlas, route, d, s) {
+  const key = keyClaim(atlas, route, d), decided = d.claims.filter(c => route.decided(c));
+  return `${key ? `<div class="key-claim">${key.html}</div>` : ''}${answerLists(atlas, route, d)}${preciseListFold(decided, 'the answers')}
+    ${readingNotes(d)}${readingsFold(atlas, route, d)}${positionMore(s.here)}${positionExtras(atlas, route, d)}${s.here ? alternativeText(atlas, d, s.here) : ''}${debateNote(route, d)}
+    ${foldedSection('Compare with a position', positionChips(atlas, d), 'Show the positions')}${relatedBlock(atlas, d, route)}${laterShiftsBlock()}`;
+}
+
+// The answers of d in groups (accepted, entailed, rejected, undecided, entailed yet not accepted), each
+// under a small label; ● and ○ say the answer, so a row adds a word only for a lean or a changed answer.
+function answerLists(atlas, route, d) {
+  const tense = tensions(route, d), flag = c => tense.some(t => t.c === c) ? ' <span class="e">⚠ entailed (see below)</span>' : '';
+  const word = c => ['accepted', 'rejected'].includes(answerWord(route, c)) ? '' : ` <span class="muted"${answerTitle(route, c)}>${answerWord(route, c)}</span>`;
+  const tag = c => route.adjusted.has(c) && !word(c) ? ' <span class="muted small">(changed to resolve a clash)</span>' : '';
+  const list = (set, mark, cls) => d.claims.filter(c => set.has(c)).map(c => row(mark, cls, `${prose(claimText(c))}${word(c)}${tag(c)}${flag(c)}`)).join('');
+  const group = (title, body) => body ? `<h3 class="sub">${title}</h3>${body}` : '';
+  const undecided = new Set(d.claims.filter(c => route.p[c] === 0.5));
+  return group('Accepted', list(route.accepted, '●', 'a')) + group('Entailed', entailedRows(atlas, newEntailed(atlas, route, d), route, d))
+    + group('Rejected', list(route.rejected, '○', 'r')) + group('Undecided', list(undecided, '◌', 'muted')) + group('Entailed, yet not accepted', tensionRows(atlas, route, tense));
 }
 
 // The positions to compare with: each named view once as a chip; its other versions, and the
@@ -369,30 +406,19 @@ function nextDebate(atlas, route, d) {
     || debateProgress(route, y).n - debateProgress(route, x).n || x.title.localeCompare(y.title))[0] || null;
 }
 
-// "Next: <debate> (n of m already answered)", a button near the top of the result page; for a
-// debate never opened, "(n of m answered through shared claims)".
+// "Next: <debate>", the secondary button of the result page (no count: less is more).
 function nextBlock(atlas, route, d) {
   const x = nextDebate(atlas, route, d);
-  if (!x) return '';
-  const g = debateProgress(route, x), how = Object.hasOwn(loadOpened(), x.id) ? 'already answered' : 'answered through shared claims';
-  const done = g.n ? ` (${g.n} of ${g.m} ${how})` : '';
-  return `<div class="btns next-debate"><button class="acc" onclick="app.openDebate('${x.id}')">Next: ${esc(x.title)}${done}</button></div>`;
+  return x ? `<div class="btns next-debate"><button onclick="app.openDebate('${x.id}')">Next: ${esc(x.title)}</button></div>` : '';
 }
 
 // The view of the result page: route with this browser's concepts and own statements.
 const resultViewOf = route => ({ route, concepts, own: typeof myStatements === 'undefined' ? [] : myStatements });
 
 // After a debate opened from a shared link: the way to the comparison, up front.
-const sharedButton = () => ui.other && ui.otherShared
-  ? '<div class="btns"><button class="acc big" onclick="app.compare()">See how the two views compare</button></div>' : '';
-
-// Under the headline of the lead card: one compact row with the optional name (the name of My view)
-// and Send (thread.js): the answers to this debate, to anyone to compare views, or to a teacher for
-// Class view. With a thread, the thread's payoff at the top holds this row instead.
-function shareAnswersBlock(r, d) {
-  return `<div class="def share-answers">${sendRow(r, d, 'Send')}
-    <div class="muted">The name shows with the answers. Whoever opens the link answers the same debate and sees where the views differ.</div></div>`;
-}
+// A comparison open: «Compare with …», a second secondary next to Next.
+const sharedButton = () => ui.otherShared ? '<div class="btns"><button onclick="app.compare()">See how the two views compare</button></div>'
+  : `<div class="btns"><button onclick="app.compare()">Compare with ${esc(inSentence(otherName()))}</button></div>`;
 
 // Claims named more than once on the page go by their short handles after the first (claimMention).
 function resultView(atlas, route, d) {
@@ -404,28 +430,12 @@ function resultView(atlas, route, d) {
   }
 }
 
+// With a thread, the comparison leads, and this view's own result waits under «This view's result».
 function resultHTML(atlas, route, d) {
-  const tense = tensions(route, d), flag = c => tense.some(t => t.c === c) ? ' <span class="e">⚠ entailed (see below)</span>' : '';
-  const list = (set, mark, cls, name) => {
-    const cs = d.claims.filter(c => set.has(c));
-    return cs.map(c => row(mark, cls, `${prose(claimText(c))} <span class="muted"${answerTitle(route, c)}>${answerWord(route, c)}</span>${flag(c)}`)).join('') + preciseListFold(cs, name);
-  };
-  const undecided = new Set(d.claims.filter(c => route.p[c] === 0.5)), order = claimOrder(d), count = set => d.claims.filter(c => set.has(c));
-  const acc = count(route.accepted), rej = count(route.rejected);
-  const thread = threadPayoff(route, d);
-  return `${debateBack(d, '#/debate/' + d.id)}<h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>
-    ${thread}${section('Where this view lands', payoffCard(atlas, route, d, thread ? '' : shareAnswersBlock(route, d)))}${nextBlock(atlas, route, d)}${sharedButton()}
-    ${section(acc.length ? `Accepted: ${countText(acc.length, 'claim', 'claims')}` : 'Accepted', list(route.accepted, '●', 'a', 'Accepted') || '<div class="muted">none</div>')}
-    ${section('Entailed', entailedRows(atlas, newEntailed(atlas, route, d), route, d))}
-    ${section(rej.length ? `Rejected: ${rejectCount(route, rej)}` : 'Rejected', list(route.rejected, '○', 'r', 'Rejected') || '<div class="muted">none</div>')}
-    ${section('Undecided', list(undecided, '◌', 'muted', 'Undecided'))}
-    ${section('Entailed, yet not accepted', tensionRows(atlas, route, tense))}
-    ${ui.other && !ui.otherShared ? `<div class="btns"><button onclick="app.compare()">Compare with ${esc(inSentence(otherName()))}</button></div>` : ''}
-    ${foldedSection('Compare with a position', positionChips(atlas, d), 'Show the positions')}
-    ${seminarBlock(atlas, d)}
-    ${relatedBlock(atlas, d, route)}${laterShiftsBlock()}
-    ${section('This debate', `${proseBlock(d.question, 'q')}${debateTools(d, true, false)}
-      <div class="btns"><button onclick="app.ask('${order[order.length - 1]}')">← Previous claim</button></div>`)}`;
+  const thread = threadPayoff(route, d), lead = resultLead(atlas, route, d, !thread);
+  const own = `<div class="quiet-row">${revealButton('own-result', "This view's result")}</div><div class="nuance own-result" id="own-result" hidden>${lead}</div>`;
+  return `${pageHead(debateBack(d, '#/debate/' + d.id), debateMenu(d))}<h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>
+    ${thread ? thread + own : lead}`;
 }
 
 // Position changes in other debates, held back while this debate was answered (progress.js afterChange).
@@ -439,13 +449,22 @@ function laterShiftsBlock() {
 }
 
 // Credence controls on the claim card: the five buttons and a range input in 5% steps.
+// Opened from a debate's question page (app.aboutClaim): the buttons go on to the next open claim;
+// the range input saves at once, and «Next open claim →» goes on (nextOpenRow).
 function credenceBlock(route, c) {
   const p = route.decided(c) ? percent(route.p[c]) : 50;
   const withdraw = linkButton(`app.withdraw('${c}')`, 'withdraw');
   const status = route.decided(c) ? `Answered: ${route.dropped(c) ? answerWord(route, c) : `${credText(route.p[c])} (${p}%)${adjustedMark(route, c)}`} · ${withdraw}` : 'Not answered';
-  return `<div class="muted">${status}</div>
-    <div class="btns wrap">${levelButtons(q => `app.setExact('${c}', ${q})`, c)}</div>${LEVEL_NOTE}
-    <div class="row">${slider(p, 0, `onchange="app.setExact('${c}', this.value / 100)"`)}</div>`;
+  const call = q => `app.setExact('${c}', ${q}, true)`;
+  return `<div class="muted">${status}</div>${answerPair(route, c, call)}${answerMore(route, c, call)}
+    <div class="row">${slider(p, 0, `onchange="app.setExact('${c}', this.value / 100)"`)}</div>${nextOpenRow(route, c)}`;
+}
+
+// Under the range input of a claim card opened from a debate's question page: the way on once the
+// claim has an answer (the slider saves at once and stays). '' elsewhere.
+function nextOpenRow(route, c) {
+  if (ui.asked !== c) return '';
+  return route.decided(c) ? '<div class="btns"><button class="next-open" onclick="app.next()">Next open claim →</button></div>' : '';
 }
 
 // The note under a claim's reading. The reading follows the claim's structure; each
@@ -473,8 +492,7 @@ function claimView(atlas, route, c) {
   const debate = atlas.debates.find(d => d.id === x.home), here = ui.debate?.claims.includes(c) ? ui.debate : debate;
   return `<h1 class="k">Claim</h1>${claimHTML(c)}
     ${credenceBlock(route, c)}${contestBlock(route, here, c)}${capAlert(atlas, route, c)}${rejectLine(atlas, c)}
-    ${reasonsFold(atlas, c, true)}
-    <div class="muted">An underlined word opens its definition.</div>
+    ${details(section('Built from', builtFrom(atlas, c), 3), 'How this claim is built', 'How this claim is built: ' + claimText(c))}
     ${section('Reading from the structure', teleBlock(`<div class="muted">${segsHTML(x.readsSegs)}</div>`))}
     <div class="muted">${READING_NOTE}</div>
     ${section('Statements in it', teleBlock([...new Set(atomsIn(parse(x.formula)))].map(a => row('·', 'muted', atomHTML(a))).join('')))}

@@ -34,10 +34,11 @@ function circle(map, p, r, style) {
 function hex(map, a, rad, style) {
   const ctx = map.ctx, path = new Path2D();
   addHex(path, a, rad);
-  ctx.globalAlpha = style.alpha ?? 1;
+  ctx.globalAlpha = (style.alpha ?? 1) * (map.fade ?? 1);
   if (style.fill) { ctx.fillStyle = style.fill; ctx.fill(path); }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = map.fade ?? 1;
   if (style.ring) { ctx.strokeStyle = style.ring; ctx.lineWidth = style.width; ctx.setLineDash(style.dash || []); ctx.stroke(path); ctx.setLineDash([]); }
+  ctx.globalAlpha = 1;
 }
 
 const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
@@ -92,16 +93,14 @@ function plate(map, b, colour) {
 function drawLand(map) {
   const { ctx, cam, land, atlas } = map, k = cam.s * map.dpr;
   ctx.setTransform(k, 0, 0, k, map.W / 2 - cam.x * k, map.H / 2 - cam.y * k);
+  ctx.globalAlpha = PAL.cell;
   atlas.fields.forEach((f, i) => {
     ctx.fillStyle = PAL.fields[i % PAL.fields.length];
-    ctx.globalAlpha = PAL.empty;
-    ctx.fill(land.fills[f].empty);
-    ctx.globalAlpha = PAL.cell;
-    ctx.fill(land.fills[f].debates);
+    ctx.fill(land.fills[f]);
   });
   ctx.globalAlpha = 1;
   ctx.strokeStyle = inkA(PAL.border);
-  ctx.lineWidth = Math.min(Math.max(1.2, HEX * cam.s * 0.07), 4) * map.dpr / k;  // heavier borders between fields
+  ctx.lineWidth = (cam.s < MID ? 1 : 1.5) * map.dpr / k;  // soft borders: the tint carries the field
   ctx.lineCap = 'round';
   ctx.stroke(land.borders);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -117,7 +116,9 @@ function drawHexes(map, t) {
   for (const d of map.atlas.debates) {
     const a = map.screen(map.pos.debate[d.id]);
     if (a.x < -rad || a.y < -rad || a.x > map.W + rad || a.y > map.H + rad) continue;
+    map.fade = L.overlay && !L.friend.has(d.id) ? 0.4 : 1;  // a party overlay: the other debates fade, so its hexes stand out
     debateHex(map, d, a, L);
+    map.fade = 1;
     if (map.ui.debate === d) hex(map, a, rad, { ring: inkA(0.9), width: 2 * map.dpr });  // the open debate
     glowRing(map, d, a, t);
   }
@@ -146,15 +147,12 @@ function debateHex(map, d, a, L) {
     hex(map, a, rad * 0.8, { fill: PAL.me, alpha: close ? 0.12 : 0.35, ring: PAL.me, width: w / 2, dash: [3 * map.dpr, 3 * map.dpr] });
   } else if (state === 'opened') hex(map, a, rad * 0.8, { fill: PAL.me, alpha: close ? 0.12 : 0.35 });
   if (friend && !lit) hex(map, a, rad * 0.8, { fill: PAL.friend, alpha: 0.14 });
-  if (friend) hex(map, a, rad * (lit ? 0.9 : 0.8), { ring: PAL.friend, width: w });  // the friend: an outlined hex
+  const met = L.split.has(d.id) || L.agree?.has(d.id);  // one ring per hex: split or agree implies answered
+  if (friend && !met) hex(map, a, rad * (lit ? 0.9 : 0.8), { ring: PAL.friend, width: w });  // the friend: an outlined hex
   const edge = Math.min(Math.max(2.5, rad / map.dpr * 0.1), 6) * map.dpr;  // the outer rings: split (crimson), agreed (round 38: the tint alone hid under the lamp)
   if (L.split.has(d.id)) hex(map, a, rad * 0.97, { ring: PAL.crimson, width: edge });
   if (L.agree?.has(d.id)) hex(map, a, rad * 0.97, { ring: PAL.agree, width: edge });
   if (lit || friend || state === 'opened' || state === 'shared') return;
-  if (d.id === L.start) {
-    hex(map, a, rad * (0.8 + 0.08 * Math.sin(performance.now() / 300)), { fill: PAL.start, alpha: 0.3 });  // the start glows
-    return hex(map, a, rad * 0.55, { fill: PAL.start, ring: inkA(0.4), width: map.dpr });
-  }
   hex(map, a, rad * 0.55, { fill: PAL.fog, ring: inkA(0.3), width: map.dpr });
 }
 
@@ -316,10 +314,10 @@ function markBoxes(map, L) {
 
 // A debate's name, inside its hex on a plate (round 31: names between the hex rows were unclear):
 // on its middle; close in, where it must not cover a claim dot, else near its top or bottom corner.
-// Lit, opened, the friend's and the suggested start in full ink; debates in the fog in a dimmer ink.
+// Lit, opened and the friend's in full ink; debates in the fog in a dimmer ink.
 // Skipped when it would touch a name already placed, another debate's lamp or (close in) a dot.
 function debateLabel(map, d, placed, L) {
-  const close = map.level() === 'close', bright = L.state[d.id] !== 'fog' || L.friend.has(d.id) || map.ui.debate === d || L.start === d.id;
+  const close = map.level() === 'close', bright = L.state[d.id] !== 'fog' || L.friend.has(d.id) || map.ui.debate === d;
   const r = HEX * map.cam.s, size = close ? 13 : 12, lamps = L.marks.filter(([x, , big]) => x !== d && big).map(([, b]) => b);
   for (const at of close ? [0, -0.84 * r, 0.84 * r] : [0]) {
     const box = text(map, map.pos.debate[d.id], d.title, { size, color: inkA(bright ? 1 : PAL.fogInk), weight: bright ? 600 : 400,
@@ -335,11 +333,11 @@ function debateLabel(map, d, placed, L) {
 const narrowName = f => f.toUpperCase().replace(' & ', ' &\n');
 
 // The order of the debate names: in a party overlay the split and agreed debates (round 38: a split
-// hex lost its name), the open debate, the suggested start, lit and opened ones, the friend's, then
+// hex lost its name), the open debate, lit and opened ones, the friend's, then
 // the debates with more positions.
 function labelOrder(map, L) {
   const met = d => !!L.overlay && (L.split.has(d.id) || L.agree.has(d.id));
-  const rank = d => met(d) * 32 + (map.ui.debate === d) * 16 + (L.start === d.id) * 8 + (L.state[d.id] === 'lit') * 4 + ['opened', 'shared'].includes(L.state[d.id]) * 2 + L.friend.has(d.id);
+  const rank = d => met(d) * 32 + (map.ui.debate === d) * 16 + (L.state[d.id] === 'lit') * 4 + ['opened', 'shared'].includes(L.state[d.id]) * 2 + L.friend.has(d.id);
   return [...map.atlas.debates].sort((a, b) => rank(b) - rank(a) || b.positions.length - a.positions.length);
 }
 
@@ -353,6 +351,11 @@ function overviewFields(map, L, taken, narrow) {
   map.atlas.fields.forEach(f => fieldLabel(map, f, style, taken) || fieldLabel(map, f, { ...style, avoid: [], plate: true }, taken));
 }
 
+// At the overview zoom a debate's name shows only when it matters to this view (less is more): opened,
+// the open one, in a party overlay or a comparison, or under the pointer.
+const notable = (map, d, L) => L.state[d.id] !== 'fog' || map.ui.debate === d || L.friend.has(d.id)
+  || L.split.has(d.id) || !!L.agree?.has(d.id) || map.hover === d.id;
+
 // The overview zoom: up to this multiple of the fit (map.fit), field names come before debate names.
 const OVERVIEW = 1.25;
 
@@ -363,11 +366,13 @@ function drawLabels(map) {
   if (level === 'out') return overviewFields(map, L, taken, narrow);
   // Round 36: at the overview zoom of a large canvas (a laptop's fit is a mid zoom) the field names come first.
   if (level === 'mid' && map.cam.s <= OVERVIEW * map.fit()) overviewFields(map, L, taken, narrow);
-  labelOrder(map, L).filter(d => map.onScreen(map.pos.debate[d.id])).forEach(d => debateLabel(map, d, taken, L));
+  const named = level === 'mid' && map.cam.s <= OVERVIEW * map.fit() ? d => notable(map, d, L) : () => true;
+  labelOrder(map, L).filter(d => named(d) && map.onScreen(map.pos.debate[d.id])).forEach(d => debateLabel(map, d, taken, L));
   if (level === 'mid') return map.atlas.fields.forEach(f => fieldLabel(map, f, { size: 11, alpha: PAL.fogInk, keepIn: true }, [...taken, ...L.marks.map(([, b]) => b)]));
   if (map.ui.debate) claimNumbers(map, taken);
   // The asked and the selected claim first; zoomed far in, every claim on the canvas.
   const { ui, pos } = map, first = [[ui.question, INK.now], [ui.selected, COLORS.blue]].filter(([c]) => c);
-  const rest = map.cam.s > 3.5 ? Object.keys(pos.claim).filter(c => c !== ui.question && c !== ui.selected && map.onScreen(pos.claim[c])) : [];
+  const near = [ui.debate?.id, map.hover].filter(Boolean), own = c => near.includes(map.atlas.claims[c].home);  // the focused or hovered debate only
+  const rest = map.cam.s > 3.5 ? Object.keys(pos.claim).filter(c => c !== ui.question && c !== ui.selected && own(c) && map.onScreen(pos.claim[c])) : [];
   claimLabels(map, taken, [...first, ...rest.map(c => [c, INK.claim])]);
 }

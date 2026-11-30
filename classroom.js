@@ -232,12 +232,12 @@ function classView(entries, id) {
       Without a name, a student from a Send link keeps the fixed label of that link, such as «Blue otter».
       A student from a shared view link without a name is «Student 1», «Student 2», and so on. Nothing leaves this browser.</div>
     <textarea id="classInput" class="link" aria-label="Shared view links, one per line">${esc(lines)}</textarea>
-    <div class="btns"><button class="acc" onclick="app.loadClass()">Show the class</button></div>`;
+    <div class="btns"><button class="primary" onclick="app.loadClass()">Show the class</button></div>`;
   // Projector mode: once the class shows, the paste box folds away (round 35).
   const fold = students.length && document.body.classList.contains('projector');
   return `${back('Atlas', 'app.home()')}<h1 class="k">Class view</h1>
     ${fold ? `<details class="class-paste"><summary>Change the links</summary>${paste}</details>` : paste}
-    ${students.length ? `<div class="muted">${countText(students.length, 'student', 'students')}.</div>` : ''}${results}`;
+    ${students.length ? `<div class="muted">${countText(students.length, 'student', 'students')}.</div>` : ''}${results}${lessonBox()}`;
 }
 
 Object.assign(app, {
