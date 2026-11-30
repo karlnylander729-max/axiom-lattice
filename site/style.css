@@ -515,7 +515,6 @@ h1.name { font-size: 16px; color: var(--ink); }
 .segmented button:first-child { border-radius: 10px 0 0 10px; margin-left: 0; }
 .segmented button:last-child { border-radius: 0 10px 10px 0; }
 .nuance .if-parts, .nuance .contest, .nuance .false-case { margin: 8px 0 0; }
-.level-note { margin-top: 12px; }
 .why .why-part { margin: 8px 0; }
 .open-line button { font-size: 12px; }
 .midway { margin: 24px 0; }

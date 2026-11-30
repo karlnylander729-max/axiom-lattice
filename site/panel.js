@@ -135,7 +135,7 @@ function answerPair(route, c, call) {
 function moreBox(route, c, call, extra = '') {
   const on = p => route.decided(c) && !route.dropped(c) && route.p[c] === p;
   const seg = NUANCES.map(([p, label, cls]) => `<button class="${cls}" aria-pressed="${on(p)}" onclick="${call(p)}" ${about(label, c)}>${label}</button>`).join('');
-  return `<div class="segmented">${seg}</div>${falseButton(call, c)}${extra}<div class="muted level-note">${LEVEL_NOTE}</div>`;
+  return `<div class="segmented">${seg}</div>${falseButton(call, c)}${extra}`;
 }
 
 // The quiet row under the pair: «More options» and «Why accept or reject?», each opening its box in
@@ -168,7 +168,6 @@ function toggleNuance(button) {
 }
 
 // Shown once, inside More options (less is more: not under every claim).
-const LEVEL_NOTE = 'Accept and Reject mean confident, not certain.';
 
 // A credence in words when it is one of the five steps, else as a percentage.
 const STEP_WORDS = { 90: 'accepted', 70: 'leaning towards', 50: 'undecided', 30: 'leaning against', 10: 'rejected' };
