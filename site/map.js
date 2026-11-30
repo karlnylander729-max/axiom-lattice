@@ -134,7 +134,7 @@ function grow(fields, s, area, p) {
 // The fields with the width of their headers (name and count) at the header size of s.
 function withHeads(fields, s) {
   const ctx = document.createElement('canvas').getContext('2d');
-  ctx.font = `600 ${s.headPx}px "Iowan Old Style", Georgia, serif`;
+  ctx.font = `600 ${s.headPx}px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
   return fields.map(x => ({ ...x, headW: Math.ceil(ctx.measureText(x.f).width) + 8 + 7 * String(x.n).length + 4 }));
 }
 

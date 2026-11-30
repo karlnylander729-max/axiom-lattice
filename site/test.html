@@ -2919,7 +2919,7 @@ function themeTests(win, doc) {
   win.setTheme('');
   win.matchMedia = keep;
   win.showTheme();
-  check(/Iowan Old Style/.test(win.getComputedStyle(h1()).fontFamily), 'theme: headings in Iowan Old Style: ' + win.getComputedStyle(h1()).fontFamily);
+  check(!/Iowan|Georgia/.test(win.getComputedStyle(h1()).fontFamily) && /system-ui/.test(win.getComputedStyle(h1()).fontFamily), 'theme: headings use the one system sans: ' + win.getComputedStyle(h1()).fontFamily);
 }
 
 
