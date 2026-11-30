@@ -673,7 +673,7 @@ const comparisonBlock = () => ui.other ? section('Comparison', `<div class="btns
 // then the nine fields as the entry points (fieldCards). The big questions, My view, Party, Class view,
 // the map legend and the Lab are in the Menu (index.html).
 function homeView(atlas, route) {
-  return `<h1 class="site">Atlas of arguments</h1>${undoBlock()}${comparisonBlock()}
+  return `<h1 class="site sr-only">Atlas of arguments</h1>${undoBlock()}${comparisonBlock()}
     <p class="intro">Answer short claims. See where they lead, and where they clash.</p>
     ${continueBlock(route)}
     <input class="search" placeholder="Search" aria-label="Search debates, terms, positions, claims and base notions"
@@ -692,30 +692,21 @@ function fieldCards(atlas, route) {
   return atlas.fields.map(card).join('');
 }
 
-// What the colours of the map mean (Menu → Map legend, a sheet). Matches debateHex and dotStyle in
-// draw.js; then the dots of the claim stepper.
+// What the tiles of the map mean (Menu → Map legend, a sheet). Matches map.js tileClass and the
+// board's styles; then the dots of the claim stepper.
 function mapLegend() {
-  const dot = (color, ring) => `<span class="dot" style="${ring ? `border: 2px solid ${color}` : `background: ${color}`}"></span>`;
-  const hexMark = (fill, ring) => `<span class="hexmark" style="background: ${ring || fill}"><span${fill ? ` style="background: ${fill}"` : ' class="hole"'}></span></span>`;
+  const tile = cls => `<span class="sw-tile ft0 ${cls}" aria-hidden="true"></span>`;
   const item = (d, text) => `<div class="row"><span class="m">${d}</span><span>${text}</span></div>`;
-  const dark = document.body.classList.contains('light') ? 'Black' : 'White';
-  return `<div class="legend"><div class="muted">Each hexagon is a debate; each coloured region is a field. Zoom in to see a debate's claims on its walls.</div>
-    ${item(hexMark(PAL.fog), 'Small pale hexagon: a debate not opened yet.')}
-    ${item(hexMark(PAL.me), 'Filled hexagon: a debate opened and answered (a lamp). Paler: opened, no answers yet.')}
-    ${item(hexMark(null, `repeating-linear-gradient(90deg, ${PAL.me} 0 2px, transparent 2px 4px)`), 'Dotted outline: a debate not opened yet, with answers given elsewhere (claims it shares).')}
-    ${item(hexMark(null, PAL.friend), 'Outlined hexagon: a debate the other view in a comparison or thread answered.')}
-    ${item(hexMark(null, PAL.crimson), 'Crimson hexagon: after a comparison or in a party overlay, a debate where the two views split.')}
-    ${item(hexMark(null, PAL.agree), 'Green outline: in a party overlay, a debate where both views agree.')}
-    ${item(dot(COLORS.gold), 'Filled dot: an accepted claim. Stronger means more confident.')}
-    ${item(dot(COLORS.red, true), 'Dark ring: a rejected claim.')}
-    ${item(dot(COLORS.excluded, true), 'Pale ring: not answered, but the answers so far rule it out.')}
-    ${item(dot(COLORS.grey, true), 'Grey ring: answered as undecided.')}
-    ${item(dot(COLORS.dim), 'Small dot: not answered yet.')}
-    ${item(dot(INK.now, true), `${dark} ring: the claim asked now.`)}
-    ${item(dot(COLORS.blue, true), 'Lavender ring: the claim open in the panel.')}
-    ${item('<span aria-hidden="true">✓</span>', 'A ✓ after a debate\'s name: every claim of the debate is answered (finished).')}
-    ${item('<span aria-hidden="true">╌</span>', 'Dashed lines: claims that clash.')}
-    <div class="muted">In a comparison: ${dark.toLowerCase()} = both views accept, this view's colour = only this view, the other colour = only the other view.</div>
+  return `<div class="legend"><div class="muted">Each tile is a debate; each block is a field. A tile opens its debate; a field's name opens the field.</div>
+    ${item(tile('fog'), 'Pale tile: a debate not opened yet.')}
+    ${item(tile('opened'), 'Tinted tile: opened, no answers yet.')}
+    ${item(tile('shared'), 'Striped tile: not opened, with answers given in other debates (claims they share).')}
+    ${item(tile('lit'), 'Filled tile: opened and answered.')}
+    ${item('<span class="sw-tile mark" aria-hidden="true">✓</span>', 'A ✓ in the corner: every claim of the debate is answered (finished).')}
+    ${item(tile('current'), 'Outlined tile: the debate open now.')}
+    ${item(tile('friend'), 'Lavender outline: a debate the other view in a comparison or thread answered.')}
+    ${item(tile('split'), 'Crimson ring: after a comparison or in a party overlay, a debate where the two views split.')}
+    ${item(tile('agree'), 'Green ring: in a party overlay, a debate where both views agree.')}
     <h3 class="k">The dots above a claim</h3>${stepLegend()}</div>`;
 }
 

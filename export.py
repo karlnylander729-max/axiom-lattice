@@ -284,10 +284,10 @@ def build():
     found = sorted(sorted(c) for c in joint_conflicts([(list(c.ATOMS), c.AXIOMS) for c in joint.CLUSTERS]))
     by_id = {a.id: a for c in joint.CLUSTERS for a in c.AXIOMS}
     debates = [debate(m) for m in joint.CLUSTERS]
-    hexes, labels = hex_map(debates, layout(debates, list(SUBFIELDS))[0])
+    hexes = hex_map(debates, layout(debates, list(SUBFIELDS))[0])
     for d in debates:
         d["hq"], d["hr"] = hexes[d["id"]]
-    return {"claims": claims, "debates": debates, "fieldHex": labels,
+    return {"claims": claims, "debates": debates,
             "conflicts": found,
             "conflictBases": bases([frozenset(k) for k in found], by_id),
             "atoms": ATOMS, "atomNotes": atom_notes(), "onceNotes": [WE_NOTE], "atomSegs": {a: segments(t) for a, t in ATOMS.items()},

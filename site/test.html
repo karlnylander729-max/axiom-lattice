@@ -38,13 +38,13 @@
 <script>
 // The whole site in a frame (the scripts of index.html), for the tests of focus, live regions
 // and history at the end. A srcdoc frame shares this page's origin, so the tests can reach in.
-const SITE_SCRIPTS = ['data', 'logic', 'vocab', 'fol', 'concepts', 'sound', 'map', 'draw', 'panel', 'telescope', 'result', 'app', 'terms', 'a11y',
+const SITE_SCRIPTS = ['data', 'logic', 'vocab', 'fol', 'concepts', 'sound', 'map', 'panel', 'telescope', 'result', 'app', 'terms', 'a11y',
   'sat', 'bounded', 'prover', 'relate', 'engine', 'derive', 'builder', 'crux', 'view', 'calculemus', 'compare', 'engineui', 'viewui',
   'notions', 'mine', 'contest', 'overview', 'thread', 'party', 'classroom', 'progress', 'present', 'input'];
 const appFrame = document.createElement('iframe');
 const frameLoaded = new Promise(res => { appFrame.onload = res; });
 appFrame.style.cssText = 'width: 1000px; height: 700px';
-appFrame.srcdoc = `<link rel="stylesheet" href="style.css"><canvas id="map" aria-hidden="true"></canvas>
+appFrame.srcdoc = `<link rel="stylesheet" href="style.css"><section id="map" aria-label="Map of the debates"></section>
   <div id="tools"><button id="viewMenu" type="button" class="tool" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()"><span aria-hidden="true">☰</span> Menu<span class="menu-dot" hidden></span></button>
   <div id="viewItems" class="popover" hidden><button type="button" class="quiet" onclick="menuItem('hubs')">Big questions</button>
   <button type="button" class="quiet" onclick="menuItem('view')">My view</button>
@@ -55,7 +55,7 @@ appFrame.srcdoc = `<link rel="stylesheet" href="style.css"><canvas id="map" aria
   <label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   <button id="projectorToggle" type="button" class="quiet" aria-pressed="false" onclick="toggleProjector()">Projector mode</button>
   <button id="mapItem" type="button" class="quiet" aria-pressed="true" onclick="toggleMap()">Show the map</button></div>
-  <button id="mapToggle" type="button" class="tool" aria-pressed="true" onclick="toggleMap()">Map</button></div><main id="panel" aria-label="Atlas of arguments"><p id="loading" role="status">Loading the atlas…</p></main><div id="hint" aria-hidden="true"></div>
+  <button id="mapToggle" type="button" class="tool" aria-pressed="true" onclick="toggleMap()">Map</button></div><main id="panel" aria-label="Atlas of arguments"><p id="loading" role="status">Loading the atlas…</p></main>
   <div id="announce" class="sr-only" aria-live="polite"></div><div id="alert" class="sr-only" role="alert"></div>
   ${SITE_SCRIPTS.map(f => `<script src="${f}.js"><\/script>`).join('')}`;
 const keepStorage = { ...localStorage };
@@ -1314,7 +1314,7 @@ check(homeResults(ATLAS, 'free will', wk).includes('class="badge') && hubsView(A
   const L = lampState(ATLAS, wk, {});
   check(L.done.has(hed.id) && !L.done.has(fw.id) && L.done.size === ATLAS.debates.filter(d => debateFinished(wk, d)).length && !lampState(ATLAS, fresh(), {}).done.size,
     'map: the finished debates (lampState done), by the same rule');
-  check(flat(mapLegend()).includes("A ✓ after a debate's name: every claim of the debate is answered (finished).") &&
+  check(flat(mapLegend()).includes("A ✓ in the corner: every claim of the debate is answered (finished).") &&
     gDomOf(mapLegend()).querySelectorAll('.step-key').length === 7, 'map legend: one entry for the ✓');
 }
 
@@ -1579,7 +1579,8 @@ function frameTests() {
   projectorTests(win, doc);
   wideTests(win, doc);
   themeTests(win, doc);
-  hexMapTests(win, doc);
+  boardTests(win, doc);
+  boardKeysTests(win, doc);
   w.app.openOverview(fw.id);
   let copied = '';
   Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
@@ -1672,8 +1673,8 @@ function round38FrameTests(win, doc) {
   check(legend.querySelector('.sw.friend') && flat(legend.textContent).includes('«Ben» on the map') && !legend.querySelector('.sw.agree'),
     'less is more: the overlay chip has the friend\'s ring and the name; the colour key is in the Party sheet: ' + flat(legend.textContent));
   round38Ring(win, m, xd);
-  const order = win.eval('labelOrder')(m, m.lamps()).slice(0, 2).map(d => d.id).sort();
-  check(same(order, ['freewill', xd.id].sort()), 'round 38: in the overlay the split and agreed hexes name first: ' + order);
+  check(tileWordsOf(m, 'freewill').includes('split with «Ben»') && tileWordsOf(m, xd.id).includes('agrees with «Ben»'),
+    'round 38: in the overlay the split and agreed tiles say so: ' + [tileWordsOf(m, 'freewill'), tileWordsOf(m, xd.id)]);
   round38Send(win, doc, w);
   round38Mentions(win, doc);
   round38Phone(win, doc, w);
@@ -1685,28 +1686,19 @@ function round38FrameTests(win, doc) {
   w.app.home();
 }
 
-// The mean colour of a small box on the agree ring's line (0.97 radius: at 0.84 of the radius on the flat side).
-function ringColour(m, id) {
-  const a = m.screen(m.pos.debate[id]), rad = 100 * m.cam.s * m.dpr, x = Math.round(a.x + 0.97 * 0.866 * rad) - 1, h = Math.round(0.1 * rad);
-  const px = m.ctx.getImageData(x, Math.round(a.y) - h, 2, 2 * h).data, sum = [0, 0, 0];
-  for (let i = 0; i < px.length; i += 4) [0, 1, 2].forEach(k => sum[k] += px[i + k]);
-  return sum.map(v => v / (px.length / 4));
-}
 
-// Pixels: on the agreed (lit) hex, the agree ring shows in its own colour on top; without the overlay it does not.
+// The agreed (lit) tile shows the agree ring over its fill; without the overlay it does not.
 function round38Ring(win, m, xd) {
-  const draw = () => { m.flight = null; m.ripples = []; m.glows = null; m.lampCache = null; m.draw(); };
-  const want = win.eval('PAL.agree').match(/\w\w/g).map(h => parseInt(h, 16)), far = c => Math.hypot(...c.map((v, k) => v - want[k]));
-  Object.assign(m.cam, { ...m.pos.debate[xd.id], s: 0.95 });
-  draw();
-  const on = ringColour(m, xd.id), key = win.sessionStorage.atlasOverlay;
+  const agree = win.getComputedStyle(win.document.body).getPropertyValue('--agree').trim();
+  const ring = () => { m.lampCache = null; m.render(); return shadowHas(win.getComputedStyle(m.tiles[xd.id]).boxShadow, agree); };
+  const on = ring(), key = win.sessionStorage.atlasOverlay;
   win.sessionStorage.removeItem('atlasOverlay');
-  draw();
-  const off = ringColour(m, xd.id);
+  const off = ring();
   win.sessionStorage.atlasOverlay = key;
-  draw();
-  check(m.lamps().agree.has(xd.id) && win.eval(`overlayState(ATLAS, route).agree.has('${xd.id}')`) && far(on) < 25 && far(off) > 60,
-    `round 38: the agreed hex shows the agree ring (${far(on).toFixed(0)} from the agree colour; without the overlay ${far(off).toFixed(0)})`);
+  m.lampCache = null;
+  m.render();
+  check(m.lamps().agree.has(xd.id) && win.eval(`overlayState(ATLAS, route).agree.has('${xd.id}')`) && m.tiles[xd.id].classList.contains('lit') && on && !off,
+    `round 38: the agreed tile shows the agree ring over its fill (${on}; without the overlay ${off})`);
 }
 
 // Send this comparison: Ben and this view only, though Cy is in the thread too.
@@ -1752,52 +1744,36 @@ function round38Phone(win, doc, w) {
   win.eval('map').resize();
 }
 
-// The mean (red − green) of the pixels in two strips inside the walls of debate id's hex, between the
-// lamp (0.8 radius) and the friend's ring: there the overlay's tint shows.
-function hexRedness(m, id) {
-  const a = m.screen(m.pos.debate[id]), rad = 100 * m.cam.s * m.dpr, x0 = Math.round(0.71 * rad), x1 = Math.round(0.74 * rad), h = Math.round(0.2 * rad);
-  let sum = 0, n = 0;
-  for (const x of [a.x + x0, a.x - x1]) {
-    const px = m.ctx.getImageData(Math.round(x), Math.round(a.y) - h, x1 - x0, 2 * h).data;
-    for (let i = 0; i < px.length; i += 4, n++) sum += px[i] - px[i + 1];
-  }
-  return sum / n;
-}
 
-// Pixels: with the overlay, the split hex turns redder (crimson) and the agreed hex greener (calm tint)
-// than the same hexes without it.
+// With the overlay, the split tile has the crimson ring and the agreed one the agree ring; tiles not the
+// member's fade; without the overlay none of these.
 function partyPixels(win, m, xd) {
-  const draw = () => { m.flight = null; m.ripples = []; m.glows = null; m.lampCache = null; m.draw(); };
-  const at = id => { Object.assign(m.cam, { ...m.pos.debate[id], s: 0.95 }); draw(); return hexRedness(m, id); };
-  const on = [at('freewill'), at(xd.id)], key = win.sessionStorage.atlasOverlay;
+  const ring = id => win.getComputedStyle(m.tiles[id]).boxShadow, col = v => win.getComputedStyle(win.document.body).getPropertyValue(v).trim();
+  const rest = Object.keys(m.tiles).find(id => id !== 'freewill' && id !== xd.id);
+  const look = () => { m.lampCache = null; m.render(); return [shadowHas(ring('freewill'), col('--crimson')), shadowHas(ring(xd.id), col('--agree')), m.tiles[rest].classList.contains('faded')]; };
+  const on = look(), key = win.sessionStorage.atlasOverlay;
   win.sessionStorage.removeItem('atlasOverlay');
-  const off = [at('freewill'), at(xd.id)];
+  const off = look();
   win.sessionStorage.atlasOverlay = key;
   m.lampCache = null;
-  check(on[0] - off[0] > 5 && off[1] - on[1] > 5 && m.lamps().split.has('freewill') && m.lamps().agree.has(xd.id),
-    `party frame: pixels: the split hex redder (${(on[0] - off[0]).toFixed(1)}), the agreed hex greener (${(off[1] - on[1]).toFixed(1)})`);
+  m.render();
+  check(same(on, [true, true, true]) && same(off, [false, false, false]) && m.lamps().split.has('freewill') && m.lamps().agree.has(xd.id) &&
+    tileWordsOf(m, 'freewill').includes('split with «Ben»') && tileWordsOf(m, xd.id).includes('agrees with «Ben»'),
+    `party frame: the split tile has the crimson ring, the agreed tile the agree ring, the rest fade; off: none: ${on} / ${off}`);
 }
 
-// A tap on the split hex opens the difference view with the split claims; a tap on the agreed hex shows
-// its tooltip; Send this comparison copies a thread link with Ben and this view.
+// A tap on the agreed tile opens its debate; a tap on the split tile opens the difference view with
+// the split claims; Send this comparison copies a thread link with Ben and this view.
 function partyTap(win, doc, w, m, xd) {
-  const tap = id => {
-    Object.assign(m.cam, { ...m.pos.debate[id], s: 0.6 });
-    m.flight = null; m.draw();
-    const p = m.screen(m.pos.debate[id]), box = m.canvas.getBoundingClientRect();
-    const at = { clientX: box.left + p.x / m.dpr, clientY: box.top + p.y / m.dpr, bubbles: true, pointerType: 'touch', isPrimary: true, pointerId: 77 };
-    m.canvas.dispatchEvent(new win.PointerEvent('pointerdown', at));
-    m.canvas.dispatchEvent(new win.PointerEvent('pointerup', at));
-  };
   w.app.home();
-  tap(xd.id);
-  check(w.app.path === '#/home' && !doc.getElementById('maptip').hidden && doc.getElementById('maptip').dataset.debate === xd.id, 'party frame: a tap on an agreed hex shows its tooltip');
-  win.showTip(null);
-  tap('freewill');
+  m.tiles[xd.id].click();
+  check(w.app.path === '#/debate/' + xd.id, 'party frame: a tap on an agreed tile opens its debate');
+  w.app.home();
+  m.tiles.freewill.click();
   const ben = win.eval('overlayMember()'), want = fw.claims.filter(c => partyFix.me.decided(c) || ben.route.decided(c));
   const rows = [...doc.querySelectorAll('#panel table.thread-table tbody tr:not(.lands-row)')].map(tr => tr.querySelector('th').textContent);
   check(w.app.path === '#/differ/freewill' && doc.querySelector('#panel h1').textContent === '«Ben» vs this view' && want.length && rows.length === want.length &&
-    want.every((c, i) => rows[i].startsWith(capital(claimHandle(c)))) && doc.activeElement === doc.querySelector('#panel h1'), 'party frame: a tap on the crimson hex opens the difference view: ' + rows.length);
+    want.every((c, i) => rows[i].startsWith(capital(claimHandle(c)))) && doc.activeElement === doc.querySelector('#panel h1'), 'party frame: a tap on the crimson tile opens the difference view: ' + rows.length);
   let copied = '';
   Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
   [...doc.querySelectorAll('#panel button.send')].find(b => b.textContent === 'Send this comparison').click();
@@ -1844,25 +1820,17 @@ function partyPhone(win, doc, w) {
   win.eval('map').resize();
 }
 
-// Usability round 37 in the frame: WebKit gesture events and touch events zoom the map (and stop
-// the page zoom); a cancelled pointer leaves nothing stale; a cut-off thread link says so; the home
-// cards keep «answered through shared claims» on the line of the count.
+// Usability round 37 in the frame: the board is static (no zoom, no pan, no pinch: the pinch fixes of
+// round 37 went with them); a cut-off thread link says so; the home cards keep «answered through shared
+// claims» on the line of the count.
 function round37FrameTests(win, doc) {
-  const w = win.eval('({ app, route })'), m = win.eval('map'), pinchNow = () => win.eval('pinch');
+  const w = win.eval('({ app, route })');
   w.route.reset();
   w.app.home();
-  m.flight = null;
-  m.cam = { ...m.centre(), s: m.fit() * 1.2 };
-  const box = m.canvas.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
-  const gest = (type, scale) => { const e = new win.Event(type, { bubbles: true, cancelable: true }); Object.assign(e, { scale, clientX: cx, clientY: cy }); m.canvas.dispatchEvent(e); return e.defaultPrevented; };
-  round37Pointers(win, m, cx, cy, pinchNow);
+  check(win.eval("typeof zoomAt === 'undefined' && typeof pinchStep === 'undefined' && typeof onGesture === 'undefined'") && !doc.getElementById('zoomIn') &&
+    win.getComputedStyle(doc.getElementById('map')).touchAction !== 'none', 'static board: no zoom, no pan, no pinch; the page scrolls and zooms as usual');
   round37Cut(win, doc, w);
   w.app.home();
-  m.flight = null;
-  m.cam = { ...m.centre(), s: m.fit() * 1.2 };
-  const s0 = m.cam.s, stopped = [gest('gesturestart', 1), gest('gesturechange', 1.2), gest('gesturechange', 1.8), gest('gestureend', 1.8)];
-  check(Math.abs(m.cam.s / s0 - 1.8) < 1e-6 && stopped.every(Boolean) && pinchNow() === null, `round 37: WebKit gesture events zoom the map; the page does not zoom: ${m.cam.s / s0} ${stopped}`);
-  round37Ios(win, m, cx, cy, gest);
   const card = Object.assign(doc.createElement('button'), { className: 'qcard', innerHTML: 'Do we have free will? <span class="badge">3/12</span><span class="via muted small">answered through shared claims</span>' });
   card.style.width = '420px';
   doc.getElementById('panel').append(card);
@@ -1872,39 +1840,7 @@ function round37FrameTests(win, doc) {
   w.app.home();
 }
 
-// A pointercancel mid-pinch leaves no stale pointer: a later one-finger drag pans. With pointer and
-// touch events both, one pinch zooms once; touch events alone (Android WebViews) zoom too.
-function round37Pointers(win, m, cx, cy, pinchNow) {
-  const ev = (type, id, x, primary = false) => new win.PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: primary, clientX: x, clientY: cy, bubbles: true });
-  const send = (...a) => m.canvas.dispatchEvent(ev(...a));
-  send('pointerdown', 21, cx - 20, true); send('pointerdown', 22, cx + 20); send('pointermove', 22, cx + 50); send('pointercancel', 22, cx + 50);
-  const gone = pinchNow() === null, s1 = m.cam.s, x1 = m.cam.x;
-  send('pointerdown', 23, cx, true); send('pointermove', 23, cx + 40); send('pointerup', 23, cx + 40);
-  check(gone && m.cam.s === s1 && Math.abs((x1 - m.cam.x) * m.cam.s - 40) < 1e-6 && win.eval('pointers.size') === 0, `round 37: after a pointercancel, a one-finger drag pans: ${(x1 - m.cam.x) * m.cam.s}`);
-  const touches = (a, b) => [new win.Touch({ identifier: 1, target: m.canvas, clientX: a, clientY: cy }), new win.Touch({ identifier: 2, target: m.canvas, clientX: b, clientY: cy })];
-  const tev = (type, ts) => { const e = new win.TouchEvent(type, { touches: ts, targetTouches: ts, changedTouches: ts, bubbles: true, cancelable: true }); m.canvas.dispatchEvent(e); return e.defaultPrevented; };
-  const s2 = m.cam.s;
-  send('pointerdown', 31, cx - 20, true); send('pointerdown', 32, cx + 20); tev('touchstart', touches(cx - 20, cx + 20));
-  send('pointermove', 32, cx + 60); tev('touchmove', touches(cx - 20, cx + 60)); send('pointerup', 32, cx + 60); send('pointerup', 31, cx - 20); tev('touchend', []);
-  const both = m.cam.s / s2, s3 = m.cam.s;
-  const stop = tev('touchstart', touches(cx - 20, cx + 20)) && tev('touchmove', touches(cx - 30, cx + 30));
-  tev('touchend', []);
-  check(Math.abs(both - 2) < 1e-6 && Math.abs(m.cam.s / s3 - 1.5) < 1e-6 && stop && pinchNow() === null, `round 37: one zoom with pointer and touch events (${both}); touch events alone zoom (${m.cam.s / s3})`);
-}
 
-// The iOS order: pointer events, then gesture events, for one pinch. The gesture owns the scale: the
-// two-pointer pinch adds nothing; a cancelled pointer leaves no stale entry, and a one-finger drag pans.
-function round37Ios(win, m, cx, cy, gest) {
-  const ev = (type, id, x, primary = false) => new win.PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: primary, clientX: x, clientY: cy, bubbles: true });
-  const send = (...a) => m.canvas.dispatchEvent(ev(...a)), s0 = m.cam.s;
-  send('pointerdown', 41, cx - 20, true); send('pointerdown', 42, cx + 20); gest('gesturestart', 1);
-  send('pointermove', 42, cx + 60); gest('gesturechange', 1.5); send('pointermove', 42, cx + 100); gest('gesturechange', 2);
-  send('pointercancel', 42, cx + 100); gest('gestureend', 2);
-  const k = m.cam.s / s0, x1 = m.cam.x;
-  send('pointerdown', 43, cx, true); send('pointermove', 43, cx + 40); send('pointerup', 43, cx + 40);
-  check(Math.abs(k - 2) < 1e-6 && Math.abs((x1 - m.cam.x) * m.cam.s - 40) < 1e-6 && win.eval('pointers.size') === 0 && win.eval('pinch') === null,
-    `round 37: iOS order: the gesture alone sets the scale (${k}); then a one-finger drag pans`);
-}
 
 // The exact cut-off case in the frame: Ben's 16 stored answers stay, the note says so, no «new».
 function round37Cut(win, doc, w) {
@@ -1917,7 +1853,7 @@ function round37Cut(win, doc, w) {
   delete win.localStorage.atlasThreads;
 }
 
-// Usability round 36 in the frame: a laptop's overview shows every field name before debate names;
+// Usability round 36 in the frame: a laptop shows the whole board with every field name;
 // a cut-off link says that it is incomplete instead of landing home without a word.
 function round36FrameTests(win, doc) {
   const w = win.eval('({ app, route, ui })'), m = win.eval('map');
@@ -1926,11 +1862,9 @@ function round36FrameTests(win, doc) {
   w.route.reset();
   w.app.home();
   m.resize();
-  m.flight = null;
-  m.cam = { ...m.centre(), s: m.fit() };
-  m.draw();
-  const fields = m.hits.filter(h => !h.id).length, debates = m.hits.filter(h => h.id).length;
-  check(m.level() === 'mid' && fields === ATLAS.fields.length && debates > 10, `round 36: laptop overview (mid zoom): every field name, then debate names: ${fields} fields, ${debates} debates, level ${m.level()}`);
+  const heads = [...doc.querySelectorAll('#map .fh')], mb = m.el.getBoundingClientRect();
+  check(m.el.scrollHeight <= m.el.clientHeight && m.layout.s.f >= 12 && heads.length === ATLAS.fields.length && heads.every(h => { const r = h.getBoundingClientRect(); return r.top >= mb.top && r.bottom <= mb.bottom; }),
+    `round 36: a laptop (1680 × 1050) shows the whole board without scrolling, every field name, text ${m.layout.s.f}px`);
   appFrame.style.cssText = 'width: 1000px; height: 700px';
   void appFrame.offsetWidth;
   m.resize();
@@ -1965,12 +1899,11 @@ function round35FrameTests(win, doc) {
   win.eval('for (const d of ATLAS.debates.slice(0, 40)) { route.set(d.claims[0], 0.9); markOpened(d.id); }');
   w.app.home();
   m.resize();
-  m.flight = null;
-  m.cam = { ...m.centre(), s: m.fit() };
   m.lampCache = null;
-  m.draw();
-  const lit = Object.values(m.lamps().state).filter(x => x === 'lit').length, names = m.hits.filter(h => !h.id).length;
-  check(lit >= 20 && names === ATLAS.fields.length, `round 35: at 390px every field keeps its name with ${lit} lamps: ${names} ` + [m.W, m.H, m.dpr, m.cam.s, m.fit(), m.level(), doc.body.className, win.eval('INK.scale'), JSON.stringify(m.bounds()), m.atlas.debates.length, m.atlas === win.ATLAS]);
+  m.render();
+  const lit = Object.values(m.lamps().state).filter(x => x === 'lit').length, heads = [...doc.querySelectorAll('#map .fh-btn')];
+  check(lit >= 20 && heads.length === ATLAS.fields.length && heads.every(h => h.getClientRects().length && h.scrollWidth <= h.parentElement.clientWidth + 1) && doc.querySelectorAll('#map .tile.lit').length === lit,
+    `round 35: at 390px every field keeps its name with ${lit} lit tiles`);
   const box = doc.createElement('div'), views = [{ name: 'Me', route: positionRoute(fw, fw.positions[0]), mine: true }, { name: 'Ben', route: positionRoute(fw, fw.positions[1]) }];
   box.innerHTML = win.eval('splitGrid')(fw, views);
   doc.getElementById('panel').append(box);
@@ -2026,7 +1959,7 @@ function round34FrameTests(win, doc) {
 }
 
 // The Map button tells the truth when index.html set nomap before the scripts; a shared lamp looks
-// unlike an opened one (a dotted outline).
+// unlike an opened one (stripes).
 function round34Lamp(win, doc, w) {
   const m = win.eval('map');
   doc.body.classList.add('nomap');
@@ -2036,25 +1969,20 @@ function round34Lamp(win, doc, w) {
   w.app.home();
   check(pressed === 'false' && !doc.body.classList.contains('nomap'), 'round 34: the Map button says hidden when nomap came before the scripts');
   w.route.set('NATURAL', 0.9);
-  m.resize();
-  m.flight = null;
-  m.cam = { ...m.pos.debate.mind, s: 0.6 };
-  m.ripples = [];
   m.lampCache = null;
-  m.draw();
-  const a = m.screen(m.pos.debate.mind), r = win.eval('hexRadius')(m) * 0.85, pixels = () => [...m.ctx.getImageData(a.x - r, a.y - r, 2 * r, r * 0.6).data].join();
-  const shared = pixels(), state = m.lamps().state.mind;
-  m.lampCache = { t: performance.now() + 1e6, state: { ...m.lamps(), state: { ...m.lamps().state, mind: 'opened' } } };
-  m.draw();
-  const opened = pixels();
-  m.lampCache = null;
-  check(state === 'shared' && shared !== opened, 'round 34: a debate answered only through shared claims has its own lamp: ' + [state, m.W, m.H, a.x, a.y, r, shared.slice(0, 80), m.level()]);
+  m.render();
+  const look = () => win.getComputedStyle(m.tiles.mind).backgroundImage, shared = look(), state = m.lamps().state.mind;
+  m.tiles.mind.classList.replace('shared', 'opened');
+  const opened = look();
+  m.render();
+  check(state === 'shared' && m.tiles.mind.classList.contains('shared') && shared.includes('repeating-linear-gradient') && opened === 'none' &&
+    tileWordsOf(m, 'mind') === ', answered through shared claims', 'round 34: a debate answered only through shared claims has its own look (stripes) and words: ' + [state, shared.slice(0, 40)]);
 }
 
 // Usability round 33 (university group chat) in the frame: the loading line, the colours before the
-// scripts run, the nearby debates glow, the definitions are choice rows, map names keep their gaps.
+// scripts run, the nearby debates glow, the definitions are choice rows.
 function round33FrameTests(win, doc) {
-  const m = win.eval('map'), w = win.eval('({ app, route, ui })'), settle = () => { m.step(performance.now() + 1000); m.lampCache = null; m.draw(); };
+  const m = win.eval('map'), w = win.eval('({ app, route, ui })');
   // The OS colours before the scripts run: test_lattice.py test_site_loading_line reads style.css (a file:// sheet is closed to this frame).
   check(!doc.getElementById('loading') && doc.body.classList.contains('light') !== doc.body.classList.contains('dark'),
     'round 33: the loading line goes at start; the body has exactly one theme class');
@@ -2062,16 +1990,9 @@ function round33FrameTests(win, doc) {
   w.app.openDebate(fw.id);
   const near = win.eval('nearbyDebates')(w.route, win.eval('byId')[fw.id]).map(x => x.id);  // the frame's own debate object
   w.app.exploreNearby(fw.id);
-  settle();
-  const d = near.find(id => m.onScreen(m.pos.debate[id]));
-  const a = m.screen(m.pos.debate[d]), r = win.eval('hexRadius')(m) * 1.15, pixels = () => [...m.ctx.getImageData(a.x - r, a.y - r, 2 * r, 2 * r).data].join();
-  const lit = pixels(), ids = [...m.glows.ids];
-  m.glows = null;
-  m.draw();
-  const off = pixels();
-  check(ids.join() === near.join() && lit !== off, 'round 33: Explore nearby makes the nearby debates glow on the map: ' + [ids.join(' '), near.join(' '), lit === off, m.W, m.H, a.x, a.y, doc.body.className]);
+  const ids = [...m.glows], glowing = Object.keys(m.tiles).filter(id => m.tiles[id].classList.contains('glow'));
+  check(ids.join() === near.join() && same(glowing.sort(), [...near].sort()), 'round 33: Explore nearby makes the nearby debates glow on the board: ' + [ids.join(' '), glowing.join(' ')]);
   round33Readings(win, doc, w);
-  round33Names(win, m, settle);
   w.route.reset();
   w.app.home();
 }
@@ -2089,37 +2010,6 @@ function round33Readings(win, doc, w) {
   w.route.reset();
 }
 
-// 9. At the fit, field names keep off each other and off the debate names; in the middle zoom,
-// debate name plates keep NAME_GAP apart (at 1000px and 390px).
-function round33Names(win, m, settle) {
-  const pad = (b, k) => ({ x0: b.x0 - k, x1: b.x1 + k, y0: b.y0 - k, y1: b.y1 + k }), out = [];
-  for (const width of ['1000px', '390px']) {
-    appFrame.style.width = width;
-    void appFrame.offsetWidth;
-    win.eval('app.home()');
-    m.resize();
-    m.flight = null;  // home's flight was planned at the old width
-    m.cam = { ...m.centre(), s: m.fit() };
-    settle();
-    const names = m.hits.filter(h => !h.id);
-    // Round 35: at 390px every field keeps its name, on a plate over the hexes, 3px apart.
-    // Clean design: the land is only debate hexes, so a field name may sit on a plate over its own
-    // cluster's hexes; it keeps clear of the other field names and of the debate names.
-    const debateNames = m.hits.filter(h => h.id);
-    out.push(width === '390px' ? names.length === ATLAS.fields.length && names.every((b, i) => names.slice(i + 1).every(c => !overlapsOf(pad(b, 3 * m.dpr - 0.5), c)))
-      : names.length >= 4 && names.every((b, i) => !debateNames.some(x => overlapsOf(b, x)) && names.slice(i + 1).every(c => !overlapsOf(pad(b, 4 * m.dpr), c))));
-    for (const f of ATLAS.fields) {
-      m.cam = { ...m.pos.field[f], s: 0.6 };
-      m.draw();
-      const plates = m.hits.filter(h => h.id).map(b => pad(b, 3 * m.dpr));
-      out.push(m.level() === 'mid' && plates.every((b, i) => plates.slice(i + 1).every(c => !overlapsOf(pad(b, 4 * m.dpr - 0.5), c))));
-    }
-  }
-  check(out.every(Boolean), 'round 33: field names clear of debate hexes; debate name plates 4px apart: ' + out);
-  appFrame.style.width = '1000px';
-  void appFrame.offsetWidth;
-  m.resize();
-}
 
 // 1. A reading survives a reload: the stored copy loads after every script, and the list marks it.
 function round33Reload() {
@@ -2148,18 +2038,17 @@ function round33Reload() {
 }
 
 // Usability round 32 (family group chat) at 390px: a tap after a button press keeps its tooltip;
-// the disputed-claim cards wrap without a leading separator; field names keep off the canvas edge.
+// the disputed-claim cards wrap without a leading separator; field names keep off the board's edges.
 function round32FrameTests(win, doc) {
-  const m = win.eval('map'), w = win.eval('({ app, route, ui })'), settle = () => { m.step(performance.now() + 1000); m.lampCache = null; m.draw(); };
+  const m = win.eval('map'), w = win.eval('({ app, route, ui })');
   const tip = doc.getElementById('maptip');
   appFrame.style.width = '390px';
   void appFrame.offsetWidth;
   win.eval('mapChoice = null');
   w.route.reset();
   w.app.home();
-  settle();
-  round32Tap(win, doc, m, settle, tip);
-  round32Edges(m, settle);
+  round32Tap(win, doc, m, tip);
+  round32Edges(doc, m);
   round32Cards(win, doc, w);
   appFrame.style.width = '1000px';
   void appFrame.offsetWidth;
@@ -2170,40 +2059,22 @@ function round32FrameTests(win, doc) {
   m.resize();
 }
 
-// 2. After + (the focus stays on it), one tap on a hex shows a tooltip that stays: the browser's
-// follow-up focus change (a blur of the focused button) no longer hides it.
-function round32Tap(win, doc, m, settle, tip) {
-  const zin = doc.getElementById('viewMenu');  // a focused button over the map (the zoom buttons hide on phones)
-  zin.focus();
-  win.zoomBy(1.6);
-  settle();
-  const fieldBoxes = m.hits.filter(h => !h.id), box = m.canvas.getBoundingClientRect();
-  const d = ATLAS.debates.find(x => { const a = m.screen(m.pos.debate[x.id]); return a.x > 20 && a.x < m.W - 20 && a.y > 20 && a.y < m.H - 20 && m.hexAt(a.x, a.y)?.id === x.id &&
-    !fieldBoxes.some(b => a.x >= b.x0 - 4 && a.x <= b.x1 + 4 && a.y >= b.y0 - 4 && a.y <= b.y1 + 4); });
-  const a = m.screen(m.pos.debate[d.id]), at = { pointerId: 31, pointerType: 'touch', clientX: box.left + a.x / m.dpr, clientY: box.top + a.y / m.dpr, bubbles: true };
-  const before = doc.activeElement === zin;
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerdown', at));
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerup', at));
-  if (doc.activeElement !== doc.body) doc.activeElement.blur();  // what the browser does after a tap on a non-focusable canvas
-  check(before && !tip.hidden && tip.dataset.debate === d.id, 'round 32: after +, one tap on a hex shows a tooltip that stays: ' + [before, tip.hidden, d?.id]);
-  win.eval('showTip(null)');
+// 2. Phone: with a button focused, one tap on a tile opens its debate at once (the hex map's tap showed a
+// tooltip, for small hexes; a tile shows its name); the board hides on the debate's pages.
+function round32Tap(win, doc, m, tip) {
+  doc.getElementById('viewMenu').focus();
+  m.tiles.hedonism.click();
+  check(win.eval('ui').debate?.id === 'hedonism' && tip.hidden && doc.body.classList.contains('nomap'), 'round 32: phone: a tap on a tile opens its debate; the board hides');
+  win.eval('app.home()');
 }
 
-// 7. Field names at full zoom-out keep 8 CSS pixels from the canvas edges (also with the land dragged to an edge).
-function round32Edges(m, settle) {
-  const inside = () => m.hits.filter(h => !h.id).every(b => b.x0 >= 8 * m.dpr - 0.5 && b.x1 <= m.W - 8 * m.dpr + 0.5);
-  const cases = [];
-  for (const s of [0.9 * m.fit(), 0.15]) {  // the far zoom: 0.9 × fit is the farthest (input.js zoomAt; the fit may be mid now)
-    m.cam.s = s;
-    Object.assign(m.cam, m.centre());
-    settle();
-    cases.push(inside());
-    m.cam.x += m.W / m.dpr / s / 3;  // the land dragged toward the left edge
-    m.draw();
-    cases.push(m.level() === 'out' && inside());
-  }
-  check(cases.every(Boolean), 'round 32: phone: field names keep clear of the canvas edges: ' + cases);
+// 7. Phone: the field names keep 15px or more from the board's edges.
+function round32Edges(doc, m) {
+  const mb = m.el.getBoundingClientRect(), heads = [...doc.querySelectorAll('#map .fh-btn')];
+  check(heads.length === ATLAS.fields.length && heads.every(h => { const r = h.getBoundingClientRect(); return r.left >= mb.left + 15 && r.right <= mb.right - 15; }),
+    'round 32: phone: field names keep clear of the board\'s edges');
 }
+
 
 // 7. Disputed-claim cards on a phone: the cells wrap as whole items with a gap; no line starts with «·».
 function round32Cards(win, doc, w) {
@@ -2221,9 +2092,9 @@ function round32Cards(win, doc, w) {
     parseFloat(win.getComputedStyle(rows[0]).columnGap) > 0, 'round 32: phone: card cells wrap with a gap, no line starts with a separator: ' + [rows.length, wrapped.length]);
 }
 
-// Usability round 31 (group chat on the new map): phones at 390px and a laptop.
+// Usability round 31 (group chat on the first map): phones at 390px and a laptop.
 function round31FrameTests(win, doc) {
-  const m = win.eval('map'), w = win.eval('({ app, route, ui })'), settle = () => { m.step(performance.now() + 1000); m.lampCache = null; m.draw(); };
+  const m = win.eval('map'), w = win.eval('({ app, route, ui })');
   const tip = doc.getElementById('maptip'), nomap = () => doc.body.classList.contains('nomap');
   appFrame.style.width = '390px';
   void appFrame.offsetWidth;
@@ -2231,82 +2102,54 @@ function round31FrameTests(win, doc) {
   w.route.reset();
   w.app.openDebate(fw.id);
   check(nomap(), 'round 31: phone: no map while a debate is answered');
-  w.app.home();  // 2. «← Atlas»: the whole land at the size of the shown map
-  settle();
-  check(!nomap() && m.fit() > 0.03 && Math.abs(m.cam.s - m.fit()) < 1e-6 && Math.abs(m.cam.x - m.centre().x) < 1e-6, 'round 31: phone: home fits the land once the map shows: ' + [m.cam.s, m.fit()]);
-  const fieldHits = m.hits.filter(h => !h.id);  // round 33: names over dense hexes hide at this size
-  win.zoomBy(1.6);
-  settle();
-  const tall = m.level() === 'out' && m.hits.filter(h => !h.id).some(b => b.y1 - b.y0 > 18 * m.dpr);
-  w.app.home();
-  settle();
-  // Round 36: the full names of the Subfields list, long ones on two lines (narrowName); all 9 fields keep a label at 390px.
-  check(fieldHits.length === ATLAS.fields.length && fieldHits.every((b, i) => fieldHits.slice(i + 1).every(c => !overlapsOf(b, c))) && tall !== undefined &&
-    win.eval('narrowName')('Political & social') === 'POLITICAL &\nSOCIAL' && win.eval('narrowName')('Mind') === 'MIND',
-    'round 31/35/36: phone: every field name shows, apart, full names: ' + [fieldHits.length, tall]);
-  round31Zoom(win, doc, m, w, settle);
-  round31Tap(win, doc, m, w, settle, tip);
-  round31Result(win, doc, m, w, settle);
+  w.app.home();  // 2. «← Atlas»: the whole board from its top
+  check(!nomap() && m.el.offsetParent && m.el.classList.contains('flow') && m.el.scrollTop === 0 && doc.querySelectorAll('#map .fh').length === ATLAS.fields.length,
+    'round 31: phone: home shows the board from its top, every field');
+  round31Zoom(win, doc, m, w);
+  round31Tap(win, doc, m, w, tip);
+  round31Result(win, doc, m, w);
   appFrame.style.width = '1000px';
   void appFrame.offsetWidth;
   win.eval('mapChoice = null');
   w.app.home();
   m.resize();
-  round31Desktop(win, doc, m, w, settle);
+  round31Desktop(win, doc, m, w);
   round31Answering(win, doc, w);
   w.route.reset();
   w.app.home();
 }
 
-// 3. Zoom on a phone: the + and − buttons, a pinch, and a field page that fits its debates.
-function round31Zoom(win, doc, m, w, settle) {
-  const zin = doc.getElementById('zoomIn'), zout = doc.getElementById('zoomOut'), s0 = m.cam.s;
-  check(zin && !zin.offsetParent && !zout.offsetParent && zin.getAttribute('aria-label') === 'Zoom in on the map' && zin.textContent === '+' && zout.textContent === '−', 'less is more: phone: no zoom buttons (pinch, and the keys + and −); they keep their names');
-  zin.click();
-  check(Math.abs(m.cam.s / s0 - 1.6) < 1e-6, 'round 31: + zooms in');
-  zout.click();
-  const box = m.canvas.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
-  const ev = (type, id, x) => new win.PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: cy, bubbles: true });
-  const s1 = m.cam.s;
-  m.canvas.dispatchEvent(ev('pointerdown', 11, cx - 20));
-  m.canvas.dispatchEvent(ev('pointerdown', 12, cx + 20));
-  m.canvas.dispatchEvent(ev('pointermove', 12, cx + 60));
-  m.canvas.dispatchEvent(ev('pointerup', 12, cx + 60));
-  m.canvas.dispatchEvent(ev('pointerup', 11, cx - 20));
-  check(Math.abs(m.cam.s / s1 - 2) < 1e-6 && !w.ui.debate && doc.getElementById('maptip').hidden, 'round 31: a pinch zooms the map, nothing opens: ' + m.cam.s / s1);
-  w.app.openField(fw.field);
-  settle();
-  const own = ATLAS.debates.filter(d => d.field === fw.field);
-  check(own.every(d => m.onScreen(m.pos.debate[d.id])) && m.cam.s > m.fit(), 'round 31: a field page fits the field\'s debates');
-}
-
-// 10, 3. A tap shows the tooltip (Open, Send) on pointerup only; a drag hides it; Open opens.
-function round31Tap(win, doc, m, w, settle, tip) {
+// 3. No zoom buttons and no map hint; a field page brings its block into view (here on a phone).
+function round31Zoom(win, doc, m, w) {
+  check(!doc.getElementById('zoomIn') && !doc.getElementById('zoomOut') && !doc.getElementById('hint'), 'static board: no zoom buttons and no map hint');
+  const f = m.order.at(-1);
+  w.app.openField(f);
+  m.refocus();  // the smooth scroll, at once
+  const b = doc.querySelector(`#map .fb[data-field="${f}"]`).getBoundingClientRect(), mb = m.el.getBoundingClientRect();
+  check(b.top < mb.bottom && b.bottom > mb.top && m.el.scrollTop > 0, 'round 31: a field page scrolls its block into view: ' + [b.top, mb.top, mb.bottom]);
   w.app.home();
-  settle();
-  const fieldBoxes = m.hits.filter(h => !h.id), box = m.canvas.getBoundingClientRect();
-  const d = ATLAS.debates.find(x => { const a = m.screen(m.pos.debate[x.id]); return m.onScreen(m.pos.debate[x.id]) && !fieldBoxes.some(b => a.x >= b.x0 - 4 && a.x <= b.x1 + 4 && a.y >= b.y0 - 4 && a.y <= b.y1 + 4); });
-  const a = () => m.screen(m.pos.debate[d.id]), at = (dx = 0) => ({ pointerId: 21, pointerType: 'touch', clientX: box.left + a().x / m.dpr + dx, clientY: box.top + a().y / m.dpr, bubbles: true });
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerdown', at()));
-  check(tip.hidden, 'round 31: no tooltip on pointerdown');
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerup', at()));
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerleave', at()));
-  const open = [...tip.querySelectorAll('button')].find(b => b.textContent === 'Open');
-  check(m.level() === 'out' && !w.ui.debate && !tip.hidden && tip.dataset.debate === d.id && open?.getAttribute('aria-label') === 'Open: ' + d.title && tip.querySelector('button.send'),
-    'round 31: a tap on a small hex shows its tooltip with Open and Send, and opens nothing');
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerdown', at()));
-  m.canvas.dispatchEvent(new win.PointerEvent('pointermove', at(30)));
-  check(tip.hidden, 'round 31: a drag hides the tooltip');
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerup', at(30)));
-  check(!w.ui.debate, 'round 31: a drag opens nothing');
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerdown', at()));
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerup', at()));
-  [...tip.querySelectorAll('button')].find(b => b.textContent === 'Open').click();
-  check(w.ui.debate?.id === d.id && tip.hidden, 'round 31: Open in the tooltip opens the debate');
 }
 
-// 4, 5. The result page on a phone: Send in the first screen; Explore nearby shows the map.
-function round31Result(win, doc, m, w, settle) {
+
+// 10, 3. The tooltip of a focused tile has Open and Send and opens nothing; Open opens; a tap on a tile
+// opens its debate (nothing on pointerdown).
+function round31Tap(win, doc, m, w, tip) {
+  w.app.home();
+  m.tiles.hedonism.focus();
+  const open = [...tip.querySelectorAll('button')].find(b => b.textContent === 'Open');
+  check(!w.ui.debate && !tip.hidden && tip.dataset.debate === 'hedonism' && open?.getAttribute('aria-label') === 'Open: ' + win.eval('byId').hedonism.title && tip.querySelector('button.send'),
+    'round 31: the tooltip of a tile has Open and Send, and opens nothing');
+  open.click();
+  check(w.ui.debate?.id === 'hedonism' && tip.hidden, 'round 31: Open in the tooltip opens the debate');
+  w.app.home();
+  m.tiles.freewill.dispatchEvent(new win.PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+  check(!w.ui.debate && tip.hidden, 'round 31: nothing opens on pointerdown');
+  m.tiles.freewill.click();
+  check(w.ui.debate?.id === 'freewill', 'round 31: a tap on a tile opens its debate');
+}
+
+// 4, 5. The result page on a phone: Send in the first screen; Explore nearby shows the board.
+function round31Result(win, doc, m, w) {
   const pA = fw.positions.find(p => p.named), nomap = () => doc.body.classList.contains('nomap');
   win.eval('mapChoice = null');
   w.route.reset();
@@ -2319,42 +2162,19 @@ function round31Result(win, doc, m, w, settle) {
   win.localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Alice', code: debateCode(positionRoute(fw, fw.positions[1]), fw) }] });
   w.app.finish();
   [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'Explore nearby debates').click();
-  settle();
-  const nextId = nextDebate(ATLAS, w.route, fw)?.id;
-  check(!nomap() && doc.getElementById('map').offsetParent && nextId && m.onScreen(m.pos.debate[nextId]), 'round 31: phone: Explore nearby shows the map at the nearby debates');
+  m.refocus();  // the smooth scroll, at once
+  const mb = m.el.getBoundingClientRect(), seen = id => { const r = m.tiles[id].getBoundingClientRect(); return r.top < mb.bottom && r.bottom > mb.top; };
+  check(!nomap() && doc.getElementById('map').offsetParent && m.glows.size && [...m.glows].some(seen), 'round 31: phone: Explore nearby shows the board at the nearby debates');
   delete win.localStorage.atlasThreads;
   win.eval('mapChoice = null');
 }
 
-// 3, 11, 13 on a laptop: zoom buttons; a click on a small hex flies toward it; names inside their
-// hexes at the mid zoom; a wheel notch zooms by 14% at most.
-function round31Desktop(win, doc, m, w, settle) {
+// 11 on a laptop: each debate's name sits inside its tile.
+function round31Desktop(win, doc, m, w) {
   w.route.reset();
   w.app.home();
-  settle();
-  check(doc.getElementById('zoomIn').offsetParent && doc.getElementById('zoomOut').offsetParent, 'round 31: zoom buttons on a laptop too');
-  Object.assign(m.cam, { ...m.centre(), s: 0.15 });  // the far zoom (clean design: a laptop's fit is mid; phones fit at the far zoom)
-  m.draw();
-  const box = m.canvas.getBoundingClientRect(), a = m.screen(m.pos.debate.hedonism), at = { clientX: box.left + a.x / m.dpr, clientY: box.top + a.y / m.dpr, bubbles: true };
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerdown', at));
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerup', at));
-  settle();
-  check(!w.ui.debate && m.level() === 'mid' && m.onScreen(m.pos.debate.hedonism), 'round 31: a click on a small hex at the far zoom flies toward it: ' + [m.level(), w.ui.debate?.id]);
-  Object.assign(m.cam, { ...m.pos.debate.freewill, s: 0.5 });
-  settle();
-  const r = 100 * m.cam.s * m.dpr, names = m.hits.filter(h => h.id), half = h => (h.x1 - h.x0) / 2;
-  const free = names.filter(h => { const c = m.screen(m.pos.debate[h.id]); return c.x - half(h) > 4 && c.x + half(h) < m.W - 4; });  // not moved in from an edge
-  check(free.length >= 4 && free.every(h => { const c = m.screen(m.pos.debate[h.id]); return Math.hypot((h.x0 + h.x1) / 2 - c.x, (h.y0 + h.y1) / 2 - c.y) < 0.5 * r; }),
-    'round 31: mid zoom: each debate name sits inside its hex: ' + names.length);
-  m.cam.s = m.fit();
-  let notches = 0;
-  const wheel = () => m.canvas.dispatchEvent(new win.WheelEvent('wheel', { deltaY: -300, clientX: box.left + 200, clientY: box.top + 200, bubbles: true, cancelable: true }));
-  const before = m.cam.s;
-  wheel();
-  check(m.cam.s > before && m.cam.s / before <= Math.exp(0.144) + 1e-9, 'round 31: one large wheel step zooms by 14% at most: ' + m.cam.s / before);
-  while (m.level() !== 'close' && notches < 100) { wheel(); notches++; }
-  // Clean design: the fit is closer now (debate hexes only), so fewer notches; each still 14% at most.
-  check(notches >= Math.floor(Math.log(1 / before) / 0.144) && notches >= 6, 'round 31: fit to close takes many small notches: ' + notches);
+  const inside = Object.values(m.tiles).every(t => { const a = t.getBoundingClientRect(), b = t.querySelector('.tname').getBoundingClientRect(); return b.left >= a.left && b.right <= a.right && b.top >= a.top && b.bottom <= a.bottom; });
+  check(inside, 'round 31: each debate name sits inside its tile');
 }
 
 // 9. While a debate is answered, no position notice at the top; the result page may say it.
@@ -2500,22 +2320,20 @@ function partConfirmTests(win, doc, choice, partButton) {
 }
 
 // Round 30 in the frame: the overview's back chip returns to the debate; a clash closes for screen
-// readers (alert cleared, the step said, focus on Accept); the map hint per page; the claim column.
+// readers (alert cleared, the step said, focus on Accept); the claim column.
 function round30FrameTests(win, doc) {
   const w = win.eval('({ app, route, ui })'), chipText = () => doc.querySelector('#panel .back')?.textContent;
-  const alertBox = doc.getElementById('alert'), said = () => doc.getElementById('announce').textContent, hint = () => doc.getElementById('hint').textContent;
+  const alertBox = doc.getElementById('alert'), said = () => doc.getElementById('announce').textContent;
   appFrame.style.width = '1000px'; void appFrame.offsetWidth;
   w.route.reset();
   w.app.openField(fw.field);
   w.app.openDebate(fw.id);
-  check(hint() === win.eval('CLAIMS_HINT') && hint() === 'Click a dot to open its claim · drag to move · scroll or +/− to zoom', 'round 30: claims map hint on a debate (round 37: «Click» without a touch screen): ' + hint());
   w.app.openOverview(fw.id);
   const overviewChip = chipText();
   doc.querySelector('#panel .back').click();
   check(overviewChip === '← ' + fw.title && win.location.hash === '#/debate/' + fw.id && chipText() === '← ' + fw.field,
     'round 30: overview from a debate: back names the debate and returns to it; the debate keeps its own back: ' + overviewChip + ' / ' + chipText());
   w.app.home();
-  check(hint() === win.eval('MAP_HINT'), 'round 30: the cluster hint on home');
 // 2. A clash undone: the alert empties, the step is said, the focus is on Accept; the same clash is said again.
   w.app.openDebate(fw.id);
   ['REASONSRESP', 'SOURCERR'].forEach(c => { w.app.ask(c); w.app.answer(0.9); });
@@ -2578,10 +2396,6 @@ function round29FrameTests(win, doc) {
   const sides = [...doc.querySelectorAll('#panel table.dense thead th')].map(x => x.textContent);
   check(!sides.length || sides[1] === (win.eval('myViewName') || 'This view'), 'round 29: compare labels this side by its saved name or «This view»: ' + sides);
   check(JSON.parse(win.localStorage.atlasComparing).debate === fw.id, 'round 29: the comparison is stored');
-  // Map labels: a text that an edge would cut is skipped; the hint hides under a dot.
-  const m = win.eval('map'), ctxText = win.eval('text');
-  const cut = ctxText(m, m.pos.debate[fw.id], 'x'.repeat(40), { size: 11, color: '#fff', keepIn: true, dx: -(m.screen(m.pos.debate[fw.id]).x / m.dpr) - 30 });
-  check(cut === null || cut.x0 >= 0, 'round 29: a map label is never cut at the edge');
 }
 
 // Round 29: a stored comparison survives a reload of #/compare; the home Continue block offers it.
@@ -2692,30 +2506,24 @@ function contestFrameTests() {
   }).finally(() => { win.Chunked = keepChunked; win.eval('Chunked = window.Chunked'); });
 }
 
-// Round 18 in the frame: the map tooltip (hover at any zoom, keyboard focus), then the back labels.
+// Round 18 in the frame: the tile tooltip (hover after a short pause, keyboard focus), then the back labels.
 function round18FrameTests(win, doc) {
-  const w = win.eval('({ app, route, ui })'), m = win.eval('map'), tip = doc.getElementById('maptip'), settle = () => { m.step(performance.now() + 1000); m.draw(); };
+  const w = win.eval('({ app, route, ui })'), m = win.eval('map'), tip = doc.getElementById('maptip');
   const tipOf = x => x.title + plain(prose(x.question)) + 'Open' + 'Send';
-  check(win.eval('MAP_HINT').startsWith('Hover or click a hexagon to see its question'), 'map hint matches the tooltip (round 37: «click» without a touch screen)');
   w.route.reset();
   w.app.home();
-  settle();
-  [m.cam.s, 3].forEach(s => {
-    const d = ATLAS.debates.find(x => x.id === 'double_effect');
-    Object.assign(m.cam, { ...m.pos.debate[d.id], s });
-    m.flight = null;
-    m.draw();
-    const p = m.screen(m.pos.debate[d.id]), box = m.canvas.getBoundingClientRect(), x = win.eval('debateAt')(p.x, p.y);
-    m.canvas.dispatchEvent(new win.PointerEvent('pointermove', { clientX: box.left + p.x / m.dpr, clientY: box.top + p.y / m.dpr, bubbles: true }));
-    check(x === win.eval("byId")[d.id] && !tip.hidden && tip.textContent === tipOf(d), `map: hover shows the debate and its question at zoom ${s}: ` + tip.textContent);
-    m.canvas.dispatchEvent(new win.PointerEvent('pointerleave'));
-    check(tip.hidden, 'map: the tooltip hides when the pointer leaves');
-  });
+  const d = ATLAS.debates.find(x => x.id === 'double_effect'), t = m.tiles[d.id];
+  t.dispatchEvent(new win.PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true }));
+  const waited = tip.hidden;
+  win.eval('tipFor')(t);  // what the pause ends in
+  check(waited && !tip.hidden && tip.textContent === tipOf(d), 'map: hover shows the debate and its question after a short pause: ' + tip.textContent);
+  const tb = t.getBoundingClientRect(), pb = tip.getBoundingClientRect();
+  check(pb.top >= tb.bottom || pb.bottom <= tb.top, 'map: the tooltip sits under or over its tile, never on it');
+  win.showTip(null);
   w.app.openHub('freewill');
-  settle();
-  const chip = [...doc.querySelectorAll('#panel .chip[data-debate]')].find(c => m.onScreen(m.pos.debate[c.dataset.debate]));
+  const chip = doc.querySelector('#panel .chip[data-debate]');
   chip.focus();
-  check(!tip.hidden && tip.textContent === tipOf(win.eval("byId")[chip.dataset.debate]), 'map: keyboard focus on a debate shows its tooltip: ' + [tip.hidden, doc.activeElement === chip, !!m.canvas.offsetParent, doc.body.className, doc.hasFocus()]);
+  check(!tip.hidden && tip.textContent === tipOf(win.eval("byId")[chip.dataset.debate]), 'map: keyboard focus on a debate shows its tooltip: ' + [tip.hidden, doc.activeElement === chip, doc.body.className, doc.hasFocus()]);
   chip.blur();
   check(tip.hidden, 'map: the tooltip hides on blur');
   backLabelTests(win, doc, w);
@@ -2808,7 +2616,7 @@ function shareTests(win, doc, w) {
 // 8 (phone round). At 390px: no map while a debate is answered (the Map button still shows it);
 // theme and projector buttons behind one «View» button (aria-expanded).
 function phoneTests(win, doc) {
-  const w = win.eval('({ app, route })'), shown = id => !!doc.getElementById(id).offsetParent, menu = doc.getElementById('viewMenu');
+  const w = win.eval('({ app, route })'), shown = id => !!doc.getElementById(id)?.offsetParent, menu = doc.getElementById('viewMenu');
   appFrame.style.width = '390px';
   void appFrame.offsetWidth;
   win.eval('mapChoice = null');  // earlier tests pressed the Map button
@@ -2831,7 +2639,7 @@ function phoneTests(win, doc) {
   void appFrame.offsetWidth;
   w.app.openDebate(fw.id);
   check(!doc.body.classList.contains('nomap') && shown('viewMenu') && !shown('projectorToggle') && !shown('themeSelect') &&
-    !shown('mapToggle') && shown('zoomIn'), 'wide (less is more): the bar holds Menu only; + and − at the map corner; the rest in the Menu');
+    !shown('mapToggle') && !shown('zoomIn'), 'wide (less is more): the bar holds Menu only (the board has no zoom); the rest in the Menu');
   menu.click();
   check(shown('projectorToggle') && shown('themeSelect') && shown('mapItem') && shown('partyBtn') &&
     [...doc.querySelectorAll('#viewItems > button')].map(b => b.textContent).slice(0, 6).join() === 'Big questions,My view,Party,Map legend,Class view & lesson plan,Lab',
@@ -3095,10 +2903,10 @@ function themeTests(win, doc) {
   const toolbar = [...doc.querySelectorAll('#tools button, #tools select')].filter(el => el.offsetParent);
   check(!doc.getElementById('themeToggle') && toolbar.every(el => !/theme/i.test(el.textContent + el.id)), 'theme: no theme button in the main toolbar: ' + toolbar.map(el => el.id));
   win.setTheme('');
-  check(isLight() && win.eval('PAL.me') === '#1d3fa8' && doc.getElementById('themeSelect').value === '', 'theme: follows a light system (blue/lavender on white)');
+  check(isLight() && win.eval('COLORS.gold') === '#1d3fa8' && doc.getElementById('themeSelect').value === '', 'theme: follows a light system (blue/lavender on white)');
   light = false;
   win.showTheme();
-  check(!isLight() && win.eval('PAL.me') === '#6f8dff', 'theme: follows a dark system');
+  check(!isLight() && win.eval('COLORS.gold') === '#6f8dff', 'theme: follows a dark system');
   win.setTheme('light');
   check(isLight() && doc.getElementById('themeSelect').value === 'light' && win.localStorage.atlasTheme === 'light', 'theme: the View menu chooses light over a dark system');
   light = true;
@@ -3114,77 +2922,50 @@ function themeTests(win, doc) {
   check(/Iowan Old Style/.test(win.getComputedStyle(h1()).fontFamily), 'theme: headings in Iowan Old Style: ' + win.getComputedStyle(h1()).fontFamily);
 }
 
-// The canvas colour at a canvas point, near the colour hex (each channel within 4).
-// A canvas point inside debate id's hex, k hex radii above its middle (clear of the name's plate).
-function offCentre(m, id, k) {
-  const a = m.screen(m.pos.debate[id]);
-  return { x: a.x, y: a.y - k * m.cam.s * 100 * m.dpr };
-}
 
-function pixelNear(m, p, hex) {
-  const [r, g, b] = m.ctx.getImageData(Math.round(p.x), Math.round(p.y), 1, 1).data, n = parseInt(hex.slice(1), 16);
-  return Math.abs(r - (n >> 16)) <= 4 && Math.abs(g - (n >> 8 & 255)) <= 4 && Math.abs(b - (n & 255)) <= 4;
-}
 
-// Hex map redesign: zoom levels, fog and lamps, the friend's ring, the Crimson Hexagon, a click on a hex.
-function hexMapTests(win, doc) {
-  const m = win.eval('map'), w = win.eval('({ app, route, ui })'), settle = () => { m.step(performance.now() + 1000); m.lampCache = null; m.draw(); };
+// The board's states (map.js lampState, tileClass): the fog, opened, lit and shared; finished (✓); a
+// comparison's friend outline and split ring; a click on a tile opens it; tile text 4.5:1 or more on
+// every state in both themes.
+function boardTests(win, doc) {
+  const m = win.eval('map'), w = win.eval('({ app, route, ui })'), has = (id, c) => m.tiles[id].classList.contains(c), redraw = () => { m.lampCache = null; m.render(); };
   w.route.reset();
   win.localStorage.atlasOpened = '{}';
-  m.ripples = [];  // round 33: a ripple of an earlier answer (900 ms) could still cross a sampled pixel (a flaky check)
   w.app.home();
-  settle();
-  const fieldHits = () => m.hits.filter(h => !h.id), debateHits = () => m.hits.filter(h => h.id);
-  Object.assign(m.cam, { ...m.centre(), s: 0.15 });  // the far zoom (a phone's fit; a laptop's fit is mid)
-  m.draw();
-  check(m.level() === 'out' && fieldHits().length === ATLAS.fields.length && !debateHits().length, 'hex map: zoomed out, the field names and no debate names');
-  Object.assign(m.cam, { ...m.pos.debate.freewill, s: 0.5 });
-  m.draw();
-  const names = debateHits();
-  check(m.level() === 'mid' && names.length >= 4 && names.every((a, i) => names.every((b, j) => i === j || !overlapsOf(a, b))) &&
-    fieldHits().every(f => names.every(b => !overlapsOf(f, b))), 'hex map: mid zoom, debate names that do not overlap: ' + names.length);
-  const L = m.lamps(performance.now() + 1000);
-  check(Object.values(L.state).every(x => x === 'fog') && !('start' in L), 'hex map: before any answer every debate is in the fog; no suggested start');
-  check(pixelNear(m, offCentre(m, 'freewill', 0.4), win.eval('PAL.fog')), 'hex map: a debate in the fog has a pale mark');
-  lampTests(win, m, w, settle);
-  closeTests(win, m, w, settle);
-  compareMapTests(win, m, w, settle);
-  hexClickTest(win, m, w, settle);
-  w.route.reset();
-  w.app.home();
-}
-
-function lampTests(win, m, w, settle) {
-  const fwHome = fw.claims.filter(c => ATLAS.claims[c].home === fw.id);
+  redraw();
+  check(Object.keys(m.tiles).every(id => has(id, 'fog') && tileWordsOf(m, id) === ', not opened') && !('start' in m.lamps()), 'board: before any answer every tile is in the fog, and says so');
+  const fwHome = fw.claims.filter(c => ATLAS.claims[c].home === fw.id), accent = win.getComputedStyle(doc.body).getPropertyValue('--accent').trim();
   w.route.set(fwHome[0], 1);
   win.localStorage.atlasOpened = JSON.stringify({ freewill: 1, death: 1 });
-  Object.assign(m.cam, { ...m.pos.debate.freewill, s: 0.5 });
-  settle();
-  const L = m.lamps();
-  check(L.state.freewill === 'lit' && L.state.death === 'opened' && L.state.mind === 'fog', 'hex map: answered debates are lit, opened ones paler, the rest in the fog: ' + [L.state.freewill, L.state.death]);
-  check(pixelNear(m, offCentre(m, 'freewill', 0.5), win.eval('PAL.me')), 'hex map: an answered debate is a lamp in this view\'s colour');
-  check(m.hits.some(h => h.id === 'freewill'), 'hex map: a lit debate keeps its name');
+  redraw();
+  check(has('freewill', 'lit') && has('death', 'opened') && has('mind', 'fog') && tileWordsOf(m, 'freewill') === ', answered' && tileWordsOf(m, 'death') === ', opened',
+    'board: answered debates are lit, opened ones tinted, the rest in the fog');
+  check(same(rgbaOf(win.getComputedStyle(m.tiles.freewill).backgroundColor), rgbaOf(accent)), 'board: a lit tile is filled in this view\'s colour');
+  boardFinished(win, m, w);
+  boardCompare(win, m, w);
+  m.tiles.hedonism.click();
+  check(w.ui.debate?.id === 'hedonism' && has('hedonism', 'current'), 'board: a click on a tile opens its debate');
+  boardContrast(win, doc);
+  w.route.reset();
+  w.app.home();
 }
 
-function closeTests(win, m, w, settle) {
-  const k = ATLAS.conflicts.find(x => x.length <= 6 && x.every(c => ATLAS.claims[c].home === fw.id));
-  w.route.reset();
-  k.slice(1).forEach(c => w.route.set(c, 1));
-  w.app.openDebate(fw.id);
-  settle();
-  const keepLine = win.line, dashed = [];
-  win.line = (map, p, q, style) => { if (style.dash) dashed.push([p, q]); keepLine(map, p, q, style); };
-  m.draw();
-  win.line = keepLine;
-  const home = fw.claims.filter(c => ATLAS.claims[c].home === fw.id), centre = m.pos.debate[fw.id], HEX = win.eval('HEX');
-  const onWalls = home.every(c => { const r = Math.hypot(m.pos.claim[c].x - centre.x, m.pos.claim[c].y - centre.y); return r > 0.55 * HEX && r <= 0.71 * HEX; });
-  check(m.level() === 'close' && onWalls && m.boxes.length - m.hits.length >= home.length, 'hex map: close in, the claims sit on shelves along the walls, numbered');
-  check(w.route.excluded[k[0]] && dashed.length, 'hex map: close in, conflict lines are dashed: ' + dashed.length);
-  w.route.reset();
+// A debate with every claim answered: the ✓ badge shows (aria-hidden) and the tile says «finished».
+function boardFinished(win, m, w) {
+  const hed = ATLAS.debates.find(d => d.id === 'hedonism');
+  hed.claims.forEach(c => w.route.set(c, 0.9));
+  win.eval("markOpened('hedonism')");
+  m.lampCache = null;
+  m.render();
+  const tick = m.tiles.hedonism.querySelector('.tick');
+  check(m.tiles.hedonism.classList.contains('done') && tick.offsetParent && tick.getAttribute('aria-hidden') === 'true' && tileWordsOf(m, 'hedonism') === ', finished' &&
+    !m.tiles.freewill.querySelector('.tick').offsetParent, 'board: a finished debate has the ✓ badge and says «finished»');
 }
 
-function compareMapTests(win, m, w, settle) {
-  const th = ATLAS.debates.find(d => d.id === 'theology');
+// A comparison: the other view's debates have the friend outline; a split debate the crimson ring (one ring).
+function boardCompare(win, m, w) {
+  const th = ATLAS.debates.find(d => d.id === 'theology'), ring = id => win.getComputedStyle(m.tiles[id]).boxShadow;
+  const col = v => win.getComputedStyle(win.document.body).getPropertyValue(v).trim(), has = (id, c) => m.tiles[id].classList.contains(c);
   w.route.reset();
   th.claims.filter(c => ATLAS.claims[c].home === th.id).slice(0, 3).forEach(c => w.route.set(c, 1));
   win.eval("markOpened('theology')");  // round 35: a lamp needs the debate opened
@@ -3193,72 +2974,133 @@ function compareMapTests(win, m, w, settle) {
   other.recompute();
   w.app.loadShared(win.eval('parseShared')(win.eval('shareHash')(win.eval('decodeRoute')(encodeRoute(other)), '', '', 'Ben')));
   w.app.compare();
-  settle();
-  const L = m.lamps(), at = id => m.screen(m.pos.debate[id]);
-  check(L.friend.has(fw.id) && L.friend.has(th.id) && L.state.theology === 'lit', 'hex map: the friend\'s debates in a comparison');
-  check(L.split.has(th.id) && !L.split.has('mind'), 'hex map: after a comparison the split debates are marked');
-  const ring = (id, k) => ({ x: at(id).x, y: at(id).y - k * m.cam.s * win.eval('HEX') * m.dpr });
-  Object.assign(m.cam, { ...m.pos.debate[fw.id], s: 0.6 });  // clean design: free will and theology are farther apart
-  settle();
-  check(pixelNear(m, ring(fw.id, 0.8), win.eval('PAL.friend')), 'hex map: the friend\'s debate is an outlined hex in the friend colour');
-  Object.assign(m.cam, { ...m.pos.debate.theology, s: 0.6 });
-  settle();
-  check(pixelNear(m, offCentre(m, th.id, 0.5), win.eval('PAL.me')) && !pixelNear(m, ring(th.id, 0.9), win.eval('PAL.friend')), 'hex map: a debate both answered and split: its fill, one ring (crimson, not also the friend ring)');
-  check(pixelNear(m, ring(th.id, 0.97), win.eval('PAL.crimson')), 'hex map: the Crimson Hexagon on a split debate');
+  m.lampCache = null;
+  m.render();
+  const L = m.lamps();
+  check(L.friend.has(fw.id) && L.friend.has(th.id) && L.state.theology === 'lit' && L.split.has(th.id) && !L.split.has('mind'), 'board: the friend\'s debates and the split ones in a comparison');
+  check(has(fw.id, 'friend') && shadowHas(ring(fw.id), col('--friend')) && tileWordsOf(m, fw.id).includes('the other view answered'), 'board: the friend\'s debate has an outline in the friend colour');
+  check(has(th.id, 'lit') && has(th.id, 'split') && !has(th.id, 'friend') && shadowHas(ring(th.id), col('--crimson')) && !shadowHas(ring(th.id), col('--friend')) &&
+    tileWordsOf(m, th.id).includes('the views split'), 'board: a debate both answered and split: its fill and one ring (crimson, with a gap ring), not also the friend outline');
   w.app.endCompare();
 }
 
-function hexClickTest(win, m, w, settle) {
-  w.app.home();
-  Object.assign(m.cam, { ...m.pos.debate.hedonism, s: 0.5 });
-  m.flight = null;
-  settle();
-  const p = m.screen(m.pos.debate.hedonism), box = m.canvas.getBoundingClientRect(), at = { clientX: box.left + p.x / m.dpr, clientY: box.top + (p.y - 10) / m.dpr, bubbles: true };
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerdown', at));
-  m.canvas.dispatchEvent(new win.PointerEvent('pointerup', at));
-  check(w.ui.debate?.id === 'hedonism', 'hex map: a click on a debate\'s hex opens it');
+// Tile text on every state, in both themes and every field's tint: 4.5:1 or more (shared: also on its stripes).
+function boardContrast(win, doc) {
+  const low = [];
+  for (const theme of ['light', 'dark']) {
+    win.applyTheme(theme);
+    doc.querySelectorAll('#map .fb').forEach(b => low.push(...tileContrastLows(win, b.querySelector('.tile'), `${theme} ${b.dataset.field}`)));
+  }
+  win.showTheme();
+  check(!low.length, 'board: tile text 4.5:1 or more on every state, both themes: ' + low.join('; '));
 }
 
-// Item 3 and 7: labels of the map in a debate and on a phone; «Atlas» shows the whole atlas again.
-function mapTests(win) {
-  const m = win.eval('map'), w = win.eval('({ app })'), settle = () => { m.step(performance.now() + 1000); m.draw(); };
-  const d = ATLAS.debates.find(x => x.id === 'wellbeing'), home = d.claims.filter(c => ATLAS.claims[c].home === d.id);
-  w.app.openDebate(d.id);
-  settle();
-  const dots = home.map(c => m.screen(m.pos.claim[c])), r = Math.min(7, 5 * m.cam.s) * m.dpr;
-  // Debate labels carry their debate's id in the hits; the open debate always has one.
-  const title = m.hits.find(h => h.id === d.id), labels = m.hits.filter(h => h.id);
-  const mid = title && { x: (title.x0 + title.x1) / 2, y: (title.y0 + title.y1) / 2 }, ctr = m.screen(m.pos.debate[d.id]), rad = 100 * m.cam.s * m.dpr;
-  check(m.cam.s > 1 && title && Math.hypot(mid.x - ctr.x, mid.y - ctr.y) < 0.87 * rad && dots.every(p => p.x + r < title.x0 || p.x - r > title.x1 || p.y + r < title.y0 || p.y - r > title.y1),
-    'map: the debate label sits inside its hex and covers no claim dot');
-  check(labels.every(h => !m.onScreen(m.pos.debate[h.id]) || h.x0 >= 0 && h.x1 <= m.W), 'map: labels of debates on the map are not cut at the edge');
-  // Round 15: debate labels never overlap (a colliding one moves a line or is skipped).
-  check(labels.every((a, i) => labels.every((b, j) => i === j || !overlapsOf(a, b))), 'map: debate labels do not overlap');
-  const keepLine = win.line, drawn = [];
-  win.line = (map, p, q, style) => drawn.push([p, q]);
-  m.draw();
-  win.line = keepLine;
-  check(drawn.every(([p, q]) => m.onScreen(p) && m.onScreen(q)), 'map: no lines run off the map while a debate is in focus');
-  const nums = m.boxes.length - m.hits.length;
-  check(nums >= home.length, 'map: claim numbers beside the dots in a debate: ' + nums);
-  const spots = Object.values(m.pos.claim);
-  check(spots.every((p, i) => spots.slice(i + 1, i + 40).every(q => Math.hypot(p.x - q.x, p.y - q.y) >= 8)), 'map: no two claim dots share a place');
+// The states of tile t whose text is below 4.5:1 ('<where> <state>: <ratio>').
+function tileContrastLows(win, t, where) {
+  const states = ['fog', 'opened', 'shared', 'lit', 'fog faded', 'opened faded', 'shared faded', 'lit faded', 'lit friend', 'shared split', 'lit agree done', 'opened current hl'];
+  const keep = t.className, low = [];
+  for (const st of states) {
+    t.className = 'tile ' + st;
+    const cs = win.getComputedStyle(t), fg = rgbaOf(cs.color), bg = rgbaOf(cs.backgroundColor);
+    const under = cs.backgroundImage === 'none' ? bg : blendOf(bg, rgbaOf(cs.getPropertyValue('--stripe').trim()));
+    const k = Math.min(contrastOf(fg, bg), contrastOf(fg, under));
+    if (k < 4.5) low.push(`${where} ${st}: ${k.toFixed(2)}`);
+  }
+  t.className = keep;
+  return low;
+}
+
+// The board by keyboard: one Tab stop (roving tabindex); ← → in board order, ↓ to a tile below, Home and
+// End; focus shows the tooltip (name, question, Open, Send); a field's header opens the field page and
+// highlights its block; a debate chip in the panel highlights its tile and shows its tooltip.
+function boardKeysTests(win, doc) {
+  const m = win.eval('map'), w = win.eval('({ app })'), tip = doc.getElementById('maptip'), all = [...doc.querySelectorAll('#map .tile')];
+  const key = k => doc.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), stops = () => all.filter(t => t.tabIndex === 0);
   w.app.home();
-  settle();
-  check(Math.abs(m.cam.s - m.fit()) < 1e-6 && Math.abs(m.cam.x - m.centre().x) < 1e-6, 'map: «Atlas» shows the whole atlas again');
+  check(stops().length === 1 && all.every(t => t.tabIndex === 0 || t.tabIndex === -1), 'board: one Tab stop for all tiles');
+  all[0].focus();
+  key('ArrowRight');
+  const right = doc.activeElement;
+  key('ArrowDown');
+  const down = doc.activeElement;
+  key('End');
+  const end = doc.activeElement;
+  key('Home');
+  check(right === all[1] && down.classList.contains('tile') && down.getBoundingClientRect().top > right.getBoundingClientRect().bottom && end === all.at(-1) &&
+    doc.activeElement === all[0] && stops().length === 1 && stops()[0] === all[0], 'board: arrow keys, Home and End move between tiles; the Tab stop follows');
+  const d = ATLAS.debates.find(x => x.id === all[0].dataset.debate);
+  check(!tip.hidden && tip.dataset.debate === d.id && tip.querySelector('b').textContent === d.title && [...tip.querySelectorAll('button')].some(b => b.textContent === 'Open') && tip.querySelector('button.send'),
+    'board: keyboard focus on a tile shows its tooltip with the question, Open and Send');
+  all[0].blur();
+  check(tip.hidden, 'board: the tooltip hides on blur');
+  doc.querySelector('#map .fh-btn[data-field="Mind"]').click();
+  check(w.app.path === '#/field/Mind' && doc.querySelector('#map .fb[data-field="Mind"]').classList.contains('hl') && doc.querySelectorAll('#map .fb.hl').length === 1 && !doc.querySelector('#map .tile.hl'),
+    'board: a field\'s header opens the field page and highlights its block');
+  const chip = doc.querySelector('#panel [data-debate]'), id = chip.dataset.debate;
+  chip.focus();
+  check(m.tiles[id].classList.contains('hl') && !tip.hidden && tip.dataset.debate === id, 'board: focus on a debate in the panel highlights its tile and shows its tooltip');
+  chip.blur();
+  check(!m.tiles[id].classList.contains('hl'), 'board: the highlight goes with the focus');
+  w.app.home();
+}
+
+
+
+
+
+// The board (map.js): one tile button per debate, in the block of its field; nine blocks, each with a
+// header button «Name, n debates»; blocks apart and in the hex geography's order; every name whole in
+// at most two lines at 11px or more; the open debate outlined; «Atlas» scrolls to the top. Phones
+// (500px, 390px): the blocks flow at full width, tiles in rows, headers stay on top, nothing sideways.
+function mapTests(win) {
+  const m = win.eval('map'), w = win.eval('({ app })'), doc = win.document, css = el => win.getComputedStyle(el);
+  w.app.home();
+  m.resize();
+  const tiles = [...doc.querySelectorAll('#map .tile')], blocks = [...doc.querySelectorAll('#map .fb')], n = f => ATLAS.debates.filter(d => d.field === f).length;
+  check(tiles.length === ATLAS.debates.length && tiles.every(t => t.tagName === 'BUTTON' && t.type === 'button' && t.closest('.fb').dataset.field === ATLAS.debates.find(d => d.id === t.dataset.debate).field) &&
+    blocks.length === ATLAS.fields.length && blocks.every(b => flat(b.querySelector('h2 .fh-btn').textContent) === `${b.dataset.field}, ${n(b.dataset.field)} debates`),
+    'board: a tile button per debate in its field\'s block; nine headers «Name, n debates»');
+  const boxes = blocks.map(b => rectBox(b.getBoundingClientRect()));
+  check(boxes.every((a, i) => boxes.slice(i + 1).every(b => !overlapsOf(a, b))), 'board: the field blocks do not overlap');
+  const meanRow = b => { const ds = ATLAS.debates.filter(d => d.field === b.dataset.field); return ds.reduce((t, d) => t + d.hr, 0) / ds.length; };
+  check(same(blocks.map(b => b.dataset.field), win.eval('boardFields')(ATLAS)) && meanRow(blocks[0]) < meanRow(blocks.at(-1)), 'board: the blocks follow the hex geography (the top band first)');
+  const names = tiles.map(t => t.querySelector('.tname')), lines = el => Math.round(el.getBoundingClientRect().height / parseFloat(css(el).lineHeight));
+  check(names.every(el => parseFloat(css(el).fontSize) >= 11 && el.scrollHeight <= el.clientHeight + 1 && lines(el) <= 2), 'board: every name whole, in two lines at most, 11px or more');
+  const d = ATLAS.debates.find(x => x.id === 'wellbeing');
+  w.app.openDebate(d.id);
+  check(m.tiles[d.id].classList.contains('current') && tileWordsOf(m, d.id).endsWith(', open now') && doc.querySelectorAll('#map .tile.current').length === 1, 'board: the open debate\'s tile is outlined and says so');
+  w.app.home();
+  check(!doc.querySelector('#map .tile.current') && m.el.scrollTop === 0, 'board: «Atlas» shows the whole board again');
   for (const width of ['500px', '390px']) {
     appFrame.style.width = width;
+    void appFrame.offsetWidth;
     m.resize();
-    m.cam = { x: m.centre().x, y: m.centre().y, s: m.fit() };
-    m.draw();
-    const fields = m.hits.filter(h => !h.id);  // round 33: names that would cover debate hexes hide on a small map
-    check(fields.length >= 4 && fields.every((b, i) => b.x0 >= 0 && b.x1 <= m.W && b.y0 >= 0 && fields.slice(i + 1).every(c => !overlapsOf(b, c))),
-      `map: at ${width} the field labels stay apart and inside the map: ` + JSON.stringify([m.W, m.H, m.dpr, m.cam.s, fields.map(b => [b.x0, b.x1, b.y0, b.y1].map(Math.round))]));
+    const first = [...blocks[0].querySelectorAll('.tile')], row = first.filter(t => Math.abs(t.getBoundingClientRect().top - first[0].getBoundingClientRect().top) < 1);
+    check(m.el.classList.contains('flow') && blocks.every(b => Math.abs(b.getBoundingClientRect().width - (m.el.clientWidth - 32)) < 2) && row.length >= 3 &&
+      m.el.scrollWidth <= m.el.clientWidth + 1 && css(blocks[0].querySelector('.fh')).position === 'sticky', `board: at ${width} the blocks flow at full width, tiles in rows (${row.length}), nothing sideways`);
   }
   appFrame.style.width = '1000px';
+  void appFrame.offsetWidth;
   m.resize();
 }
 const overlapsOf = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+// A tile's words for screen readers (after its name): its lamp and marks (map.js tileWords).
+const tileWordsOf = (m, id) => m.tiles[id].querySelector('.sr-only').textContent;
+// A colour as [r, g, b, a] from a computed CSS colour (rgb(), rgba() or #rrggbb).
+function rgbaOf(c) {
+  if (c.startsWith('#')) return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).concat(1);
+  const v = c.match(/[\d.]+/g).map(Number);
+  return v.length === 3 ? [...v, 1] : v;
+}
+// The colour top (with its alpha) over the opaque colour under.
+const blendOf = (under, top) => under.slice(0, 3).map((u, i) => u * (1 - top[3]) + top[i] * top[3]).concat(1);
+function contrastOf(a, b) {
+  const lum = c => c.slice(0, 3).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+// Whether a computed box-shadow holds the colour hex (#rrggbb).
+const shadowHas = (shadow, hex) => shadow.includes(`rgb(${rgbaOf(hex).slice(0, 3).join(', ')})`);
 
 function escapeTests(w, doc, key) {
   w.app.openDebate(fw.id);
@@ -3641,7 +3483,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   check(abText.includes('both accept «We are human animals»') && !abText.includes('(both views)') && !/Ben's acceptance of «We are human animals»/.test(abText), 'shared premises: both accept');
 // 7. The legend; 8. Back keeps the comparison.
   const legend = abDom.querySelector('.compare-legend')?.textContent.replace(/\s+/g, ' ') || '';
-  check(legend.includes('only Anna accepts') && legend.includes('only Ben accepts') && legend.includes('both accept') && legend.includes('disputed'), 'comparison legend: ' + legend);
+  check(legend.includes('a debate where the two views split') && legend.includes('a debate Ben answered') && !legend.includes('hexagon'), 'comparison legend: ' + legend);
   check(abHtml.includes(`onclick="app.home()"`) && abHtml.includes('app.endCompare()'), 'Back keeps the comparison; End comparison ends it');
 // 9. The incoming page: no zero counts, no jargon; Compare now first.
   Object.assign(ui, { other: ben, otherOwn: [], otherConcepts: new Concepts(), otherName: 'Ben' });
@@ -3763,7 +3605,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const d1 = mk({ LEEWAY: true, HEDON: true }), d2 = mk({ LEEWAY: false, HEDON: true });
   check(headline({ ...compareRoutes(d1, d2), a: d1, b: d2 }) === 'Anna and Ben disagree on 1 of 2 shared claims. No other answer forces it.', 'headline: a direct disagreement: ' + headline({ ...compareRoutes(d1, d2), a: d1, b: d2 }));
   myViewName = ''; Object.assign(ui, { otherLabel: null });
-  check(compareLegend().includes('only this view accepts') && compareLegend().includes('only the shared view accepts'), 'legend: lower case mid-sentence');
+  check(compareLegend().includes('a debate the shared view answered'), 'legend: lower case mid-sentence');
 // 4. The result page: one position block, a Next button to the most related unfinished debate, the debate controls at the bottom.
   const rr = positionRoute(fw, fw.positions.find(p => p.named)), rDom = wkDom(resultView(ATLAS, rr, fw)), rText = flat(rDom.innerHTML);
   const next = rDom.querySelector('.next-debate button'), nd = nextDebate(ATLAS, rr, fw), share = (d, x) => x.atoms.filter(a => d.atoms.includes(a)).length;
@@ -5329,7 +5171,7 @@ function altTextOrder() {
   const L = lampState(ATLAS, r, {});
   if (keepOpened34 === undefined) delete localStorage.atlasOpened; else localStorage.atlasOpened = keepOpened34;
   check(L.state.freewill === 'lit' && L.state.mind === 'shared' && ATLAS.claims.NATURAL.home === 'freewill' && debateSplit(r).spill.concat(debateSplit(r).played).includes(debateOf('mind')) &&
-    mapLegend().includes('Dotted outline: a debate not opened yet, with answers given elsewhere (claims it shares).'), 'round 34: a debate with answers only through shared claims is «shared»; the legend says so');
+    mapLegend().includes('Striped tile: not opened, with answers given in other debates (claims they share).'), 'round 34: a debate with answers only through shared claims is «shared»; the legend says so');
   myViewName = keepName;
   if (keepThreads === undefined) delete localStorage.atlasThreads; else localStorage.atlasThreads = keepThreads; }
 // Usability round 35 (broad panel).
@@ -5777,7 +5619,7 @@ function moreOptionsFrameTests(win, doc) {
 
 // Clear finished signal in the frame: finish a 5-claim debate by its last answer; the announcement,
 // the line above the landing (muted, the ✓ in the accent), the stepper's ✓, an early result with
-// «Answer the rest ›», the field page and Continue, and «Name ✓» on the map at the mid and close zooms.
+// «Answer the rest ›», the field page and Continue, and the ✓ badge on the board's tile.
 function finishedFrameTests(win, doc) {
   const w = win.eval('({ app, route, ui })'), m = win.eval('map'), q = sel => doc.querySelector('#panel ' + sel), css = el => win.getComputedStyle(el);
   const d = ATLAS.debates.filter(x => x.claims.length === 5 && x.positions.some(p => p.named)).sort((a, b) => a.title.localeCompare(b.title))[0];
@@ -5846,18 +5688,13 @@ function finishedLists(win, doc, w, d) {
   void appFrame.offsetWidth;
 }
 
-// The map: «Name ✓» for the finished debate at the mid and close zooms; no ✓ at the far zoom or on other names.
 function finishedMap(win, m, w, d) {
-  const keep = win.text, drawn = [];
-  win.text = (map, at, s, style) => { drawn.push(s); return keep(map, at, s, style); };
-  const at = s => { drawn.length = 0; Object.assign(m.cam, { ...m.pos.debate[d.id], s }); m.lampCache = null; m.draw(); return [...drawn]; };
   w.app.openDebate(d.id);
-  m.step(performance.now() + 1000);  // the fly to the debate ends first
-  const mid = at(0.5), close = at(1.5), far = at(0.15);
-  win.text = keep;
-  const ticks = xs => xs.filter(s => s.includes('✓'));
-  check(same(ticks(mid), [d.title + ' ✓']) && same(ticks(close), [d.title + ' ✓']) && !ticks(far).length && m.level() === 'out',
-    'finished map: «Name ✓» at the mid and close zooms only: ' + JSON.stringify([ticks(mid), ticks(close)]));
+  m.lampCache = null;
+  m.render();
+  const t = m.tiles[d.id], tick = t.querySelector('.tick');
+  check(t.classList.contains('done') && tick.offsetParent && tick.textContent === '✓' && t.querySelector('.tname').textContent === d.title && tileWordsOf(m, d.id).includes('finished'),
+    'finished map: the tile has the ✓ badge and says «finished»');
 }
 function nuanceAnswerTests(win, doc, width) {
   const w = win.eval('({ app, route, ui })'), said = () => doc.getElementById('announce').textContent, firstOpen = () => fwOrder.find(c => !w.route.decided(c));

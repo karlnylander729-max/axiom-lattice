@@ -235,15 +235,9 @@ def outline(cells):
     return sum((n not in cells) + (cells.get(n) != f) for c, f in cells.items() for n in neighbours(c))
 
 
-def label_hex(cells):
-    """The hex of a cluster nearest its middle (the field's name goes there)."""
-    ps = [pixel(c) for c in cells]
-    cx, cy = sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps)
-    return min(cells, key=lambda c: (math.dist(pixel(c), (cx, cy)), c))
-
-
 def hex_map(debates, where):
-    """The hex placement: ({debate id: (q, r)}, {field: [q, r]}). where: {debate id: (x, y)} from
+    """The hex placement: {debate id: (q, r)}. The site's board orders its field blocks and tiles by
+    it (map.js), and Explore nearby counts hex steps (thread.js). where: {debate id: (x, y)} from
     layout(), the guide for where each field goes. The fields start 2 to 5 hex widths from the
     middle; of the spreads where no field is shut in and no empty hex is shut in between clusters,
     the one with the shortest field borders wins (the most compact land)."""
@@ -254,5 +248,4 @@ def hex_map(debates, where):
     cells = min(tries, key=outline)
     debates = sorted(debates, key=lambda d: d["id"])
     at = improve(assign(debates, cells, shared(debates)), cells, shared(debates))
-    labels = {f: list(label_hex([c for c, x in cells.items() if x == f])) for f in sorted(sizes)}
-    return {d: h for h, d in at.items()}, labels
+    return {d: h for h, d in at.items()}

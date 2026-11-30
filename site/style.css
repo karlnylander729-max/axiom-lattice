@@ -22,9 +22,8 @@ span.sr-only { position: static; display: inline-block; margin: -1px; vertical-a
 h1.clash-head { font-weight: 700; }
 body { margin: 0; background: #0e0e12; color: #dcdce6; font: 14px/1.5 -apple-system, Helvetica, sans-serif;
        display: flex; height: 100vh; overflow: hidden; }
-#map { flex: 1; height: 100vh; min-width: 0; display: block; }
+#map { flex: 1; height: 100vh; min-width: 0; display: block; position: relative; overflow-y: auto; overscroll-behavior: contain; }
 #panel { width: 390px; background: #15151c; border-left: 1px solid #2c2c3a; overflow-y: auto; padding: 20px; }
-#hint { position: absolute; left: 14px; bottom: 12px; color: #8e8ea2; font-size: 12px; pointer-events: none; }
 /* The type scale (clean design): 12, 14 (body), 16 and 20 px; .k labels and headings in it too.
    Sections: 24px above each heading, 8px below. */
 .k { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #8e8ea2; margin: 24px 0 8px; }
@@ -111,14 +110,7 @@ select { background: #1c1c26; color: #dcdce6; border: 1px solid #3a3a4e; border-
 .nuance { display: contents; }
 .nuance[hidden] { display: none; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
-/* A hexagon in the map legend: the outer colour is the ring, the inner one the fill. */
-.hexmark { display: inline-block; width: 12px; height: 13px; vertical-align: middle; padding: 2px;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.hexmark > span { display: block; width: 100%; height: 100%; clip-path: inherit; }
-.hexmark > .hole { background: #15151c; }
-body.light .hexmark > .hole { background: #fafafc; }
 .legend { margin: 8px 0; }
-#map { touch-action: none; }
 .plain { margin-bottom: 2px; }
 details.fold > summary { font-size: 12px; }
 details.fold .tb { font-size: 12px; color: #b0b0c0; }
@@ -160,7 +152,7 @@ details.more > summary { margin: 2px 0; }
 #tools button.tool { min-height: 40px; padding: 0 12px; font-size: 14px; border: 0; border-radius: 10px; background: rgba(28, 28, 38, .9); color: var(--ink); }
 #tools button.tool:hover { text-decoration: underline; }
 #mapToggle { display: none; }
-body.nomap #map, body.projector #map, body.nomap #hint, body.projector #hint, body.projector #mapItem { display: none; }
+body.nomap #map, body.projector #map, body.projector #mapItem { display: none; }
 body.nomap, body.projector { flex-direction: column; }
 body.nomap #tools, body.projector #tools { position: static; order: -1; max-width: none; padding: 8px 8px 0; }
 body.nomap #panel, body.projector #panel { width: 100%; flex: 1; min-height: 0; border-left: none; }
@@ -168,7 +160,6 @@ body.nomap #panel, body.projector #panel { width: 100%; flex: 1; min-height: 0; 
 @media (min-width: 1200px) {
   body.wide:not(.nomap):not(.projector) #panel { width: 45%; }
   body.wide:not(.nomap):not(.projector) #tools { max-width: calc(55% - 20px); }
-  body.wide:not(.nomap):not(.projector) #zoomBtns { right: calc(45% + 12px); }
 }
 /* A claim's formula and the definitions of its statements, under «Precise wording». */
 .formula code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
@@ -186,10 +177,6 @@ body.nomap #panel, body.projector #panel { width: 100%; flex: 1; min-height: 0; 
 #projectorToggle[aria-pressed="true"]::after, #mapItem[aria-pressed="true"]::after { content: " ✓"; color: var(--accent); }
 .menu-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: 2px; }
 .menu-dot[hidden] { display: none; }
-/* The zoom buttons: a small pair at the bottom right of the map, quiet until hovered; none on phones. */
-#zoomBtns { position: absolute; bottom: 12px; right: 402px; z-index: 2; display: grid; gap: 4px; opacity: .6; }
-#zoomBtns:hover, #zoomBtns:focus-within { opacity: 1; }
-#zoomBtns button { width: 40px; min-height: 40px; padding: 0; font-size: 18px; font-weight: 600; background: var(--panel); }
 /* Projector mode: the panel's text and controls 1.4 times as large. */
 body.projector #panel { zoom: 1.4; }
 
@@ -206,7 +193,6 @@ body.light { background: #ffffff; color: #111118; }
 }
 #loading { margin: 0; font-size: 16px; }
 body.light #panel { background: #fafafc; border-left-color: #dcdce6; }
-body.light #hint { color: #55556a; }
 body.light .k { color: #46465a; }
 body.light .chip { background: #f1f1f6; border-color: #b4b4c6; color: #111118; }
 body.light .chip:hover { border-color: #1d3fa8; color: #1d3fa8; }
@@ -234,10 +220,9 @@ body.light .tally { background: #e2e2ea; }
 /* Phones: the panel takes the full width and scrolls; the map is a strip at the top. */
 @media (max-width: 700px) {
   body { flex-direction: column; height: 100dvh; }
-  #map { flex: none; width: 100%; height: 28vh; border-bottom: 1px solid #2c2c3a; }
+  #map { flex: none; width: 100%; height: 40vh; border-bottom: 1px solid var(--line); }
   body.nomap #map { display: none; }
   #panel { width: 100%; flex: 1; min-height: 0; border-left: none; padding: 16px 20px 24px; overflow-x: hidden; overflow-wrap: anywhere; }
-  #hint { display: none; }
   #tools { position: static; order: -1; max-width: none; padding: 6px 8px; }
   .btns { flex-wrap: wrap; }
   .chip, select, input.search { min-height: 40px; }
@@ -290,11 +275,9 @@ label.file { display: block; margin: 6px 0; }
 body.light .badge { color: #55556a; border-color: #8e8ea4; }
 body.light .badge.full { color: #1f7a5c; border-color: #1f7a5c; }
 body.light table.dense th, body.light table.dense td { border-bottom-color: #dcdce6; }
-#hint.covered { visibility: hidden; }
-@media (max-height: 560px) { #hint { display: none; } }
 
 @media print {
-  #map, #tools, #hint, .btns, .k .chip, .undo, .shift { display: none !important; }
+  #map, #tools, .btns, .k .chip, .undo, .shift { display: none !important; }
   body, #panel { display: block; width: auto; height: auto; overflow: visible; background: #fff; color: #000; border: none; }
   #panel * { color: #000 !important; background: none !important; }
   pre.brief { color: #000; font-size: 11pt; }
@@ -376,7 +359,6 @@ details.worked-out { margin: 10px 0; }
 /* Round 29: the panel takes at least half the width below 1100px (laptops at 125%, tablets). */
 @media (min-width: 701px) and (max-width: 1100px) {
   #panel { width: 50%; }
-  #zoomBtns { right: calc(50% + 12px); }
   #tools { max-width: calc(50% - 20px); }
 }
 /* If-claim part answers (panel.js partsBlock). */
@@ -423,8 +405,6 @@ body.light table.thread-table td.friend.rej { background: rgba(157, 111, 216, .0
 body.light .badge.new { color: #1d3fa8; border-color: #1d3fa8; }
 .own-label { margin: 2px 0 6px; }
 .thread-lands { margin: 6px 0 10px; }
-/* The zoom buttons of the map (input.js), in the tools bar; hidden with the map. */
-body.nomap #zoomBtns, body.projector #zoomBtns { display: none; }
 /* Round 34: thread tables that do not fit their box (thread.js fitThreadTables) take the card layout of
    phones; one that still does not fit fades at its right edge as a scroll cue. */
 .thread-wrap.cards table.dense thead { display: none; }
@@ -453,7 +433,7 @@ body.light #overlayLegend .sw.friend { border-color: #8f62cf; }
    split ✕», floating at the bottom of the map strip (the strip starts under the tools, 28vh tall). */
 @media (max-width: 700px) {
   #tools { position: relative; top: 0; left: 0; }
-  #overlayLegend { position: absolute; left: 8px; top: calc(100% + 28vh - 6px); transform: translateY(-100%); z-index: 2; }
+  #overlayLegend { position: absolute; left: 8px; top: calc(100% + 40vh - 6px); transform: translateY(-100%); z-index: 2; }
   #overlayLegend .ov-word { display: none; }
   #overlayLegend .ov-x { display: inline; }
 }
@@ -644,9 +624,6 @@ body.light #overlayLegend { background: #f1f1f6; }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; padding: 10px 16px; border-radius: 10px;
   background: var(--ink); color: var(--panel); font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; }
 #toast.on { opacity: 1; }
-/* The map hint: the first visit only; it fades after the first press or zoom. */
-#hint { transition: opacity .6s; }
-#hint.seen { opacity: 0; }
 /* Menu items over the map in the light theme: no tool background (the bar's rule above). */
 body #tools .popover > button { background: none; border: 0; }
 body.light #tools button.tool { background: #f1f1f6; color: #111118; }
@@ -655,6 +632,65 @@ body.light #tools button.tool { background: #f1f1f6; color: #111118; }
 @media (max-width: 700px) {
   body:not(.home) #mapToggle { display: inline-flex; align-items: center; margin-left: auto; }
   #tools { flex-wrap: nowrap; }
-  body #mapItem, #zoomBtns { display: none; }
-  #overlayLegend { position: absolute; left: 8px; top: calc(100% + 28vh - 6px); transform: translateY(-100%); z-index: 2; }
+  body #mapItem { display: none; }
+  #overlayLegend { position: absolute; left: 8px; top: calc(100% + 40vh - 6px); transform: translateY(-100%); z-index: 2; }
 }
+/* ---- The board (map.js): one tile per debate, nine field blocks; static (no zoom, no pan) ----
+   Tile text is 4.5:1 or more on every state (fog, opened, shared, lit, faded) in both themes. */
+body { --board-bg: #0e0e12; --tile-muted: #9a9aae; --faded: #17171d; --stripe: rgba(111, 141, 255, .12); --crimson: #ff5a6e; --agree: #5fd3a8; }
+body.light { --board-bg: #ffffff; --tile-muted: #55556a; --faded: #f4f4f7; --stripe: rgba(29, 63, 168, .09); --crimson: #c22d45; --agree: #2a8a6a; }
+/* Field tints (the mockup's nine hues): --tint for an opened debate, --fog (paler) for one not opened. */
+.ft0 { --tint: #232a43; --fog: #191c24; } .ft1 { --tint: #312541; --fog: #1e1a24; } .ft2 { --tint: #2e3138; --fog: #1d1e21; }
+.ft3 { --tint: #242a42; --fog: #191b24; } .ft4 { --tint: #36293d; --fog: #201b22; } .ft5 { --tint: #2a323c; --fog: #1b1e22; }
+.ft6 { --tint: #2c2541; --fog: #1c1a24; } .ft7 { --tint: #2f2f37; --fog: #1d1d20; } .ft8 { --tint: #242d42; --fog: #191c24; }
+body.light .ft0 { --tint: #d8dff8; --fog: #eceffc; } body.light .ft1 { --tint: #e5d9f5; --fog: #f2ecfa; } body.light .ft2 { --tint: #dee2eb; --fog: #eef0f5; }
+body.light .ft3 { --tint: #d5dcf6; --fog: #eaeefb; } body.light .ft4 { --tint: #eadcf1; --fog: #f4eef8; } body.light .ft5 { --tint: #dce5f0; --fog: #eef2f8; }
+body.light .ft6 { --tint: #e0d9f5; --fog: #f0ecfa; } body.light .ft7 { --tint: #e0e0e8; --fog: #f0f0f3; } body.light .ft8 { --tint: #d6dff6; --fog: #ebeffb; }
+#map { background: var(--board-bg); }
+#map .board { position: relative; transition: opacity .16s; }
+#map .fb { position: absolute; z-index: 0; }
+#map .fh { height: var(--head, auto); display: flex; align-items: flex-end; padding-bottom: 8px; }
+#map .fh-btn { display: inline-flex; align-items: baseline; white-space: nowrap; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--ink); cursor: pointer;
+  font: 600 var(--headpx, 16px)/1.15 "Iowan Old Style", Georgia, serif; letter-spacing: .005em; text-align: left; }
+#map .fh-btn:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+#map .fh-btn .n { margin-left: 8px; font: 500 12px/1 -apple-system, Helvetica, sans-serif; color: var(--muted); }
+#map .fb.hl::before { content: ""; position: absolute; inset: -10px -12px -12px; z-index: -1; border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent); }
+#map .fb.hl .fh-btn { color: var(--accent); }
+#map .tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+:is(#map .tile, .sw-tile) { background: var(--fog); color: var(--tile-muted); box-shadow: var(--lift, 0 0 #0000), var(--halo, 0 0 #0000), var(--ring, 0 0 #0000); }
+#map .tile { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: var(--th, auto); min-height: 0;
+  margin: 0; padding: 0 8px; border: 0; border-radius: 10px; font: 500 var(--f, 13px)/1.2 -apple-system, Helvetica, sans-serif; text-align: center;
+  cursor: pointer; transition: transform .15s ease; }
+#map .tname { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
+#map .tile:hover { transform: translateY(-1px); --lift: 0 3px 10px rgba(0, 0, 0, .14); }
+:is(#map .tile, .sw-tile):is(.opened, .shared) { background-color: var(--tint); color: var(--ink); }
+:is(#map .tile, .sw-tile).shared { background-image: repeating-linear-gradient(135deg, var(--stripe) 0 2px, transparent 2px 7px); }
+:is(#map .tile, .sw-tile).lit { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+:is(#map .tile, .sw-tile).friend { --ring: inset 0 0 0 2px var(--friend); }
+:is(#map .tile, .sw-tile).lit.friend { --ring: inset 0 0 0 2px var(--friend), inset 0 0 0 4px var(--board-bg); }
+:is(#map .tile, .sw-tile).split { --ring: inset 0 0 0 2px var(--crimson), inset 0 0 0 4px var(--board-bg); }
+:is(#map .tile, .sw-tile).agree { --ring: inset 0 0 0 2px var(--agree), inset 0 0 0 4px var(--board-bg); }
+#map .tile.faded { background: var(--faded); color: var(--tile-muted); font-weight: 500; }
+#map .tile.faded.lit { color: var(--accent); font-weight: 600; }
+:is(#map .tile, .sw-tile).current { outline: 2px solid var(--ink); outline-offset: 2px; }
+#map .tile.hl { --halo: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); }
+#map .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#map .tile.glow { outline: 3px solid transparent; outline-offset: 3px; animation: tile-glow 1.2s ease-in-out 5; }
+@keyframes tile-glow { 50% { outline-color: color-mix(in srgb, var(--accent) 70%, transparent); } }
+#map .tile.ping { animation: tile-ping .9s ease-out; }
+@keyframes tile-ping { 30% { transform: scale(1.06); } }
+#map .tick { display: none; position: absolute; top: 5px; right: 5px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--board-bg); color: var(--accent); font: 700 11px/16px -apple-system, Helvetica, sans-serif; }
+#map .tile.done .tick { display: block; }
+@media (prefers-reduced-motion: reduce) { #map .tile { transition: none; } #map .tile.glow, #map .tile.ping { animation: none; } }
+/* Phones: the blocks flow down the map strip at full width; a field's name stays on top while its tiles scroll. */
+#map.flow .board { padding: 0 16px 16px; }
+#map.flow .fb { position: relative; }
+#map.flow .fh { position: sticky; top: 0; z-index: 1; padding: 14px 0 8px; background: var(--board-bg); }
+#map.flow .tiles { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+#map.flow .tile { min-height: 52px; padding: 8px; }
+#map.flow .tname { -webkit-line-clamp: 3; }
+/* The map legend's tiles (panel.js mapLegend). */
+.sw-tile { display: inline-block; width: 26px; height: 16px; border-radius: 4px; vertical-align: middle; }
+.sw-tile.mark { display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--accent); }

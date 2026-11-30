@@ -1,220 +1,212 @@
-// The map: one pointy-top hex per debate (hq, hr from export.py layout.hex_map), each field one
-// compact cluster of its debates' hexes (no empty land). Three zoom levels: out (field names), mid
-// (debate names), close (a debate's claims on shelves along its walls). Fog: debates not opened are
-// dim; opened ones are lamps.
-const HEX = 100;              // a hex's radius in map units
-const MID = 0.2, CLOSE = 1;   // the camera scales where the mid and the close levels start
-const SQ3 = Math.sqrt(3);
-const SERIF = '"Iowan Old Style", Georgia, serif';
+// The map: a static board of tiles, one per debate, in nine field blocks (the owner's choice «Tiles»,
+// .superpowers/mockups/map-styles-v5.html). No zoom and no pan. The blocks follow the hex geography
+// (hq, hr from export.py layout.hex_map): the fields in bands from top to bottom, each band from left
+// to right; inside a block the debates by hex row, then column. The tile size is chosen so the board
+// fills the map area; when it cannot with 11px text, the board scrolls. Phones (700px or less): the
+// blocks flow down the strip at full width. Each tile is a button; its classes carry the lamps.
 
-// Two themes with the same keys. map: the hex map (ink as "r,g,b" for alphas; bg: the page, also
-// the plate under a debate name; fogInk: the alpha of a dim label, 4.5:1 or more on every field tint;
-// cell: the alpha of a field's tint; border: the ink alpha of the field borders; fields: one tint per
-// field, nine hues at one lightness, so the territories read by their tint). colors: claim dots and
-// rings. ink: labels.
+// Colours that other scripts use (app.js ripple, engineui.js marks): one set per theme.
 const THEMES = {
-  dark: {  // blue/purple on near-black
-    map: { ink: '232,232,240', bg: '#0e0e12', line: '#2c2c3a', me: '#6f8dff', friend: '#c39bff', crimson: '#ff5a6e', agree: '#5fd3a8',
-      fog: '#24242e', fogInk: 0.66, cell: 0.8, border: 0.28,
-      fields: ['#1d2335', '#271d35', '#1d3135', '#351d35', '#35291d', '#351d23', '#1d352b', '#1d2b35', '#35311d'] },
-    colors: { gold: '#6f8dff', red: '#e57373', dim: '#4a4a60', excluded: '#6b4450', blue: '#c39bff', grey: '#9e9eb4', crimson: '#ff5a6e' },
-    ink: { claim: '#c8c8d4', now: '#ffffff', scale: 1 } },
-  light: {  // blue/lavender on white; friend: lavender #b48be6 darkened to 3.4:1 or more on every field tint
-    map: { ink: '17,17,24', bg: '#ffffff', line: '#dcdce6', me: '#1d3fa8', friend: '#8f62cf', crimson: '#c22d45', agree: '#2a8a6a',
-      fog: '#ececf2', fogInk: 0.66, cell: 1, border: 0.28,
-      fields: ['#e1e6f4', '#e9e1f4', '#e1f1f4', '#f4e1f4', '#f4ebe1', '#f4e1e6', '#e1f4ec', '#e1ecf4', '#f4f1e1'] },
-    colors: { gold: '#1d3fa8', red: '#3c3c4a', dim: '#8e8ea4', excluded: '#b4b4c6', blue: '#9d6fd8', grey: '#6a6a7e', crimson: '#c22d45' },
-    ink: { claim: '#111118', now: '#000000', scale: 1 } },
+  dark: { gold: '#6f8dff', red: '#e57373', dim: '#4a4a60', excluded: '#6b4450', blue: '#c39bff', grey: '#9e9eb4', crimson: '#ff5a6e' },
+  light: { gold: '#1d3fa8', red: '#3c3c4a', dim: '#8e8ea4', excluded: '#b4b4c6', blue: '#9d6fd8', grey: '#6a6a7e', crimson: '#c22d45' },
 };
-const PAL = { ...THEMES.dark.map };
-const COLORS = { ...THEMES.dark.colors };
-const INK = { ...THEMES.dark.ink };
+const COLORS = { ...THEMES.dark };
 
 function applyTheme(name) {
   const t = THEMES[name] || THEMES.dark;
-  Object.assign(PAL, t.map);
-  Object.assign(COLORS, t.colors);
-  Object.assign(INK, t.ink);
+  Object.assign(COLORS, t);
   document.body.classList.toggle('light', t === THEMES.light);
   document.body.classList.toggle('dark', t !== THEMES.light);  // style.css: the OS theme applies only before this
 }
 
-const inkA = a => `rgba(${PAL.ink},${a})`;
-const hexKey = (q, r) => q + ',' + r;
-const hexCentre = (q, r) => ({ x: HEX * SQ3 * (q + r / 2), y: HEX * 1.5 * r });
+// Sizes in CSS pixels. gap: between tiles; pad: inside a tile; bgap: between blocks; edge: around the
+// board; top: above it (the Menu bar). LH: the line height of a tile's name.
+const BOARD = { gap: 6, padX: 8, padY: 6, bgapX: 24, bgapY: 16, edge: 16, top: 56 };
+const LH = 1.2;
+const TILE_FONT = '-apple-system, Helvetica, sans-serif';
+const PHONE = matchMedia('(max-width: 700px)');
 
-// The corner i (0…5, the first at the top) of a hex of radius rad around p.
-function corner(p, rad, i) {
-  const a = Math.PI / 3 * i - Math.PI / 2;
-  return { x: p.x + rad * Math.cos(a), y: p.y + rad * Math.sin(a) };
+// The fields in board order: by the middle of their hexes, in bands of about √n fields from top to
+// bottom, each band from left to right (the mockup's order).
+function boardFields(atlas) {
+  const mid = f => {
+    const ds = atlas.debates.filter(d => d.field === f), n = ds.length;
+    return { f, x: ds.reduce((s, d) => s + Math.sqrt(3) * (d.hq + d.hr / 2), 0) / n, y: ds.reduce((s, d) => s + 1.5 * d.hr, 0) / n };
+  };
+  const all = atlas.fields.map(mid).sort((a, b) => a.y - b.y), band = Math.round(Math.sqrt(all.length)), out = [];
+  for (let i = 0; i < all.length; i += band) out.push(...all.slice(i, i + band).sort((a, b) => a.x - b.x));
+  return out.map(m => m.f);
 }
 
-// The point at t (0…6, along the walls from the top corner) of a hex of radius rad around p.
-function wallPoint(p, rad, t) {
-  const i = Math.floor(t) % 6, a = corner(p, rad, i), b = corner(p, rad, i + 1), k = t - Math.floor(t);
-  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+// A field's debates in tile order: by hex row, then column.
+const fieldDebates = (atlas, f) => atlas.debates.filter(d => d.field === f).sort((a, b) => a.hr - b.hr || a.hq - b.hq);
+
+// The widest line of a title broken into at most two lines at its best word break (canvas ctx's font).
+function twoLineWidth(ctx, title) {
+  const words = title.split(' '), w = s => ctx.measureText(s).width;
+  let best = w(title);
+  for (let i = 1; i < words.length; i++) best = Math.min(best, Math.max(w(words.slice(0, i).join(' ')), w(words.slice(i).join(' '))));
+  return best;
 }
 
-// The hex at a map point: the axial coordinates of the hex that holds it.
-function hexOf(x, y) {
-  const q = (SQ3 / 3 * x - y / 3) / HEX, r = 2 / 3 * y / HEX, s = -q - r;
-  let [rq, rr, rs] = [Math.round(q), Math.round(r), Math.round(s)];
-  const [dq, dr, ds] = [Math.abs(rq - q), Math.abs(rr - r), Math.abs(rs - s)];
-  if (dq > dr && dq > ds) rq = -rr - rs;
-  else if (dr > ds) rr = -rq - rs;
-  return [rq, rr];
+// The tile and header sizes for text of f pixels: every title fits in two lines.
+function tileSize(titles, f) {
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = `600 ${f}px ${TILE_FONT}`;
+  const wide = Math.max(...titles.map(t => twoLineWidth(ctx, t))), headPx = f >= 12.5 ? 20 : 16;
+  return { f, tw: Math.ceil(wide) + 2 * BOARD.padX + 4, th: Math.round(2 * LH * f + 2 * BOARD.padY), headPx, head: Math.round(headPx * 1.3 + 8) };
 }
 
-// The claims of a debate on its shelves: its home claims evenly along a hex inside its walls.
-function shelves(d, home, claim) {
-  const p = hexCentre(d.hq, d.hr);
-  home.forEach((c, j) => { claim[c] = wallPoint(p, HEX * 0.7, 6 * (j + 0.5) / home.length); });
+// One row of blocks, each r tile rows high (ceil(n / r) tiles wide, at least as wide as its header).
+function shelfRow(row, s, r) {
+  const { gap, bgapX } = BOARD, blocks = row.map(({ f, n, headW }) => {
+    const cols = Math.ceil(n / r);
+    return { f, n, cols, w: Math.max(headW, cols * (s.tw + gap) - gap), h: s.head + Math.ceil(n / cols) * (s.th + gap) - gap };
+  });
+  return { blocks, w: blocks.reduce((t, b) => t + b.w + bgapX, -bgapX), h: Math.max(...blocks.map(b => b.h)) };
 }
 
-function layout(atlas) {
-  const field = {}, debate = {}, claim = {};
-  for (const f of atlas.fields) field[f] = hexCentre(...atlas.fieldHex[f]);
-  for (const d of atlas.debates) {
-    debate[d.id] = hexCentre(d.hq, d.hr);
-    shelves(d, d.claims.filter(c => atlas.claims[c].home === d.id), claim);
+// The lowest version of a row of blocks no wider than maxW; null when none is.
+function fitRow(row, s, maxW) {
+  for (let r = 1; r <= Math.max(...row.map(x => x.n)); r++) {
+    const x = shelfRow(row, s, r);
+    if (x.w <= maxW) return x;
   }
-  return { field, debate, claim };
+  return null;
 }
 
-// A hex path of radius rad around p, added to path (map units).
-function addHex(path, p, rad) {
-  for (let i = 0; i < 6; i++) { const c = corner(p, rad, i); i ? path.lineTo(c.x, c.y) : path.moveTo(c.x, c.y); }
-  path.closePath();
-}
-
-// The static layer, built once: per field a Path2D of its debates' hexes (each field is one cluster of
-// its debates, layout.py hex_map); one Path2D of the field borders (along the edges of the clusters).
-function territories(atlas) {
-  const owner = {}, debateAt = {}, fills = {}, borders = new Path2D();
-  for (const d of atlas.debates) { owner[hexKey(d.hq, d.hr)] = d.field; debateAt[hexKey(d.hq, d.hr)] = d; }
-  for (const f of atlas.fields) fills[f] = new Path2D();
-  const NB = [[1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1]];  // the neighbour beyond wall i (corners i, i+1)
-  for (const d of atlas.debates) {
-    const p = hexCentre(d.hq, d.hr);
-    addHex(fills[d.field], p, HEX * 0.97);  // a thin seam of the page between hexes
-    NB.forEach(([dq, dr], i) => {
-      if (owner[hexKey(d.hq + dq, d.hr + dr)] === d.field) return;
-      const a = corner(p, HEX, i), b = corner(p, HEX, i + 1);
-      borders.moveTo(a.x, a.y);
-      borders.lineTo(b.x, b.y);
-    });
+// The rows one above the other, each centred; the blocks get their places (x, y).
+function stack(rows) {
+  const w = Math.max(...rows.map(r => r.w));
+  let y = 0;
+  for (const r of rows) {
+    let x = (w - r.w) / 2;
+    for (const b of r.blocks) Object.assign(b, { x, y }), x += b.w + BOARD.bgapX;
+    y += r.h + BOARD.bgapY;
   }
-  return { fills, borders, debateAt, owner };
+  return { blocks: rows.flatMap(r => r.blocks.map(b => ({ ...b }))), w, h: y - BOARD.bgapY };
 }
 
-// For each debate, the pairs of its claims that belong to one conflict of two or three claims
-// (the dashed lines of the close level).
-function conflictPairs(atlas) {
-  const out = {}, homeOf = c => atlas.claims[c].home;
-  for (const k of atlas.conflicts) {
-    if (k.length > 3 || new Set(k.map(homeOf)).size > 1) continue;
-    const pairs = out[homeOf(k[0])] ||= [];
-    k.forEach((a, i) => k.slice(i + 1).forEach(b => pairs.push([a, b])));
+// Every way to cut the fields (in board order) into rows of blocks no wider than maxW.
+function packings(fields, s, maxW) {
+  const rowOf = {}, fit = (i, j) => rowOf[i + ',' + j] ??= fitRow(fields.slice(i, j), s, maxW), out = [];
+  for (let mask = 0; mask < 1 << (fields.length - 1); mask++) {
+    const cuts = [0, ...fields.slice(1).map((_, i) => i + 1).filter(i => mask >> (i - 1) & 1), fields.length];
+    const rows = cuts.slice(1).map((j, k) => fit(cuts[k], j));
+    if (rows.every(Boolean)) out.push(rows);
   }
   return out;
 }
 
+// Of the packings at several row widths, the one with the best score (lowest; see boardLayout).
+function bestPack(fields, s, area, score) {
+  let best = null;
+  for (let k = 0; k <= 4; k++) {
+    for (const rows of packings(fields, s, area.W * (0.6 + 0.1 * k))) {
+      const p = stack(rows), v = score(p);
+      if (!best || v < best.score - 1e-9) best = { ...p, score: v };
+    }
+  }
+  return best;
+}
+
+// The board for an area {W, H}: the largest text from 14 down to 11 pixels at which a packing fits
+// (the most compact one); else 11px text in the lowest packing as wide as the area (the board scrolls).
+function boardLayout(fields, titles, area) {
+  for (let f = 14; f >= 11; f -= 0.5) {
+    const s = tileSize(titles, f), p = bestPack(withHeads(fields, s), s, area, p => Math.max(p.w / area.W, p.h / area.H));
+    if (p.score <= 1) return grow(fields, s, area, { ...p, s });
+  }
+  const s = tileSize(titles, 11);
+  return { ...bestPack(withHeads(fields, s), s, area, p => p.w > area.W ? Infinity : p.h), s };
+}
+
+// A board that fits with room to spare: its tiles grow (up to 1.25 times, text unchanged) to fill the area.
+function grow(fields, s, area, p) {
+  for (let k = Math.min(1.25, 1 / p.score); k > 1.01; k -= 0.03) {
+    const big = { ...s, tw: Math.round(s.tw * k), th: Math.round(s.th * k) };
+    const q = bestPack(withHeads(fields, big), big, area, q => Math.max(q.w / area.W, q.h / area.H));
+    if (q.score <= 1) return { ...q, s: big };
+  }
+  return p;
+}
+
+// The fields with the width of their headers (name and count) at the header size of s.
+function withHeads(fields, s) {
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = `600 ${s.headPx}px "Iowan Old Style", Georgia, serif`;
+  return fields.map(x => ({ ...x, headW: Math.ceil(ctx.measureText(x.f).width) + 8 + 7 * String(x.n).length + 4 }));
+}
+
+// The words a screen reader hears after a tile's name: its lamp, then a friend's or a party member's mark.
+const LAMP_WORDS = { fog: 'not opened', opened: 'opened', shared: 'answered through shared claims', lit: 'answered' };
+function tileWords(id, L, open) {
+  const words = [L.done.has(id) ? 'finished' : LAMP_WORDS[L.state[id]]];
+  if (L.split.has(id)) words.push(L.overlay ? `split with ${L.who}` : 'the views split');
+  else if (L.agree.has(id)) words.push(`agrees with ${L.who}`);
+  else if (L.friend.has(id)) words.push(L.overlay ? `${L.who} answered` : 'the other view answered');
+  if (open) words.push('open now');
+  return ', ' + words.join(', ');
+}
+
+// A tile's classes: its lamp, finished, the friend's outline, a split or agree ring, faded (a party
+// overlay: not the member's), the open debate, in focus (hl).
+function tileClass(id, L, m) {
+  const met = L.split.has(id) || L.agree.has(id);
+  return ['tile', L.state[id], L.done.has(id) && 'done', L.friend.has(id) && !met && 'friend', L.split.has(id) && 'split',
+    L.agree.has(id) && 'agree', L.overlay && !L.friend.has(id) && 'faded', m.ui.debate?.id === id && 'current',
+    (m.hl.has(id) || m.spotId === id) && m.ui.debate?.id !== id && 'hl', m.glows.has(id) && 'glow'].filter(Boolean).join(' ');
+}
+
 class AtlasMap {
-  constructor(canvas, atlas, route, ui) {
-    Object.assign(this, { canvas, atlas, route, ui });
-    this.ctx = canvas.getContext('2d');
-    this.pos = layout(atlas);
-    this.land = territories(atlas);
-    this.pairs = conflictPairs(atlas);
-    this.cam = { x: 0, y: 0, s: 0.2 };
-    this.flight = null;
-    this.ripples = [];
-    this.hits = [];
-    this.dpr = devicePixelRatio;
+  constructor(el, atlas, route, ui) {
+    Object.assign(this, { el, atlas, route, ui });
+    this.hl = new Set();
+    this.glows = new Set();
+    this.order = boardFields(atlas);
+    this.build();
   }
 
+  // The DOM, once: per field a block (header button, list of tile buttons). One tile takes the Tab
+  // stop (roving tabindex); the arrow keys move between tiles (input.js).
+  build() {
+    const tile = d => `<li><button type="button" class="tile fog" data-debate="${d.id}" tabindex="-1"><span class="tname">${esc(d.title)}</span><span class="sr-only"></span><span class="tick" aria-hidden="true">✓</span></button></li>`;
+    const block = f => {
+      const ds = fieldDebates(this.atlas, f), i = this.atlas.fields.indexOf(f);
+      return `<section class="fb ft${i}" data-field="${esc(f)}" aria-labelledby="fh${i}"><h2 class="fh" id="fh${i}"><button type="button" class="fh-btn" data-field="${esc(f)}">${esc(f)}<span class="n"><span class="sr-only">, </span>${ds.length}<span class="sr-only"> debates</span></span></button></h2>
+        <ul class="tiles">${ds.map(tile).join('')}</ul></section>`;
+    };
+    this.el.innerHTML = `<div class="board">${this.order.map(block).join('')}</div>`;
+    this.board = this.el.firstElementChild;
+    this.tiles = Object.fromEntries([...this.el.querySelectorAll('.tile')].map(b => [b.dataset.debate, b]));
+    this.el.querySelector('.tile').tabIndex = 0;
+  }
+
+  // Lays the board out for the map area's size (and again on every resize).
   resize() {
-    this.W = this.canvas.width = this.canvas.clientWidth * this.dpr;
-    this.H = this.canvas.height = this.canvas.clientHeight * this.dpr;
+    const flow = PHONE.matches;
+    this.el.classList.toggle('flow', flow);
+    if (flow || !this.el.offsetParent) return this.place(null);
+    const area = { W: this.el.clientWidth - 2 * BOARD.edge, H: this.el.clientHeight - BOARD.top - BOARD.edge };
+    const fields = this.order.map(f => ({ f, n: fieldDebates(this.atlas, f).length }));
+    this.place(boardLayout(fields, this.atlas.debates.map(d => d.title), area), area);
   }
 
-  // The zoom level: 'out', 'mid' or 'close'.
-  level() { return this.cam.s < MID ? 'out' : this.cam.s < CLOSE ? 'mid' : 'close'; }
-
-  // Centre and size of the whole land: the debate hexes' outer edges and a margin of 0.3 hex.
-  bounds() {
-    const ps = this.atlas.debates.map(d => hexCentre(d.hq, d.hr)), xs = ps.map(p => p.x), ys = ps.map(p => p.y);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0 + (SQ3 + 0.6) * HEX, h: y1 - y0 + 2.6 * HEX };
-  }
-
-  // The CSS pixels at the top and the bottom of the canvas that the tools bar and the hint cover.
-  insets() {
-    const c = this.canvas.getBoundingClientRect(), tools = document.getElementById('tools'), hint = document.getElementById('hint');
-    const top = tools?.offsetParent ? Math.max(0, tools.getBoundingClientRect().bottom - c.top) : 0;
-    const bottom = hint?.offsetParent ? Math.max(0, c.bottom - hint.getBoundingClientRect().top) : 0;
-    return { top, bottom };
-  }
-
-  // The scale at which the land fills the canvas below the tools and above the hint. At least 0.02:
-  // a hidden map (phones) has no size.
-  fit() {
-    const b = this.bounds(), i = this.insets();
-    return Math.max(0.02, Math.min(this.W / this.dpr / b.w, (this.H / this.dpr - i.top - i.bottom) / b.h));
-  }
-
-  // The map point at the canvas's middle when the land fills it (fit): the land sits between the tools and the hint.
-  centre() { const b = this.bounds(), i = this.insets(); return { x: b.cx, y: b.cy - (i.top - i.bottom) / 2 / this.fit() }; }
-
-  // Whether a point of the map shows on the canvas.
-  onScreen(p) { const a = this.screen(p); return a.x >= 0 && a.x <= this.W && a.y >= 0 && a.y <= this.H; }
-
-  screen(p) {
-    const k = this.cam.s * this.dpr;
-    return { x: (p.x - this.cam.x) * k + this.W / 2, y: (p.y - this.cam.y) * k + this.H / 2 };
-  }
-
-  // The debate whose hex holds a canvas point (canvas pixels), or null.
-  hexAt(px, py) {
-    const k = this.cam.s * this.dpr;
-    return this.land.debateAt[hexKey(...hexOf((px - this.W / 2) / k + this.cam.x, (py - this.H / 2) / k + this.cam.y))] || null;
-  }
-
-  fly(p, s) {
-    this.flight = { from: { ...this.cam }, to: { x: p.x, y: p.y, s }, t: performance.now() };
-  }
-
-  // Flies to the box around the points (with a margin), at a scale of at most max.
-  focus(points, max = 2.5) {
-    this.focused = [points, max];
-    if (!points.length) return this.fly(this.centre(), this.fit());
-    const xs = points.map(p => p.x), ys = points.map(p => p.y);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const s = Math.min(this.W / this.dpr / (x1 - x0 + 2.4 * HEX), this.H / this.dpr / (y1 - y0 + 2.4 * HEX), max);
-    this.fly({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, Math.max(0.05, s));
-  }
-
-  // The last focus again (after the canvas changes size).
-  refocus() { if (this.focused) this.focus(...this.focused); }
-
-  // Focus on claims (by id) and debates (by id).
-  focusOn(claims, debates = []) {
-    this.focus([...claims.map(c => this.pos.claim[c]), ...debates.map(d => this.pos.debate[d])]);
-  }
-
-  ripple(c, color) { this.ripples.push({ c, color, t: performance.now() }); }
-
-  // Debates (by id) that glow for a while: a pulsing ring (Explore nearby, round 33: the map showed
-  // only the current debate).
-  glow(ids) { this.glows = { ids: new Set(ids), t: performance.now() }; }
-
-  step(now) {
-    if (!this.flight) return;
-    const f = this.flight, k = Math.max(0, Math.min(1, (now - f.t) / 900));
-    const e = k * k * (3 - 2 * k);
-    this.cam = { x: f.from.x + (f.to.x - f.from.x) * e, y: f.from.y + (f.to.y - f.from.y) * e,
-                 s: f.from.s * Math.pow(f.to.s / f.from.s, e) };
-    if (k === 1) this.flight = null;
+  // Puts the blocks where the layout p says (null: the CSS flow of phones), the board centred in the area.
+  place(p, area) {
+    this.layout = p;
+    const style = this.board.style;
+    if (!p) {
+      style.cssText = '';
+      return this.el.querySelectorAll('.fb, .tiles').forEach(x => { x.style.cssText = ''; });
+    }
+    const { s } = p, left = BOARD.edge + Math.max(0, (area.W - p.w) / 2), top = BOARD.top + Math.max(0, (area.H - p.h) / 2);
+    style.cssText = `width: ${p.w}px; height: ${p.h}px; margin: ${top}px 0 ${BOARD.edge}px ${left}px; --f: ${s.f}px; --th: ${s.th}px; --head: ${s.head}px; --headpx: ${s.headPx}px`;
+    for (const b of p.blocks) {
+      const el = this.el.querySelector(`.fb[data-field="${CSS.escape(b.f)}"]`);
+      el.style.cssText = `left: ${b.x}px; top: ${b.y}px; width: ${b.w}px`;
+      el.querySelector('.tiles').style.cssText = `grid-template-columns: repeat(${b.cols}, ${s.tw}px)`;
+    }
   }
 
   // The lamps (lampState), worked out again at most every 200 ms.
@@ -223,27 +215,72 @@ class AtlasMap {
     return this.lampCache.state;
   }
 
-  draw() {
-    const now = performance.now();
-    this.step(now);
-    this.ctx.clearRect(0, 0, this.W, this.H);
-    this.hits = [];
-    this.boxes = [];
-    drawLand(this);
-    drawHexes(this, now);
-    if (this.level() === 'close') drawClaims(this);
-    drawRings(this, now);
-    drawLabels(this);
-    this.hideHint();
+  // Each tile's classes and words from the lamps (only the tiles that changed are touched).
+  render() {
+    const L = this.lamps();
+    for (const [id, b] of Object.entries(this.tiles)) {
+      const cls = tileClass(id, L, this), words = tileWords(id, L, this.ui.debate?.id === id);
+      if (b.className !== cls) b.className = cls;
+      if (b.children[1].textContent !== words) b.children[1].textContent = words;
+    }
+    for (const fb of this.el.querySelectorAll('.fb')) fb.classList.toggle('hl', fb.dataset.field === this.field);
   }
 
-  // The drag hint hides while a label or a claim dot of the map is under it.
-  hideHint() {
-    const hint = document.getElementById('hint');
-    if (!hint || !hint.offsetParent) return;
-    const c = this.canvas.getBoundingClientRect(), h = hint.getBoundingClientRect(), k = this.dpr;
-    const box = { x0: (h.left - c.left) * k, x1: (h.right - c.left) * k, y0: (h.top - c.top) * k, y1: (h.bottom - c.top) * k };
-    hint.classList.toggle('covered', this.boxes.some(b => overlaps(b, box)) || dotBoxes(this).some(([, b]) => overlaps(b, box)));
+  // Focus on claims (by id) and debates (by id): their tiles are highlighted (up to 12; more, such as a
+  // party member's debates, have their own marks) and the first scrolls into view. None: the whole board.
+  focusOn(claims, debates = []) {
+    const ids = new Set([...debates, ...claims.map(c => this.atlas.claims[c].home)]);
+    this.field = null;
+    this.hl = ids.size <= 12 ? ids : new Set();
+    this.render();
+    this.reveal([...ids]);
+  }
+
+  // A field's block is highlighted and scrolls into view (the field page).
+  focusField(f) {
+    this.hl = new Set();
+    this.field = f;
+    this.render();
+    this.reveal(fieldDebates(this.atlas, f).map(d => d.id));
+  }
+
+  // Scrolls the board so the first of the tiles (by id, in board order) shows; none: to the top.
+  reveal(ids, smooth = true) {
+    this.revealed = ids;
+    const first = Object.keys(this.tiles).find(id => ids.includes(id)), b = first && this.tiles[first], el = this.el;
+    if (!el.offsetParent || el.scrollHeight <= el.clientHeight) return;
+    if (!b) return el.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+    const box = b.getBoundingClientRect(), view = el.getBoundingClientRect(), head = b.closest('.fb').querySelector('.fh').offsetHeight;
+    if (box.top >= view.top + head && box.bottom <= view.bottom) return;
+    el.scrollTo({ top: el.scrollTop + box.top - view.top - head - BOARD.gap - 8, behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  // A debate chip in the panel has the focus: its tile is highlighted (id), or none (null).
+  spot(id) {
+    if (this.spotId === id) return;
+    this.spotId = id;
+    this.render();
+  }
+
+  // The last reveal again (after the map area changes size).
+  refocus() { if (this.revealed) this.reveal(this.revealed, false); }
+
+  // A short pulse on the tile of claim c's debate (an answer was given).
+  ripple(c) {
+    const b = this.tiles[this.atlas.claims[c]?.home];
+    if (!b) return;
+    b.classList.remove('ping');
+    void b.offsetWidth;  // restarts the animation
+    b.classList.add('ping');
+    setTimeout(() => b.classList.remove('ping'), 900);
+  }
+
+  // Debates (by id) that glow for a while: a pulsing ring (Explore nearby).
+  glow(ids) {
+    this.glows = new Set(ids);
+    this.render();
+    clearTimeout(this.glowEnd);
+    this.glowEnd = setTimeout(() => { this.glows = new Set(); this.render(); }, 6000);
   }
 }
 
@@ -262,11 +299,10 @@ function friendDebates(atlas, ui) {
 // Whether route r has an answer on any claim of debate d (also claims shared with other debates).
 const hasAnyAnswer = (r, d) => d.claims.some(c => r.decided(c));
 
-// The state of each debate's hex: {id: 'fog' | 'opened' | 'shared' | 'lit'}, the finished debates (done: a ✓
-// after the name, draw.js debateLabel), the friend's debates, the split
-// debates (a claim of the last comparison's disagreements at home there). With a
-// party overlay (party.js overlayState): the member's debates, and of those both answered the split and
-// the agreed ones (agree).
+// The state of each debate's tile: {id: 'fog' | 'opened' | 'shared' | 'lit'}, the finished debates
+// (done: a ✓ badge), the friend's debates, the split debates (a claim of the last comparison's
+// disagreements at home there). With a party overlay (party.js overlayState): the member's debates,
+// and of those both answered the split and the agreed ones (agree); who: the member's name.
 // 'lit' only when the visitor opened the debate and answered one of its claims (round 35: a claim's
 // home debate lit up unopened debates); answers in a debate not opened are 'shared' (round 34).
 function lampState(atlas, route, ui) {
@@ -278,6 +314,6 @@ function lampState(atlas, route, ui) {
   const split = new Set([...ui.crux || []].map(c => atlas.claims[c]?.home).filter(Boolean));
   const done = new Set(atlas.debates.filter(d => debateFinished(route, d)).map(d => d.id));  // finished (progress.js)
   const ov = typeof overlayState === 'function' ? overlayState(atlas, route) : null;  // a party member on the map (party.js)
-  if (ov) return { state, done, friend: ov.friend, split: ov.split, agree: ov.agree, overlay: true };
+  if (ov) return { state, done, friend: ov.friend, split: ov.split, agree: ov.agree, overlay: true, who: quoted(ov.member.name) };
   return { state, done, friend: friendDebates(atlas, ui), split, agree: new Set() };
 }
