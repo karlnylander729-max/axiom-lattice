@@ -1,5 +1,5 @@
-// Debate overview page, seminar questions (ATLAS.seminar), deep links (#debate=, #claim=,
-// #class=) and the "Link to this debate (no answers)" button.
+// Debate overview page, seminar questions (ATLAS.seminar) and deep links (#debate=, #claim=,
+// #class=).
 
 // The seminar questions of debate d (seminar.py in the export), or [].
 const seminarQuestions = (atlas, d) => atlas.seminar?.[d.id] || [];
@@ -9,12 +9,12 @@ function seminarBlock(atlas, d) {
   return section('Questions for discussion', qs.length ? `<ol class="steps">${qs.map(q => `<li>${prose(q)}</li>`).join('')}</ol>` : '');
 }
 
-// The tools in a debate's header: its overview page, a link to it for homework, and the essay brief
-// (positions, reasons and readings on one page, to print or download; no answers needed).
-function debateTools(d, overview = true) {
+// The tools in a debate's header: its overview page, the essay brief (positions, reasons and
+// readings on one page, to print or download; no answers needed) and Send (thread.js; send: false
+// on the result page, which has its own).
+function debateTools(d, overview = true, send = true) {
   const open = overview ? `<button onclick="app.openOverview('${d.id}')">Overview</button>` : '';
-  return `<div class="btns wrap">${open}<button onclick="app.copyDebateLink('${d.id}')">Link to this debate (no answers)</button>
-    <button onclick="app.openEssayBrief('${d.id}')">Essay brief</button><span id="debateLink" class="muted"></span></div>`;
+  return `<div class="btns wrap">${open}<button onclick="app.openEssayBrief('${d.id}')">Essay brief</button>${send ? sendButton(d) : ''}</div>`;
 }
 
 // One position on the overview, then the claims it rejects (long claims by their short names,
@@ -186,12 +186,6 @@ function hubView(atlas, route, key) {
     ${section('Debates', hubDebates(atlas, ids).map(item).join(''))}`;
 }
 
-// After «Link to this debate (no answers)» is copied: what the link holds, and the page that sends
-// answers (Share this view, #/share: it opens from every page), as a link (HTML).
-const NO_ANSWERS_NOTE = `This link has no answers. To send the answers, use ${pageLink('#/share', 'app.share()', '«Share this view»')}.`;
-
-const debateLink = id => location.href.split('#')[0] + '#debate=' + encodeURIComponent(id);
-
 Object.assign(app, {
   openHub(key) {
     Object.assign(ui, { debate: null, question: null, clash: null, selected: null });
@@ -217,19 +211,6 @@ Object.assign(app, {
   },
 
   downloadEssayBrief(id) { downloadMarkdown(essayBriefMarkdown(byId[id], route), `essay-brief-${id}.md`); },
-
-  copyDebateLink(id) {
-    app.copyText(debateLink(id), 'debateLink', NO_ANSWERS_NOTE);
-  },
-
-  // Copies link with the clipboard API and shows it in the element boxId, then the note (HTML).
-  // Without the API (or if it fails), the link in plain view to copy by hand.
-  copyText(link, boxId, note = '') {
-    const say = (t, short = t) => { document.getElementById(boxId).innerHTML = esc(t) + (note && ' ' + note); announce(short); };
-    const fallback = () => say('Copy this link: ' + link);
-    if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => say('Copied: ' + link + '.', 'Copied'), fallback);
-    else fallback();
-  },
 
   // Opens what the hash of the page names (after a shared view, handled first).
   openDeepLink(hash) {

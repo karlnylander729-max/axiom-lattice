@@ -141,7 +141,7 @@ const freeNote = res => res.free?.length ? `<div class="alert soft">Free variabl
 function builderView(tokens, useRoute, saved) {
   const res = tokensToTree(tokens), ok = res.tree && !res.free?.length, links = concepts.premises().length;
   const list = saved.map((s, i) => `<button class="pick" onclick="app.loadStatement(${i})">${esc(s.text)}</button>`).join('');
-  return `${back('Atlas', 'app.home()')}<h1 class="k">Build a statement</h1>
+  return `${back('Lab', 'app.openLab()')}<h1 class="k">Build a statement</h1>
     <div class="muted">Join statements from the atlas with if/then, and, or, not. Example: if «determinism is true» then not «we could have done otherwise».
       Base notions build statements from below. Example: every x (if x is free, then x wills …). Search for a word such as «free» or «will».</div>
     ${!tokens.length && app.lastTokens?.length ? `<div class="btns"><button onclick="app.continueLast()">Continue the last statement</button></div>` : ''}

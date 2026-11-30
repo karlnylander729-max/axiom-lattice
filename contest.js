@@ -1,0 +1,281 @@
+// «Disagree with a word?»: debates turn on words that the atlas defines in competing ways
+// (FOL.concepts). On a claim built with such a word, the visitor picks one definition: a reading.
+// A reading is a postulate of this view (My postulates, concepts.js), for example
+//   every x (x is free if and only if x fits «free will» as «leeway»).
+// So it is saved with the view, every analysis and comparison uses it, and «Share this view»
+// links carry it (&concepts=). «Send» links of a debate carry answers only.
+// The control then checks which claims of the debate now follow or fail from this view's
+// answers with the reading (prover.js prove), and where the view then lands.
+
+// The words, each with the contested concepts that define it. A base notion (pred) is read for
+// every x. «source freedom» (atom S) has no definition of its own (it is the contested notion
+// itself), so its reading is said of «we». forms: the word as the texts write it.
+const CONTESTED_WORDS = [
+  { word: 'free', pred: 'free', concepts: ['free will'], forms: /\bfree(ly|dom)?\b/i },
+  { word: 'source freedom', atom: 'S', concepts: ['free will'], forms: /\bsource freedom\b/i },
+  { word: 'person', pred: 'person', concepts: ['person', 'person (bearer of a right to life)'], forms: /\b(persons?|people)\b/i },
+  { word: 'woman', pred: 'woman', concepts: ['woman'], forms: /\bwom[ae]n\b/i },
+  { word: 'man', pred: 'man', concepts: ['man'], forms: /\bm[ae]n\b/i },
+  { word: 'physical', pred: 'physical', concepts: ['physical'], forms: /\bphysical(ly)?\b/i },
+  { word: 'conscious', pred: 'conscious', concepts: ['conscious being'], forms: /\b(un)?conscious(ly|ness)?\b/i },
+  { word: 'true', pred: 'true', concepts: ['truth'], forms: /\b(true|truths?)\b/i },
+];
+
+const CONTEST_MS = 250;        // per search
+const CONTEST_CAP_MS = 15000;  // per check
+
+// Does atom a use word w? Its text says the word, and its definition uses the base notion (or
+// it is the word's atom). A word hidden deep in a definition («true» inside «knows everything») does not count.
+const usesWord = (a, w) => w.forms.test(ATLAS.atoms[a]) &&
+  (w.atom ? a === w.atom : !!atomDefinition(a) && folSymbols(atomDefinition(a)).includes(w.pred));
+
+// The words of claim c with competing definitions: indices into CONTESTED_WORDS.
+function contestedWords(c) {
+  const atoms = atomsIn(parse(ATLAS.claims[c].formula));
+  return CONTESTED_WORDS.map((w, k) => k).filter(k => atoms.some(a => usesWord(a, CONTESTED_WORDS[k])));
+}
+
+// ---- Readings as postulates ----
+
+// The token of a reading's definition said of term t. ref: {use, i} (contested) or {def} (own).
+const refToken = (ref, t) => ref.def !== undefined ? { def: ref.def, args: [t] } : { use: ref.use, i: ref.i, args: [t] };
+
+// The postulate tokens of word w read by ref.
+function readingTokens(w, ref) {
+  if (w.atom) return [{ atom: w.atom }, { op: 'iff' }, refToken(ref, 'we')];
+  return [{ q: 'every', args: ['x'] }, { op: '(' }, { pred: w.pred, args: ['x'] }, { op: 'iff' }, refToken(ref, 'x'), { op: ')' }];
+}
+
+// The reading of word w that postulate tokens state, or null.
+function readingRef(w, tokens) {
+  const t = tokens[w.atom ? 2 : 4];
+  if (!t || (t.use === undefined && t.def === undefined)) return null;
+  const ref = t.def !== undefined ? { def: t.def } : { use: t.use, i: t.i };
+  return JSON.stringify(readingTokens(w, ref)) === JSON.stringify(tokens) ? ref : null;
+}
+
+// The postulate of view concepts c that reads word w, or undefined.
+const readingPost = (c, w) => c.posts.find(p => readingRef(w, p.tokens));
+
+// A definition's short name and plain gloss: «leeway» and «could have done otherwise».
+function refLabel(ref) {
+  if (ref.def !== undefined) return { name: concepts.def(ref.def)?.name ?? '?', gloss: 'own definition' };
+  const label = FOL.concepts[ref.use][ref.i][0], k = label.indexOf(': ');
+  return k < 0 ? { name: label, gloss: '' } : { name: label.slice(0, k), gloss: label.slice(k + 2) };
+}
+
+// «free» read as «leeway»; an own definition: «free» read by this view's own definition.
+const readingPhrase = (w, ref) => `${quoted(w.word)} read ${ref.def !== undefined ? "by this view's own definition" : 'as ' + quoted(refLabel(ref).name)}`;
+
+// The view's concepts with word w read by ref (null: no reading); {c} or {error}.
+function withReading(w, ref) {
+  const c = concepts.copy(), old = readingPost(c, w);
+  c.posts = c.posts.filter(p => p.id !== old?.id);
+  if (!ref) return { c };
+  const tokens = readingTokens(w, ref), error = postError(c, tokens);
+  if (error) return { error };
+  c.posts.push({ id: c.newId('Myp'), tokens });
+  return { c };
+}
+
+// ---- What a reading changes in a debate ----
+
+// This view's answers in debate d as premises (rejected claims negated), lifted; claim skip left out.
+function answerPremises(route, d, skip) {
+  return d.claims.filter(c => c !== skip && route.decided(c) && route.p[c] !== 0.5).map(c => ({
+    f: folLift(route.p[c] > 0.5 ? route.trees[c] : notTree(route.trees[c])), origin: { kind: 'own', label: claimText(c) } }));
+}
+
+// Do the other answers in d, with this view's postulates (readings included), prove tree t?
+// The meaning postulates stay out: with them the searches take seconds per claim.
+function provesFrom(route, d, c, t) {
+  const mine = concepts.postulateRows().map(r => ({ f: r.f, origin: { kind: 'postulate', p: r.p } }));
+  return !!prove([...answerPremises(route, d, c), ...mine], folLift(t), CONTEST_MS).proof;
+}
+
+// 'follows', 'fails' or null: claim c of d from the other answers. An answered claim is
+// checked only against its answer.
+function claimVerdict(route, d, c) {
+  const tree = route.trees[c], p = route.decided(c) ? route.p[c] : 0.5;
+  if (p <= 0.5 && provesFrom(route, d, c, tree)) return 'follows';
+  if (p >= 0.5 && provesFrom(route, d, c, notTree(tree))) return 'fails';
+  return null;
+}
+
+// The claims of d whose verdict differs with the reading (concepts now) and without it
+// (concepts without). Fills out {follows, fails, checked}; yields after each claim.
+function* readingSteps(route, d, without, out) {
+  for (const c of d.claims) {
+    const now = claimVerdict(route, d, c);
+    if (now && withConcepts(without, () => claimVerdict(route, d, c)) !== now) out[now].push(c);
+    out.checked++;
+    yield c;
+  }
+}
+
+// The answered claims of d that the result goes against.
+const clashing = (route, out) => [...out.fails.filter(c => route.p[c] > 0.5), ...out.follows.filter(c => route.p[c] < 0.5)];
+
+// The landing sentence: where the view lands in d with the reading (phrase) counted.
+function readingLanding(route, d, phrase, out) {
+  if (clashing(route, out).length) return `With ${phrase}, this view's answers here no longer fit together.`;
+  const own = ownExtra(route, d), open = c => !route.decided(c) || route.p[c] === 0.5;
+  const plus = (set, list) => new Set([...(set ?? []), ...list.filter(open)]);
+  const before = standing(route, d, own), after = standing(route, d, { accepted: plus(own?.accepted, out.follows), rejected: plus(own?.rejected, out.fails) });
+  if (after.here && after.here !== before.here) return `With ${phrase}, this view now matches ${quoted(positionName(ATLAS, after.here))}.`;
+  if (after.comp.length !== before.comp.length) return `With ${phrase}, ${positionCount(after.comp, d.positions)} fit this view, not ${before.comp.length}.`;
+  return `With ${phrase}, the landing position of this debate stays the same.`;
+}
+
+// The lines of a result: the landing, then each claim that now follows or fails.
+function resultLines(route, d, phrase, out) {
+  const against = (c, kind) => route.decided(c) && route.p[c] !== 0.5 && (kind === 'follows') !== (route.p[c] > 0.5) ? ", against this view's answer" : '';
+  const line = (c, kind) => `<div class="def">${esc(quoted(claimShort(c)))} now ${kind}${against(c, kind)}.</div>`;
+  const lines = [...out.follows.map(c => line(c, 'follows')), ...out.fails.map(c => line(c, 'fails'))].join('');
+  const cut = out.checked < d.claims.length ? `<div class="muted">Stopped at the time limit: ${out.checked} of ${d.claims.length} claims checked.</div>` : '';
+  return `<div class="landing"><b>${esc(readingLanding(route, d, phrase, out))}</b></div>
+    ${lines || '<div class="muted">No claim of this debate now follows or fails because of it.</div>'}${cut}
+    <div class="muted">Compared with no reading: the base word left undefined. Proofs from this view's answers in this debate and its postulates.</div>`;
+}
+
+// ---- The control ----
+
+// Results of finished checks: key (debate, the view's postulates, its answers there) → out.
+const CONTEST_RESULTS = new Map();
+const contestKey = (route, d) => JSON.stringify([d.id, concepts.posts.map(p => p.tokens.map(tokenCode)), d.claims.map(c => route.p[c] ?? null)]);
+
+// A definition of word k as a choice; pressed when it is the view's reading.
+function refButton(k, ref, now) {
+  const { name, gloss } = refLabel(ref), on = JSON.stringify(ref) === JSON.stringify(now);
+  const call = ref.def !== undefined ? `app.chooseOwnReading('${ref.def}')` : `app.chooseReading(${CONCEPT_NAMES.indexOf(ref.use)}, ${ref.i})`;
+  return `<button type="button" class="pick" aria-pressed="${on}" onclick="${call}"><b>${esc(name)}</b>${gloss ? ` <span class="muted">${esc(gloss)}</span>` : ''}${on ? ' <span class="tag">this view</span>' : ''}</button>`;
+}
+
+// The competing definitions of word k, the view's own reading (if any), then «Define your own».
+function readingList(k) {
+  const w = CONTESTED_WORDS[k], now = readingPost(concepts, w), ref = now && readingRef(w, now.tokens);
+  const refs = w.concepts.flatMap(use => FOL.concepts[use].map((_, i) => ({ use, i })));
+  const own = ref?.def !== undefined ? [ref] : [];
+  const drop = ref ? `<button type="button" onclick="app.chooseReading(-1)">Leave «${esc(w.word)}» undefined again</button>` : '';
+  return `<div class="muted">Competing definitions of «${esc(w.word)}» in the atlas. None is privileged.</div>
+    <div class="reading-list">${[...refs, ...own].map(x => refButton(k, x, ref)).join('')}
+    <button type="button" class="pick own" onclick="app.contestOwn()">Define your own</button></div>
+    <div class="btns wrap">${drop}${ui.contestUndo ? '<button type="button" onclick="app.undoReading()">Undo</button>' : ''}</div>`;
+}
+
+// The result area: a finished check of the view's reading of word k in d, or a button that starts one.
+function contestResultHTML(route, d, k) {
+  const w = CONTESTED_WORDS[k], post = readingPost(concepts, w);
+  if (!post) return '';
+  const out = CONTEST_RESULTS.get(contestKey(route, d)), phrase = readingPhrase(w, readingRef(w, post.tokens));
+  if (out) return resultLines(route, d, phrase, out);
+  return `<div class="muted">This view reads ${esc(phrase)}.</div><div class="btns"><button type="button" onclick="app.checkReading()">Show what changes</button></div>`;
+}
+
+// «Disagree with a word?» under claim c of debate d (answers in route); '' when no word of c has competing definitions.
+function contestBlock(route, d, c) {
+  const ks = contestedWords(c);
+  if (!ks.length) return '';
+  const open = ui.contest?.c === c, k = open && ks.includes(ui.contest.k) ? ui.contest.k : ks.length === 1 ? ks[0] : null;
+  const words = ks.length > 1 ? `<div class="btns wrap">${ks.map(x => `<button type="button" aria-pressed="${x === k}" onclick="app.pickWord(${x})">«${esc(CONTESTED_WORDS[x].word)}»</button>`).join('')}</div>` : '';
+  const intro = `${ks.length > 1 ? 'These words have' : `«${esc(CONTESTED_WORDS[ks[0]].word)}» has`} competing definitions in the atlas.
+    A definition picked here applies to this view: every analysis and comparison uses it.`;
+  return `<div class="contest" data-d="${d.id}" data-c="${c}"><button type="button" class="contest-open" aria-expanded="${open}" onclick="app.toggleContest(this)" ${about('Disagree with a word?', c)}>Disagree with a word?</button>
+    <div class="contest-box"${open ? '' : ' hidden'}><div class="muted">${intro}</div>${words}
+    ${k === null ? '' : readingList(k)}<div class="contest-result">${k === null ? '' : contestResultHTML(route, d, k)}</div></div></div>`;
+}
+
+Object.assign(app, {
+  // The debate and claim of the control on the page.
+  contestPlace() {
+    const el = panel.querySelector('.contest');
+    return { d: byId[el.dataset.d], c: el.dataset.c };
+  },
+
+  toggleContest(button) {
+    toggleNuance(button);
+    const { c } = app.contestPlace(), ks = contestedWords(c);
+    ui.contest = button.getAttribute('aria-expanded') === 'true' ? { c, k: ks.length === 1 ? ks[0] : ui.contest?.k } : null;
+  },
+
+  // Draws the control again; the focus goes to the element sel picks in it (else stays put).
+  redrawContest(sel) {
+    const { d, c } = app.contestPlace();
+    panel.querySelector('.contest').outerHTML = contestBlock(route, d, c);
+    if (sel) panel.querySelector('.contest ' + sel)?.focus();
+  },
+
+  pickWord(k) {
+    ui.contest = { c: app.contestPlace().c, k };
+    app.redrawContest(`[onclick="app.pickWord(${k})"]`);
+  },
+
+  // Applies the i-th definition of contested concept index n as the reading (n = -1: none).
+  chooseReading(n, i) {
+    app.applyReading(n < 0 ? null : { use: CONCEPT_NAMES[n], i });
+  },
+
+  chooseOwnReading(id) { app.applyReading({ def: id }); },
+
+  // Makes ref the view's reading of the open word (null: none), with undo; then checks what changes.
+  applyReading(ref) {
+    const w = CONTESTED_WORDS[ui.contest.k], r = withReading(w, ref);
+    if (r.error) return alertText(r.error);
+    ui.contestUndo = { pack: concepts.pack(), k: ui.contest.k };
+    app.putConcepts(r.c);
+    app.redrawContest('.reading-list [aria-pressed="true"]');
+    if (!ref) return announce(`«${w.word}» is undefined again in this view.`);
+    announce(`Applied: ${readingPhrase(w, ref)}.`);
+    app.checkReading();
+  },
+
+  putConcepts(c) {
+    concepts = c.prune();
+    saveConcepts(concepts);
+    forgetUndo();
+  },
+
+  // Restores the concepts from before the last reading change.
+  undoReading() {
+    app.putConcepts(Concepts.unpack(ui.contestUndo.pack));
+    ui.contest.k = ui.contestUndo.k;
+    ui.contestUndo = null;
+    app.redrawContest('.contest-open');
+    announce('Reading undone.');
+  },
+
+  // Checks in small steps what the view's reading of the open word changes in the debate.
+  checkReading() {
+    const { d } = app.contestPlace(), w = CONTESTED_WORDS[ui.contest.k];
+    const out = { follows: [], fails: [], checked: 0 }, key = contestKey(route, d), box = () => panel.querySelector('.contest-result');
+    const job = app.job = new Chunked(CONTEST_CAP_MS), without = withReading(w, null).c;
+    box().innerHTML = `<div class="muted" id="contestProgress">Checking what changes…</div>`;
+    job.run(readingSteps(route, d, without, out), () => {
+      const el = document.getElementById('contestProgress');
+      if (el) el.textContent = `Checking what changes: ${out.checked} of ${d.claims.length} claims.`;
+    }).then(() => {
+      if (job.stopped || !box()) return;
+      if (app.job === job) app.job = null;
+      CONTEST_RESULTS.set(key, out);
+      box().innerHTML = contestResultHTML(route, d, ui.contest.k);
+      announce(box().querySelector('.landing')?.textContent ?? '');
+    });
+  },
+
+  // «Define your own»: the definition form, with the word as its name. Saving makes it the reading.
+  contestOwn() {
+    const { d, c } = app.contestPlace(), w = CONTESTED_WORDS[ui.contest.k];
+    const back = pageKind(app.path) === 'claim' ? () => app.showClaim(c) : () => { ui.debate = d; app.ask(c); };
+    app.edit = { kind: 'def', id: null, name: w.word, tokens: [], reading: '', contest: { c, k: ui.contest.k, back } };
+    app.openEdit();
+  },
+
+  // After «Define your own» is saved as definition id: the reading, back on the claim, checked.
+  contestSaved(id) {
+    const { c, k, back } = app.edit.contest;
+    app.edit = null;
+    ui.contest = { c, k };
+    back();
+    app.applyReading({ def: id });
+  },
+});

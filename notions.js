@@ -40,7 +40,7 @@ function notionResults(q) {
 }
 
 function notionsView(q = '') {
-  return `${back('Atlas', 'app.home()')}<h1 class="k">Basic words (base notions)</h1>
+  return `${back('Lab', 'app.openLab()')}<h1 class="k">Basic words (base notions)</h1>
     <div class="muted">${Object.keys(FOL.preds).length} base notions. Each is a property or relation with argument places (x, y, z).
       The atlas does not define them further. ${Object.keys(FOL.defs).length} atlas statements are built from them.
       A disputed word is a base notion whose meaning the debates turn on.</div>
@@ -59,15 +59,39 @@ function contestedItem(name) {
 }
 
 function contestedView() {
-  return `${back('Atlas', 'app.home()')}<h1 class="k">Disputed ideas</h1>
+  return `${back('Lab', 'app.openLab()')}<h1 class="k">Disputed ideas</h1>
     <div class="muted">Each concept has competing definitions over base notions. Each definition is a position.
-      The builder offers them: search for the concept's name.</div>
+      The builder offers them: search for the concept's name. On a claim built with a disputed word,
+      «Disagree with a word?» applies one of them to this view.</div>
     <div class="muted">«x is free» is a base notion: the atlas leaves it undefined and fixes one everyday meaning. «Free will» is a contested concept: the debates give competing definitions of it, each built from base notions.</div>
     <div class="chips">${CONCEPT_NAMES.map((c, k) => chip(c, `app.openContested(${k})`)).join('')}</div>
     ${CONCEPT_NAMES.map(contestedItem).join('')}`;
 }
 
+// The Lab: the tools for building statements and concepts, off the main path (answer, compare,
+// share, map). A small link at the foot of the home page and «Define your own» lead here.
+function labView() {
+  return `${back('Atlas', 'app.home()')}<h1 class="k">Lab</h1>
+    <div class="muted">Tools for building statements and concepts. A debate also offers «Disagree with a word?» on claims whose words have competing definitions.</div>
+    ${section('Build a statement', `<div class="btns"><button onclick="app.openBuilder()">Build a statement</button></div>
+      <div class="muted">Join basic statements into a new one, and see what follows. Proofs where the site finds them, small-example checks otherwise.</div>`)}
+    ${section('My concepts', `<div class="btns"><button onclick="app.openMine()">My concepts</button></div>
+      <div class="muted">${countText(concepts.defs.length, 'definition', 'definitions')} · ${countText(concepts.atoms.length, 'basic concept', 'basic concepts')} · ${countText(concepts.posts.length, 'postulate', 'postulates')}.
+        New terms, statements and postulates stay in this browser.</div>`)}
+    ${section('Basic words (base notions)', `<div class="btns"><button onclick="app.openNotions()">Basic words (base notions)</button>
+      <button onclick="app.openContested()">Disputed ideas</button>
+      <button onclick="app.openPostulates()">Rules of meaning</button></div>
+      <div class="muted">Base notions are the words the atlas leaves undefined, such as «x is free».
+        Basic statements are built from them. A disputed idea has competing definitions.
+        Rules of meaning fix how base notions relate.</div>`)}`;
+}
+
 Object.assign(app, {
+  openLab() {
+    Object.assign(ui, { debate: null, question: null, selected: null, marks: null });
+    app.show(labView(), () => app.openLab(), '#/lab');
+  },
+
   // q: words to search for (from the home search).
   openNotions(q = '') {
     Object.assign(ui, { debate: null, question: null, selected: null, marks: null });
