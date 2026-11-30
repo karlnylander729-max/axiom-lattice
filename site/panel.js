@@ -652,7 +652,7 @@ function mapLegend() {
     ${item(dot(COLORS.grey, true), 'Grey ring: answered as undecided.')}
     ${item(dot(COLORS.dim), 'Small dot: not answered yet.')}
     ${item(dot(INK.now, true), `${dark} ring: the claim asked now.`)}
-    ${item(dot(COLORS.blue, true), 'Teal or blue ring: the claim open in the panel.')}
+    ${item(dot(COLORS.blue, true), 'Lavender ring: the claim open in the panel.')}
     ${item('<span aria-hidden="true">╌</span>', 'Dashed lines: claims that clash.')}
     <div class="muted">In a comparison: ${dark.toLowerCase()} = both views accept, this view's colour = only this view, the other colour = only the other view.</div></details>`;
 }

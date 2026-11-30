@@ -216,8 +216,8 @@ def test_site_loading_line():
     assert "Loading «Free will &lt;/script&gt;»…" in dom, dom[:500]
     css = (site / "style.css").read_text()
     light = re.search(r"@media \(prefers-color-scheme: light\) \{\s*body:not\(\.dark\) \{ background: (#\w+); color: (#\w+); \}", css)
-    assert light and light.groups() == ("#f4ecdc", "#2b2620"), "the OS theme's colours before the scripts run"
-    assert "body:not(.dark) #tools button { background: #ebe1cb;" in css, "round 34: the tool buttons too"
+    assert light and light.groups() == ("#ffffff", "#111118"), "the OS theme's colours before the scripts run"
+    assert "body:not(.dark) #tools button { background: #f1f1f6;" in css, "round 34: the tool buttons too"
     assert "document.body.classList.toggle('dark', t !== THEMES.light)" in (site / "map.js").read_text()
 
 

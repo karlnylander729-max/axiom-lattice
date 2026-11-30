@@ -21,7 +21,7 @@ const PRE = (() => {
 <script>document.body.className = PRE.classes;</script>
 <canvas id="map" aria-hidden="true"></canvas>
 <div id="tools"><button id="viewMenu" type="button" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()">View</button>
-<span id="viewItems"><label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light (Parchment)</option><option value="dark">Dark</option></select></label>
+<span id="viewItems"><label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
 <button id="projectorToggle" type="button" aria-pressed="false" onclick="toggleProjector()">Projector mode</button></span>
 <button id="mapToggle" type="button" aria-pressed="true" onclick="toggleMap()">Map</button></div>
 <main id="panel" aria-label="Atlas of arguments"><p id="loading" role="status">Loading the atlas…</p></main>

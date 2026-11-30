@@ -266,7 +266,7 @@ window.onresize = () => { showMap(); map.resize(); fitThreadTables(); };
 
 // ---- The theme: the system's (prefers-color-scheme) unless chosen in the View menu ----
 // The choice is remembered in this browser (atlasTheme: 'light', 'dark', or '' for the system's).
-// Projector mode always uses the light theme (Parchment).
+// Projector mode always uses the light theme (blue/lavender on white).
 
 function setTheme(value) {
   localStorage.atlasTheme = value;

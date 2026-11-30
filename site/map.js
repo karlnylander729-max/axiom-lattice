@@ -10,18 +10,18 @@ const SERIF = '"Iowan Old Style", Georgia, serif';
 // the plate under a debate name; fogInk: the alpha
 // of a dim label, 4.5:1 or more on every field tint). colors: claim dots and rings. ink: labels.
 const THEMES = {
-  dark: {
-    map: { ink: '217,220,226', bg: '#07090d', line: '#2c3345', me: '#f0d68a', friend: '#7a9cff', start: '#6fcf97', crimson: '#e0587a', agree: '#5fb3a1',
-      fog: '#1a1f2c', fogInk: 0.66, cell: 0.75, empty: 0.5, border: 0.4,
-      fields: ['#2b2416', '#1a2a20', '#2a1d27', '#18242f', '#2e1e1a', '#252716', '#211e38', '#2a2416', '#162926'] },
-    colors: { gold: '#f0d68a', red: '#e57373', dim: '#4a5370', excluded: '#6b4444', blue: '#7a9cff', grey: '#9aa3b8', crimson: '#e0587a' },
-    ink: { claim: '#c3c8d2', now: '#ffffff', scale: 1 } },
-  light: {
-    map: { ink: '43,38,32', bg: '#f4ecdc', line: '#cdbf9f', me: '#9a5b2a', friend: '#2e6f8e', start: '#7a8f4f', crimson: '#8e1b2f', agree: '#4f8a6e',
-      fog: '#d8ccb2', fogInk: 0.76, cell: 0.8, empty: 0.5, border: 0.55,
-      fields: ['#e3cfa6', '#cddbc4', '#ddcbd6', '#c9d6e0', '#e6c9bf', '#d9dcb8', '#d0cbe2', '#e2d3b4', '#c6ddd6'] },
-    colors: { gold: '#9a5b2a', red: '#5a4e42', dim: '#8a7d68', excluded: '#b39a78', blue: '#2e6f8e', grey: '#6e6252', crimson: '#8e1b2f' },
-    ink: { claim: '#2b2620', now: '#000000', scale: 1 } },
+  dark: {  // blue/purple on near-black
+    map: { ink: '232,232,240', bg: '#0e0e12', line: '#2c2c3a', me: '#6f8dff', friend: '#c39bff', start: '#5fd3a8', crimson: '#ff5a6e', agree: '#5fd3a8',
+      fog: '#24242e', fogInk: 0.66, cell: 0.75, empty: 0.5, border: 0.4,
+      fields: ['#18203a', '#251a35', '#1c1f28', '#16223c', '#2a1c33', '#1a2432', '#211d38', '#1f1f27', '#172238'] },
+    colors: { gold: '#6f8dff', red: '#e57373', dim: '#4a4a60', excluded: '#6b4450', blue: '#c39bff', grey: '#9e9eb4', crimson: '#ff5a6e' },
+    ink: { claim: '#c8c8d4', now: '#ffffff', scale: 1 } },
+  light: {  // blue/lavender on white; friend: lavender #b48be6 darkened to 3.3:1 or more on every field tint
+    map: { ink: '17,17,24', bg: '#ffffff', line: '#dcdce6', me: '#1d3fa8', friend: '#9d6fd8', start: '#2a8a6a', crimson: '#c22d45', agree: '#2a8a6a',
+      fog: '#ececf2', fogInk: 0.66, cell: 0.8, empty: 0.5, border: 0.55,
+      fields: ['#eef1fb', '#f3eefa', '#eef0f4', '#ebeefa', '#f5eff8', '#eef2f7', '#f1eefa', '#efeff3', '#ecf0fa'] },
+    colors: { gold: '#1d3fa8', red: '#3c3c4a', dim: '#8e8ea4', excluded: '#b4b4c6', blue: '#9d6fd8', grey: '#6a6a7e', crimson: '#c22d45' },
+    ink: { claim: '#111118', now: '#000000', scale: 1 } },
 };
 const PAL = { ...THEMES.dark.map };
 const COLORS = { ...THEMES.dark.colors };
