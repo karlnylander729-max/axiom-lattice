@@ -158,7 +158,7 @@ function viewPanel(v) {
     <div class="btns"><button class="acc" onclick="app.present()">Present this view</button><button onclick="app.share()">Share this view</button></div>
     ${section('Answers', answerRows(v.route))}
     ${section('Own statements', ownRows(v.own))}
-    <div class="btns"><button onclick="app.openBuilder()">Build a statement</button></div>
+    <div class="muted">Own statements come from «Build a statement» in the ${pageLink('#/lab', 'app.openLab()', 'Lab')}.</div>
     ${section('Concepts', conceptLine(v.concepts))}
     ${section('Coherence', coherenceRows(viewCoherence(v)))}
     ${changesBlock()}${comparedBlock()}${manageBlock()}`;

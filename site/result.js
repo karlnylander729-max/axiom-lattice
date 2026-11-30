@@ -351,14 +351,12 @@ const resultViewOf = route => ({ route, concepts, own: typeof myStatements === '
 const sharedButton = () => ui.other && ui.otherShared
   ? '<div class="btns"><button class="acc big" onclick="app.compare()">See how the two views compare</button></div>' : '';
 
-// After the headline card: one compact row with the optional name (the name of My view), then the
-// link to these answers (to send to anyone to compare views, or to a teacher for Class view).
-function shareAnswersBlock() {
-  return `<div class="def share-answers"><div class="btns wrap share-row"><label for="shareName">Name (optional)</label>
-    <input id="shareName" class="search" maxlength="${NAME_MAX}" value="${esc(myViewName)}" oninput="app.setViewName(this.value)">
-    <button class="acc" onclick="app.copyAnswers()">Send these answers (copy link)</button></div>
-    <div class="muted">The name shows in comparisons and Class view. Whoever opens the link can compare their views with these answers.</div>
-    <div id="answersLink" class="muted"></div></div>`;
+// After the headline card: one compact row with the optional name (the name of My view) and Send
+// (thread.js): the answers to this debate, to anyone to compare views, or to a teacher for Class
+// view. With a thread, the thread's payoff at the top holds this row instead.
+function shareAnswersBlock(d) {
+  return `<div class="def share-answers">${sendRow(d, 'Send')}
+    <div class="muted">The name shows with the answers. Whoever opens the link answers the same debate and sees where the views differ.</div></div>`;
 }
 
 // Claims named more than once on the page go by their short handles after the first (claimMention).
@@ -379,8 +377,9 @@ function resultHTML(atlas, route, d) {
   };
   const undecided = new Set(d.claims.filter(c => route.p[c] === 0.5)), order = claimOrder(d), count = set => d.claims.filter(c => set.has(c));
   const acc = count(route.accepted), rej = count(route.rejected);
+  const thread = threadPayoff(route, d);
   return `${debateBack(d, '#/debate/' + d.id)}<h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>
-    ${section('Where this view lands', payoffCard(atlas, route, d))}${nextBlock(atlas, route, d)}${shareAnswersBlock()}${sharedButton()}
+    ${thread}${section('Where this view lands', payoffCard(atlas, route, d))}${nextBlock(atlas, route, d)}${thread ? '' : shareAnswersBlock(d)}${sharedButton()}
     ${section(acc.length ? `Accepted: ${countText(acc.length, 'claim', 'claims')}` : 'Accepted', list(route.accepted, '●', 'a', 'Accepted') || '<div class="muted">none</div>')}
     ${section('Entailed', entailedRows(atlas, newEntailed(atlas, route, d), route, d))}
     ${section(rej.length ? `Rejected: ${rejectCount(route, rej)}` : 'Rejected', list(route.rejected, '○', 'r', 'Rejected') || '<div class="muted">none</div>')}
@@ -390,7 +389,7 @@ function resultHTML(atlas, route, d) {
     ${foldedSection('Compare with a position', positionChips(atlas, d), 'Show the positions')}
     ${seminarBlock(atlas, d)}
     ${relatedBlock(atlas, d, route)}${laterShiftsBlock()}
-    ${section('This debate', `${proseBlock(d.question, 'q')}${debateTools(d)}
+    ${section('This debate', `${proseBlock(d.question, 'q')}${debateTools(d, true, false)}
       <div class="btns"><button onclick="app.ask('${order[order.length - 1]}')">← Previous claim</button></div>`)}`;
 }
 
@@ -436,9 +435,9 @@ function leanBlock(x) {
 
 function claimView(atlas, route, c) {
   const x = atlas.claims[c];
-  const debate = atlas.debates.find(d => d.id === x.home);
+  const debate = atlas.debates.find(d => d.id === x.home), here = ui.debate?.claims.includes(c) ? ui.debate : debate;
   return `<h1 class="k">Claim</h1>${claimHTML(c)}
-    ${credenceBlock(route, c)}${capAlert(atlas, route, c)}${rejectLine(atlas, c)}
+    ${credenceBlock(route, c)}${contestBlock(route, here, c)}${capAlert(atlas, route, c)}${rejectLine(atlas, c)}
     ${reasonsFold(atlas, c, true)}
     <div class="muted">An underlined word opens its definition.</div>
     ${section('Reading from the structure', teleBlock(`<div class="muted">${segsHTML(x.readsSegs)}</div>`))}
@@ -447,6 +446,6 @@ function claimView(atlas, route, c) {
     <div class="muted">"base notions" opens the first-order definition of a statement.</div>
     ${leanBlock(x)}
     ${x.sources ? section('Discussed in', `<div class="muted">${esc(x.sources)}</div>`) : ''}
-    ${section('Debate', `<div class="chips">${debateChip(route, debate)}</div>`)}
+    ${section('Debate', `<div class="chips">${debateChip(route, debate)}</div><div class="btns">${sendButton(debate)}</div>`)}
     <div class="btns"><button onclick="app.back()">Back</button></div>`;
 }

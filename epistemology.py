@@ -50,6 +50,10 @@ CORES = {frozenset(k): v for k, v in [
     ({"EPNONNAT"}, "epistemic naturalism (Quine 1969; Kornblith 2002)"),
     ({"NATONLY"}, "epistemic non-naturalism (Cuneo 2007)"),
 ]}
+# A rival answer with the same drop: the atlas cannot encode a shift of context, so
+# contextualism shows as an also line on the common-sense rows.
+ALSO = {frozenset({"NOBIV"}): ("contextualism: in ordinary contexts we know we are not brains "
+                               "in vats (DeRose 1995; Lewis 1996)",)}
 
 
 if __name__ == "__main__":

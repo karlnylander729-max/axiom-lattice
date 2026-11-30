@@ -70,6 +70,7 @@ CORES = {frozenset(k): v for k, v in [
                                     "(Taylor 1970)"),
     ({"COSMIC", "NOOBJVALUE", "NOGODVALUE"}, "the theistic view: God gives life objective and cosmic "
                                "meaning (Cottingham 2003)"),
+    # Nihilism stays unnamed: a named position needs a sure holder (ENCODING_REVIEW.md).
 ]}
 
 

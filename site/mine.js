@@ -56,7 +56,7 @@ function postItem(x) {
 
 function mineView(c) {
   const none = '<div class="muted">None yet.</div>';
-  return `${back('Atlas', 'app.home()')}<h1 class="k">My concepts</h1>
+  return `${back('Lab', 'app.openLab()')}<h1 class="k">My concepts</h1>
     <div class="muted">New terms and statements for the engine. They stay in this browser and travel in shared links.
       The public atlas does not change.</div>
     ${section('Definitions', c.defs.map(defItem).join('') || none)}
@@ -87,8 +87,13 @@ function postError(c, tokens) {
   return prove(postulatePremises([f]), ['not', f]).proof ? 'The meaning postulates refute this sentence.' : null;
 }
 
+// «Define your own» from a claim (contest.js): the definition becomes this view's reading of the word.
+const contestNote = e => e.contest ? `<div class="alert soft contest-note">Define «${esc(CONTESTED_WORDS[e.contest.k].word)}» with one free variable x,
+  the thing that is «${esc(CONTESTED_WORDS[e.contest.k].word)}». Saved, it becomes this view's reading of the word.</div>` : '';
+
 function defView(e) {
-  return `${back('My concepts', 'app.openMine()')}<h1 class="k">${e.id ? 'Edit' : 'New'} definition</h1>
+  const out = e.contest ? back('Back to the claim', 'app.cancelEdit()') : back('My concepts', 'app.openMine()');
+  return `${out}<h1 class="k">${e.id ? 'Edit' : 'New'} definition</h1>${contestNote(e)}
     <div class="muted">A name for a statement built from the atlas. Example: «hard determinism» :=
       «determinism is true» and not «we could have done otherwise». Other definitions can be used too.
       Base notions work as well. A free variable stays free: «free will» := x is free and x wills … .</div>
@@ -98,7 +103,7 @@ function defView(e) {
       for example «… has agential integrity». Empty: … fits «${esc(e.name.trim() || '<name>')}».</div>
     <input class="search" placeholder="Reading, for example: … has ${esc(e.name.trim() || 'the property')}" aria-label="Reading of the definition" value="${esc(e.reading)}"
       oninput="app.edit.reading = this.value">
-    ${errorLine(e)}${e.warn ? twoPlaceWarning() : saveButtons('app.saveDef()')}`;
+    ${errorLine(e)}${e.warn ? twoPlaceWarning() : e.contest ? contestButtons() : saveButtons('app.saveDef()')}`;
 }
 
 function vocabBlock(text) {
@@ -130,6 +135,9 @@ function linkView(e) {
     ${errorLine(e)}${saveButtons('app.saveLink()')}`;
 }
 
+const contestButtons = () => `<div class="btns"><button class="acc" onclick="app.saveDef()">Save and use as the reading</button>
+  <button onclick="app.cancelEdit()">Cancel</button></div>`;
+
 const defNames = c => c.defs.map(d => d.name);
 
 const TWO_PLACE_NOTE = 'A relation between x and y. Comparisons use one-place definitions; a relation is compared with relations.';
@@ -151,6 +159,7 @@ function readingTemplate(text) {
 
 function defError(c, e) {
   const name = e.name.trim();
+  if (e.contest && c.tree(e.tokens, e.id).free?.length !== 1 && !c.tree(e.tokens, e.id).error) return 'A reading needs exactly one free variable: the thing the word is said of.';
   if (readingTemplate(e.reading) === null) return 'The reading needs one «…» for the thing, and only letters, spaces, hyphens or apostrophes besides.';
   if (!NAME_RE.test(name)) return 'The name needs letters, spaces, hyphens or apostrophes only (at most 60).';
   if (c.defs.some(d => d.id !== e.id && d.name.toLowerCase() === name.toLowerCase())) return 'Another definition has this name.';
@@ -204,7 +213,16 @@ Object.assign(app, {
     const reading = readingTemplate(e.reading);
     const def = { id: e.id || c.newId('Myd'), name: e.name.trim(), tokens: [...e.tokens], ...(reading ? { reading } : {}) };
     c.defs = e.id ? c.defs.map(d => d.id === e.id ? def : d) : [...c.defs, def];
-    app.commit(c);
+    if (!e.contest) return app.commit(c);
+    app.putConcepts(c);
+    app.contestSaved(def.id);
+  },
+
+  // Cancel or back on a form: «Define your own» returns to its claim, the rest to My concepts.
+  cancelEdit() {
+    const back = app.edit?.contest?.back;
+    app.edit = null;
+    return back ? back() : app.openMine();
   },
 
   newAtom() { app.edit = { kind: 'atom', id: null, text: '' }; app.openEdit(); },

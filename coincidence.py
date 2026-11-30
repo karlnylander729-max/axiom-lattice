@@ -54,17 +54,22 @@ LABELS = {frozenset({k}): v for k, v in {
     "STATUECOMPOSITE": "statue and lump without composite objects",
     "MODALDIFFERENCE": "monism: one object, which could not survive squashing (dominant kinds: "
                        "Burke 1994)",
-    "MODALINDISCERNIBLE": "monism: identical things can differ in modal properties",
+    "MODALINDISCERNIBLE": "monism: the indiscernibility of identicals fails for modal properties "
+                          "(one object, but 'could survive squashing' is true of it as lump and "
+                          "false of it as statue)",
     "COUNTERPARTNOTSELF": "monism by counterpart theory: modal predicates differ with the "
                           "description (Lewis 1971)",
     "DERE": "monism, with de re modality not about the object itself (sortal-relative "
             "modality: Gibbard 1975)",
-    "NOCOINCIDENCE": "pluralism: two objects in one place, the statue made of the lump "
-                     "(constitution view: Wiggins 1968; Baker 2000; Fine 2003; or two objects "
-                     "that share a temporal part)",
+    "NOCOINCIDENCE": "pluralism: two objects in one place, the statue made of the lump, or, "
+                     "given temporal parts, two worms that share their present stage "
+                     "(constitution view: Wiggins 1968; Baker 2000; Fine 2003; Thomson 1998; "
+                     "overlapping worms: Lewis 1986)",
     "OVERLAPPINGWORMS": "perdurance with one object: the statue and the lump are one worm",
 }.items()}
 NAME = namer(LABELS)
+# Few defend denying the indiscernibility of identicals for modal properties: a label, not a view.
+UNNAMED = {frozenset({"MODALINDISCERNIBLE"})}
 
 
 if __name__ == "__main__":

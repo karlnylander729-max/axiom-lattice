@@ -56,7 +56,7 @@ LABELS = {frozenset({k}): v for k, v in {
                         "(Bealer 1998; BonJour 1998)",
     "NATURALEMPIRICAL": "naturalism with a priori knowledge",
     "INTUITIONEVIDENCE": "intuitions are not evidence (restrictionism: Alexander & Weinberg "
-                         "2007)",
+                         "2007; Machery 2017)",
     "INTUITIONAPRIORI": "intuitions are evidence but not a priori: philosophy uses ordinary "
                         "judgment (Williamson 2007)",
     "VARIATION": "intuitions about cases are stable across cultures (Nagel 2012; Nagel, "
@@ -72,9 +72,13 @@ CORES = {frozenset(k): v for k, v in [
     ({"INTUITIONAPRIORI"}, "anti-exceptionalism about philosophy (Williamson 2007)"),
     ({"METHODNATURALISM"}, LABELS[frozenset({"METHODNATURALISM"})]),
     ({"NATURALEMPIRICAL"}, "naturalism with a priori knowledge (Goldman 1999; Rey 1998)"),
-    ({"VARIATION"}, "intuitions about cases are stable across cultures (Nagel 2012; Machery 2017)"),
+    ({"VARIATION"}, "intuitions about cases are stable across cultures (Nagel 2012; "
+                   "cf. Machery et al. 2017)"),
     ({"VARIATIONDEFEATS"}, "the expertise defence (Williamson 2011; Ludwig 2007)"),
 ]}
+# Williamson 2007 defends armchair method, so anti-exceptionalism also rejects methodological
+# naturalism (consistent to keep, but not his view).
+REJECTS = {frozenset({"INTUITIONAPRIORI"}): frozenset({"METHODNATURALISM"})}
 
 
 if __name__ == "__main__":

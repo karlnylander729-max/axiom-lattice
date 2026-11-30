@@ -6,7 +6,7 @@
 </head><body>
 <canvas id="map" aria-hidden="true"></canvas>
 <div id="tools"><button id="viewMenu" type="button" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()">View</button>
-<span id="viewItems"><button id="themeToggle" type="button" aria-pressed="false" onclick="toggleTheme()">Light theme</button>
+<span id="viewItems"><label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light (Parchment)</option><option value="dark">Dark</option></select></label>
 <button id="projectorToggle" type="button" aria-pressed="false" onclick="toggleProjector()">Projector mode</button></span>
 <button id="mapToggle" type="button" aria-pressed="true" onclick="toggleMap()">Map</button></div>
 <main id="panel" aria-label="Atlas of arguments"></main>
@@ -42,7 +42,9 @@
 <script src="viewui.js"></script>
 <script src="notions.js"></script>
 <script src="mine.js"></script>
+<script src="contest.js"></script>
 <script src="overview.js"></script>
+<script src="thread.js"></script>
 <script src="classroom.js"></script>
 <script src="progress.js"></script>
 <script src="present.js"></script>

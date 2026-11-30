@@ -29,7 +29,7 @@ REASONS = {
     },
     "EXCLUSION": {
         "for": "Suppose a physical cause is already sufficient, and a different mental cause also acts. Then the effect has two sufficient causes, which is overdetermination.",
-        "against": "Rejecting this claim means rejecting the atlas's reading of 'causes compete': on that reading, the claim follows from the definitions. Whether two sufficient causes amount to genuine overdetermination is a separate step (the claim that two sufficient causes overdetermine in the genuine sense).",
+        "against": "Rejecting this claim means rejecting the atlas's reading of 'sufficient cause': on that reading, the claim follows from the definitions. Whether two sufficient causes amount to genuine overdetermination is a separate step (the claim that two sufficient causes overdetermine in the genuine sense).",
         "read": "Kim 1998, Mind in a Physical World; Bennett 2003, Why the Exclusion Problem Seems Intractable",
     },
     "NOOVER": {
@@ -341,13 +341,13 @@ REASONS = {
     },
     # Continuum hypothesis
     "SETPLURALISM": {
-        "for": "Forcing builds many well-understood models where the continuum hypothesis holds or fails. Set theorists move between them easily.",
+        "for": "The standard axioms of set theory neither prove nor refute the continuum hypothesis (Gödel 1940; Cohen 1963). Forcing builds many well-understood models where it holds or fails, and set theorists move between them easily.",
         "against": "Forcing models may be only countable models inside one universe, not rival universes. So they do not show that many universes are real.",
-        "read": "Hamkins 2012, The Set-Theoretic Multiverse",
+        "read": "Hamkins 2012, The Set-Theoretic Multiverse; Cohen 1963, The Independence of the Continuum Hypothesis",
     },
     "PLURALINDETERMINATE": {
         "for": "Suppose many equally real universes exist, and the hypothesis holds in some and fails in others. Then no one universe fixes its truth value.",
-        "against": "Truth could mean truth in all universes; then the hypothesis is determinately not true. Or truth could mean truth in a preferred universe.",
+        "against": "Truth could mean truth in all universes; then the hypothesis is determinately not true. Or truth could mean truth in a preferred universe. The Lean proof assumes that truth is truth in a universe, with no preferred universe.",
         "read": "Hamkins 2012, The Set-Theoretic Multiverse",
     },
     "SHARPCONCEPT": {
@@ -700,7 +700,7 @@ REASONS = {
     "NOGENESELECTION": {
         "for": "Selection sees only phenotypes: whole bodies that survive and reproduce. A gene has no phenotype of its own apart from the body it helps build.",
         "against": "Outlaw genes, such as meiotic drive genes, spread against the interest of their carriers. In such cases selection acts on the genes themselves.",
-        "read": "Gould 1984, Caring Groups and Selfish Genes; Mayr 1997, The Objects of Selection",
+        "read": "Gould 1980, Caring Groups and Selfish Genes (in The Panda's Thumb); Mayr 1997, The Objects of Selection",
     },
     "OUTLAWGENES": {
         "for": "Meiotic drive genes and selfish genetic elements spread through populations. Yet they lower the fertility of their carriers.",
@@ -761,12 +761,12 @@ REASONS = {
     # Panpsychism
     "NOEMERGENCE": {
         "for": "The intelligibility argument: liquidity can be derived from molecular motion. But experiential properties cannot be derived from non-experiential ones.",
-        "against": "Brute emergence or future physics may explain consciousness from non-conscious things. Life once seemed to need a vital force too.",
-        "read": "Nagel 1979, Panpsychism; G. Strawson 2006, Realistic Monism",
+        "against": "Brute emergence or future physics may explain consciousness from non-conscious things. Life once seemed to need a vital force too. Or basic things may have proto-experiential properties, which are not experiences but give rise to them.",
+        "read": "Nagel 1979, Panpsychism; G. Strawson 2006, Realistic Monism; Chalmers 2015, Panpsychism and Panprotopsychism",
     },
     "PANPSYCHISMARGUMENT": {
         "for": "Suppose wholes have no properties beyond what their parts and relations give. We are conscious wholes, so the parts must have experiential properties.",
-        "against": "Parts might have proto-experiential properties that are not themselves experiences. Then the argument fails to show consciousness in the parts.",
+        "against": "Dualists deny that we are wholly made of fundamental physical things. A soul could be the subject of experience.",
         "read": "Nagel 1979, Panpsychism; G. Strawson 2006, Realistic Monism",
     },
     "MICROCOMBINATION": {

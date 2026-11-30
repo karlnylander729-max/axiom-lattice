@@ -92,9 +92,10 @@ CORES = {frozenset(k): v for k, v in [
     # the anti-skeptical knowledge; the atoms do not yet tell them apart.
     ({"JTB", "NOFALSELEMMA", "KMENTAL", "KCLOSURE"}, "the sensitivity analysis (Nozick 1981)"),
     ({"JTB", "NOFALSELEMMA", "KMENTAL", "NOBIV"}, (
-        "reliabilism about knowledge (Goldman 1976; Goldman 1979)",
+        "reliabilism about knowledge (Goldman 1976; Armstrong 1973)",
         "the safety analysis (Sosa 1999; Pritchard 2005)",
-        "virtue epistemology (Zagzebski 1996)")),
+        "virtue epistemology (Zagzebski 1996)",
+        "the defeasibility analysis (Lehrer & Paxson 1969)")),
     ({"FALLIBLE", "KMENTAL"}, "infallibilism (Dutant 2016)"),
     ({"JTB", "NOFALSELEMMA", "ANALYSABLE"}, "knowledge first: knowledge has no analysis "
                                            "(Williamson 2000)"),

@@ -64,6 +64,7 @@ structure Model where
   persists : Obj → Prop          -- it goes on existing
   th : Theism.Model
   perceives : th.Being → Obj → Prop
+  creature : th.Being → Prop     -- the being is a creature
   ie : Prop                      -- Ie, owned by AuditScience
   qc : Prop                      -- passing hard tests gives a reason to prefer a theory
   xe : Prop                     -- our experiences alone favour not-BIV over BIV
@@ -117,8 +118,9 @@ def Dr (m : Model) : Prop := m.dr
 def Xo (m : Model) : Prop := m.xo
 def Oo (m : Model) : Prop := m.mindIndep
 def Up (m : Model) : Prop := ∃ o, m.unperceived o ∧ m.persists o
+/-- Some mind that is not a creature perceives every object that no creature perceives. -/
 def Yp (m : Model) : Prop :=
-  ∃ g, Theism.IsGod m.th g m.th.C.actual ∧ ∀ o, m.unperceived o → m.perceives g o
+  ∃ g, ¬ m.creature g ∧ ∀ o, m.unperceived o → m.perceives g o
 
 def Y (m : Model) : Prop := Theism.Y m.th
 def Jn (m : Model) : Prop := Skeptic.Jn m.sk
@@ -140,9 +142,6 @@ theorem NOBASIC (m : Model) : Hr m ∧ Ob m → ¬ Fo m := by
   refine hn ⟨b', fun e => ?_, hrb⟩
   subst e
   exact m.reason_irrefl b' hrb
-
-theorem PERCEIVERISGOD (m : Model) : Yp m → Y m :=
-  fun ⟨g, hg, _⟩ => ⟨g, hg⟩
 
 theorem EVIDENCENOTRUST (m : Model) : Ee m → ¬ Xt m :=
   Evidentialism.EVIDENCENOTRUST m.ev
@@ -268,6 +267,7 @@ def base : Model where
   persists := fun _ => False
   th := th0
   perceives := fun _ _ => False
+  creature := fun _ => False
   ie := False
   qc := False
   xe := False
@@ -296,11 +296,6 @@ theorem rlBase : Rl base := fun _ => ⟨False.elim, fun ⟨_, h⟩ => h⟩
 theorem NOBASIC_atoms : (∃ m : Model, Fo m) ∧ (∃ m : Model, Hr m) ∧ (∃ m : Model, Ob m) :=
   ⟨⟨mJ, true, trivial, fun ⟨_, _, h⟩ => h⟩, ⟨base, fun _ h => h.elim⟩, ⟨base, fun _ _ h => h.elim⟩⟩
 
-/-- Berkeley's world: God exists and perceives every object no one else perceives. -/
-def berkeley : Model := { base with th := Theism.full, perceives := fun _ _ => True }
-
-theorem PERCEIVERISGOD_atoms : (∃ m : Model, Y m) ∧ (∃ m : Model, Yp m) :=
-  ⟨⟨berkeley, (), Theism.fullGod _⟩, ⟨berkeley, (), Theism.fullGod _, fun _ _ => trivial⟩⟩
 theorem notRlJ : ¬ Rl mJ := fun hr => ((hr true).1 trivial).2
 
 /-! ### Independent -/
@@ -485,7 +480,14 @@ theorem PERCEIVEDBYGOD_can : ∃ m : Model, ¬Oo m ∧ Up m → Yp m :=
   ⟨base, fun ⟨_, _, _, h⟩ => h.elim⟩
 theorem PERCEIVEDBYGOD_cannot : ∃ m : Model, ¬(¬Oo m ∧ Up m → Yp m) :=
   ⟨{ base with persists := fun _ => True },
-   fun h => let ⟨_, ⟨he, _⟩, _⟩ := h ⟨id, (), trivial, trivial⟩; he⟩
+   fun h => let ⟨_, _, hp⟩ := h ⟨id, (), trivial, trivial⟩; hp () trivial⟩
+
+theorem PERCEIVERISGOD_can : ∃ m : Model, Yp m → Y m :=
+  ⟨base, fun ⟨_, _, hp⟩ => (hp () trivial).elim⟩
+/-- A mind that is no creature perceives every unperceived object, and there is no God. -/
+theorem PERCEIVERISGOD_cannot : ∃ m : Model, ¬(Yp m → Y m) :=
+  ⟨{ base with perceives := fun _ _ => True },
+   fun h => let ⟨_, he, _⟩ := h ⟨(), id, fun _ _ => trivial⟩; he⟩
 
 end AEKnow
 

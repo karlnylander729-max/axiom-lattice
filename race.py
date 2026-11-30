@@ -19,8 +19,7 @@ AXIOMS = [
           "that is what 'race' means.", "Ro → Re", lambda w: not w["Ro"] or w["Re"],
           sources="Appiah 1996",
           proof="lean/AuditSocial.lean: Race.SOCIALESSENCE"),
-    Axiom("NOESSENCE", "No racial essences exist: most human genetic variation lies within "
-          "races, not between them.", "¬Re", lambda w: not w["Re"],
+    Axiom("NOESSENCE", "No racial essences exist.", "¬Re", lambda w: not w["Re"],
           sources="Lewontin 1972; Appiah 1996"),
     Axiom("CLUSTERS", "Genetic clustering methods sort humans into a few populations by continent "
           "of ancestry, which match common racial divisions.", "Gc", lambda w: w["Gc"],

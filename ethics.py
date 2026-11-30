@@ -36,7 +36,7 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "ACTCONS": "non-consequentialism (Kant 1785; Ross 1930)",
+    "ACTCONS": "act consequentialism is false (non-consequentialism: Kant 1785; Ross 1930; rule consequentialism: Hooker 2000)",
     "DEMAND": "act consequentialism is undemanding in practice",
     "NODEMAND": "morality is very demanding (Singer 1972; Kagan 1989)",
     "FOOTBRIDGE": "act consequentialism forbids pushing",
@@ -56,7 +56,10 @@ CORES = {frozenset(k): v for k, v in [
     # verdict, but they did not state it, so they are "see".
     ({"CONSTRAINTS", "NOPUSH"}, "act consequentialism: pushing is permissible (Greene 2013; see "
      "Sidgwick 1907; see Smart 1973)"),
-    ({"ACTCONS"}, "non-consequentialism (Kant 1785; Ross 1930)"),
+    # Rule consequentialism (Hooker 2000) also rejects act consequentialism, accepts
+    # constraints and forbids pushing: it lands on this drop set too.
+    ({"ACTCONS"}, "act consequentialism is false (non-consequentialism: Kant 1785; Ross 1930; "
+                  "rule consequentialism: Hooker 2000)"),
     ({"CONSTRAINTS", "FOOTBRIDGE"}, "act consequentialism: pushing is wrong once its side "
      "effects count"),
     ({"CONSTRNOTAC", "FOOTBRIDGE"}, "consequentializing: constraints inside the ranking of "

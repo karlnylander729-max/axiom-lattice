@@ -81,8 +81,11 @@ MODIFIERS = {
 NAME = namer(LABELS, MODIFIERS)
 # Named views, keyed by the axioms they drop: one per answer on computers, then on fish.
 CORES = {frozenset(k): v for k, v in [
-    ({"BIOLOGICALVIEW", "IIT"}, "strong AI (Searle 1980; Chalmers 1996)"),
-    ({"ORGANIZATIONALINVARIANCE"}, "biological naturalism (Searle 1992)"),
+    ({"BIOLOGICALVIEW", "IIT"}, "strong AI (Chalmers 1996; Dennett 1991)"),
+    # Two rival views share this drop set (they disagree on what besides function matters).
+    ({"ORGANIZATIONALINVARIANCE"}, "consciousness depends on physical make-up, not functional "
+                                   "organization (biological naturalism: Searle 1992; integrated "
+                                   "information theory: Tononi 2004; Tononi & Koch 2015)"),
     ({"BRAINSIMULATION"}, "the brain's working cannot be computed (Penrose 1989; Penrose 1994)"),
     ({"CORTEX"}, "the subcortical view of consciousness (Merker 2007)"),
     ({"ANALOGY"}, "fish do not feel pain (Key 2016)"),

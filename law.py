@@ -83,6 +83,10 @@ NAME = namer(LABELS, MODIFIERS)
 # answer it; Hart 1994 (Postscript), Coleman 2001 and Shapiro 2011 reply to it.
 CORES = {frozenset(k): v for k, v in [
     ({"POSITIVISM", "LEXINIUSTA", "AUTHORITYSOURCES"}, "law as integrity (Dworkin 1986)"),
+    # Augustine, De libero arbitrio I.5; Aquinas, Summa Theologiae I-II q. 96 a. 4 ("cf.": he
+    # calls an unjust law "a perversion of law"). Moral principles bind judges, and law claims
+    # authority, so the argument from authority goes.
+    ({"POSITIVISM", "UNJUSTLAWS", "AUTHORITYSOURCES"}, "strict natural law: no unjust rule is law (Augustine c. 395; cf. Aquinas c. 1270)"),
     ({"POSITIVISM", "LEXINIUSTA", "PRINCIPLES"}, "the argument from injustice: extreme injustice "
                                                  "is not law (Radbruch 1946; Alexy 2002)"),
     ({"PRINCIPLES", "RADBRUCH", "LEXINIUSTA", "DISAGREENOTSOCIAL"},

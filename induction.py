@@ -37,8 +37,10 @@ AXIOMS = [
 LABELS = {frozenset({k}): v for k, v in {
     "INDUCTIONJ": "induction is not justified",
     "NEEDSNONCIRC": "induction needs no non-circular justification (rule-circular or reliabilist: "
-                    "Braithwaite 1953; Van Cleve 1984; dissolution: P. F. Strawson 1952)",
-    "NOINDJUST": "an a priori justification exists (BonJour 1998)",
+                    "Braithwaite 1953; Van Cleve 1984; dissolution: P. F. Strawson 1952; "
+                    "Goodman 1955)",
+    "NOINDJUST": "a non-circular justification exists (a priori: BonJour 1998; pragmatic "
+                 "vindication: Reichenbach 1938)",
     "IBEIND": "explanation without induction",
     "IBE": "inference to the best explanation is not a rational rule (van Fraassen 1989)",
     "CORROBORATION": "passing tests gives no reason to prefer a theory",

@@ -31,7 +31,7 @@ AXIOMS = [
     Axiom("LOGICNOEXISTENCE", 'Logic alone does not prove that infinitely many things exist.', "¬Lo",
           lambda w: not w["Lo"],
           sources="Russell 1919, ch. 13; Boolos 1997"),
-    Axiom("FORMALISM", 'Mathematics is a game played with symbols by rules, and its statements are not about anything. Not every mathematical object is a set, and mathematics is not about structures.', "Fg ∧ ¬Nt ∧ ¬Us",
+    Axiom("FORMALISM", "Mathematics is a game played with symbols by rules, and its statements are not about anything: numbers are not sets, and mathematics is not about structures.", "Fg ∧ ¬Nt ∧ ¬Us",
           lambda w: w["Fg"] and not w["Nt"] and not w["Us"],
           sources="Heine 1872; Thomae 1898 (game formalism, as attacked by Frege 1903); "
                   "cf. Hilbert 1926 (for the ideal part); cf. Curry 1951",
@@ -106,8 +106,8 @@ LABELS |= {frozenset(k): v for k, v in [
     ({"FORMALISM", "INTUITIONISM", "STRUCTURALISM", "NOFACT"},
      "set-theoretic reduction: a fact fixes which sets the numbers are"),
     ({"LOGICNOEXISTENCE", "FORMALISM", "INTUITIONISM", "SETFOUNDATION", "STRUCTURALISM"},
-     "neo-logicism: numbers are logical objects that abstraction introduces "
-     "(C. Wright 1983; Hale & Wright 2001)"),
+     "logicism: arithmetic is logic, and numbers are logical objects (Frege 1884; "
+     "neo-logicism: C. Wright 1983; Hale & Wright 2001)"),
 ]}
 NAME = namer(LABELS)
 # Named doctrines that also reject logicism, keyed by the axioms they drop.

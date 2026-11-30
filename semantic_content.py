@@ -44,8 +44,9 @@ LABELS = {frozenset({k}): v for k, v in {
     "SEMANTICVIEWS": "many sentences express no complete proposition (propositional radicals: "
                      "Bach 1994)",
     "CONTEXTSHIFT": "minimalism: the cases do not shift truth (Borg 2004)",
-    "SHIFTCONTENT": "minimalism with speech-act pluralism: what is said differs, semantic content "
-                    "does not (Cappelen & Lepore 2005)",
+    "SHIFTCONTENT": "semantic content stays fixed: what is said differs with context, or only "
+                    "the truth value does (speech-act pluralism: Cappelen & Lepore 2005; "
+                    "nonindexical contextualism: MacFarlane 2009)",
     "INSTABILITY": "moderate contextualism: the arguments work only for some expressions "
                    "(Stanley 2000; King & Stanley 2005)",
     "COMMUNICATION": "radical contextualism: communication needs only similar content (Travis "

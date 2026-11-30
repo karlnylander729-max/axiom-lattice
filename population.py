@@ -57,6 +57,8 @@ NAME = namer(LABELS)
 CORES = {frozenset(k): v for k, v in [
     ({"PERSONAFFECT", "NOREPUGNANT"}, "the total view (Sidgwick 1907; Tännsjö 2002; Huemer 2008)"),
     ({"PERSONAFFECT", "NOOTHER"}, "the average or critical-level view (Blackorby, Bossert & Donaldson 2005)"),
+    ({"PERSONAFFECT", "AXIOLOGYTRADEOFF"}, "the theorem's assumptions fail: 'better than' is not "
+                                           "transitive or not complete (Temkin 2012; Parfit 2016)"),
     # Person-affecting views: the non-identity answer and the theory of right action.
     ({"IMPERSONAL", "WRONGCHOICE"}, "narrow person-affecting consequentialism (Narveson 1967; "
                                     "Roberts 1998)"),

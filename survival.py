@@ -99,7 +99,8 @@ CORES = {frozenset(k): v for k, v in [
     ({"PSYCH", "GRADUAL"}, "animalism (Olson 1997)"),
     ({"PSYCH", "UPLOADCONSCIOUS"}, "animalism and biological naturalism (Olson 1997; Searle 1992)"),
     ({"ANIMAL"}, "psychological continuity view (Locke 1694; Parfit 1984)"),
-    ({"REPLICACONTINUOUS"}, "narrow psychological criterion: continuity needs its ordinary cause (Parfit 1984)"),
+    # Parfit 1984 (ch. 10) names the narrow criterion but holds the wide one (any cause): not a holder.
+    ({"REPLICACONTINUOUS"}, "narrow psychological criterion: continuity needs its ordinary cause (see Unger 1990)"),
     ({"DUPLICATION"}, "closest-continuer view (Nozick 1981)"),
     ({"UPLOADCONSCIOUS"}, "biological naturalism (Searle 1992)"),
     # Chalmers 2010 is optimistic about gradual uploading and undecided about destructive uploading: "see".

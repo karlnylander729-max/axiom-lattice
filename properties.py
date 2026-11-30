@@ -82,8 +82,20 @@ LABELS = {
     frozenset({"CLASSLIKENESS", "CLASSPOSSIBLE"}): "class nominalism over actual things: classes "
                                                    "need not separate properties with the same "
                                                    "actual instances",
+    # Resemblance nominalism keeps CLASSLIKENESS, denies that resemblance is a universal and
+    # uses possible things for coextensive properties: a variant of trope theory's drop
+    # (REJECTS below), since {RESEMBLANCEREGRESS} alone is already consistent.
+    frozenset({"RESEMBLANCEREGRESS", "ACTUALISM"}): "resemblance nominalism: properties are classes "
+                                                    "of resembling actual and possible things, and "
+                                                    "resemblance is no universal (Rodriguez-Pereyra "
+                                                    "2002)",
 }
 NAME = namer(LABELS)
+# Claims the holders of a named view reject although keeping them is consistent; a key that
+# holds its extras is a variant core (export.variant_drops).
+REJECTS = {frozenset(k): frozenset(v) for k, v in [
+    ({"RESEMBLANCEREGRESS", "ACTUALISM"}, {"ACTUALISM"}),
+]}
 
 
 if __name__ == "__main__":

@@ -227,6 +227,15 @@ function partsBlock(d, c) {
     <div class="muted small if-hint">${esc(IF_HINT)}</div>`;
 }
 
+// A claim that no position of debate d drops (d.links): a muted note with the debate where it can
+// bite, linked to that debate's overview; '' for other claims.
+function linkNote(atlas, d, c) {
+  const x = d.links?.[c], to = x && atlas.debates.find(e => e.id === x.debate);
+  if (!to) return '';
+  const where = pageLink(`#/overview/${to.id}`, `app.openOverview('${to.id}')`, esc(quoted(to.title)));
+  return `<div class="muted small link-note">Link to ${where}: ${esc(x.text)}</div>`;
+}
+
 // Whether claim x is already on the side of answer p: rejected for DROP, accepted for 0.9.
 const partSide = (route, x, p) => p === DROP ? route.p[x] < 0.5 : route.p[x] > 0.5;
 
@@ -448,7 +457,7 @@ function relatedDebates(atlas, d) {
 function relatedBlock(atlas, d, route) {
   const list = relatedDebates(atlas, d).map(x => debateChip(route, x.d)).join('');
   return section('Related debates', list && `<div class="muted">Debates that share basic statements with this one.</div>
-    <div class="chips">${list}</div>`);
+    <div class="chips related">${list}</div>`);
 }
 
 // Home search: debates, glossary terms, positions, claims and base notions that match q
@@ -565,29 +574,15 @@ function questionCards(atlas, route) {
   return HUBS.map(([key, q, ids]) => [key, q, hubDebates(atlas, ids)]).filter(([, , ds]) => ds.length).map(card).join('');
 }
 
-// Tools for building statements and concepts, folded away on the home page. The heading stands
-// before the fold: a heading inside a summary is hidden from some screen readers (VoiceOver).
-function advancedBlock() {
-  return `<h2 class="k advanced-head">Advanced</h2><details class="advanced"><summary>Show the advanced tools</summary>
-    ${section('Build a statement', `<div class="btns"><button onclick="app.openBuilder()">Build a statement</button></div>
-      <div class="muted">Join basic statements into a new one, and see what follows. Proofs where the site finds them, small-example checks otherwise.</div>`, 3)}
-    ${section('Basic words (base notions)', `<div class="btns"><button onclick="app.openNotions()">Basic words (base notions)</button>
-      <button onclick="app.openContested()">Disputed ideas</button>
-      <button onclick="app.openPostulates()">Rules of meaning</button></div>
-      <div class="muted">Base notions are the words the atlas leaves undefined, such as «x is free».
-        Basic statements are built from them. A disputed idea has competing definitions.
-        Rules of meaning fix how base notions relate.</div>`, 3)}
-    ${section('Concepts', `<div class="btns"><button onclick="app.openMine()">My concepts</button></div>
-      <div class="muted">${countText(concepts.defs.length, 'definition', 'definitions')} · ${countText(concepts.atoms.length, 'basic concept', 'basic concepts')}. New terms and statements stay in this browser.</div>`, 3)}
-    ${mapLegend()}</details>`;
-}
+// The foot of the home page: the link to the Lab (notions.js labView), off the main path.
+const labLink = () => `<footer class="foot muted">${pageLink('#/lab', 'app.openLab()', 'Lab')}: build statements, concepts and postulates.</footer>`;
 
 // The teacher's workflow on the home page, folded closed under its heading: four steps, then a 45-minute lesson plan.
 function lessonBox() {
   return `<div class="def lesson"><h3 class="k">Run a lesson</h3><details class="folded"><summary>Show the steps and a lesson plan</summary><ol class="steps">
-    <li>Open a debate. Press «Link to this debate (no answers)» and send the link to the class.</li>
+    <li>Open a debate. Press «Send» and send the link to the class.</li>
     <li>The students answer the claims of the debate.</li>
-    <li>On the result page, each student types a name and presses «Send these answers (copy link)». The students send their links back.</li>
+    <li>On the result page, each student types a name and presses «Send». The students send their links back.</li>
     <li>Paste the links into Class view.</li></ol>
     <div class="muted">A 45-minute lesson:</div><ul class="plan">
     <li>5 minutes: show the debate's overview. Read out one of its questions for discussion.</li>
@@ -624,23 +619,31 @@ function homeView(atlas, route) {
       <div class="muted">Paste the shared links of a class. The class view shows the votes, the claims with the most disagreement and the positions reached.</div>
       ${lessonBox()}`)}
 
-    ${advancedBlock()}`;
+    ${mapLegend()}${labLink()}`;
 }
 
-// What the colours of the map mean (collapsible). Matches dotStyle in draw.js.
+// What the colours of the map mean (collapsible). Matches debateHex and dotStyle in draw.js.
 function mapLegend() {
   const dot = (color, ring) => `<span class="dot" style="${ring ? `border: 2px solid ${color}` : `background: ${color}`}"></span>`;
+  const hexMark = (fill, ring) => `<span class="hexmark" style="background: ${ring || fill}"><span${fill ? ` style="background: ${fill}"` : ' class="hole"'}></span></span>`;
   const item = (d, text) => `<div class="row"><span class="m">${d}</span><span>${text}</span></div>`;
+  const dark = document.body.classList.contains('light') ? 'Black' : 'White';
   return `<details class="legend"><summary class="muted">Map legend</summary>
-    ${item(dot(COLORS.gold), 'Gold dot: an accepted claim. Brighter means more confident.')}
-    ${item(dot(COLORS.red, true), 'Red ring: a rejected claim.')}
-    ${item(dot(COLORS.excluded, true), 'Dark red ring: not answered, but the answers so far rule it out.')}
+    <div class="muted">Each hexagon is a debate; each coloured region is a field. Zoom in to see a debate's claims on its walls.</div>
+    ${item(hexMark(PAL.fog), 'Small pale hexagon: a debate not opened yet.')}
+    ${item(hexMark(PAL.me), 'Filled hexagon: a debate with answers (a lamp). Paler: opened, no answers yet.')}
+    ${item(hexMark(PAL.start), 'Green hexagon: the suggested start.')}
+    ${item(hexMark(null, PAL.friend), 'Outlined hexagon: a debate the other view in a comparison or thread answered.')}
+    ${item(hexMark(null, PAL.crimson), 'Crimson hexagon: after a comparison, a debate where the two views split.')}
+    ${item(dot(COLORS.gold), 'Filled dot: an accepted claim. Stronger means more confident.')}
+    ${item(dot(COLORS.red, true), 'Dark ring: a rejected claim.')}
+    ${item(dot(COLORS.excluded, true), 'Pale ring: not answered, but the answers so far rule it out.')}
     ${item(dot(COLORS.grey, true), 'Grey ring: answered as undecided.')}
-    ${item(dot(COLORS.dim), 'Grey dot: not answered yet.')}
-    ${item(dot(INK.now, true), `${document.body.classList.contains('light') ? 'Black' : 'White'} ring: the claim asked now.`)}
-    ${item(dot(COLORS.blue, true), 'Blue ring: the claim open in the panel.')}
-    ${item(`<span style="color: ${COLORS.red}">━</span>`, 'Red lines: claims that clash.')}
-    <div class="muted">In a comparison: ${document.body.classList.contains('light') ? 'black' : 'white'} = both views accept, gold = only this view, blue = only the other view.</div></details>`;
+    ${item(dot(COLORS.dim), 'Small dot: not answered yet.')}
+    ${item(dot(INK.now, true), `${dark} ring: the claim asked now.`)}
+    ${item(dot(COLORS.blue, true), 'Teal or blue ring: the claim open in the panel.')}
+    ${item('<span aria-hidden="true">╌</span>', 'Dashed lines: claims that clash.')}
+    <div class="muted">In a comparison: ${dark.toLowerCase()} = both views accept, this view's colour = only this view, the other colour = only the other view.</div></details>`;
 }
 
 // The name of a page a debate was opened from ({path, query}, app.js app.from): «Search results»,
@@ -944,14 +947,14 @@ function questionView(atlas, route, d, c) {
   const prev = i > 0 ? `<button onclick="app.ask('${order[i - 1]}')">← Previous claim</button>` : '';
   const now = route.decided(c) ? `<div class="muted">Answered: ${answerWord(route, c)}. A new answer replaces it.</div>` : '';
   return `${noticeBlock(atlas, route)}${debateBack(d, '#/debate/' + d.id)}
-    <h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>${debateTools(d)}
+    <h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>${threadHeader(route, d)}${debateTools(d)}
     ${i === 0 ? proseBlock(d.question, 'q') + proseBlock(d.summary, 'muted') : debateQuestionFold(d)}
     <div class="muted claim-count">Claim ${i + 1} of ${d.claims.length}</div>
-    ${claimHTML(c)}${now}${capAlert(atlas, route, c)}
+    ${claimHTML(c)}${linkNote(atlas, d, c)}${now}${capAlert(atlas, route, c)}
     ${reasonsFold(atlas, c)}
     <div class="btns wrap">${levelButtons(p => `app.answer(${p})`, c)}
       <button onclick="app.showClaim('${c}')">More about this claim</button></div>
-    ${partsBlock(d, c)}${LEVEL_NOTE}
+    ${partsBlock(d, c)}${LEVEL_NOTE}${contestBlock(route, d, c)}
     ${details(section('Built from', builtFrom(atlas, c)) + rejectLine(atlas, c), 'How this claim is built', 'How this claim is built: ' + claimText(c))}
     <div class="btns">${prev}${route.decided(c) ? '<button onclick="app.next()">Keep this answer</button>' : ''}</div>
     ${midwayCard(atlas, route, d)}

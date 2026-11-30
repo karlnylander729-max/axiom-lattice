@@ -43,26 +43,27 @@ AXIOMS = [
 
 # Core views, keyed by the axioms they drop; modifiers for other drops.
 LABELS = {
-    frozenset({"DOMINANCE"}): "one box: evidential theory of rational choice (Ahmed 2014)",
-    frozenset({"DOMINANCETWOBOX"}): "one box: the choice can affect what the boxes hold (backtracking: Horgan 1981)",
-    frozenset({"RELIABLEPREDICTOR"}): "the case is impossible: no predictor of such choices is "
-                                      "reliable",
+    frozenset({"DOMINANCE"}): "one box: causal dominance is not what counts (evidential theory: "
+                              "Ahmed 2014; backtracking counterfactuals: Horgan 1981)",
+    frozenset({"DOMINANCETWOBOX"}): "dominance, yet it does not favour two boxes here",
+    frozenset({"RELIABLEPREDICTOR"}): "the case is ill-posed: no predictor of such choices can be "
+                                      "known to be reliable (Levi 1975)",
     frozenset({"EVIDENTIALTHEORY"}): "two boxes: causal theory of rational choice (Gibbard & "
                                      "Harper 1978; Lewis 1981; Joyce 1999)",
-    frozenset({"EVIDENTIALONEBOX"}): "two boxes, even on the evidential theory: the tickle "
-                                     "defence (Eells 1982)",
+    frozenset({"EVIDENTIALONEBOX"}): "two boxes, even on the evidential theory (tickle defence: Eells 1982; ratifiability: Jeffrey 1983)",
 }
 MODIFIERS = {
     "RICHERCHOICE": "the predictor rewards irrationality (Lewis 1981)",
     "RICHERONEBOX": "riches here are not tied to the choice",
 }
 NAME = namer(LABELS, MODIFIERS)
+# Rejecting DOMINANCETWOBOX rejects a definition (the claim is proved from them); no holder.
+UNNAMED = {frozenset({"DOMINANCETWOBOX"})}
 # Recognised views, keyed by the axioms they drop; a position joins the cores it is made of.
 CORES = {frozenset(k): v for k, v in [
     ({"EVIDENTIALTHEORY"}, "two boxes: causal theory of rational choice (Gibbard & Harper 1978; "
                            "Lewis 1981; Joyce 1999)"),
-    ({"EVIDENTIALONEBOX"}, "two boxes, even on the evidential theory: the tickle defence "
-                           "(Eells 1982)"),
+    ({"EVIDENTIALONEBOX"}, "two boxes, even on the evidential theory (tickle defence: Eells 1982; ratifiability: Jeffrey 1983)"),
     ({"RICHERCHOICE"}, "the predictor rewards irrationality (Lewis 1981)"),
 ]}
 

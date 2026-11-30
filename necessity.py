@@ -63,6 +63,9 @@ LABELS = {frozenset({k}): v for k, v in {
     "NECESSITYGOVERNS": "causes necessitate their effects, yet laws only summarize what happens",
     "NECESSITYINDUCTION": "known necessary connections that leave induction unjustified",
 }.items()}
+# KNOWNEEDSIDEA is proven and has no holder who rejects the inference: the label stays a label.
+# The relative-idea reading (G. Strawson 1989) is on the KNOWABLENECESSITY drop.
+UNNAMED = {frozenset({"KNOWNEEDSIDEA"})}
 NAME = namer(LABELS)
 
 

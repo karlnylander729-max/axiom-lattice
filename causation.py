@@ -1,7 +1,7 @@
 """Causation cluster: the exclusion principle, difference-making, simple dependence,
 transfer, and preemption.
 
-PRODUCTION (id kept) is the exclusion principle: causes compete, so beside a
+PRODUCTION (id kept) is the step of the exclusion argument that beside a
 sufficient cause another cause can only be a second sufficient cause (Kim). Kim's
 own wording, "no effect has two distinct sufficient causes unless it is
 overdetermined", is GENUINEOVER in mind.py (O → Od); this claim is the step that
@@ -24,8 +24,8 @@ from report import namer, report_cluster
 
 ATOMS = atoms("Pr", "Ww", "Cf", "Pe", "Th")
 
-PRODUCTION = Axiom("PRODUCTION", "Causes compete: if an effect has a sufficient cause, every "
-                   "other cause of it is also a sufficient cause of it (the exclusion principle).",
+PRODUCTION = Axiom("PRODUCTION", "If an effect has a sufficient cause, every other cause of it is "
+                   "also a sufficient cause of it.",
                    "Pr", lambda w: w["Pr"],
                    sources="Kim 1998; Kim 2005")
 
@@ -76,15 +76,20 @@ LABELS = {frozenset({k}): v for k, v in {
 }.items()}
 NAME = namer(LABELS)
 
-# Familiar views: exclusion (Kim keeps PRODUCTION and drops NOCOMPETE, whatever his account of
-# preemption and transfer), the difference-making views, then the process theory.
+# Familiar views: exclusion with difference-making causes (keeps PRODUCTION and drops
+# NOCOMPETE, whatever its account of preemption and transfer); production and exclusion (Kim 2005,
+# ch. 2: exclusion uses causation as production, not dependence), the maximal drop
+# {DIFFMAKING, SIMPLEDEP}; the difference-making views; then the process theory, a variant of
+# production that also rejects PRODUCTION (REJECTS).
 CORES = {frozenset(k): v for k, v in [
-    ({"NOCOMPETE"}, "exclusion: causes compete (Kim 1998; Kim 2005)"),
+    ({"NOCOMPETE"}, "exclusion with difference-making causes: causes compete (cf. Kim 1998)"),
+    ({"DIFFMAKING", "SIMPLEDEP"}, "production and exclusion: causation is production, not "
+                                  "difference-making, and causes compete (Kim 2005)"),
     ({"SIMPLEDEP", "PRODUCTION", "TRANSFER"}, "interventionist difference-making: not simple "
                                               "dependence (Woodward 2003; Hitchcock 2001)"),
     ({"PREEMPTION", "PRODUCTION", "TRANSFER"}, "causation as influence (Lewis 2000)"),
-    ({"DIFFMAKING", "SIMPLEDEP"}, "process theory: causation is a physical process, not "
-                                  "difference-making (Salmon 1984; Dowe 2000)"),
+    ({"DIFFMAKING", "SIMPLEDEP", "PRODUCTION"}, "process theory: causation is a physical process, "
+                                                "not difference-making (Salmon 1984; Dowe 2000)"),
 ]}
 
 # Claims the holders of a named view reject although keeping them is consistent.
@@ -93,11 +98,12 @@ REJECTS = {frozenset(k): frozenset(v) for k, v in [
     # whether-dependence, is the analysis.
     ({"PREEMPTION", "PRODUCTION", "TRANSFER"}, {"SIMPLEDEP"}),
     # Salmon 1984, Dowe 2000: two overdetermining processes both transmit a conserved
-    # quantity, so both are causes; process theorists deny the exclusion principle.
-    ({"DIFFMAKING", "SIMPLEDEP"}, {"PRODUCTION"}),
+    # quantity, so both are causes; process theorists deny the exclusion principle. The key
+    # holds its extra, so this is a variant core: production and exclusion keeps its position.
+    ({"DIFFMAKING", "SIMPLEDEP", "PRODUCTION"}, {"PRODUCTION"}),
 ]}
 
-# Second choices of the exclusion view (Kim takes no stand on them in the atlas's terms), shown
+# Second choices of exclusion with difference-making causes (it takes no stand on them), shown
 # as side lines; the first of each pair gives the main form.
 SIDE = {frozenset(k): v for k, v in [
     ({"SIMPLEDEP"}, "causation is not simple dependence"),

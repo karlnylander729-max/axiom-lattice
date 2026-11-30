@@ -40,7 +40,7 @@ AXIOMS = [
           proof="lean/AuditScience.lean: SciSelection.BOOKKEEPING"),
     Axiom("NOGENESELECTION", "Natural selection never acts on genes.", "¬Gj",
           lambda w: not w["Gj"],
-          sources="Gould 1984; Mayr 1997"),
+          sources="Gould 1980; Mayr 1997"),
     Axiom("OUTLAWGENES", "Some genes spread while they lower the survival and reproduction of the "
           "organisms that carry them.", "Ox", lambda w: w["Ox"],
           sources="Burt & Trivers 2006"),
@@ -80,7 +80,7 @@ CORES = {frozenset(k): v for k, v in [
     ({"GENECONTEXT", "NOGENESELECTION"}, "the gene's-eye view: gene effects do not depend on "
                                          "context"),
     ({"OUTLAWSELECTION", "REPLICATORS"}, "the organism view: selection acts on organisms, never "
-                                         "on genes (Mayr 1997; Gould 1984)"),
+                                         "on genes (Mayr 1997; Gould 1980)"),
     ({"NOGENESELECTION", "REPLICATORS"}, "multilevel selection: selection acts on genes, on "
                                          "organisms and on groups (Sober & Wilson 1998; Okasha "
                                          "2006; see Hull 1980)"),

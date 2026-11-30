@@ -482,13 +482,13 @@ REASONS = {
     },
     "EXPLAIN": {
         "for": "By chance, a universe that allows life is very improbable. Improbable coincidences need explanation. A royal flush in every hand of cards would need one too.",
-        "against": "Observation selection effect: observers can only find a universe that allows life. So finding one needs no further explanation. Or the constants are a brute fact: every explanation stops somewhere.",
-        "read": "Leslie 1989, Universes; White 2000, Fine-Tuning and Multiple Universes; Sober 2003, The Design Argument",
+        "against": "Observation selection effect: observers can only find a universe that allows life. So finding one needs no further explanation. Or the constants are a brute fact: every explanation stops somewhere. Also, a multiverse may not explain why this universe is fine-tuned (the inverse gambler's fallacy).",
+        "read": "Leslie 1989, Universes; Hacking 1987, The Inverse Gambler's Fallacy; White 2000, Fine-Tuning and Multiple Universes; Sober 2003, The Design Argument",
     },
     "NOMULTIVERSE": {
-        "for": "No direct evidence of other universes exists. The inverse gambler's fallacy also shows a problem. A multiverse does not explain why this universe is fine-tuned.",
+        "for": "No direct evidence of other universes exists. Positing countless unobservable universes is costly by Ockham's razor.",
         "against": "Inflationary cosmology and string theory each predict many universes with different constants.",
-        "read": "Hacking 1987, The Inverse Gambler's Fallacy; White 2000, Fine-Tuning and Multiple Universes",
+        "read": "Ellis 2011, Does the Multiverse Really Exist?; Carr 2007, Universe or Multiverse?",
     },
     "DESIGNGOD": {
         "for": "A designer of the whole universe would be very powerful and intelligent. Simplicity favours one unlimited designer over many limited ones.",
@@ -835,8 +835,13 @@ REASONS = {
     },
     "NONECESSARYBEING": {
         "for": "Whatever we can conceive as existing, we can also conceive as not existing. So no being exists necessarily.",
-        "against": "Conceivability is a poor guide to metaphysical possibility. Numbers, for example, seem to exist necessarily.",
+        "against": "Some argue that a necessary concrete being is coherent. Conceivability is a poor guide to metaphysical possibility.",
         "read": "Hume 1779, Dialogues Concerning Natural Religion",
+    },
+    "CHANCE": {
+        "for": "Quantum mechanics gives only probabilities for many measurement outcomes, such as when a radioactive atom decays. On standard readings, nothing earlier fixes which outcome happens.",
+        "against": "Deterministic readings deny irreducible chance. In Bohmian mechanics hidden positions fix the outcome; on the many-worlds view every outcome happens.",
+        "read": "Born 1926, Zur Quantenmechanik der Stoßvorgänge; Albert 1992, Quantum Mechanics and Experience",
     },
     "CHANCEBRUTE": {
         "for": "If an outcome is chancy, earlier conditions are compatible with its absence. So nothing gives a necessitating explanation of it.",
@@ -845,7 +850,7 @@ REASONS = {
     },
     # Spacetime
     "ABSOLUTEROTATION": {
-        "for": "The bucket case: water curves when it spins, but not when it only moves relative to the bucket. So rotation seems absolute.",
+        "for": "The bucket case: water curves when it spins, but not when it only moves relative to the bucket. And two globes joined by a cord show tension when they rotate, even in otherwise empty space. So rotation seems absolute.",
         "against": "Relational accounts: inertial effects may depend on distant matter in the universe. Or they may depend on spacetime structure that is not a substance.",
         "read": "Newton 1687, Principia; Earman 1989, World Enough and Space-Time",
     },
@@ -855,8 +860,8 @@ REASONS = {
         "read": "Newton 1687, Principia; Earman 1989, World Enough and Space-Time",
     },
     "SHIFTDISTINCT": {
-        "for": "If spacetime points are real things, which body is at which point is a fact. Shifted worlds differ in that fact.",
-        "against": "Sophisticated substantivalism: points have no identity beyond their relations. So shifted worlds are one and the same possibility.",
+        "for": "If spacetime points are real things, which body is at which point is a fact. Rearranged worlds differ in that fact.",
+        "against": "Sophisticated substantivalism: points have no identity beyond their relations. So rearranged worlds are one and the same possibility.",
         "read": "Earman & Norton 1987, What Price Spacetime Substantivalism? The Hole Story",
     },
     "SHIFTNOREASON": {
@@ -865,8 +870,8 @@ REASONS = {
         "read": "Earman & Norton 1987, What Price Spacetime Substantivalism? The Hole Story",
     },
     "HOLE": {
-        "for": "The hole argument: a smooth shift of a solution inside a region is also a solution. So the past does not fix the future in that region.",
-        "against": "The argument needs shifted worlds to be distinct possibilities. Sophisticated substantivalism rejects this, so determinism survives.",
+        "for": "The hole argument: a smooth rearrangement of a solution inside a region is also a solution. So the past does not fix the future in that region.",
+        "against": "The argument needs rearranged worlds to be distinct possibilities. Sophisticated substantivalism rejects this, so determinism survives.",
         "read": "Earman & Norton 1987, What Price Spacetime Substantivalism? The Hole Story",
     },
     "GRDETERMINISM": {
@@ -876,9 +881,9 @@ REASONS = {
     },
     # Time travel
     "TIMETRAVEL": {
-        "for": "General relativity has solutions with closed timelike curves, such as a rotating universe. So time travel seems physically possible.",
+        "for": "General relativity has solutions with closed timelike curves, such as a rotating universe. So time travel seems physically possible, and the paradoxes show no contradiction in the idea itself.",
         "against": "Chronology protection: quantum effects may forbid closed timelike curves. Also, these solutions may not describe our universe.",
-        "read": "Gödel 1949, An Example of a New Type of Cosmological Solutions of Einstein's Field Equations of Gravitation; Lewis 1976, The Paradoxes of Time Travel",
+        "read": "Gödel 1949, An Example of a New Type of Cosmological Solutions of Einstein's Field Equations of Gravitation; Lewis 1976, The Paradoxes of Time Travel; Hawking 1992, Chronology Protection Conjecture",
     },
     "CANKILL": {
         "for": "The traveller has the gun, the skill and the opportunity. Relative to these facts, nothing prevents the killing.",
@@ -918,8 +923,8 @@ REASONS = {
     },
     "MODALINDISCERNIBLE": {
         "for": "The indiscernibility of identicals says one thing cannot both have and lack a property. So if statue and lump are one, modal predicates must change with the description.",
-        "against": "Constitution views reject the identity. They accept two objects that coincide but have different modal properties.",
-        "read": "Lewis 1971, Counterparts of Persons and Their Bodies; Lewis 1986, On the Plurality of Worlds",
+        "against": "Constitution views reject the identity. They accept two objects that coincide but have different modal properties. Or claims about what a thing could survive may hold only relative to a kind, such as statue or lump; then identity needs no counterparts (Gibbard 1975).",
+        "read": "Lewis 1971, Counterparts of Persons and Their Bodies; Lewis 1986, On the Plurality of Worlds; Gibbard 1975, Contingent Identity",
     },
     "NOCOINCIDENCE": {
         "for": "The grounding problem: statue and lump share all their particles and microphysical properties. So nothing can ground their different modal properties.",

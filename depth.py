@@ -424,7 +424,7 @@ ATOM_STATUS = {
     "Pd": ("thesis", "The principle of sufficient reason."),
     "Cu": ("thesis", "A modal thesis; necessitarians deny it."),
     "Xn": ("thesis", "A thesis about what explanation is."),
-    "Nb": ("thesis", "The existence of a necessary being."),
+    "Nb": ("thesis", "The existence of a necessary concrete being."),
     # metaontology
     "Qv": ("thesis", "Quantifier variance."),
     "Ey": ("thesis", "Easy ontology."),
@@ -971,7 +971,7 @@ AXIOM_KIND = {
     "CARRIESESSENCE": PREMISE, "FALSEBELIEF": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "CONSERVE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOREVISION": PREMISE,
     "DROPFALSE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "TRACKINJUSTICE": PREMISE, "TRACKKEEP": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # ideal and non-ideal theory
-    "IDEALFIRST": PREMISE, "COMPARATIVE": PREMISE, "NEEDIDEAL": ("proven", "Follows from the Lean definitions of its atoms."), "IDEOLOGY": PREMISE,
+    "IDEALFIRST": PREMISE, "COMPARATIVE": PREMISE, "NEEDIDEAL": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "IDEOLOGY": PREMISE,
     "COMPLIANCE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "OICFEASIBLE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # properties and universals
     "ONEOVERMANY": PREMISE, "PROPKINDS": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "INSTRELATION": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "INSTREGRESS": PREMISE,
@@ -984,7 +984,7 @@ AXIOM_KIND = {
     "SELFPREDICATION": PREMISE, "THIRDMAN": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # principle of sufficient reason
     "PSR": PREMISE, "CONTINGENCY": PREMISE, "NECESSITATION": PREMISE, "MODALCOLLAPSE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
-    "COSMOLOGICAL": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NONECESSARYBEING": PREMISE, "CHANCEBRUTE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "COSMOLOGICAL": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NONECESSARYBEING": PREMISE, "CHANCE": PREMISE, "CHANCEBRUTE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # quantum mechanics
     "COMPLETE": PREMISE, "LINEAR": PREMISE, "DETERMINATE": PREMISE,
     "MEASUREMENTPROBLEM": ("proven", "Follows from the linear mathematics of quantum states, not from a disputed metaphysics. Lean proves it in a toy model (natural-number amplitudes) where Wq is the eigenstate-eigenvalue rule."),
@@ -1093,7 +1093,7 @@ AXIOM_KIND = {
     "COMBINATIONPROBLEM": PREMISE,
     # idealism
     "VEILOFIDEAS": PREMISE, "MINDINDEPENDENCE": PREMISE, "VEILSKEPTIC": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "UNPERCEIVED": PREMISE,
-    "PERCEIVEDBYGOD": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOPERCEIVER": PREMISE, "PERCEIVERISGOD": ("proven", "Follows from the Lean definitions of its atoms."),
+    "PERCEIVEDBYGOD": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "NOPERCEIVER": PREMISE, "PERCEIVERISGOD": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     # pragmatic arguments for theism
     "NOEVIDENCEEITHERWAY": PREMISE, "WAGERVALUE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "VALUERATIONAL": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "MANYGODS": PREMISE,
     "WILLTOBELIEVE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "EVIDENTIALISM": PREMISE,

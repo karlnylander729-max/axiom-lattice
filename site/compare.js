@@ -283,7 +283,7 @@ function compareLegend() {
   const item = (d, text) => `<span class="key">${d} ${esc(text)}</span>`;
   return `<div class="legend compare-legend muted">Map: ${item(dot(COLORS.gold), `only ${inSentence(nameA())} accepts`)}
     ${item(dot(COLORS.blue), `only ${inSentence(otherName())} accepts`)}
-    ${item(dot(INK.now), 'both accept')}${item(dot(COLORS.red, true), 'disputed')}</div>`;
+    ${item(dot(INK.now), 'both accept')}${item(dot(COLORS.crimson, true), 'disputed (crimson ring; their debates get a crimson hexagon)')}</div>`;
 }
 
 // How the comparison was worked out, in a closed fold: the name of the method, the counts, the roles
@@ -548,28 +548,6 @@ const viewLink = () => location.href.split('#')[0] + shareHash(route, encodeConc
 Object.assign(app, {
   share() {
     app.show(shareView(viewLink()), null, '#/share');
-  },
-
-  // The result page's «Send these answers (copy link)»: the share sheet on touch screens (phones,
-  // tablets) where the browser has one; else (desktop Chrome has one too), or when sharing fails, a copy of the link.
-  copyAnswers() {
-    const link = viewLink();
-    if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return app.copyAnswersLink(link);
-    navigator.share({ title: 'Atlas of arguments: answers', url: link })
-      .catch(e => e.name === 'AbortError' || app.copyAnswersLink(link));
-  },
-
-  // Copies the link of the answers. If copying fails: the link in a field to select and copy.
-  copyAnswersLink(link) {
-    const box = document.getElementById('answersLink'), done = COPIED_NOTE;
-    const ok = () => { box.textContent = done; announce(done); };
-    const fail = () => {
-      box.innerHTML = `<label for="answersField">Copy this link:</label>
-        <input id="answersField" class="search" readonly value="${esc(link)}" onfocus="this.select()">`;
-      announce('Copy the link from the field.');
-    };
-    if (navigator.clipboard) navigator.clipboard.writeText(link).then(ok, fail);
-    else fail();
   },
 
   // The clipboard API, or (without it, or if it fails) select and copy.

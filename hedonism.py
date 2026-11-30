@@ -17,7 +17,8 @@ AXIOMS = [
     Axiom("MACHINE", "We have reason not to plug into the experience machine.",
           "Em", lambda w: w["Em"],
           sources="Nozick 1974"),
-    Axiom("MACHINEHD", "If so, something besides experience matters.", "Em → ¬Hd",
+    Axiom("MACHINEHD", "If so, something besides experience matters for how well our lives go, so "
+          "hedonism is false.", "Em → ¬Hd",
           lambda w: not w["Em"] or not w["Hd"],
           proof="lean/AuditEthics.lean: EthWell.MACHINEHD"),
     Axiom("EXPNODEATHHARM", "If only experiences matter, death, which is not experienced, is not "

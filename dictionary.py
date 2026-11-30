@@ -23,7 +23,7 @@ ATOMS = {
     "K": "the physical world is causally closed",
     "O": "behaviour systematically has two distinct sufficient causes, a mental one and a physical one",
     "Od": "behaviour is systematically overdetermined in the genuine sense: each of its two causes could happen without the other and would then still bring it about",
-    "Pr": "causes compete: if an effect has a sufficient cause, every other cause of it is also a sufficient cause of it",
+    "Pr": "if an effect has a sufficient cause, every other cause of it is also a sufficient cause of it",
     "Z": "non-natural facts exist",
     "B": "moral judgments are beliefs",
     "M": "moral judgments necessarily motivate",
@@ -225,7 +225,7 @@ ATOMS = {
     "Cb": "rational beliefs are consistent: they can all be true together",
     # Sleeping Beauty
     "Sp": "on waking, Sleeping Beauty's credence in heads ought to be one half",
-    "Nv": "on waking, Sleeping Beauty gains no new evidence about the coin",
+    "Nv": "on waking, Sleeping Beauty gains no new evidence about the coin that she lacked on Sunday",
     "Ic": "given tails, Sleeping Beauty ought to give equal credence to its being Monday and its being Tuesday",
     "Mh": "if told that it is Monday, Sleeping Beauty's credence in heads ought to be one half",
     # rational disagreement
@@ -321,7 +321,7 @@ ATOMS = {
     # capitalism and socialism
     "Sl": "we ought to prefer socialism to capitalism",
     "Ay": "socialism is achievable on a large scale",
-    "Xp": "capitalism exploits workers: capitalists take part of the economic value that workers produce",
+    "Xp": "capitalism exploits workers: capitalists wrongly take part of the economic value that workers produce",
     "Sd": "socialist principles of equality and community are desirable",
     # legal positivism
     "Lw": "what the law is depends at bottom on social facts alone: the moral value of a rule matters to it only where an accepted social rule makes it matter (legal positivism)",
@@ -352,7 +352,7 @@ ATOMS = {
     "Rq": "racial categories can be revised so that they stop resting on the belief that racial essences exist",
     "Tk": "fighting racial injustice needs categories for the groups into which people are sorted by race",
     # ideal and non-ideal theory
-    "Iq": "to know which reforms make a society more just, we first need to know what a perfectly just society is like (ideal theory comes first)",
+    "Iq": "to choose a path of reform toward a more just society, we first need to know what a perfectly just society is like (ideal theory comes first)",
     "Jc": "we can judge which of two societies is more just without knowing what a perfectly just society is like",
     "Fq": "principles of justice must be achievable by people as they are (feasibility constraint)",
     # properties and universals
@@ -372,7 +372,7 @@ ATOMS = {
     "Pd": "every fact has an explanation (principle of sufficient reason)",
     "Cu": "some facts are contingent",
     "Xn": "an explanation of a fact always necessitates it",
-    "Nb": "a necessary being exists",
+    "Nb": "a necessary concrete being exists",
     # metaontology
     "Qv": "many meanings of 'there exists' are equally good, and none is privileged (quantifier variance)",
     "Ey": "existence questions can be answered by trivial inferences from ordinary truths, e.g. from 'there is a table' to 'there is an object' (easy ontology)",
@@ -527,7 +527,7 @@ ATOMS = {
     # idealism and the external world
     "Oo": "ordinary physical objects exist independently of minds",
     "Up": "physical objects go on existing when no human or animal perceives them",
-    "Yp": "there is a God who perceives the objects that no creature perceives",
+    "Yp": "some mind that is not a creature perceives every object that no creature perceives",
     # responses to external-world skepticism
     "Jn": "we are justified in believing that we are not brains in vats",
     "Xk": "our justification for believing that we are not brains in vats rests on our justified perceptual beliefs about ordinary objects",

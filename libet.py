@@ -18,8 +18,8 @@ AXIOMS = [
                    "conscious choice.",
           "Lb", lambda w: w["Lb"],
           sources="Libet 1983"),
-    Axiom("RPINITIATES", "So the readiness potential, not the conscious choice, "
-          "starts our acts.",
+    Axiom("RPINITIATES", "If the readiness potential starts before the reported time of "
+          "conscious choice, conscious choices do not start our acts.",
           "Lb → ¬Cw", lambda w: not w["Lb"] or not w["Cw"],
           proof="lean/AuditMind.lean: MindAudit.RPINITIATES"),
     Axiom("CONSCIOUSWILL", "Conscious choices start our acts.", "Cw",

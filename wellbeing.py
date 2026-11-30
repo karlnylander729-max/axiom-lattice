@@ -39,12 +39,13 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "THREEVIEWS": "hybrid theories: enjoying the good (Kagan 2009)",
+    "THREEVIEWS": "neither of the three pure views: a hybrid of enjoying the good, or "
+                  "nature-fulfilment (Kagan 2009; Kraut 2007; see Parfit 1984)",
     "MACHINE": "hedonism: plug in (Crisp 2006)",
     "MACHINEHD": "hedonism, with reasons against plugging in that are not about well-being",
     "STRANGER": "unrestricted desire satisfaction",
     "DESIRESTRANGER": "desire satisfaction restricted to desires about one's own life "
-                      "(Parfit 1984)",
+                      "(Overvold 1980; see Parfit 1984)",
     "RESONANCE": "objective list theory (Finnis 1980; Fletcher 2013)",
     "LISTALIEN": "an objective list whose goods need engagement",
 }.items()}

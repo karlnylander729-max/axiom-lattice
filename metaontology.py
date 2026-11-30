@@ -34,8 +34,9 @@ AXIOMS = [
     Axiom("UNOBSERVABLE", "No possible observation could tell us whether composite objects "
           "exist: the world looks the same either way.", "Ev", lambda w: w["Ev"],
           sources="Carnap 1950; Bennett 2009"),
-    Axiom("VERIFICATION", "If so, existence questions have no true answers, deep or easy: a "
-          "question no observation could answer has no answer.", "Ev → ¬Hv ∧ ¬Ey",
+    Axiom("VERIFICATION", "If so, questions such as whether composite objects exist have no "
+          "true answers, deep or easy: none that holds whatever language we speak, and none "
+          "that a trivial inference from ordinary truths gives.", "Ev → ¬Hv ∧ ¬Ey",
           lambda w: not w["Ev"] or (not w["Hv"] and not w["Ey"]),
           sources="Ayer 1936 (verificationism); not Carnap 1950, who keeps easy answers to "
                   "internal questions",
@@ -45,7 +46,8 @@ AXIOMS = [
 # Core views, keyed by the axioms they drop; modifiers for other drops.
 LABELS = {
     frozenset({"VARIANCE", "EASY", "VERIFICATION"}): "heavyweight realism: existence questions "
-        "are deep, and theory choice answers them (Sider 2011; van Inwagen 2009)",
+        "are deep; observation cannot answer them, so theory choice must, or we may never know "
+        "(theory choice: Sider 2011; van Inwagen 2009; epistemicism: Bennett 2009)",
     frozenset({"VARIANCE", "EASY", "UNOBSERVABLE"}): "heavyweight realism: existence questions "
         "are deep, and observation helps to answer them",
     frozenset({"JOINTS", "UNOBSERVABLE"}): "deflationary realism: existence questions have easy "

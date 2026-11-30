@@ -27,7 +27,7 @@ AXIOMS = [
           proof="lean/AuditEpistemology.lean: AEKant.ANTINOMYANTITHESIS"),
     Axiom("GEOMETRY", "We have a priori knowledge of the geometry of space.", "Gw",
           lambda w: w["Gw"],
-          sources="Kant 1781, B40-41"),
+          sources="Kant 1787, B40-41"),
     Axiom("GEOMETRYIDEAL", 'If we have a priori knowledge of the geometry of space, space and time are forms of intuition.', "Gw → Ik",
           lambda w: not w["Gw"] or w["Ik"],
           sources="Kant 1783, sec. 9-13",
@@ -37,7 +37,7 @@ AXIOMS = [
           proof="lean/Reasons.lean: APriori.GEOMETRYAPRIORI"),
     Axiom("ONLYFORMS", "If space and time are forms of intuition, they are not also features of "
           "things in themselves.", "Ik → ¬Td", lambda w: not w["Ik"] or not w["Td"],
-          sources="Kant 1781, A26/B42; denied: Trendelenburg 1862 (neglected alternative)",
+          sources="Kant 1781, A26/B42; denied: Trendelenburg 1840, 2nd ed. 1862 (neglected alternative)",
           proof="lean/AuditEpistemology.lean: AEKant.ONLYFORMS"),
     Axiom("KNOWINTUITION", "We know objects only as they appear to us in space and time: concepts "
           "without intuitions are empty.", "Kx", lambda w: w["Kx"],
@@ -45,7 +45,7 @@ AXIOMS = [
     Axiom("HUMILITY", "If so, and things in themselves are not in space and time, we cannot know "
           "things as they are in themselves.", "Kx ∧ ¬Td → ¬Kt",
           lambda w: not (w["Kx"] and not w["Td"]) or not w["Kt"],
-          sources="Kant 1781, Bxxv-xxvi",
+          sources="Kant 1787, Bxxv-xxvi",
           proof="lean/AuditEpistemology.lean: AEKant.HUMILITY"),
     Axiom("AFFECTION", "We know that things in themselves affect us, causing our sensations.",
           "Ty", lambda w: w["Ty"],
@@ -62,33 +62,36 @@ LABELS = {
                               "themselves affect us (Kant 1781; Allison 2004)",
     frozenset({"AFFECTKNOW"}): "transcendental idealism with humility: knowing that things affect "
                                "us is not knowing them as they are in themselves (Langton 1998)",
-    frozenset({"HUMILITY"}): "knowledge of things in themselves through how they appear",
-    frozenset({"KNOWINTUITION"}): "pure reason knows things in themselves: Kantian forms of "
-                                  "intuition plus intellectual knowledge of things in themselves",
+    frozenset({"HUMILITY"}): "knowledge of the thing in itself from within, as will, though not "
+                             "through outer intuition (Schopenhauer 1819)",
+    frozenset({"KNOWINTUITION"}): "the intellect knows things in themselves: forms of intuition "
+                                  "for appearances, pure concepts for things as they are (Kant "
+                                  "1770)",
     frozenset({"ANTINOMYTHESIS", "GEOMETRY"}): "transcendental realism: the thesis argument fails, "
                                                "and geometry is not known a priori (Russell "
                                                "1914; Reichenbach 1928)",
     frozenset({"ANTINOMYTHESIS", "GEOMETRYIDEAL"}): "transcendental realism: the thesis argument fails, "
                                                     "and a priori geometry does not need forms of "
                                                     "intuition",
-    frozenset({"ANTINOMYTHESIS", "ONLYFORMS"}): "transcendental realism: the thesis argument fails, "
-                                                "and space is both a form of intuition and a "
-                                                "feature of things in themselves (neglected "
-                                                "alternative: Trendelenburg 1862)",
+    frozenset({"ANTINOMYTHESIS", "ONLYFORMS"}): "neglected alternative: space is both our form of "
+                                                "intuition and a feature of things in themselves, "
+                                                "and the thesis argument fails (Trendelenburg "
+                                                "1840)",
     frozenset({"ANTINOMYANTITHESIS", "GEOMETRY"}): "transcendental realism: the world had a start "
                                                    "in time, and geometry is not known a priori",
     frozenset({"ANTINOMYANTITHESIS", "GEOMETRYIDEAL"}): "transcendental realism: the world had a "
                                                         "start in time, and a priori geometry "
                                                         "does not need forms of intuition",
-    frozenset({"ANTINOMYANTITHESIS", "ONLYFORMS"}): "transcendental realism: the world had a "
-                                                    "start in time, and space is both a form of "
-                                                    "intuition and a feature of things in "
-                                                    "themselves",
+    frozenset({"ANTINOMYANTITHESIS", "ONLYFORMS"}): "neglected alternative: space is both our form "
+                                                    "of intuition and a feature of things in "
+                                                    "themselves, and the world had a start in time",
 }
 MODIFIERS = {
     "GEOMETRYAPRIORI": "a priori geometry without a priori knowledge",
 }
 NAME = namer(LABELS, MODIFIERS)
+# The neglected alternative with a start in time has no sure holder: a label, not a view.
+UNNAMED = {frozenset({"ANTINOMYANTITHESIS", "ONLYFORMS"})}
 
 
 if __name__ == "__main__":

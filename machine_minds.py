@@ -53,12 +53,17 @@ NAME = namer(LABELS)
 # Named views, keyed by the axioms they drop: programs and minds, then zombies.
 CORES = {frozenset(k): v for k, v in [
     ({"CHINESEROOM"}, "strong AI: the systems reply"),
-    ({"FUNCAI"}, "psychofunctionalism (Fodor 1968; Block 1978)"),
+    # Block 1978 names and attacks psychofunctionalism: "see".
+    ({"FUNCAI"}, "psychofunctionalism (Fodor 1968; see Block 1978)"),
     ({"FUNCTIONALISM", "ZOMBIEPOSS"}, "biological naturalism (Searle 1992)"),
     ({"FUNCTIONALISM", "PHYSICALISM"}, "dualism: zombies show consciousness is non-physical (Chalmers 1996)"),
     ({"ZOMBIEPOSS"}, "zombies are impossible (Dennett 1991; type-B physicalism: Loar 1990; Papineau 2002)"),
     ({"AQNOTFN", "QUALIA"}, "illusionism (Dennett 1991; Frankish 2016)"),
 ]}
+
+# Chalmers 1996 (ch. 9) also rejects the Chinese room: the right computation suffices for a mind
+# (organizational invariance), though he denies that consciousness is a functional role.
+REJECTS = {frozenset({"FUNCTIONALISM", "PHYSICALISM"}): frozenset({"CHINESEROOM"})}
 
 
 if __name__ == "__main__":

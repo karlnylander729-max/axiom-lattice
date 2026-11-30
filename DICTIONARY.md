@@ -1405,7 +1405,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `K` | the physical world is causally closed | causally closed | mind |
 | `O` | behaviour systematically has two distinct sufficient causes, a mental one and a physical one | sufficient cause | mind |
 | `Od` | behaviour is systematically overdetermined in the genuine sense: each of its two causes could happen without the other and would then still bring it about | overdetermined | mind |
-| `Pr` | causes compete: if an effect has a sufficient cause, every other cause of it is also a sufficient cause of it | sufficient cause | mind, causation |
+| `Pr` | if an effect has a sufficient cause, every other cause of it is also a sufficient cause of it | sufficient cause | mind, causation |
 | `Z` | non-natural facts exist | non-natural facts | mind, metaethics, theology, epistemology, mathematics, aesthetics, finetuning, forms, intentionality, idealism, metaphilosophy, ontological, moral_argument |
 | `B` | moral judgments are beliefs | moral judgments | metaethics |
 | `M` | moral judgments necessarily motivate | moral judgments, necessarily motivate | metaethics, action |
@@ -1601,7 +1601,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `Cj` | if it is rational to believe each of two propositions, it is rational to believe their conjunction |  | credence |
 | `Cb` | rational beliefs are consistent: they can all be true together |  | credence |
 | `Sp` | on waking, Sleeping Beauty's credence in heads ought to be one half | credence, Sleeping Beauty | sleeping_beauty |
-| `Nv` | on waking, Sleeping Beauty gains no new evidence about the coin | Sleeping Beauty | sleeping_beauty |
+| `Nv` | on waking, Sleeping Beauty gains no new evidence about the coin that she lacked on Sunday | Sleeping Beauty | sleeping_beauty |
 | `Ic` | given tails, Sleeping Beauty ought to give equal credence to its being Monday and its being Tuesday | credence, Sleeping Beauty | sleeping_beauty |
 | `Mh` | if told that it is Monday, Sleeping Beauty's credence in heads ought to be one half | credence, Sleeping Beauty | sleeping_beauty |
 | `Un` | any evidence makes exactly one attitude toward a proposition rational (uniqueness) | uniqueness | disagreement |
@@ -1682,7 +1682,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `Rd` | justice needs the government to tax some people to benefit the worse off (redistribution) | redistribution | selfownership |
 | `Sl` | we ought to prefer socialism to capitalism | socialism, capitalism | capitalism |
 | `Ay` | socialism is achievable on a large scale | socialism, achievable | capitalism |
-| `Xp` | capitalism exploits workers: capitalists take part of the economic value that workers produce | capitalism, capitalists, exploits, economic value | capitalism |
+| `Xp` | capitalism exploits workers: capitalists wrongly take part of the economic value that workers produce | capitalism, capitalists, exploits, economic value | capitalism |
 | `Sd` | socialist principles of equality and community are desirable | socialist principles | capitalism |
 | `Lw` | what the law is depends at bottom on social facts alone: the moral value of a rule matters to it only where an accepted social rule makes it matter (legal positivism) | legal positivism | law |
 | `Lc` | every legal system says of itself that it has legitimate authority | authority | law |
@@ -1707,7 +1707,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `Kr` | we ought to use racial categories in some form |  | race_categories |
 | `Rq` | racial categories can be revised so that they stop resting on the belief that racial essences exist | racial essences | race_categories |
 | `Tk` | fighting racial injustice needs categories for the groups into which people are sorted by race |  | race_categories |
-| `Iq` | to know which reforms make a society more just, we first need to know what a perfectly just society is like (ideal theory comes first) | ideal theory | ideal |
+| `Iq` | to choose a path of reform toward a more just society, we first need to know what a perfectly just society is like (ideal theory comes first) | ideal theory | ideal |
 | `Jc` | we can judge which of two societies is more just without knowing what a perfectly just society is like |  | ideal |
 | `Fq` | principles of justice must be achievable by people as they are (feasibility constraint) | achievable, feasibility constraint | ideal |
 | `Px` | properties exist |  | properties |
@@ -1724,7 +1724,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `Pd` | every fact has an explanation (principle of sufficient reason) | principle of sufficient reason | sufficient_reason, spacetime |
 | `Cu` | some facts are contingent | contingent | sufficient_reason |
 | `Xn` | an explanation of a fact always necessitates it |  | sufficient_reason |
-| `Nb` | a necessary being exists | necessary being | sufficient_reason |
+| `Nb` | a necessary concrete being exists |  | sufficient_reason |
 | `Qv` | many meanings of 'there exists' are equally good, and none is privileged (quantifier variance) | quantifier variance | metaontology |
 | `Ey` | existence questions can be answered by trivial inferences from ordinary truths, e.g. from 'there is a table' to 'there is an object' (easy ontology) | existence questions, easy ontology | metaontology |
 | `Hv` | existence questions have true answers that do not depend on which language we choose to speak | existence questions | metaontology |
@@ -1856,7 +1856,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `Kj` | our experiences arise by combining the experiences of our physical parts |  | panpsychism |
 | `Oo` | ordinary physical objects exist independently of minds |  | idealism |
 | `Up` | physical objects go on existing when no human or animal perceives them |  | idealism |
-| `Yp` | there is a God who perceives the objects that no creature perceives | God | idealism |
+| `Yp` | some mind that is not a creature perceives every object that no creature perceives |  | idealism |
 | `Jn` | we are justified in believing that we are not brains in vats | brains in vats | skeptic_responses |
 | `Xk` | our justification for believing that we are not brains in vats rests on our justified perceptual beliefs about ordinary objects | brains in vats | skeptic_responses |
 | `Xj` | we have justification to believe we are not brains in vats that does not rest on our perceptual beliefs | brains in vats | skeptic_responses |
@@ -1964,8 +1964,8 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `MENTCAUSE` | mind | Mental states cause behaviour. | `C` |  |  |
 | `CLOSURE` | mind | Every physical effect has a sufficient physical cause. | `K` |  |  |
 | `NOIDENTITY` | mind | Mental properties are not identical to physical ones (multiple realizability). | `Dp` |  | Putnam 1967; Fodor 1974 |
-| `EXCLUSION` | mind | If the physical world is causally closed, mental states cause behaviour, mental properties are distinct from physical ones or mental states are non-physical, and causes compete, then behaviour systematically has two distinct sufficient causes, a mental one and a physical one. | `K ∧ C ∧ (Dp ∨ N) ∧ Pr → O` | non-physical, causally closed, sufficient cause | Kim 1998 |
-| `PRODUCTION` | mind | Causes compete: if an effect has a sufficient cause, every other cause of it is also a sufficient cause of it (the exclusion principle). | `Pr` | sufficient cause | Kim 1998; Kim 2005 |
+| `EXCLUSION` | mind | If the physical world is causally closed, mental states cause behaviour, mental properties are distinct from physical ones or mental states are non-physical, and every other cause of an effect that has a sufficient cause is also sufficient, then behaviour systematically has two distinct sufficient causes, a mental one and a physical one. | `K ∧ C ∧ (Dp ∨ N) ∧ Pr → O` | non-physical, causally closed, sufficient cause | Kim 1998 |
+| `PRODUCTION` | mind | If an effect has a sufficient cause, every other cause of it is also a sufficient cause of it. | `Pr` | sufficient cause | Kim 1998; Kim 2005 |
 | `GENUINEOVER` | mind | If behaviour systematically has two distinct sufficient causes, a mental one and a physical one, it is overdetermined in the genuine sense: each cause could happen without the other and would then still bring it about. | `O → Od` | overdetermined, sufficient cause | Kim 2005; denied by Bennett 2003 |
 | `NOOVER` | mind | Behaviour is not systematically overdetermined in the genuine sense. | `¬Od` | overdetermined |  |
 | `BRIDGE` | mind | If mental states are non-physical and cause behaviour, irreducible agent causation exists. | `N ∧ C → G` | agent causation, non-physical, causation |  |
@@ -2038,7 +2038,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `SEMUNIF` | mathematics | Mathematical truth needs abstract objects. | `Tm → Ao` |  | Benacerraf 1973 |
 | `CAUSALK` | mathematics | Mathematical knowledge, literal mathematical truth and abstract mathematical objects cannot all hold: we cannot know literal truths about abstract objects. | `¬(Km ∧ Tm ∧ Ao)` | abstract mathematical objects | Benacerraf 1973 |
 | `INDISP` | mathematics | Mathematics is indispensable to science. | `Ix` | indispensable |  |
-| `INDISPEXIST` | mathematics | If science is true, believe in what it needs. | `Ix ∧ Sr → Ao` |  | Quine 1948; Putnam 1971 |
+| `INDISPEXIST` | mathematics | If mathematics is indispensable to our best science and that science is approximately true, abstract mathematical objects exist. | `Ix ∧ Sr → Ao` | abstract mathematical objects, indispensable, approximately true | Quine 1948; Putnam 1971 |
 | `REALISM` | mathematics | Our best theories are approximately true (scientific realism). | `Sr` | approximately true, realism |  |
 | `ABSNAT` | mathematics | If abstract objects exist, they are not natural. | `Ao → Z` |  |  |
 | `PUNISH` | punishment | Punishment is sometimes justified. | `Pn` |  |  |
@@ -2189,7 +2189,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `ATHEISTKNOW` | euthyphro | Atheists have moral knowledge. | `Ka` |  |  |
 | `KCNOATHEIST` | euthyphro | If moral knowledge needs knowing God's commands, atheists lack it. | `Kc → ¬Ka` | God |  |
 | `RPPRECEDES` | libet | The readiness-potential starts before the reported time of conscious choice. | `Lb` | readiness-potential | Libet 1983 |
-| `RPINITIATES` | libet | So the readiness potential, not the conscious choice, starts our acts. | `Lb → ¬Cw` |  |  |
+| `RPINITIATES` | libet | If the readiness potential starts before the reported time of conscious choice, conscious choices do not start our acts. | `Lb → ¬Cw` |  |  |
 | `CONSCIOUSWILL` | libet | Conscious choices start our acts. | `Cw` |  |  |
 | `SOURCEWILL` | libet | Source freedom needs conscious will to start or veto our acts (contested). | `S → Cw ∨ Vt` | source freedom, veto, conscious will | Libet 1999; contested |
 | `VETONEURO` | libet | Unconscious brain activity comes before the veto too, so the veto is not conscious will either. | `¬Vt` | veto, conscious will |  |
@@ -2208,7 +2208,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `EQUIPROB` | veil | Behind the veil, the parties can use equal probabilities. | `¬Pk` |  | Harsanyi 1953 |
 | `HEDONISM` | hedonism | Only experiences are intrinsically good or bad for us. | `Hd` |  |  |
 | `MACHINE` | hedonism | We have reason not to plug into the experience machine. | `Em` | experience machine | Nozick 1974 |
-| `MACHINEHD` | hedonism | If so, something besides experience matters. | `Em → ¬Hd` |  |  |
+| `MACHINEHD` | hedonism | If so, something besides experience matters for how well our lives go, so hedonism is false. | `Em → ¬Hd` | hedonism |  |
 | `EXPNODEATHHARM` | hedonism | If only experiences matter, death, which is not experienced, is not bad. | `Hd → ¬Db` |  | Epicurus c. 300 BC |
 | `DESCRIPT` | reference | A name means the same as a description its speakers associate with it. | `Ds` |  |  |
 | `MODALARG` | reference | If 'Aristotle' meant 'the teacher of Alexander', Aristotle could not have failed to teach Alexander. | `Ds → ¬Md` |  | Kripke 1980 |
@@ -2314,7 +2314,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `METADISAGREE` | disagreement | Epistemic peers disagree about how to respond to disagreement. | `Mg` | epistemic peer |  |
 | `SELFUNDERMINE` | disagreement | If peers disagree about conciliationism, applied to itself it tells us to give it up, so it cannot be correct. | `¬(Eq ∧ Mg)` | conciliationism | Elga 2010 |
 | `PERMSTEAD` | disagreement | If evidence allows more than one rational attitude, a disagreeing peer can be as rational as oneself, so one need not move toward the peer's view. | `¬Un → ¬Eq` |  |  |
-| `NOEVIDENCE` | sleeping_beauty | On waking, Sleeping Beauty gains no new evidence about the coin. | `Nv` | Sleeping Beauty | Lewis 2001 |
+| `NOEVIDENCE` | sleeping_beauty | On waking, Sleeping Beauty gains no new evidence about the coin that she lacked on Sunday. | `Nv` | Sleeping Beauty | Lewis 2001 |
 | `NOCHANGE` | sleeping_beauty | Without new evidence, her credence in heads ought to stay at its earlier value of one half. | `Nv → Sp` | credence | Lewis 2001 |
 | `CENTERED` | sleeping_beauty | Given tails, she ought to give equal credence to its being Monday and its being Tuesday. | `Ic` | credence | Elga 2000 |
 | `MONDAYHALF` | sleeping_beauty | If told that it is Monday, her credence in heads ought to be one half: the coin could be tossed after the Monday waking. | `Mh` | credence | Elga 2000 |
@@ -2441,13 +2441,13 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `COMMONASSET` | communitarianism | The distribution of natural talents is a common asset, whose benefits all members of society may share. | `Ca` | common asset | Rawls 1971; Rawls 1999; Rawls 2001 |
 | `ASSETCOMMUNITY` | communitarianism | The distribution of talents can be a common asset only if a community partly makes up the people who have them. | `Ca → Cm` | common asset | Sandel 1982 |
 | `SELFOWNERSHIP` | selfownership | Each person completely owns their own body, talents and labour (self-ownership). | `Ow` | self-ownership | Nozick 1974; Cohen 1995 |
-| `TAXLABOUR` | selfownership | If so, the government may not tax people to benefit the worse off: taxing earnings is on a par with forced labour. | `Ow → ¬Rd` |  | Nozick 1974 |
+| `TAXLABOUR` | selfownership | If so, justice does not need the government to tax some people to benefit the worse off. | `Ow → ¬Rd` |  | Nozick 1974 |
 | `REDISTRIBUTE` | selfownership | Justice needs the government to tax some people to benefit the worse off. | `Rd` |  | Rawls 1971; Dworkin 2000 |
 | `OWNNOTCOMMON` | selfownership | If people own themselves, their talents are their own: their distribution is not a common asset. | `Ow → ¬Ca` | common asset | Nozick 1974 |
 | `LOTTERYASSET` | selfownership | If no one deserves their talents, their distribution is a common asset. | `¬Dt → Ca` | common asset | Rawls 1971, as reconstructed by Nozick 1974 |
 | `CALCULATION` | capitalism | Socialism is not achievable on a large scale. | `¬Ay` | socialism, achievable | Mises 1920; Hayek 1945 |
 | `PREFERACHIEVABLE` | capitalism | We ought to prefer socialism only if it is achievable on a large scale. | `Sl → Ay` | socialism, achievable |  |
-| `EXPLOITATION` | capitalism | Capitalism exploits workers: capitalists take part of the economic value that workers produce. | `Xp` | capitalism, capitalists, exploits, economic value | Marx 1867 |
+| `EXPLOITATION` | capitalism | Capitalism exploits workers: capitalists wrongly take part of the economic value that workers produce. | `Xp` | capitalism, capitalists, exploits, economic value | Marx 1867 |
 | `EXPLOITSOCIALISM` | capitalism | If capitalism exploits workers, we ought to prefer socialism. | `Xp → Sl` | socialism, capitalism, exploits |  |
 | `EXPLOITOWN` | capitalism | Taking part of what workers produce wrongs them only if they own their own labour, so the exploitation charge rests on self-ownership. | `Xp → Ow` | self-ownership, exploitation | Cohen 1995 |
 | `CONSENTINGADULTS` | capitalism | Self-owners may freely trade and hire one another, which socialism must forbid (capitalist acts between consenting adults); so if people own themselves, we ought not to prefer socialism (contested by left-libertarians). | `Ow → ¬Sl` | socialism | Nozick 1974 |
@@ -2479,20 +2479,20 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `HIERARCHYEXCLUDES` | gender_categories | The hierarchy analysis counts as women only people seen as female and subordinated for it, so it leaves out some trans women. | `Hg → ¬Ti` | hierarchy analysis, trans women | Jenkins 2016 |
 | `BIOESSENCE` | race | Races are biologically real only if racial essences exist: the ordinary concept of race needs them. | `Rb → Re` | racial essences | Appiah 1996 |
 | `SOCIALESSENCE` | race | Social groups count as races only if racial essences exist, since that is what 'race' means. | `Ro → Re` | racial essences | Appiah 1996 |
-| `NOESSENCE` | race | No racial essences exist: most human genetic variation lies within races, not between them. | `¬Re` | racial essences | Lewontin 1972; Appiah 1996 |
+| `NOESSENCE` | race | No racial essences exist. | `¬Re` | racial essences | Lewontin 1972; Appiah 1996 |
 | `CLUSTERS` | race | Genetic clustering methods sort humans into a few populations by continent of ancestry, which match common racial divisions. | `Gc` | genetic clustering methods | cf. Rosenberg et al. 2002; Spencer 2014 |
 | `CLUSTERRACE` | race | If so, races are biologically real. | `Gc → Rb` |  | Spencer 2014 |
 | `RACIALIZED` | race | Practices that sort people by observed or imagined ancestry make real social groups, and these groups are races (social view). | `Ro` |  | Haslanger 2000; Mills 1998; Taylor 2004 |
 | `CARRIESESSENCE` | race_categories | Racial categories, as now used, rest on the belief that racial essences exist. | `Ep` | racial essences | Appiah 1996 |
 | `FALSEBELIEF` | race_categories | Categories that rest on a false belief ought not to be kept with their present meaning. | `Ep ∧ ¬Re → ¬Mr` |  |  |
-| `CONSERVE` | race_categories | We ought to use racial categories and keep their present meaning: races are groups with shared histories and cultures worth keeping. | `Mr ∧ Kr` |  | Du Bois 1897; Outlaw 1996 |
+| `CONSERVE` | race_categories | We ought to use racial categories and keep their present meaning. | `Mr ∧ Kr` |  | Du Bois 1897; Outlaw 1996 |
 | `NOREVISION` | race_categories | Racial categories cannot be freed of the belief in racial essences: that belief is part of what they mean. | `¬Rq` | racial essences | Appiah 1996 |
 | `DROPFALSE` | race_categories | If categories rest on a false belief that cannot be removed, we ought to stop using them. | `Ep ∧ ¬Re ∧ ¬Rq → ¬Kr` |  | Appiah 1996; Zack 1993 |
 | `TRACKINJUSTICE` | race_categories | Fighting racial injustice needs categories for the groups into which people are sorted by race. | `Tk` |  | Mills 1998; Taylor 2004 |
 | `TRACKKEEP` | race_categories | If so, we ought to use racial categories in some form. | `Tk → Kr` |  |  |
-| `IDEALFIRST` | ideal | To know which reforms make a society more just, we first need to know what a perfectly just society is like (ideal theory comes first). | `Iq` | ideal theory | Rawls 1971; Simmons 2010 |
+| `IDEALFIRST` | ideal | To choose a path of reform toward a more just society, we first need to know what a perfectly just society is like (ideal theory comes first). | `Iq` | ideal theory | Rawls 1971; Simmons 2010 |
 | `COMPARATIVE` | ideal | We can judge which of two societies is more just without knowing what a perfectly just society is like. | `Jc` |  | Sen 2006; Sen 2009 |
-| `NEEDIDEAL` | ideal | If ideal theory comes first, such comparisons need the ideal. | `Iq → ¬Jc` | ideal theory | Sen 2009 |
+| `NEEDIDEAL` | ideal | If ideal theory comes first, judging which of two societies is more just also needs the ideal. | `Iq → ¬Jc` | ideal theory | Sen 2009 |
 | `IDEOLOGY` | ideal | Ideal theory assumes away oppression and its history, so it hides the injustices that matter most now and cannot come first. | `¬Iq` | ideal theory | Mills 2005 |
 | `COMPLIANCE` | ideal | Ideal theory assumes that everyone will comply with its principles. People as they are will not, so if principles of justice must be achievable by people as they are, ideal theory cannot come first. | `Fq → ¬Iq` | achievable, ideal theory | Farrelly 2007 |
 | `OICFEASIBLE` | ideal | If ought implies can, principles of justice must be achievable by people as they are (feasibility constraint). | `Oi → Fq` | achievable, feasibility constraint |  |
@@ -2518,8 +2518,9 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `CONTINGENCY` | sufficient_reason | Some facts are contingent: e.g. that anything exists, or that the world contains just these things, could have failed to hold. | `Cu` | contingent |  |
 | `NECESSITATION` | sufficient_reason | An explanation of a fact always necessitates it: given the explanation, the fact could not have failed to hold. | `Xn` |  |  |
 | `MODALCOLLAPSE` | sufficient_reason | If every fact has an explanation that necessitates it, the conjunction of all contingent facts has one. A necessary explanation would make that conjunction necessary; a contingent one would be part of it and explain itself. So no fact is contingent. | `Pd ∧ Xn → ¬Cu` | contingent | van Inwagen 1983, pp. 202-204; Bennett 1984 |
-| `COSMOLOGICAL` | sufficient_reason | If every fact has an explanation and some facts are contingent, the existence of contingent things has an explanation that is not contingent: a necessary being exists. | `Pd ∧ Cu → Nb` | contingent, necessary being | Leibniz 1714; Clarke 1705; Pruss 2006 |
-| `NONECESSARYBEING` | sufficient_reason | No being exists necessarily: whatever we can conceive as existing, we can also conceive as not existing. | `¬Nb` |  | Hume 1779, Dialogues IX |
+| `COSMOLOGICAL` | sufficient_reason | If every fact has an explanation and some facts are contingent, the existence of contingent things has an explanation that is not contingent: a necessary concrete being exists. | `Pd ∧ Cu → Nb` | contingent | Leibniz 1714; Clarke 1705; Pruss 2006 |
+| `NONECESSARYBEING` | sufficient_reason | No concrete being exists necessarily: whatever we can conceive as existing, we can also conceive as not existing. | `¬Nb` |  | Hume 1779, Dialogues IX |
+| `CHANCE` | sufficient_reason | Some measurement outcomes happen by irreducible chance: nothing earlier fixes them. | `Qr` |  | Born 1926 |
 | `CHANCEBRUTE` | sufficient_reason | If some outcomes happen by irreducible chance, nothing earlier necessitates them; so if explanations must necessitate, those outcomes have no explanation. | `Qr ∧ Xn → ¬Pd` |  | van Inwagen 1983; Pruss 2006 (reply) |
 | `COMPLETE` | quantum | The wave function of a system describes all of its physical properties. | `Wq` | physical properties, wave function | Maudlin 1995 (premise 1.A) |
 | `LINEAR` | quantum | The wave function always changes by the linear dynamics, never by collapse. | `Lq` | wave function, linear dynamics, collapse | Maudlin 1995 (premise 1.B) |
@@ -2534,13 +2535,13 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `COLLAPSECHANCE` | quantum | If the wave function collapses, the collapse picks its outcome by irreducible chance. | `¬Lq → Qr` | wave function, collapse | Ghirardi, Rimini & Weber 1986 |
 | `PROBRULE` | quantum | The probabilities that quantum mechanics gives for measurement outcomes are genuine probabilities of what will happen. | `Bq` | quantum mechanics |  |
 | `BRANCHPROBABILITY` | quantum | If measurements have no single outcome, every outcome happens, so the probabilities are not probabilities of what will happen. | `¬Dq → ¬Bq` |  | Albert 2010; Price 2010 |
-| `ABSOLUTEROTATION` | spacetime | Whether an object rotates does not depend only on its relations to other material things: the water in a spinning bucket curves even if nothing else exists. | `Rw` |  | Newton 1687, Scholium; Clarke 1717 |
+| `ABSOLUTEROTATION` | spacetime | Whether an object rotates does not depend only on its relations to other material things: the water in a spinning bucket curves when it rotates, not when it moves relative to the bucket; and two globes joined by a cord show tension when they rotate, even in otherwise empty space. | `Rw` |  | Newton 1687, Scholium; Clarke 1717 |
 | `BUCKET` | spacetime | If so, spacetime is a substance: relations among material things cannot fix which objects rotate. | `Rw → Ss` | spacetime | Newton 1687, Scholium; cf. Earman 1989 (structure, not substance) |
-| `SHIFTDISTINCT` | spacetime | If spacetime is a substance, a world just like ours but with every material thing shifted to other spacetime points is a distinct possibility. | `Ss → Hh` | spacetime, spacetime points | Earman & Norton 1987 |
-| `SHIFTNOREASON` | spacetime | If every fact has an explanation, no two possibilities differ only by such a shift: nothing could explain why one holds rather than the other. | `Pd → ¬Hh` |  | Leibniz, third letter to Clarke (1716) |
-| `HOLE` | spacetime | If shifted worlds are distinct possibilities, the laws of general relativity, with the state of the world at one time, leave open which of many futures holds. | `Hh → ¬Gy` | general relativity | Earman & Norton 1987 |
+| `SHIFTDISTINCT` | spacetime | If spacetime is a substance, a world like ours but with its material things (or fields) smoothly rearranged over the spacetime points is a distinct possibility. | `Ss → Hh` | spacetime, spacetime points | Earman & Norton 1987 |
+| `SHIFTNOREASON` | spacetime | If every fact has an explanation, no two possibilities differ only by such a rearrangement: nothing could explain why one holds rather than the other. | `Pd → ¬Hh` |  | Leibniz, third letter to Clarke (1716) |
+| `HOLE` | spacetime | If such rearranged worlds are distinct possibilities, a rearrangement confined to a region of the future gives many futures that match the past, so the laws of general relativity, with the state of the world at one time, do not fix exactly one possible future. | `Hh → ¬Gy` | general relativity | Earman & Norton 1987 |
 | `GRDETERMINISM` | spacetime | The laws of general relativity, with the state of the world at one time, fix exactly one possible future. | `Gy` | general relativity | Earman & Norton 1987 (as a demand on a metaphysics of spacetime) |
-| `TIMETRAVEL` | time_travel | Time travel into the past is possible: general relativity has solutions with closed paths through time. | `Tt` | time travel, general relativity | Gödel 1949; Lewis 1976 |
+| `TIMETRAVEL` | time_travel | Time travel into the past is possible. | `Tt` | time travel | Gödel 1949; Lewis 1976 |
 | `CANKILL` | time_travel | If so, a time traveller with a gun, the skill and the chance can kill his grandfather before his father was conceived. | `Tt → Gk` | time travel, time traveller | Lewis 1976 |
 | `CANNOTKILL` | time_travel | If so, the time traveller cannot kill him, since the grandfather in fact lived to have children: the past cannot be changed. | `Tt → Gu` | time travel, time traveller | Lewis 1976 |
 | `NOBOTH` | time_travel | No one both can and cannot do the same thing: 'can' is not relative to which facts are held fixed. | `¬(Gk ∧ Gu)` |  |  |
@@ -2556,18 +2557,18 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `EASY` | metaontology | Existence questions can be answered by trivial inferences from ordinary truths (there is a table, so there is an object), so their answers come from the rules of use of our terms and depend on our language. | `Ey ∧ ¬Hv` | existence questions | Thomasson 2015; Schiffer 2003 |
 | `EASYCOMPOSITES` | metaontology | If existence questions can be answered by trivial inferences from ordinary truths, some composite objects exist. | `Ey → Oc` | composite objects, existence questions | Thomasson 2007 |
 | `UNOBSERVABLE` | metaontology | No possible observation could tell us whether composite objects exist: the world looks the same either way. | `Ev` | composite objects | Carnap 1950; Bennett 2009 |
-| `VERIFICATION` | metaontology | If so, existence questions have no true answers, deep or easy: a question no observation could answer has no answer. | `Ev → ¬Hv ∧ ¬Ey` | existence questions | Ayer 1936 (verificationism); not Carnap 1950, who keeps easy answers to internal questions |
+| `VERIFICATION` | metaontology | If so, questions such as whether composite objects exist have no true answers, deep or easy: none that holds whatever language we speak, and none that a trivial inference from ordinary truths gives. | `Ev → ¬Hv ∧ ¬Ey` | composite objects | Ayer 1936 (verificationism); not Carnap 1950, who keeps easy answers to internal questions |
 | `ANTINOMYTHESIS` | transcendental | If space and time are features of things in themselves, the world in them is a whole given in itself, and it had a start in time: an infinite series of past states could not have been completed. | `Td → Wg` | things in themselves | Kant 1781, A426/B454 (thesis of the first antinomy) |
 | `ANTINOMYANTITHESIS` | transcendental | If space and time are features of things in themselves, the world had no start in time: nothing in an empty time before it could explain why it started then and not at another time. | `Td → ¬Wg` | things in themselves | Kant 1781, A427/B455 (antithesis of the first antinomy) |
-| `GEOMETRY` | transcendental | We have a priori knowledge of the geometry of space. | `Gw` | a priori | Kant 1781, B40-41 |
+| `GEOMETRY` | transcendental | We have a priori knowledge of the geometry of space. | `Gw` | a priori | Kant 1787, B40-41 |
 | `GEOMETRYIDEAL` | transcendental | If we have a priori knowledge of the geometry of space, space and time are forms of intuition. | `Gw → Ik` | a priori, forms of intuition | Kant 1783, sec. 9-13 |
 | `GEOMETRYAPRIORI` | transcendental | If we know geometry a priori, we have some a priori knowledge. | `Gw → Ap` | a priori |  |
-| `ONLYFORMS` | transcendental | If space and time are forms of intuition, they are not also features of things in themselves. | `Ik → ¬Td` | things in themselves, forms of intuition | Kant 1781, A26/B42; denied: Trendelenburg 1862 (neglected alternative) |
+| `ONLYFORMS` | transcendental | If space and time are forms of intuition, they are not also features of things in themselves. | `Ik → ¬Td` | things in themselves, forms of intuition | Kant 1781, A26/B42; denied: Trendelenburg 1840, 2nd ed. 1862 (neglected alternative) |
 | `KNOWINTUITION` | transcendental | We know objects only as they appear to us in space and time: concepts without intuitions are empty. | `Kx` |  | Kant 1781, A51/B75 |
-| `HUMILITY` | transcendental | If so, and things in themselves are not in space and time, we cannot know things as they are in themselves. | `Kx ∧ ¬Td → ¬Kt` | things in themselves | Kant 1781, Bxxv-xxvi |
+| `HUMILITY` | transcendental | If so, and things in themselves are not in space and time, we cannot know things as they are in themselves. | `Kx ∧ ¬Td → ¬Kt` | things in themselves | Kant 1787, Bxxv-xxvi |
 | `AFFECTION` | transcendental | We know that things in themselves affect us, causing our sensations. | `Ty` | things in themselves | Kant 1783, sec. 13 remark II; Jacobi 1787 |
 | `AFFECTKNOW` | transcendental | If so, we know something of things as they are in themselves. | `Ty → Kt` |  | Jacobi 1787 (appendix on transcendental idealism) |
-| `SETPLURALISM` | continuum | The standard axioms of set theory neither prove nor refute the continuum hypothesis, and forcing builds well-understood universes of sets where it holds and others where it fails; these universes are all equally real, so no single universe of sets is the only one. | `Mw ∧ ¬Uw` | continuum hypothesis, universe of sets | Gödel 1940; Cohen 1963 (independence); Hamkins 2012 (pluralism) |
+| `SETPLURALISM` | continuum | The universes of sets that forcing builds, some where the continuum hypothesis holds and some where it fails, are all equally real; so no single universe of sets is the only one. | `Mw ∧ ¬Uw` | continuum hypothesis, universe of sets | Hamkins 2012 |
 | `PLURALINDETERMINATE` | continuum | If so, the continuum hypothesis has no determinate truth value: it holds in some universes of sets and fails in others. | `Mw → ¬Cz` | continuum hypothesis | Hamkins 2012 |
 | `SHARPCONCEPT` | continuum | The concept of a set of real numbers is exact enough to fix which sets of real numbers exist. | `Sk` | real numbers | Kreisel 1967; Martin 2001 |
 | `SHARPUNIVERSE` | continuum | If so, exactly one universe of sets exists, at least as far as the sets of real numbers. | `Sk → Uw` | real numbers, universe of sets | Zermelo 1930; Martin 2001 |
@@ -2684,7 +2685,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `ORGANISMSNOTCOPIED` | selection | Organisms die, and sexual reproduction breaks up their genomes, so organisms are not passed on as copies and are not units of selection. | `Ru → ¬Ok` | units of selection | Dawkins 1976 |
 | `GENECONTEXT` | selection | A gene's effect on survival and reproduction depends on the other genes it is combined with, e.g. the sickle-cell gene helps carriers of one copy and harms carriers of two. | `Gh` |  | Sober & Lewontin 1982 |
 | `BOOKKEEPING` | selection | If a gene's effect depends on the other genes it is combined with, its own fitness is only an average over those genes, a way of keeping the books, and some natural selection acts on whole organisms. | `Gh → Ok` | natural selection | Sober & Lewontin 1982 |
-| `NOGENESELECTION` | selection | Natural selection never acts on genes. | `¬Gj` | natural selection | Gould 1984; Mayr 1997 |
+| `NOGENESELECTION` | selection | Natural selection never acts on genes. | `¬Gj` | natural selection | Gould 1980; Mayr 1997 |
 | `OUTLAWGENES` | selection | Some genes spread while they lower the survival and reproduction of the organisms that carry them. | `Ox` |  | Burt & Trivers 2006 |
 | `OUTLAWSELECTION` | selection | If so, selection acts on those genes, against the organisms. | `Ox → Gj` |  | Dawkins 1982 |
 | `ACCEPTANCE` | science_values | Scientists, as scientists, accept or reject hypotheses. | `Ha` |  | Rudner 1953; denied by Jeffrey 1956 |
@@ -2704,9 +2705,9 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `MINDINDEPENDENCE` | idealism | Ordinary physical objects exist independently of minds. | `Oo` |  |  |
 | `VEILSKEPTIC` | idealism | If objects are mind-independent and we are directly conscious only of mind-dependent ones, we cannot know ordinary facts about objects: no inference from ideas to what lies beyond them gives knowledge. | `Oo ∧ Sj → ¬Kw` | mind-independent, mind-dependent | Berkeley 1710, §18-20; Hume 1748, §12 |
 | `UNPERCEIVED` | idealism | Physical objects go on existing when no human or animal perceives them. | `Up` |  |  |
-| `PERCEIVEDBYGOD` | idealism | If objects are not mind-independent, but exist when no creature perceives them, God perceives them. | `¬Oo ∧ Up → Yp` | mind-independent, God | Berkeley 1713 |
-| `NOPERCEIVER` | idealism | There is no God who perceives the objects that no creature perceives. | `¬Yp` | God |  |
-| `PERCEIVERISGOD` | idealism | If God perceives the objects that no creature perceives, God exists: only an omniscient mind perceives every such object. | `Yp → Y` | God, omniscient | Berkeley 1713 |
+| `PERCEIVEDBYGOD` | idealism | If objects are not mind-independent but exist when no creature perceives them, some mind that is not a creature perceives them. | `¬Oo ∧ Up → Yp` | mind-independent | Berkeley 1713 |
+| `NOPERCEIVER` | idealism | No mind that is not a creature perceives the objects that no creature perceives. | `¬Yp` |  |  |
+| `PERCEIVERISGOD` | idealism | If a mind that is not a creature perceives every object that no creature perceives, that mind is God, so God exists: only an omniscient mind could perceive them all. | `Yp → Y` | God, omniscient | Berkeley 1713 |
 | `NOEVIDENCEEITHERWAY` | wager | Our evidence leaves it open whether God exists. | `Es` | God | Pascal 1670 (Pensées, the wager); James 1896 |
 | `WAGERVALUE` | wager | If so, believing in God has the larger expected value: an infinite gain if God exists, a finite loss if not. | `Es → Wa` | God, expected value | Pascal 1670 |
 | `VALUERATIONAL` | wager | If believing has the larger expected value, believing is rational (practically), so practical reasons can make a belief rational. | `Wa → Bg ∧ ¬Ee` | expected value | Pascal 1670 |
@@ -2735,7 +2736,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `LOGICISM` | foundations | Arithmetic is part of logic: it follows from laws of logic and definitions alone. | `La` |  | Frege 1884; Whitehead & Russell 1910 |
 | `LOGICINFINITY` | foundations | If so, logic alone proves that infinitely many things exist, since every number has a successor. | `La → Lo` |  | Frege 1884; Russell 1919, ch. 13 |
 | `LOGICNOEXISTENCE` | foundations | Logic alone does not prove that infinitely many things exist. | `¬Lo` |  | Russell 1919, ch. 13; Boolos 1997 |
-| `FORMALISM` | foundations | Mathematics is a game played with symbols by rules, and its statements are not about anything. Not every mathematical object is a set, and mathematics is not about structures. | `Fg ∧ ¬Nt ∧ ¬Us` |  | Heine 1872; Thomae 1898 (game formalism, as attacked by Frege 1903); cf. Hilbert 1926 (for the ideal part); cf. Curry 1951 |
+| `FORMALISM` | foundations | Mathematics is a game played with symbols by rules, and its statements are not about anything: numbers are not sets, and mathematics is not about structures. | `Fg ∧ ¬Nt ∧ ¬Us` |  | Heine 1872; Thomae 1898 (game formalism, as attacked by Frege 1903); cf. Hilbert 1926 (for the ideal part); cf. Curry 1951 |
 | `LOGICNOTGAME` | foundations | Arithmetic is not both part of logic and a game about nothing: laws of logic are literally true. | `¬(La ∧ Fg)` |  | Frege 1903, §86-137 (against formalism) |
 | `INTUITIONISM` | foundations | A mathematical statement is true only if it has a constructive proof. Mathematics is not a game played with symbols by rules whose statements are about nothing, and not every mathematical object is a set. | `Ko ∧ ¬Fg ∧ ¬Nt` | constructive proof | Brouwer 1908; Heyting 1930 |
 | `INTUITIONISTLEM` | foundations | If so, excluded middle is not a law of logic: we have no construction that proves or refutes every statement. | `Ko → ¬El` | excluded middle | Brouwer 1908; Dummett 1975 |
@@ -2800,7 +2801,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `NONFUNCTIONAL` | interlevel | Some higher-level properties, e.g. moral properties, are not functional roles. | `Nz` | functional roles |  |
 | `GROUNDINGIDLE` | interlevel | A general relation of grounding does no work that identity, realization, part and whole and the other particular relations do not already do. | `¬Vn` | realization, grounding | Wilson 2014; Koslicki 2015 |
 | `IDENTITYMIND` | interlevel | If identity alone states that dependence, mental properties are physical properties. | `Vd → ¬Dp` | physical properties | Smart 1959 |
-| `HIGHERORDERTHOUGHT` | conscious_beings | A mental state is conscious only if its subject has a thought about that very state. | `Hf` |  | Rosenthal 2005; Carruthers 2000 |
+| `HIGHERORDERTHOUGHT` | conscious_beings | A mental state is conscious only if its subject has a thought about that very state. | `Hf` |  | Rosenthal 2005; cf. Carruthers 2000 (dispositional version) |
 | `HOTEXCLUDES` | conscious_beings | If so, newborns and cats are not conscious: they have no thoughts about their own mental states. | `Hf → ¬Nw ∧ ¬Ke` |  | Carruthers 1989; denied by Rosenthal 2005 |
 | `NEWBORNS` | conscious_beings | Newborn human infants are conscious. | `Nw` |  | Lagercrantz & Changeux 2009 |
 | `CATS` | conscious_beings | Cats are conscious. | `Ke` |  | Low et al. 2012 (Cambridge Declaration on Consciousness) |
@@ -2808,7 +2809,7 @@ Undefined base words. The gloss fixes one sense. Words marked (loaded) are conte
 | `SMALLBRAINS` | conscious_beings | Insect brains do not have enough neurons to support consciousness. | `Bx` |  | Adamo 2016 |
 | `SMALLNOTCONSCIOUS` | conscious_beings | If so, insects are not conscious. | `Bx → ¬Bu` |  |  |
 | `PLANTS` | conscious_beings | Plants are conscious. | `Vp` |  | Calvo 2017 |
-| `NERVOUSSYSTEM` | conscious_beings | Plants are not conscious, and no computer program that exists now, such as a large language model, is conscious. | `¬Vp ∧ ¬Aa` |  | Taiz et al. 2019 |
+| `NERVOUSSYSTEM` | conscious_beings | Plants are not conscious: every being with good evidence of consciousness has a nervous system, and plants have none. | `¬Vp` |  | Taiz et al. 2019 |
 | `AISPEECH` | conscious_beings | Some computer programs that exist now, such as large language models, are conscious. | `Aa` | large language models | discussed in Chalmers 2023 |
 | `AIINDICATORS` | conscious_beings | No computer program that exists now is conscious. | `¬Aa` |  | Butlin et al. 2023; Chalmers 2023 |
 | `PROGRAMDIGITAL` | conscious_beings | Computer programs that exist now run on digital computers: if one is conscious, some possible digital computer is conscious by running the right program. | `Aa → Kd` | digital computer |  |

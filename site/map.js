@@ -1,74 +1,118 @@
-// The map: subfields on a ring, debates in spirals inside them, claims in
-// spirals inside debates. Zoom level decides which labels show.
-const GOLDEN = 2.39996;
-// Two themes: dark (default) and a light, high-contrast one for projectors, with larger labels.
-// colors: the dots and rings; ink: the labels, lines and the scale of the label size.
+// The map: one pointy-top hex per debate (hq, hr from export.py layout.hex_map), each field a
+// territory of hexes. Three zoom levels: out (field names), mid (debate names), close (a debate's
+// claims on shelves along its walls). Fog: debates not opened are dim; opened ones are lamps.
+const HEX = 100;              // a hex's radius in map units
+const MID = 0.2, CLOSE = 1;   // the camera scales where the mid and the close levels start
+const SQ3 = Math.sqrt(3);
+const SERIF = '"Iowan Old Style", Georgia, serif';
+
+// Two themes with the same keys. map: the hex map (ink as "r,g,b" for alphas; fogInk: the alpha
+// of a dim label, 4.5:1 or more on every field tint). colors: claim dots and rings. ink: labels.
 const THEMES = {
-  dark: { colors: { gold: '#f0d68a', red: '#e57373', dim: '#4a5370', excluded: '#6b4444', blue: '#7a9cff', grey: '#9aa3b8' },
-    ink: { field: 'rgba(210,215,228,.8)', debate: '#9aa3b8', far: 'rgba(150,160,180,.55)', claim: '#c3c8d2', now: '#ffffff',
-      lit: 'rgba(240,214,138,.55)', edge: '110,125,160', web: '110,130,190', scale: 1 } },
-  light: { colors: { gold: '#a86f00', red: '#c62828', dim: '#8a93a8', excluded: '#8d4a4a', blue: '#1f4fd1', grey: '#4d5464' },
-    ink: { field: '#111827', debate: '#1c2333', far: '#3a4152', claim: '#111827', now: '#000000',
-      lit: 'rgba(168,111,0,.7)', edge: '60,70,100', web: '60,80,140', scale: 1.4 } },
+  dark: {
+    map: { ink: '217,220,226', line: '#2c3345', me: '#f0d68a', friend: '#7a9cff', start: '#6fcf97', crimson: '#e0587a',
+      fog: '#1a1f2c', fogInk: 0.66, cell: 0.75, empty: 0.5, border: 0.4,
+      fields: ['#2b2416', '#1a2a20', '#2a1d27', '#18242f', '#2e1e1a', '#252716', '#211e38', '#2a2416', '#162926'] },
+    colors: { gold: '#f0d68a', red: '#e57373', dim: '#4a5370', excluded: '#6b4444', blue: '#7a9cff', grey: '#9aa3b8', crimson: '#e0587a' },
+    ink: { claim: '#c3c8d2', now: '#ffffff', scale: 1 } },
+  light: {
+    map: { ink: '43,38,32', line: '#cdbf9f', me: '#9a5b2a', friend: '#2e6f8e', start: '#7a8f4f', crimson: '#8e1b2f',
+      fog: '#d8ccb2', fogInk: 0.76, cell: 0.8, empty: 0.5, border: 0.55,
+      fields: ['#e3cfa6', '#cddbc4', '#ddcbd6', '#c9d6e0', '#e6c9bf', '#d9dcb8', '#d0cbe2', '#e2d3b4', '#c6ddd6'] },
+    colors: { gold: '#9a5b2a', red: '#5a4e42', dim: '#8a7d68', excluded: '#b39a78', blue: '#2e6f8e', grey: '#6e6252', crimson: '#8e1b2f' },
+    ink: { claim: '#2b2620', now: '#000000', scale: 1 } },
 };
+const PAL = { ...THEMES.dark.map };
 const COLORS = { ...THEMES.dark.colors };
 const INK = { ...THEMES.dark.ink };
 
 function applyTheme(name) {
   const t = THEMES[name] || THEMES.dark;
+  Object.assign(PAL, t.map);
   Object.assign(COLORS, t.colors);
   Object.assign(INK, t.ink);
   document.body.classList.toggle('light', t === THEMES.light);
 }
 
-function spiral(center, i, step) {
-  const r = step * Math.sqrt(i + 0.5), a = i * GOLDEN;
-  return { x: center.x + r * Math.cos(a), y: center.y + r * Math.sin(a) };
+const inkA = a => `rgba(${PAL.ink},${a})`;
+const hexKey = (q, r) => q + ',' + r;
+const hexCentre = (q, r) => ({ x: HEX * SQ3 * (q + r / 2), y: HEX * 1.5 * r });
+
+// The corner i (0…5, the first at the top) of a hex of radius rad around p.
+function corner(p, rad, i) {
+  const a = Math.PI / 3 * i - Math.PI / 2;
+  return { x: p.x + rad * Math.cos(a), y: p.y + rad * Math.sin(a) };
 }
 
-// A claim's dot: the next free place on its debate's spiral, so no two dots share a place.
-// placed: the dots so far. Returns the place.
-function freeSpot(centre, j, placed) {
-  let q = spiral(centre, j, 18);
-  for (let k = j + 1; placed.some(t => Math.hypot(t.x - q.x, t.y - q.y) < 8); k++) q = spiral(centre, k, 18);
-  placed.push(q);
-  return q;
+// The point at t (0…6, along the walls from the top corner) of a hex of radius rad around p.
+function wallPoint(p, rad, t) {
+  const i = Math.floor(t) % 6, a = corner(p, rad, i), b = corner(p, rad, i + 1), k = t - Math.floor(t);
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
 }
 
-// radius: how far each debate's spiral of claims reaches (debate labels sit above it).
+// The hex at a map point: the axial coordinates of the hex that holds it.
+function hexOf(x, y) {
+  const q = (SQ3 / 3 * x - y / 3) / HEX, r = 2 / 3 * y / HEX, s = -q - r;
+  let [rq, rr, rs] = [Math.round(q), Math.round(r), Math.round(s)];
+  const [dq, dr, ds] = [Math.abs(rq - q), Math.abs(rr - r), Math.abs(rs - s)];
+  if (dq > dr && dq > ds) rq = -rr - rs;
+  else if (dr > ds) rr = -rq - rs;
+  return [rq, rr];
+}
+
+// The claims of a debate on its shelves: its home claims evenly along a hex inside its walls.
+function shelves(d, home, claim) {
+  const p = hexCentre(d.hq, d.hr);
+  home.forEach((c, j) => { claim[c] = wallPoint(p, HEX * 0.7, 6 * (j + 0.5) / home.length); });
+}
+
 function layout(atlas) {
-  const field = {}, debate = {}, claim = {}, radius = {}, placed = [];
-  for (const f of atlas.fields) field[f] = { x: atlas.fieldCentres[f][0], y: atlas.fieldCentres[f][1] };
-  for (const d of atlas.debates) debate[d.id] = { x: d.x, y: d.y };
+  const field = {}, debate = {}, claim = {};
+  for (const f of atlas.fields) field[f] = hexCentre(...atlas.fieldHex[f]);
   for (const d of atlas.debates) {
-    const home = d.claims.filter(c => atlas.claims[c].home === d.id);
-    home.forEach((c, j) => { claim[c] = freeSpot(debate[d.id], j, placed); });
-    radius[d.id] = Math.max(0, ...home.map(c => Math.hypot(claim[c].x - d.x, claim[c].y - d.y)));
+    debate[d.id] = hexCentre(d.hq, d.hr);
+    shelves(d, d.claims.filter(c => atlas.claims[c].home === d.id), claim);
   }
-  return { field, debate, claim, radius };
+  return { field, debate, claim };
 }
 
-function edges(atlas, trees) {
-  const atoms = {};
-  for (const c in trees) atoms[c] = new Set(atomsIn(trees[c]));
-  const claimEdges = [], debateEdges = [];
-  for (const d of atlas.debates) {
-    const cs = d.claims;
-    for (let i = 0; i < cs.length; i++) {
-      for (let j = i + 1; j < cs.length; j++) {
-        const cross = atlas.claims[cs[i]].home !== atlas.claims[cs[j]].home;
-        if ([...atoms[cs[i]]].some(a => atoms[cs[j]].has(a))) claimEdges.push([cs[i], cs[j], cross]);
-      }
-    }
+// A hex path of radius rad around p, added to path (map units).
+function addHex(path, p, rad) {
+  for (let i = 0; i < 6; i++) { const c = corner(p, rad, i); i ? path.lineTo(c.x, c.y) : path.moveTo(c.x, c.y); }
+  path.closePath();
+}
+
+// The static layer, built once: per field a Path2D of its debate hexes and one of its other hexes;
+// one Path2D of the borders between fields (and around the land).
+function territories(atlas) {
+  const owner = {}, debateAt = {}, fills = {}, borders = new Path2D();
+  for (const [q, r, f] of atlas.hexCells) owner[hexKey(q, r)] = f;
+  for (const d of atlas.debates) debateAt[hexKey(d.hq, d.hr)] = d;
+  for (const f of atlas.fields) fills[f] = { debates: new Path2D(), empty: new Path2D() };
+  const NB = [[1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1]];  // the neighbour beyond wall i (corners i, i+1)
+  for (const [q, r, f] of atlas.hexCells) {
+    const p = hexCentre(q, r);
+    addHex(debateAt[hexKey(q, r)] ? fills[f].debates : fills[f].empty, p, HEX * 0.97);
+    NB.forEach(([dq, dr], i) => {
+      if (owner[hexKey(q + dq, r + dr)] === f) return;
+      const a = corner(p, HEX, i), b = corner(p, HEX, i + 1);
+      borders.moveTo(a.x, a.y);
+      borders.lineTo(b.x, b.y);
+    });
   }
-  const ds = atlas.debates;
-  for (let i = 0; i < ds.length; i++) {
-    const own = new Set(ds[i].atoms);
-    for (let j = i + 1; j < ds.length; j++) {
-      if (ds[j].atoms.some(a => own.has(a))) debateEdges.push([ds[i], ds[j]]);
-    }
+  return { fills, borders, debateAt };
+}
+
+// For each debate, the pairs of its claims that belong to one conflict of two or three claims
+// (the dashed lines of the close level).
+function conflictPairs(atlas) {
+  const out = {}, homeOf = c => atlas.claims[c].home;
+  for (const k of atlas.conflicts) {
+    if (k.length > 3 || new Set(k.map(homeOf)).size > 1) continue;
+    const pairs = out[homeOf(k[0])] ||= [];
+    k.forEach((a, i) => k.slice(i + 1).forEach(b => pairs.push([a, b])));
   }
-  return { claimEdges, debateEdges };
+  return out;
 }
 
 class AtlasMap {
@@ -76,7 +120,8 @@ class AtlasMap {
     Object.assign(this, { canvas, atlas, route, ui });
     this.ctx = canvas.getContext('2d');
     this.pos = layout(atlas);
-    Object.assign(this, edges(atlas, route.trees));
+    this.land = territories(atlas);
+    this.pairs = conflictPairs(atlas);
     this.cam = { x: 0, y: 0, s: 0.2 };
     this.flight = null;
     this.ripples = [];
@@ -89,15 +134,18 @@ class AtlasMap {
     this.H = this.canvas.height = this.canvas.clientHeight * this.dpr;
   }
 
-  // Scale and centre that show every debate, with a margin.
+  // The zoom level: 'out', 'mid' or 'close'.
+  level() { return this.cam.s < MID ? 'out' : this.cam.s < CLOSE ? 'mid' : 'close'; }
+
+  // Scale and centre that show the whole land, with a margin.
   bounds() {
-    const ps = Object.values(this.pos.debate), xs = ps.map(p => p.x), ys = ps.map(p => p.y);
+    const ps = this.atlas.hexCells.map(([q, r]) => hexCentre(q, r)), xs = ps.map(p => p.x), ys = ps.map(p => p.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0 + 700, h: y1 - y0 + 700 };
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0 + 3 * HEX, h: y1 - y0 + 3 * HEX };
   }
 
-  // At least 0.05: a hidden map (phones) has no size.
-  fit() { const b = this.bounds(); return Math.max(0.05, Math.min(this.W / this.dpr / b.w, this.H / this.dpr / b.h)); }
+  // At least 0.02: a hidden map (phones) has no size.
+  fit() { const b = this.bounds(); return Math.max(0.02, Math.min(this.W / this.dpr / b.w, this.H / this.dpr / b.h)); }
 
   centre() { const b = this.bounds(); return { x: b.cx, y: b.cy }; }
 
@@ -107,6 +155,12 @@ class AtlasMap {
   screen(p) {
     const k = this.cam.s * this.dpr;
     return { x: (p.x - this.cam.x) * k + this.W / 2, y: (p.y - this.cam.y) * k + this.H / 2 };
+  }
+
+  // The debate whose hex holds a canvas point (canvas pixels), or null.
+  hexAt(px, py) {
+    const k = this.cam.s * this.dpr;
+    return this.land.debateAt[hexKey(...hexOf((px - this.W / 2) / k + this.cam.x, (py - this.H / 2) / k + this.cam.y))] || null;
   }
 
   fly(p, s) {
@@ -119,8 +173,8 @@ class AtlasMap {
     if (!points.length) return this.fly(this.centre(), this.fit());
     const xs = points.map(p => p.x), ys = points.map(p => p.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const s = Math.min(this.W / this.dpr / (x1 - x0 + 220), this.H / this.dpr / (y1 - y0 + 220), max);
-    this.fly({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, Math.max(0.1, s));
+    const s = Math.min(this.W / this.dpr / (x1 - x0 + 2.4 * HEX), this.H / this.dpr / (y1 - y0 + 2.4 * HEX), max);
+    this.fly({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, Math.max(0.05, s));
   }
 
   // The last focus again (after the canvas changes size).
@@ -142,14 +196,22 @@ class AtlasMap {
     if (k === 1) this.flight = null;
   }
 
+  // The lamps (lampState), worked out again at most every 200 ms.
+  lamps(now = performance.now()) {
+    if (!this.lampCache || now - this.lampCache.t > 200) this.lampCache = { t: now, state: lampState(this.atlas, this.route, this.ui) };
+    return this.lampCache.state;
+  }
+
   draw() {
     const now = performance.now();
     this.step(now);
     this.ctx.clearRect(0, 0, this.W, this.H);
     this.hits = [];
     this.boxes = [];
-    drawEdges(this, now);
-    drawDots(this, now);
+    drawLand(this);
+    drawHexes(this, now);
+    if (this.level() === 'close') drawClaims(this);
+    drawRings(this, now);
     drawLabels(this);
     this.hideHint();
   }
@@ -162,4 +224,26 @@ class AtlasMap {
     const box = { x0: (h.left - c.left) * k, x1: (h.right - c.left) * k, y0: (h.top - c.top) * k, y1: (h.bottom - c.top) * k };
     hint.classList.toggle('covered', this.boxes.some(b => overlaps(b, box)) || dotBoxes(this).some(([, b]) => overlaps(b, box)));
   }
+}
+
+// ---- Fog and lamps ----
+
+// Whether route r has an answer on a claim of debate d's own (as progress.js homeAnswered).
+const hasAnswerIn = (atlas, r, d) => d.claims.some(c => atlas.claims[c].home === d.id && r.decided(c));
+
+// The debates where the other side of a comparison or a thread has answers.
+function friendDebates(atlas, ui) {
+  if (ui.other) return new Set(atlas.debates.filter(d => hasAnswerIn(atlas, ui.other, d)).map(d => d.id));
+  if (typeof loadThreads !== 'function') return new Set();
+  return new Set(Object.keys(loadThreads()).filter(id => threadOthers(id).length));
+}
+
+// The state of each debate's hex: {id: 'fog' | 'opened' | 'lit'}, the friend's debates, the split
+// debates (a claim of the last comparison's disagreements at home there) and the suggested start.
+function lampState(atlas, route, ui) {
+  const opened = typeof loadOpened === 'function' ? loadOpened() : {}, state = {};
+  for (const d of atlas.debates) state[d.id] = hasAnswerIn(atlas, route, d) ? 'lit' : Object.hasOwn(opened, d.id) ? 'opened' : 'fog';
+  const split = new Set([...ui.crux || []].map(c => atlas.claims[c]?.home).filter(Boolean));
+  const start = typeof FIRST_DEBATE === 'string' && state[FIRST_DEBATE] !== 'lit' ? FIRST_DEBATE : null;
+  return { state, friend: friendDebates(atlas, ui), split, start };
 }

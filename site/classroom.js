@@ -5,7 +5,10 @@
 
 // One pasted line: "Anna: https://…#route=…" → {name: 'Anna', code}; null without a route.
 // Without a name before the link, the view's own name from the link (name=…), if any.
+// A thread link of Send (#t=…, thread.js) gives its newest person: the one who sent it.
 function classLine(line) {
+  const t = line.match(/#t=\S+/), last = t && parseThread(t[0])?.people.at(-1);
+  if (last) return { name: line.slice(0, t.index).replace(/\S*$/, '').replace(/[\s:,;–-]+$/, '').trim() || last.name, code: last.code };
   const m = line.match(/[#&?]route=([^&\s]+)/), own = line.match(/[#&?]name=([^&\s]+)/);
   if (!m) return null;
   const name = line.slice(0, line.search(/\S*[#&?]route=/)).replace(/[\s:,;–-]+$/, '').trim();

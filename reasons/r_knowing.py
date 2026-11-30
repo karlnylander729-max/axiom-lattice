@@ -496,7 +496,7 @@ REASONS = {
     },
     "NOCHANGE": {
         "for": "Conditionalization says credence changes only with new evidence. With no new evidence, her credence stays at one half.",
-        "against": "Self-locating uncertainty can change rational credence, even when no uncentred evidence arrives.",
+        "against": "Self-locating uncertainty can change rational credence, even when no uncentred evidence arrives. Elga: she gains no new uncentred evidence, but she does gain new centred evidence ('it is now Monday or Tuesday').",
         "read": "Lewis 2001, Sleeping Beauty: Reply to Elga",
     },
     "CENTERED": {
@@ -506,7 +506,7 @@ REASONS = {
     },
     "MONDAYHALF": {
         "for": "Suppose the toss happens after the Monday waking. A fair coin not yet tossed should get one half.",
-        "against": "The halfer view gives heads two thirds, given that it is Monday. Some accept this cost to keep one half on waking.",
+        "against": "Lewis's halfer view gives heads two thirds, given that it is Monday. Some accept this cost to keep one half on waking.",
         "read": "Elga 2000, Self-Locating Belief and the Sleeping Beauty Problem",
     },
     "THIRDER": {
@@ -528,7 +528,7 @@ REASONS = {
     "GEOMETRY": {
         "for": "Geometrical proofs seem to prove necessary truths about all of space, without measurement.",
         "against": "Non-Euclidean geometry and general relativity show that the geometry of physical space is an empirical question.",
-        "read": "Kant 1781, Critique of Pure Reason",
+        "read": "Kant 1787, Critique of Pure Reason (2nd ed.)",
     },
     "GEOMETRYIDEAL": {
         "for": "A priori knowledge could be true of all objects only in one case. The mind itself must give the form in which objects appear.",
@@ -543,7 +543,7 @@ REASONS = {
     "ONLYFORMS": {
         "for": "Suppose space were also a feature of things in themselves. Then its a priori necessity would hold only by a lucky match.",
         "against": "The neglected-alternative objection: nothing shows that a form of intuition cannot also match how things are in themselves.",
-        "read": "Kant 1781, Critique of Pure Reason; Allison 1983, Kant's Transcendental Idealism",
+        "read": "Kant 1781, Critique of Pure Reason; Trendelenburg 1840, Logische Untersuchungen; Allison 1983, Kant's Transcendental Idealism",
     },
     "KNOWINTUITION": {
         "for": "Concepts without intuitions are empty. Thought gives knowledge of an object only when sensibility gives that object.",
@@ -553,7 +553,7 @@ REASONS = {
     "HUMILITY": {
         "for": "Suppose all our knowledge is of objects in space and time. If things in themselves lack those forms, we cannot know them.",
         "against": "We might know things in themselves by their relational or structural properties. Then we know something about them, though not their intrinsic nature.",
-        "read": "Kant 1781, Critique of Pure Reason; Langton 1998, Kantian Humility",
+        "read": "Kant 1787, Critique of Pure Reason (2nd ed.); Langton 1998, Kantian Humility; Schopenhauer 1819, The World as Will and Representation",
     },
     "AFFECTION": {
         "for": "Sensations must have some cause outside our minds. The system makes things in themselves the source of what is given.",
@@ -788,7 +788,7 @@ REASONS = {
     },
     "UNPERCEIVED": {
         "for": "Objects show continuity. A fire left alone has burnt down when one returns. Its continued existence best explains this.",
-        "against": "Phenomenalists analyse continued existence as counterfactual perceptions, not as existence unperceived.",
+        "against": "Perhaps objects exist only while perceived, and a fire left alone ceases and is re-created when seen. This is a gappy-existence idealism.",
         "read": "Berkeley 1713, Three Dialogues between Hylas and Philonous",
     },
     "PERCEIVEDBYGOD": {

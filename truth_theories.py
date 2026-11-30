@@ -56,12 +56,14 @@ LABELS = {frozenset({k}): v for k, v in {
     "NONEGATIVEFACTS": "correspondence with negative facts (Russell 1918)",
     "TRUTHCONDITIONS": "deflationism: meaning is use, not truth conditions (Horwich 1998)",
     "DEFLATIONMEANING": "deflationism that keeps truth-conditional meaning",
-    "EPISTEMICKNOWABLE": "epistemic: ideal acceptance without knowability",
-    "KNOWABILITY": "epistemic: knowability holds only for some truths (Tennant 1997; Dummett "
-                   "2001)",
+    "EPISTEMICKNOWABLE": "epistemic: knowability holds only for some truths (Tennant 1997; "
+                         "Dummett 2001)",
+    "KNOWABILITY": "Fitch's proof fails",
     "UNKNOWNTRUTHS": "epistemic: every truth is in fact known",
     "DEFLATIONTRANSPARENT": "deflationism with a restricted T-schema",
 }.items()}
+# Fitch's proof is valid (lean/Logic.lean), and no real holder rejects the inference itself.
+UNNAMED = {frozenset({"KNOWABILITY"})}
 NAME = namer(LABELS)
 
 

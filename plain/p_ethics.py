@@ -237,7 +237,7 @@ PLAIN = {
     # capitalism
     "CALCULATION": "Socialism is not achievable on a large scale.",
     "PREFERACHIEVABLE": "We ought to prefer socialism to capitalism only if socialism is achievable on a large scale.",
-    "EXPLOITATION": "Capitalism exploits workers: capitalists take part of the economic value that workers produce.",
+    "EXPLOITATION": "Capitalism exploits workers: capitalists wrongly take part of the economic value that workers produce.",
     "EXPLOITSOCIALISM": "If capitalism exploits workers, then we ought to prefer socialism to capitalism.",
     "EXPLOITOWN": "If capitalism exploits workers, then each person completely owns their own body, talents and labour.",
     "CONSENTINGADULTS": "If each person completely owns their own body, talents and labour, then it is false that we ought to prefer socialism to capitalism.",
@@ -286,10 +286,10 @@ PLAIN = {
     "TRACKINJUSTICE": "Fighting racial injustice needs categories for the groups into which people are sorted by race.",
     "TRACKKEEP": "If fighting racial injustice needs categories for groups sorted by race, then we ought to use racial categories in some form.",
     # ideal
-    "IDEALFIRST": "To know which reforms make a society more just, we first need to know what a perfectly just society is like (ideal theory comes first).",
+    "IDEALFIRST": "To choose a path of reform toward a more just society, we first need to know what a perfectly just society is like (ideal theory comes first).",
     "COMPARATIVE": "We can judge which of two societies is more just without knowing what a perfectly just society is like.",
     "NEEDIDEAL": "If ideal theory comes first, then we cannot judge which of two societies is more just without knowing what a perfectly just society is like.",
-    "IDEOLOGY": "Ideal theory does not come first: judging which reforms make a society more just does not need knowing first what a perfectly just society is.",
+    "IDEOLOGY": "Ideal theory does not come first: it is false that choosing a path of reform toward a more just society needs knowing first what a perfectly just society is like.",
     "COMPLIANCE": "If principles of justice must be achievable by people as they are, then ideal theory does not come first.",
     "OICFEASIBLE": "If ought implies can, then principles of justice must be achievable by people as they are.",
     # newcomb
@@ -318,7 +318,7 @@ PLAIN = {
 POSITIONS = {
     "metaethics": {
         "constructivism, beliefs alone can motivate (Korsgaard 1996)": "Moral judgments are beliefs that motivate by themselves; moral truths are constructed from the point of view of practical reason, not found as facts independent of minds.",
-        "constructivism, externalist or defeasible internalist": "Moral judgments are beliefs that may fail to motivate; moral truths are constructed from the point of view of practical reason, not found as facts independent of minds.",
+        "constructivism or relativism, externalist or defeasible internalist (see Harman 1975)": "Moral judgments are beliefs that may fail to motivate; moral truths depend on attitudes, agreements or the standpoint of practical reason, not on facts independent of minds.",
         "error theory, beliefs alone can motivate (objective prescriptivity: Mackie 1977)": "Moral judgments are beliefs that motivate by themselves, but all are false: no moral facts hold whatever humans think or feel.",
         "error theory, externalist or defeasible internalist (Olson 2014)": "Moral judgments are beliefs that need not motivate, and all are false: no moral facts hold whatever humans think or feel.",
         "naturalist realism, externalist or defeasible internalist (Cornell: Boyd 1988; Brink 1989)": "Some moral facts hold whatever humans think or feel, and they are natural facts; a moral belief can fail to motivate.",
@@ -355,7 +355,7 @@ POSITIONS = {
         "constraints that allow pushing": "Constraints against harming exist, yet they do not forbid pushing one person to save five.",
         "morality is very demanding (Singer 1972; Kagan 1989)": "Morality does ask us to give away most of what we have.",
         "no agent-relative constraints": "No special limits bind each person against harming others when harm brings more good.",
-        "non-consequentialism (Kant 1785; Ross 1930)": "Act consequentialism is false, and constraints against harming exist.",
+        "act consequentialism is false (non-consequentialism: Kant 1785; Ross 1930; rule consequentialism: Hooker 2000)": "Act consequentialism is false, and constraints against harming exist. Both non-consequentialists and rule consequentialists hold this.",
         "pushing is permissible (Greene 2013)": "Pushing one person off a footbridge to save five is permissible.",
     },
     "moral_luck": {
@@ -369,6 +369,7 @@ POSITIONS = {
     "justice": {
         "desert need not go all the way down (Nozick 1974)": "People can deserve their income without deserving the talents behind it.",
         "entitlement theory (Nozick 1974)": "A distribution is just if it comes from just holdings and free transfers, whatever pattern it shows.",
+        "desert-based justice: income can be deserved without deserving one's talents, and keeping a desert pattern justifies interference (Sher 1987; Miller 1999)": "People can deserve their income through effort and contribution, even though no one deserves their talents. Justice needs holdings to fit desert, and keeping that pattern justifies interference.",
         "income is not a matter of desert": "People do not deserve their market income.",
         "interference for justice is acceptable": "Keeping a just pattern may need constant interference with what people own and transfer, and that is acceptable.",
         "the egalitarian reply: keeping a pattern needs interference, and the interference is justified (Cohen 1977)": "Justice needs a pattern, and keeping it needs repeated interference with what people hold and give. This interference is justified, since it protects the freedom of those with less.",
@@ -378,7 +379,7 @@ POSITIONS = {
         "legitimate expectations, not desert (Rawls 1971)": "People do not deserve their market income; they have a right to what just institutions lead them to expect.",
         "justice needs no pattern of what people hold": "Justice does not need what people hold to fit any set pattern of distribution.",
         "patterns kept without continual interference": "Background institutions can keep a pattern of distribution without constant interference with what people own and transfer.",
-        "pre-institutional but non-basic desert (Miller, Sher)": "People deserve their income, but this desert is not basic desert.",
+        "pre-institutional but non-basic desert": "People deserve their income, but this desert is not basic desert.",
         "talents are deserved": "People deserve their innate talents.",
         "the principles chosen behind the veil do not govern the basic structure": "The principles chosen behind the veil do not govern the basic structure of society.",
         "principles for the basic structure need no pattern of what people hold": "The principles of justice can govern the basic structure of society without needing what people hold to fit a pattern.",
@@ -410,6 +411,7 @@ POSITIONS = {
     },
     "population": {
         "the total view (Sidgwick 1907; Tännsjö 2002; Huemer 2008)": "The best outcome has the most total well-being, so a huge population of lives barely worth living can be better than a smaller, very happy one.",
+        "the theorem's assumptions fail: 'better than' is not transitive or not complete (Temkin 2012; Parfit 2016)": "Outcomes are ranked impersonally, but 'better than' is not transitive or not fully precise; so no impossibility theorem forces the repugnant conclusion or another bad conclusion.",
         "the average or critical-level view (Blackorby, Bossert & Donaldson 2005)": "Outcomes are ranked by average well-being, or by well-being above a set level; this avoids the repugnant conclusion but leads to another bad conclusion.",
         "accept a sadistic or other bad conclusion (average or critical-level views)": "The best theory of better outcomes avoids the repugnant conclusion but fails some other basic test.",
         "accept the repugnant conclusion (Tännsjö, Huemer)": "A huge population of lives barely worth living is better than a smaller, very happy one.",
@@ -435,6 +437,7 @@ POSITIONS = {
         "modified divine command theory: obligations from a good God's commands (Adams)": "Moral duties come from the commands of a wholly good God, so morality is not arbitrary.",
         "morality is arbitrary (voluntarism: Ockham c. 1320)": "God's commands make acts right, and morality is arbitrary in that sense.",
         "morality is independent of God's commands": "Moral duties are not made by God's commands.",
+        "voluntarism, with moral knowledge that does not need knowing its source": "God's commands make acts right, so morality is arbitrary in that sense; yet knowing moral duties does not need knowing that God commands them.",
     },
     "veil": {
         "a thick veil: no probabilities (Rawls 1971)": "Behind the veil, the parties cannot assign probabilities, so maximin is rational there.",
@@ -483,7 +486,7 @@ POSITIONS = {
         "virtue ethics: virtue rules guide acts (Hursthouse 1991; Hursthouse 1999)": "An act is right if and only if a virtuous person would typically do it; rules such as 'be honest' and 'do not be cruel' guide those who are not yet virtuous.",
     },
     "particularism": {
-        "atomism: reasons keep their force in every case": "A feature that is a reason in one case is the same reason in every case.",
+        "atomism: reasons keep their force in every case": "A feature that is a reason in one case is a reason of the same kind (for or against) in every case.",
         "codifiable virtue": "Virtue ethics is true, and the virtuous person's judgments can be written down as learnable principles.",
         "holism inside principles (default principles: McKeever & Ridge 2006)": "Reasons can change with context, yet learnable principles can say when they change.",
         "moral concepts cannot be learned": "We cannot learn moral concepts and apply them to new cases.",
@@ -532,7 +535,7 @@ POSITIONS = {
         "desire satisfaction restricted to desires about one's own life (Parfit 1984)": "Well-being is getting what one desires, but only desires about one's own life count.",
         "hedonism, with reasons against plugging in that are not about well-being": "Only experiences matter for well-being; the reasons not to plug in concern other things.",
         "hedonism: plug in (Crisp 2006)": "Only experiences matter for well-being, so we have no reason not to plug in.",
-        "hybrid theories: enjoying the good (Kagan 2009)": "Well-being is enjoying things that are objectively good.",
+        "neither of the three pure views: a hybrid of enjoying the good, or nature-fulfilment": "Well-being is none of experience, desire satisfaction or objective goods alone: it may be enjoying things that are objectively good, or fulfilling one's nature.",
         "objective list theory (Finnis 1980; Fletcher 2013)": "Well-being is having things on an objective list, whether or not one cares about them.",
         "unrestricted desire satisfaction": "Well-being is getting what one desires, about anything at all.",
     },
@@ -630,7 +633,7 @@ POSITIONS = {
     "communitarianism": {
         "communitarianism: justice rests on a shared view of the good (Sandel 1982; MacIntyre 1981; Walzer 1983)": "Some attachments partly make up who we are, so justice rests on a shared view of the good life.",
         "egalitarian liberalism: we can revise any attachment, and sharing talents needs no constitutive community (Kymlicka 1989)": "We can revise any attachment, and sharing the benefits of talents needs no community that makes up who we are.",
-        "libertarian liberalism: we can revise any attachment, and our talents are our own (Nozick 1974)": "We can revise any attachment, and our talents belong to us alone.",
+        "libertarian liberalism: we can revise any attachment, and our talents are our own (Nozick 1974)": "Talents belong to the people who have them, and no attachment partly makes up who a person is. This fits Nozick, who rejects the idea that talents are a common asset, but he states no view of the self.",
         "political liberalism: the priority of the right needs no view of the self (Rawls 1985; Rawls 1993)": "Justice can be justified without any view of the good life, and this needs no theory of the self.",
     },
     "selfownership": {
@@ -642,7 +645,7 @@ POSITIONS = {
     },
     "capitalism": {
         "the community argument for socialism: the case rests on equality and community, not on exploitation (Cohen 2009)": "Wage work is not exploitation, but equality and community make socialism the better choice.",
-        "the unequal-ownership account of exploitation: exploitation wrongs workers because the means of production are unequally owned, not because of self-ownership (Roemer 1982; Cohen 1995)": "Capitalism exploits workers because the means of production are owned unequally, not because workers own their labour.",
+        "the unequal-ownership account of exploitation: exploitation wrongs workers because the means of production are unequally owned, not because of self-ownership (Roemer 1982; Roemer 1985)": "Capitalism exploits workers because the means of production are owned unequally, not because workers own their labour.",
         "joint ownership of the world: self-ownership does not rule out socialism, given joint ownership of the world (Cohen 1995)": "People own themselves, yet socialism can be just if the world is owned jointly.",
         "capitalism despite exploitation and desirable socialist principles: socialism is not achievable": "Capitalism exploits workers and socialist principles are desirable, but socialism cannot work on a large scale.",
         "capitalism despite exploitation: socialist principles are not desirable for a whole society": "Capitalism exploits workers, but socialist principles do not suit a whole society.",
@@ -662,6 +665,7 @@ POSITIONS = {
         "inclusive positivism: law need not say of itself that it has legitimate authority (Kramer 1999)": "Law rests on social facts, and an accepted social rule can make moral principles part of the law. Law need not say of itself that it has legitimate authority.",
         "non-positivism: what the law is depends in part on moral value, though some laws are unjust (Dworkin 1986; Radbruch 1946; Alexy 2002)": "What the law is depends partly on moral value, though some valid laws are unjust.",
         "strict natural law: no unjust rule is law (lex iniusta, on the strong reading; cf. Finnis 1980)": "No unjust rule is valid law.",
+        "strict natural law: no unjust rule is law (Augustine c. 395; cf. Aquinas c. 1270)": "A rule that is unjust is not law at all, so no valid law is unjust.",
     },
     "gender": {
         "biological view: being a woman is being an adult human female (Byrne 2020; Stock 2021)": "Being a woman is being an adult human female.",
@@ -688,12 +692,14 @@ POSITIONS = {
         "social constructionism: races are real social groups without essences (Haslanger 2000; Mills 1998; Taylor 2004)": "Races are real social groups without essences.",
     },
     "race_categories": {
-        "conservation: racial categories name groups with a shared history and culture, not essences (Du Bois 1897; Outlaw 1996)": "We ought to keep racial categories as names for groups with shared history and culture, not essences.",
+        "racial categories need no essences: they name real groups, such as groups with a shared history and culture or a shared social position (conservation: Du Bois 1897; Outlaw 1996; social constructionism: Mills 1998; Taylor 2004)": "Racial categories, as now used, do not rest on a belief in racial essences: they name real groups, such as groups with a shared history and culture, or groups that share a social position. We ought to keep them.",
         "eliminativism: fighting racial injustice does not need racial categories": "We can fight racial injustice without racial categories, so we ought to drop them.",
         "eliminativism: name the groups with other terms, e.g. 'racialized group' (Appiah 1996; Blum 2002)": "We ought to drop racial categories and name the groups with other terms, for example 'racialized group'.",
-        "go on using racial categories to fight injustice, though the belief in essences stays": "We ought to keep using racial categories to fight injustice, even though they still carry the belief in essences.",
+        "go on using racial categories to fight injustice, though the belief in essences stays": "We ought to keep using racial categories to fight injustice, even though they still carry the belief in essences. We use them as they are, since they cannot be revised, but we do not endorse their present meaning.",
         "keep the present categories despite the false belief they rest on": "We ought to keep racial categories with their present meaning, even though that meaning rests on a false belief.",
-        "keep: racial essences exist": "Racial essences exist, so racial categories may stay as they are.",
+        "racial essentialism: racial essences exist": "Racial essences exist, so racial categories may stay as they are. Biological realists who deny essences (Andreasen 1998; Spencer 2014) belong with the view that racial categories need no essences.",
+        "keep the present categories: a false belief that stays is no reason to drop them": "Racial categories rest on a false belief that cannot be removed, yet we ought to keep them with their present meaning.",
+        "keep the present categories: the belief in essences can be removed": "Racial categories rest on a false belief, yet we ought to keep their present meaning, and the belief can be removed from them.",
         "reconstruction: revise racial categories to drop the belief in essences (Glasgow 2009; Haslanger 2000)": "We ought to revise racial categories so that they no longer rest on a belief in essences.",
     },
     "ideal": {
@@ -701,15 +707,16 @@ POSITIONS = {
         "principles of justice are not directives, so they need not be achievable (Cohen 2003; Cohen 2008)": "Principles of justice say what justice is, not what to do, so people need not be able to achieve them.",
         "that people will not comply does not show that they cannot (Estlund 2020)": "People may be able to comply with just principles even if they will not.",
         "ought does not imply can (Sinnott-Armstrong 1984; Graham 2011)": "A person can be required to do something that they cannot do.",
+        "ideal theory comes first: comparisons of justice need the ideal (transcendental institutionalism: see Rawls 1971)": "We first need to know what a perfectly just society is like, even to judge which of two societies is more just.",
         "ideal theory comes first: it sets the standard for correcting oppression (Rawls 1971; Simmons 2010; Shelby 2016)": "We first need to know what a perfectly just society is like, to judge how to correct present injustice.",
-        "non-ideal theory: start from present injustice (Sen 2009; Mills 2005; Farrelly 2007)": "We can judge which reforms make a society more just by starting from present injustice.",
+        "non-ideal theory: start from present injustice (Sen 2009; Mills 2005; Farrelly 2007)": "We can choose reforms toward a more just society by starting from present injustice, without a picture of the ideal.",
     },
     "newcomb": {
         "the predictor rewards irrationality (Lewis 1981)": "One-boxers end up richer only because the predictor rewards an irrational choice, so being richer does not show the choice is rational.",
-        "one box: evidential theory of rational choice (Ahmed 2014)": "Taking only the opaque box is rational, since that choice has the most expected value given a reliable predictor.",
-        "one box: the choice can affect what the boxes hold (backtracking: Horgan 1981)": "Taking only the opaque box is rational, since in the sense that counts the choice affects what the boxes hold.",
-        "the case is impossible: no predictor of such choices is reliable": "Newcomb's problem cannot really arise, since no predictor of free choices can be highly reliable.",
-        "two boxes, even on the evidential theory: the tickle defence (Eells 1982)": "Taking both boxes is rational even on the evidential theory, since the chooser's own inclinations already carry the evidence about the boxes.",
+        "one box: causal dominance is not what counts (evidential theory: Ahmed 2014; backtracking counterfactuals: Horgan 1981)": "Taking only the opaque box is rational: it has the most expected value given a reliable predictor, and if one took it, the predictor would have filled it.",
+        "dominance, yet it does not favour two boxes here": "Dominance gives the rational choice, yet here it does not favour taking both boxes.",
+        "the case is ill-posed: no predictor of such choices can be known to be reliable (Levi 1975)": "Newcomb's problem is ill-posed, since no one can know that a predictor of such choices is reliable.",
+        "two boxes, even on the evidential theory (tickle defence: Eells 1982; ratifiability: Jeffrey 1983)": "Taking both boxes is rational even on the evidential theory, since the chooser's own inclinations already carry the evidence about the boxes, or since only taking both is a choice one can stand by once made. The atlas proves the rejected claim only from its own definitions; this view rejects one of them.",
         "two boxes: causal theory of rational choice (Gibbard & Harper 1978; Lewis 1981; Joyce 1999)": "Taking both boxes is rational, since the choice cannot change what the boxes already hold.",
     },
     "practical_reason": {

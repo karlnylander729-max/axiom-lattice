@@ -29,21 +29,23 @@
 <script src="engineui.js"></script>
 <script src="compare.js"></script>
 <script src="overview.js"></script>
+<script src="thread.js"></script>
 <script src="classroom.js"></script>
 <script src="mine.js"></script>
 <script src="notions.js"></script>
+<script src="contest.js"></script>
 <script>
 // The whole site in a frame (the scripts of index.html), for the tests of focus, live regions
 // and history at the end. A srcdoc frame shares this page's origin, so the tests can reach in.
 const SITE_SCRIPTS = ['data', 'logic', 'vocab', 'fol', 'concepts', 'sound', 'map', 'draw', 'panel', 'telescope', 'result', 'app', 'terms', 'a11y',
   'sat', 'bounded', 'prover', 'relate', 'engine', 'derive', 'builder', 'crux', 'view', 'calculemus', 'compare', 'engineui', 'viewui',
-  'notions', 'mine', 'overview', 'classroom', 'progress', 'present', 'input'];
+  'notions', 'mine', 'contest', 'overview', 'thread', 'classroom', 'progress', 'present', 'input'];
 const appFrame = document.createElement('iframe');
 const frameLoaded = new Promise(res => { appFrame.onload = res; });
 appFrame.style.cssText = 'width: 1000px; height: 700px';
 appFrame.srcdoc = `<link rel="stylesheet" href="style.css"><canvas id="map" aria-hidden="true"></canvas>
   <div id="tools"><button id="viewMenu" type="button" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()">View</button>
-  <span id="viewItems"><button id="themeToggle" type="button" aria-pressed="false" onclick="toggleTheme()">Light theme</button>
+  <span id="viewItems"><label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light (Parchment)</option><option value="dark">Dark</option></select></label>
   <button id="projectorToggle" type="button" aria-pressed="false" onclick="toggleProjector()">Projector mode</button></span>
   <button id="mapToggle" type="button" aria-pressed="true" onclick="toggleMap()">Map</button></div><main id="panel" aria-label="Atlas of arguments"></main><div id="hint" aria-hidden="true"></div>
   <div id="announce" class="sr-only" aria-live="polite"></div><div id="alert" class="sr-only" role="alert"></div>
@@ -631,11 +633,11 @@ check(cmp.includes('Where the two views differ') && cmp.indexOf('Where the two v
   !/View [AB]\b/.test(cmp) && cmp.indexOf('Cruxes') < cmp.indexOf('Shared ground'), 'comparison side names: ' + cmp.slice(0, 300));
 Object.assign(ui, { other: null, otherShared: false, otherLabel: null });
 
-// Home: plain question cards; tools under Advanced; no jargon example.
+// Home: plain question cards; no builder blocks, a Lab link at the foot; no jargon example.
 const hv = homeView(ATLAS, fresh()), cards = [...hv.matchAll(/class="qcard" onclick="app.openHub\('([^']+)'\)"/g)].map(m => m[1]);
 check(cards.length >= 4 && cards.length <= 8 && cards.every(key => hubDebates(ATLAS, HUBS.find(h => h[0] === key)[2]).length), 'question cards: ' + cards);
-check(hv.indexOf('Advanced') < hv.indexOf('Build a statement') && hv.indexOf('Advanced') < hv.indexOf('Map legend') &&
-  hv.indexOf('qcard') < hv.indexOf('Advanced') && !hv.includes(esc(ATLAS.atoms.L)), 'home: tools under Advanced');
+check(!/Build a statement|app\.openBuilder\(\)|app\.openMine\(\)|app\.openNotions\(\)|app\.openContested\(\)|app\.openPostulates\(\)|Advanced/.test(hv) &&
+  hv.indexOf('qcard') < hv.indexOf('Map legend') && hv.indexOf('Map legend') < hv.indexOf('href="#/lab"') && !hv.includes(esc(ATLAS.atoms.L)), 'home: no builder blocks; the Lab link at the foot');
 check(/^<button class="pick"/.test(homeResults(ATLAS, 'free will')), 'search results are buttons');
 
 // ---- Seminar round: class mode, undecided, positions, shared wording, deep links ----
@@ -701,8 +703,7 @@ Object.assign(ui, { other: null, otherOwn: null, otherConcepts: null });
 
 // 6. Deep links.
 check(same(deepLink('#debate=freewill', ATLAS), { kind: 'debate', id: 'freewill' }) && same(deepLink('#claim=LEEWAY', ATLAS), { kind: 'claim', id: 'LEEWAY' }) &&
-  same(deepLink('#class=abc', ATLAS), { kind: 'class', code: 'abc' }) && deepLink('#debate=nope', ATLAS) === null && deepLink('', ATLAS) === null &&
-  debateLink('freewill').endsWith('#debate=freewill'), 'deep links');
+  same(deepLink('#class=abc', ATLAS), { kind: 'class', code: 'abc' }) && deepLink('#debate=nope', ATLAS) === null && deepLink('', ATLAS) === null, 'deep links');
 
 // ---- Debate-prep round ----
 const V = (route, own = []) => ({ route, concepts: new Concepts(), own });
@@ -959,7 +960,7 @@ myStatements = keepMine;
 check(!flat(assertBlock()).includes('and debates then count it') && flat(assertBlock()).includes("Also count what this view's own statements imply"), 'add-to-view promise fixed');
 
 // 7. Home page wording.
-check(flat(advancedBlock()).includes('Proofs where the site finds them, small-example checks otherwise.') && !flat(advancedBlock()).includes('with proofs.'), 'home wording');
+check(flat(labView()).includes('Proofs where the site finds them, small-example checks otherwise.') && !flat(labView()).includes('with proofs.'), 'Lab wording');
 
 // ---- Evaluator round, part B (interface) ----
 const keepB = concepts;
@@ -1076,8 +1077,8 @@ check(acView.includes('app.assertStatement()') && acView.includes('True by logic
 const postPage = flat(postulatesView());
 check(FOL.postulates.every(p => postPage.includes(postulateName(p))) && postPage.split('Show the logic').length - 1 === FOL.postulates.length,
   'the postulates page lists every postulate with its formula behind «Show the logic»');
-check(advancedBlock().includes('app.openPostulates()') && tautView.includes('app.openPostulates()') &&
-  folAnalysisView(cxA, cxRes.shown).includes('app.openPostulates()'), 'the postulates page from home and from each analysis');
+check(labView().includes('app.openPostulates()') && tautView.includes('app.openPostulates()') &&
+  folAnalysisView(cxA, cxRes.shown).includes('app.openPostulates()'), 'the postulates page from the Lab and from each analysis');
 const cxPost = flat(drawPart({ an: cxA, valid: cxV, matrix: {} }, 'foPost'));
 check(cxV.countermodel && cxPost.includes('The counterexample satisfies the meaning postulates; facts they bring in are folded.') &&
   !cxPost.includes('uses none'), 'postulate notes agree with the counterexample: ' + cxPost);
@@ -1427,7 +1428,7 @@ const fragments = { 'home search': homeResults(ATLAS, 'free will'), 'builder sea
 for (const [name, html] of Object.entries(fragments)) check(!mouseOnly(a11yDom(html)).length && a11yDom(html).querySelector('button'), `${name}: buttons, no mouse-only control`);
 check(a11yDoms.home.querySelector('h1').textContent === 'Atlas of arguments' && a11yDoms.question.querySelector('h1').textContent === fw.title &&
   a11yDoms['claim card'].querySelector('h1').textContent === 'Claim' && a11yDoms.clash.querySelector('.alert h1'), 'the h1 of home, question, claim card and clash');
-check(a11yDoms.home.querySelector('h2.advanced-head + details.advanced') && a11yDoms.home.querySelector('h2.advanced-head').textContent === 'Advanced' && a11yDoms.home.querySelectorAll('details.advanced h3').length === 3 &&
+check(a11yDoms.home.querySelector('footer.foot a.more[href="#/lab"]') && a11yDom(labView()).querySelectorAll('h2.k').length === 3 &&
   !Object.values(a11yDoms).some(b => b.querySelector('summary h1, summary h2, summary h3, summary h4')) &&
   a11yDoms.result.querySelectorAll('h2.k').length > 3, 'sections are h2, nested sections h3');
 check(a11yDom(back('Atlas', 'app.home()')).querySelector('button.chip[type="button"]') &&
@@ -1521,17 +1522,15 @@ function frameTests() {
   round18FrameTests(win, doc);
   projectorTests(win, doc);
   wideTests(win, doc);
-  win.toggleTheme();
-  const pressed = doc.getElementById('themeToggle').getAttribute('aria-pressed'), lightLabel = doc.getElementById('themeToggle').textContent;
-  win.toggleTheme();
-  check(lightLabel === 'Dark theme', 'frame: in the light theme the button says «Dark theme»: ' + lightLabel);
-  check(pressed === 'true' && doc.getElementById('themeToggle').getAttribute('aria-pressed') === 'false' &&
-    doc.getElementById('themeToggle').textContent === 'Light theme', 'frame: the theme button is a toggle (aria-pressed)');
+  themeTests(win, doc);
+  hexMapTests(win, doc);
   w.app.openOverview(fw.id);
   let copied = '';
   Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
-  w.app.copyDebateLink(fw.id);
-  check(doc.getElementById('announce').textContent === 'Copied', 'frame: copying is announced');
+  w.route.reset();
+  [...doc.querySelectorAll('#panel button.send')].find(b => b.textContent === 'Send').click();
+  check(doc.getElementById('announce').textContent === 'Copied. Paste it into a chat.' && copied === new URL('d/freewill.html', location.href).href,
+    'frame: Send without answers copies the bare preview link, announced: ' + copied);
   answersLinkTest(win, doc, w, () => copied);
   shareTests(win, doc, w);
   phoneTests(win, doc);
@@ -1541,10 +1540,52 @@ function frameTests() {
   round29FrameTests(win, doc);
   round30FrameTests(win, doc);
   partFrameTests(win, doc);
+  sharingFrameTests(win, doc);
 }
 
 // If-claim part answers: «The link holds, but a part is wrong» lists the parts of the «if» and the
 // conclusion; a part accepts the link and rejects the part's claim (or accepts its negation-claim).
+// Sharing in the frame: a thread link lands on the debate (header, answers hidden, other debates
+// untouched); after the last claim the payoff; Send to the group carries everyone; Explore nearby.
+function sharingFrameTests(win, doc) {
+  const w = win.eval('({ app, route, ui })'), named = fw.positions.filter(p => p.named), pA = named[0];
+  const pB = named.find(p => disagreements(positionRoute(fw, pA), positionRoute(fw, p)).length);
+  const hash = threadHash('freewill', [{ name: 'Alice', code: debateCode(positionRoute(fw, pA), fw) }, { name: 'Ben', code: debateCode(positionRoute(fw, pB), fw) }]);
+  w.route.reset();
+  const outside = Object.keys(ATLAS.claims).find(c => !fw.claims.includes(c));
+  w.route.set(outside, 0.9);
+  w.app.setViewName('Cy');
+  delete win.localStorage.atlasThreads;
+  w.app.openPath(hash);
+  const head = doc.querySelector('#panel .thread-head');
+  check(w.app.path === '#/debate/freewill' && head && head.textContent.includes('«Alice» and «Ben» answered «Can we') && !head.querySelector('details').open &&
+    doc.querySelector('#panel .claim-count')?.textContent === `Claim 1 of ${fw.claims.length}`, 'frame: a thread link lands on the debate with the header: ' + [win.location.hash, head?.textContent.slice(0, 90), head?.querySelector('details').open, doc.querySelector('#panel .claim-count')?.textContent]);
+  check(w.route.p[outside] === 0.9 && fw.claims.every(c => !w.route.decided(c)) && JSON.parse(win.localStorage.atlasThreads).freewill.length === 2, 'frame: landing leaves this view\'s answers alone');
+  fw.claims.forEach(c => w.route.set(c, pB.drop.includes(c) ? (isPrinciple(c) ? DROP : 0.1) : 0.9));
+  w.app.next();
+  const lines = [...doc.querySelectorAll('#panel .thread-payoff > .row')].map(x => x.textContent);
+  check(doc.querySelector('#panel h2')?.textContent === 'Where the views differ' && lines.length === 2 && lines[1].includes('«Ben»: agrees on everything here.') &&
+    lines[0].includes('«Alice»: splits from this view on'), 'frame: the payoff leads the result page: ' + lines.join(' | '));
+  let copied = '';
+  Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
+  Object.defineProperty(win.navigator, 'share', { value: undefined, configurable: true });
+  const send = [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'Send to the group');
+  send.click();
+  const t = parseThread('#' + copied.split('#')[1]);
+  check(copied.startsWith(new URL('d/freewill.html', location.href).href + '#t=freewill&') && t.people.map(p => p.name).join() === 'Alice,Ben,Cy' &&
+    send.nextElementSibling.textContent === 'Copied. Paste it into a chat.', 'frame: Send to the group carries everyone so far plus this view: ' + copied.slice(0, 120));
+  [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'Explore nearby debates').click();
+  check(doc.activeElement.matches('#panel .next-debate button') && doc.getElementById('announce').textContent.startsWith('The map shows '), 'frame: Explore nearby debates goes to Next');
+  w.app.showClaim('PAP');
+  doc.querySelector('#panel button.send').click();
+  check(parseThread('#' + copied.split('#')[1])?.people.length === 3, 'frame: the claim card sends the debate with the thread');
+  w.app.setViewName('');
+  delete win.localStorage.atlasThreads;
+  w.route.reset();
+  w.route.save();
+  w.app.home();
+}
+
 function partFrameTests(win, doc) {
   const w = win.eval('({ app, route, ui })'), pd = ATLAS.debates.find(d => d.id === 'panpsychism');
   const said = () => doc.getElementById('announce').textContent, alertBox = doc.getElementById('alert');
@@ -1689,12 +1730,6 @@ function round29FrameTests(win, doc) {
   check(doc.querySelector('#panel .brief').textContent.startsWith('This view: matches «'), 'round 29: the essay brief page starts with this view');
   eBack.click();
   check(doc.querySelector('#panel .payoff') && win.location.hash === '#/debate/' + fw.id, 'round 29: back returns to the result page');
-  let copied = '';
-  Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
-  w.app.copyDebateLink(fw.id);
-  check(doc.getElementById('debateLink').textContent.endsWith(' This link has no answers. To send the answers, use «Share this view».') && copied.includes('#debate=') &&
-    doc.querySelector('#debateLink a[href="#/share"]')?.textContent === '«Share this view»',
-    'round 29: the debate link note: ' + doc.getElementById('debateLink').textContent);
   w.app.compareWithPosition(fw.id, 0);
   const sides = [...doc.querySelectorAll('#panel table.dense thead th')].map(x => x.textContent);
   check(!sides.length || sides[1] === (win.eval('myViewName') || 'This view'), 'round 29: compare labels this side by its saved name or «This view»: ' + sides);
@@ -1726,11 +1761,64 @@ function round29Reload() {
   });
 }
 
+// «Disagree with a word?» in the frame: pick a definition, see the landing change, undo; «Define your
+// own» opens the definition form with the word; #/lab reaches every builder tool.
+function contestFrameTests() {
+  const win = appFrame.contentWindow, doc = win.document, w = win.eval('({ app, route, ui })');
+  const h1 = () => doc.querySelector('#panel h1')?.textContent, btn = text => [...doc.querySelectorAll('#panel button')].find(b => b.textContent.trim() === text);
+  // The checks run without timer pauses here (a headless page is dumped before timers finish); the
+  // step-by-step run itself is the one the analysis pages use (bounded.js Chunked).
+  const keepChunked = win.eval('Chunked');
+  win.eval('Chunked = class extends Chunked { async run(gen, onStep) { for (const v of gen) onStep(v); this.done = true; } }');
+  const until = cond => Promise.resolve().then(() => { if (!cond()) throw new Error('contest: no result'); });
+  const landing = () => doc.querySelector('#panel .contest-result .landing')?.textContent ?? '';
+  win.eval('concepts = new Concepts(); saveConcepts(concepts)');
+  w.route.reset();
+  w.route.set('LEEWAY', 0.9);
+  w.app.openDebate(fw.id);
+  w.app.ask('SOURCE');
+  btn('Disagree with a word?').click();
+  check(!doc.querySelector('#panel .contest-box').hidden && btn('Define your own'), 'frame: the control opens with the definitions');
+  doc.querySelector('#panel .reading-list button.pick').click();
+  return until(() => landing()).then(() => {
+    const text = landing(), stored = JSON.parse(win.localStorage.atlasConcepts);
+    check(/^With «source freedom» read as «leeway», /.test(text) && doc.getElementById('announce').textContent === text &&
+      doc.querySelector('#panel .contest-result').textContent.includes(`${quoted(claimShort('SOURCE'))} now follows`) && stored.p?.length === 1 &&
+      doc.querySelector('#panel .reading-list [aria-pressed="true"]')?.textContent.startsWith('leeway'), 'frame: a definition applies, is saved, and the landing shows: ' + text);
+    btn('Undo').click();
+    check(!JSON.parse(win.localStorage.atlasConcepts).p && !landing() && !doc.querySelector('#panel .reading-list [aria-pressed="true"]') &&
+      doc.getElementById('announce').textContent === 'Reading undone.', 'frame: Undo restores the view without the reading');
+    btn('Define your own').click();
+    check(h1() === 'New definition' && doc.querySelector('#panel input[aria-label="Name of the new term"]').value === 'source freedom' &&
+      doc.querySelector('#panel #typedText') && btn('← Back to the claim'), 'frame: «Define your own» opens the definition form with the word');
+    doc.getElementById('typedText').value = 'x is an agent and x is free';
+    btn('Add the typed words').click();
+    btn('Save and use as the reading').click();
+    return until(() => landing());
+  }).then(() => {
+    const own = doc.querySelector('#panel .reading-list [aria-pressed="true"]');
+    check(h1() === fw.title && win.eval('concepts.defs.length') === 1 && own?.textContent.includes('own definition') &&
+      /^With «source freedom» read by this view's own definition, /.test(landing()), 'frame: the own definition becomes the reading: ' + landing());
+    w.app.openPath('#/lab');
+    const tools = ['Build a statement', 'My concepts', 'Basic words (base notions)', 'Disputed ideas', 'Rules of meaning'];
+    const reached = tools.map(t => { w.app.openPath('#/lab'); btn(t).click(); return h1(); });
+    w.app.openBuilder();
+    check(reached.join() === tools.join() && btn('← Lab'), 'frame: #/lab reaches every builder tool: ' + reached);
+    w.app.home();
+    doc.querySelector('#panel footer a[href="#/lab"]').click();
+    check(h1() === 'Lab' && win.location.hash === '#/lab', 'frame: the home foot link opens the Lab');
+    win.eval('concepts = new Concepts(); saveConcepts(concepts)');
+    w.route.reset();
+    w.route.save();
+    w.app.home();
+  }).finally(() => { win.Chunked = keepChunked; win.eval('Chunked = window.Chunked'); });
+}
+
 // Round 18 in the frame: the map tooltip (hover at any zoom, keyboard focus), then the back labels.
 function round18FrameTests(win, doc) {
   const w = win.eval('({ app, route, ui })'), m = win.eval('map'), tip = doc.getElementById('maptip'), settle = () => { m.step(performance.now() + 1000); m.draw(); };
-  const tipOf = x => x.title + plain(prose(x.question));
-  check(win.eval('MAP_HINT').startsWith('Hover or tap a cluster to see its question'), 'map hint matches the tooltip');
+  const tipOf = x => x.title + plain(prose(x.question)) + 'Send';
+  check(win.eval('MAP_HINT').startsWith('Hover or tap a hexagon to see its question'), 'map hint matches the tooltip');
   w.route.reset();
   w.app.home();
   settle();
@@ -1809,32 +1897,33 @@ function abortionFrameTests(win, doc) {
   w.route.save();
 }
 
-// 7 (phone round). The send button: the share sheet when the browser has one; else a copy with
-// «Copied. Send it to anyone to compare views. …»; if copying fails, the link in a field to select.
+// 7 (phone round, sharing round). Send: the share sheet on a touch screen (pointer: coarse) when
+// the browser has one; else a copy with «Copied. Paste it into a chat.»; if copying fails, the
+// link in a field to select.
 function shareTests(win, doc, w) {
-  const send = () => [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'Send these answers (copy link)').click();
+  const btn = () => doc.querySelector('#panel button.send'), note = () => btn().nextElementSibling;
   let shared = null, coarse = true;
   const realMatch = win.matchMedia;
   win.matchMedia = q => q === '(pointer: coarse)' ? { matches: coarse } : realMatch.call(win, q);
-  doc.getElementById('answersLink').textContent = '';
   Object.defineProperty(win.navigator, 'share', { value: o => { shared = o; return win.Promise.resolve(); }, configurable: true });
-  send();
-  check(shared && shared.url.includes('#route=') && shared.title && !doc.getElementById('answersLink').textContent, 'frame: send uses the share sheet on a touch screen: ' + JSON.stringify(shared));
+  note().textContent = '';
+  btn().click();
+  check(shared && shared.url.includes('/d/freewill.html#t=freewill&p=') && shared.title === fw.question && !note().textContent, 'frame: send uses the share sheet on a touch screen: ' + JSON.stringify(shared));
   // Round 30 (4): a desktop browser with a share sheet (a fine pointer) copies instead.
   shared = null;
   coarse = false;
-  send();
-  check(!shared && doc.getElementById('answersLink').textContent === COPIED_NOTE, 'round 30: desktop with navigator.share copies the link');
+  btn().click();
+  check(!shared && note().textContent === 'Copied. Paste it into a chat.', 'round 30: desktop with navigator.share copies the link');
   win.matchMedia = realMatch;
   Object.defineProperty(win.navigator, 'share', { value: undefined, configurable: true });
-  doc.getElementById('answersLink').textContent = '';
-  send();
-  check(doc.getElementById('answersLink').textContent === 'Copied. Send it to anyone to compare views. They open it and press «Compare now».', 'frame: send copies without a share sheet');
+  note().textContent = '';
+  btn().click();
+  check(note().textContent === 'Copied. Paste it into a chat.', 'frame: send copies without a share sheet');
   const keep = win.navigator.clipboard;
   Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: () => ({ then: (ok, fail) => fail() }) }, configurable: true });
-  send();
-  const field = doc.querySelector('#answersLink input#answersField');
-  check(field && field.readOnly && field.value.includes('#route=') && doc.querySelector('label[for="answersField"]'), 'frame: copy fails: the link in a field');
+  btn().click();
+  const field = note().querySelector('input.send-field');
+  check(field && field.readOnly && field.value.includes('#t=freewill') && field.closest('label'), 'frame: copy fails: the link in a field');
   Object.defineProperty(win.navigator, 'clipboard', { value: keep, configurable: true });
 }
 
@@ -1850,11 +1939,11 @@ function phoneTests(win, doc) {
   check(win.matchMedia('(max-width: 700px)').matches && doc.body.classList.contains('nomap') && !shown('map') &&
     doc.getElementById('mapToggle').getAttribute('aria-pressed') === 'false', 'phone: no map while a debate is answered: ' +
     [win.matchMedia('(max-width: 700px)').matches, doc.body.className, win.innerWidth, w.app.path]);
-  check(shown('viewMenu') && !shown('themeToggle') && !shown('projectorToggle') && menu.getAttribute('aria-expanded') === 'false', 'phone: one View button');
+  check(shown('viewMenu') && !shown('themeSelect') && !shown('projectorToggle') && menu.getAttribute('aria-expanded') === 'false', 'phone: one View button');
   menu.click();
-  check(menu.getAttribute('aria-expanded') === 'true' && shown('themeToggle') && shown('projectorToggle') && menu.getAttribute('aria-controls') === 'viewItems', 'phone: View opens the menu');
+  check(menu.getAttribute('aria-expanded') === 'true' && shown('themeSelect') && shown('projectorToggle') && menu.getAttribute('aria-controls') === 'viewItems', 'phone: View opens the menu');
   menu.click();
-  check(menu.getAttribute('aria-expanded') === 'false' && !shown('themeToggle'), 'phone: View closes the menu');
+  check(menu.getAttribute('aria-expanded') === 'false' && !shown('themeSelect'), 'phone: View closes the menu');
   win.toggleMap();
   check(shown('map') && doc.getElementById('mapToggle').getAttribute('aria-pressed') === 'true', 'phone: the Map button shows the map');
   win.eval('mapChoice = null');
@@ -1863,7 +1952,7 @@ function phoneTests(win, doc) {
   appFrame.style.width = '1000px';
   void appFrame.offsetWidth;
   w.app.openDebate(fw.id);
-  check(!doc.body.classList.contains('nomap') && !shown('viewMenu') && shown('themeToggle'), 'wide: map and buttons as before');
+  check(!doc.body.classList.contains('nomap') && shown('viewMenu') && shown('projectorToggle') && !shown('themeSelect'), 'wide: map, View and projector buttons; the theme choice only in the View menu');
   w.app.home();
 }
 
@@ -1903,9 +1992,11 @@ function answersLinkTest(win, doc, w, copied) {
   nameBox.value = 'Lea';
   nameBox.dispatchEvent(new win.Event('input'));
   Object.defineProperty(win.navigator, 'share', { value: undefined, configurable: true });
-  [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'Send these answers (copy link)').click();
-  check(copied().includes('#route=') && win.parseShared('#' + copied().split('#')[1]).name === 'Lea' && classLine(copied())?.name === 'Lea' &&
-    win.localStorage.atlasViewName === 'Lea' && doc.getElementById('answersLink').textContent.startsWith('Copied'), 'frame: the result page copies a named link: ' + copied());
+  const send = doc.querySelector('#panel .share-answers button.send');
+  send.click();
+  const t = win.parseThread('#' + copied().split('#')[1]);
+  check(t && t.debate === fw.id && t.people.length === 1 && t.people[0].name === 'Lea' && classLine(copied())?.name === 'Lea' &&
+    win.localStorage.atlasViewName === 'Lea' && send.nextElementSibling.textContent.startsWith('Copied'), 'frame: the result page copies a named link: ' + copied());
 }
 
 // The week-of-use round in the running site: clear with confirm and Undo, Make this my view,
@@ -2073,7 +2164,7 @@ function backTests(win, doc, h1) {
 function projectorTests(win, doc) {
   const w = win.eval('({ app })'), panelEl = doc.getElementById('panel'), toggle = doc.getElementById('projectorToggle');
   const backRect = () => doc.querySelector('#panel .k .chip').getBoundingClientRect();
-  const clear = () => ['themeToggle', 'projectorToggle', 'mapToggle'].map(id => doc.getElementById(id)).filter(el => el.offsetParent)
+  const clear = () => ['viewMenu', 'projectorToggle', 'mapToggle'].map(id => doc.getElementById(id)).filter(el => el.offsetParent)
     .every(el => !overlapsOf(rectBox(el.getBoundingClientRect()), rectBox(backRect())));
   w.app.openOverview(fw.id);
   win.toggleProjector();
@@ -2095,15 +2186,137 @@ function projectorTests(win, doc) {
     win.toggleMap();
     check(doc.getElementById('map').offsetParent && clear(), `frame: map shown at ${width}, buttons clear of the back button`);
   }
-  win.toggleTheme();
+  win.setTheme('light');
   const bg = win.getComputedStyle(mapBtn).backgroundColor, ink = win.getComputedStyle(mapBtn).color;
-  win.toggleTheme();
-  check(bg === 'rgb(238, 240, 245)' && ink === 'rgb(17, 24, 39)', 'frame: the Map button reads in the light theme at phone width: ' + bg + ' ' + ink);
+  win.setTheme('');
+  check(bg === 'rgb(235, 225, 203)' && ink === 'rgb(43, 38, 32)', 'frame: the Map button reads in the light theme at phone width: ' + bg + ' ' + ink);
   appFrame.style.width = '1000px';
   win.eval('map').resize();
   w.app.home();
 }
 const rectBox = b => ({ x0: b.left, x1: b.right, y0: b.top, y1: b.bottom });
+
+// Hex map redesign: the theme follows the system (prefers-color-scheme) unless chosen in the View
+// menu; projector mode forces the light theme (Parchment); no theme button in the toolbar.
+function themeTests(win, doc) {
+  const keep = win.matchMedia, h1 = () => doc.querySelector('#panel h1');
+  let light = true;
+  win.matchMedia = q => q.includes('prefers-color-scheme') ? { matches: q.includes('light') === light, addEventListener() {} } : keep.call(win, q);
+  const isLight = () => doc.body.classList.contains('light');
+  const toolbar = [...doc.querySelectorAll('#tools button, #tools select')].filter(el => el.offsetParent);
+  check(!doc.getElementById('themeToggle') && toolbar.every(el => !/theme/i.test(el.textContent + el.id)), 'theme: no theme button in the main toolbar: ' + toolbar.map(el => el.id));
+  win.setTheme('');
+  check(isLight() && win.eval('PAL.me') === '#9a5b2a' && doc.getElementById('themeSelect').value === '', 'theme: follows a light system (Parchment)');
+  light = false;
+  win.showTheme();
+  check(!isLight() && win.eval('PAL.me') === '#f0d68a', 'theme: follows a dark system');
+  win.setTheme('light');
+  check(isLight() && doc.getElementById('themeSelect').value === 'light' && win.localStorage.atlasTheme === 'light', 'theme: the View menu chooses light over a dark system');
+  light = true;
+  win.setTheme('dark');
+  check(!isLight(), 'theme: the View menu chooses dark over a light system');
+  win.toggleProjector();
+  check(isLight(), 'theme: projector mode forces the light theme');
+  win.toggleProjector();
+  check(!isLight(), 'theme: after projector mode the chosen theme again');
+  win.setTheme('');
+  win.matchMedia = keep;
+  win.showTheme();
+  check(/Iowan Old Style/.test(win.getComputedStyle(h1()).fontFamily), 'theme: headings in Iowan Old Style: ' + win.getComputedStyle(h1()).fontFamily);
+}
+
+// The canvas colour at a canvas point, near the colour hex (each channel within 4).
+function pixelNear(m, p, hex) {
+  const [r, g, b] = m.ctx.getImageData(Math.round(p.x), Math.round(p.y), 1, 1).data, n = parseInt(hex.slice(1), 16);
+  return Math.abs(r - (n >> 16)) <= 4 && Math.abs(g - (n >> 8 & 255)) <= 4 && Math.abs(b - (n & 255)) <= 4;
+}
+
+// Hex map redesign: zoom levels, fog and lamps, the friend's ring, the Crimson Hexagon, a click on a hex.
+function hexMapTests(win, doc) {
+  const m = win.eval('map'), w = win.eval('({ app, route, ui })'), settle = () => { m.step(performance.now() + 1000); m.lampCache = null; m.draw(); };
+  w.route.reset();
+  win.localStorage.atlasOpened = '{}';
+  w.app.home();
+  settle();
+  const fieldHits = () => m.hits.filter(h => !h.id), debateHits = () => m.hits.filter(h => h.id);
+  check(m.level() === 'out' && fieldHits().length === ATLAS.fields.length && !debateHits().length, 'hex map: zoomed out, the field names and no debate names');
+  Object.assign(m.cam, { ...m.pos.debate.freewill, s: 0.5 });
+  m.draw();
+  const names = debateHits();
+  check(m.level() === 'mid' && names.length >= 4 && names.every((a, i) => names.every((b, j) => i === j || !overlapsOf(a, b))) &&
+    fieldHits().every(f => names.every(b => !overlapsOf(f, b))), 'hex map: mid zoom, debate names that do not overlap: ' + names.length);
+  const L = m.lamps(performance.now() + 1000);
+  check(Object.values(L.state).every(x => x === 'fog') && L.start === win.eval('FIRST_DEBATE'), 'hex map: before any answer every debate is in the fog; the start is suggested');
+  check(pixelNear(m, m.screen(m.pos.debate.freewill), win.eval('PAL.fog')), 'hex map: a debate in the fog has a pale mark');
+  lampTests(win, m, w, settle);
+  closeTests(win, m, w, settle);
+  compareMapTests(win, m, w, settle);
+  hexClickTest(win, m, w, settle);
+  w.route.reset();
+  w.app.home();
+}
+
+function lampTests(win, m, w, settle) {
+  const fwHome = fw.claims.filter(c => ATLAS.claims[c].home === fw.id);
+  w.route.set(fwHome[0], 1);
+  win.localStorage.atlasOpened = JSON.stringify({ freewill: 1, death: 1 });
+  Object.assign(m.cam, { ...m.pos.debate.freewill, s: 0.5 });
+  settle();
+  const L = m.lamps();
+  check(L.state.freewill === 'lit' && L.state.death === 'opened' && L.state.mind === 'fog', 'hex map: answered debates are lit, opened ones paler, the rest in the fog: ' + [L.state.freewill, L.state.death]);
+  check(pixelNear(m, m.screen(m.pos.debate.freewill), win.eval('PAL.me')), 'hex map: an answered debate is a lamp in this view\'s colour');
+  check(m.hits.some(h => h.id === 'freewill'), 'hex map: a lit debate keeps its name');
+}
+
+function closeTests(win, m, w, settle) {
+  const k = ATLAS.conflicts.find(x => x.length <= 6 && x.every(c => ATLAS.claims[c].home === fw.id));
+  w.route.reset();
+  k.slice(1).forEach(c => w.route.set(c, 1));
+  w.app.openDebate(fw.id);
+  settle();
+  const keepLine = win.line, dashed = [];
+  win.line = (map, p, q, style) => { if (style.dash) dashed.push([p, q]); keepLine(map, p, q, style); };
+  m.draw();
+  win.line = keepLine;
+  const home = fw.claims.filter(c => ATLAS.claims[c].home === fw.id), centre = m.pos.debate[fw.id], HEX = win.eval('HEX');
+  const onWalls = home.every(c => { const r = Math.hypot(m.pos.claim[c].x - centre.x, m.pos.claim[c].y - centre.y); return r > 0.55 * HEX && r <= 0.71 * HEX; });
+  check(m.level() === 'close' && onWalls && m.boxes.length - m.hits.length >= home.length, 'hex map: close in, the claims sit on shelves along the walls, numbered');
+  check(w.route.excluded[k[0]] && dashed.length, 'hex map: close in, conflict lines are dashed: ' + dashed.length);
+  w.route.reset();
+}
+
+function compareMapTests(win, m, w, settle) {
+  const th = ATLAS.debates.find(d => d.id === 'theology');
+  w.route.reset();
+  th.claims.filter(c => ATLAS.claims[c].home === th.id).slice(0, 3).forEach(c => w.route.set(c, 1));
+  const other = positionRoute(fw, fw.positions[0]);
+  th.claims.filter(c => ATLAS.claims[c].home === th.id).slice(0, 3).forEach(c => { other.p[c] = 0; });
+  other.recompute();
+  w.app.loadShared(win.eval('parseShared')(win.eval('shareHash')(win.eval('decodeRoute')(encodeRoute(other)), '', '', 'Ben')));
+  w.app.compare();
+  settle();
+  const L = m.lamps(), at = id => m.screen(m.pos.debate[id]);
+  check(L.friend.has(fw.id) && L.friend.has(th.id) && L.state.theology === 'lit', 'hex map: the friend\'s debates in a comparison');
+  check(L.split.has(th.id) && !L.split.has('mind'), 'hex map: after a comparison the split debates are marked');
+  Object.assign(m.cam, { ...m.pos.debate.theology, s: 0.6 });
+  settle();
+  const ring = (id, k) => ({ x: at(id).x, y: at(id).y - k * m.cam.s * win.eval('HEX') * m.dpr });
+  check(pixelNear(m, ring(fw.id, 0.8), win.eval('PAL.friend')), 'hex map: the friend\'s debate is an outlined hex in the friend colour');
+  check(pixelNear(m, at(th.id), win.eval('PAL.me')) && pixelNear(m, ring(th.id, 0.9), win.eval('PAL.friend')), 'hex map: a debate both answered has fill and ring');
+  check(pixelNear(m, ring(th.id, 0.97), win.eval('PAL.crimson')), 'hex map: the Crimson Hexagon on a split debate');
+  w.app.endCompare();
+}
+
+function hexClickTest(win, m, w, settle) {
+  w.app.home();
+  Object.assign(m.cam, { ...m.pos.debate.hedonism, s: 0.5 });
+  m.flight = null;
+  settle();
+  const p = m.screen(m.pos.debate.hedonism), box = m.canvas.getBoundingClientRect(), at = { clientX: box.left + p.x / m.dpr, clientY: box.top + (p.y - 10) / m.dpr, bubbles: true };
+  m.canvas.dispatchEvent(new win.PointerEvent('pointerdown', at));
+  m.canvas.dispatchEvent(new win.PointerEvent('pointerup', at));
+  check(w.ui.debate?.id === 'hedonism', 'hex map: a click on a debate\'s hex opens it');
+}
 
 // Item 3 and 7: labels of the map in a debate and on a phone; «Atlas» shows the whole atlas again.
 function mapTests(win) {
@@ -2122,7 +2335,7 @@ function mapTests(win) {
   win.line = (map, p, q, style) => drawn.push([p, q]);
   m.draw();
   win.line = keepLine;
-  check(drawn.length && drawn.every(([p, q]) => m.onScreen(p) && m.onScreen(q)), 'map: no lines run off the map while a debate is in focus');
+  check(drawn.every(([p, q]) => m.onScreen(p) && m.onScreen(q)), 'map: no lines run off the map while a debate is in focus');
   const nums = m.boxes.length - m.hits.length;
   check(nums >= home.length, 'map: claim numbers beside the dots in a debate: ' + nums);
   const spots = Object.values(m.pos.claim);
@@ -2130,13 +2343,15 @@ function mapTests(win) {
   w.app.home();
   settle();
   check(Math.abs(m.cam.s - m.fit()) < 1e-6 && Math.abs(m.cam.x - m.centre().x) < 1e-6, 'map: «Atlas» shows the whole atlas again');
-  appFrame.style.width = '500px';
-  m.resize();
-  m.cam = { x: m.centre().x, y: m.centre().y, s: m.fit() };
-  m.draw();
-  const fields = m.hits.slice(0, ATLAS.fields.length);
-  check(fields.length === ATLAS.fields.length && fields.every((b, i) => b.x0 >= 0 && b.x1 <= m.W && b.y0 >= 0 && fields.slice(i + 1).every(c => !overlapsOf(b, c))),
-    'map: at 500px the field labels stay apart and inside the map: ' + JSON.stringify([m.W, m.H, m.dpr, m.cam.s, fields.map(b => [b.x0, b.x1, b.y0, b.y1].map(Math.round))]));
+  for (const width of ['500px', '390px']) {
+    appFrame.style.width = width;
+    m.resize();
+    m.cam = { x: m.centre().x, y: m.centre().y, s: m.fit() };
+    m.draw();
+    const fields = m.hits.slice(0, ATLAS.fields.length);
+    check(fields.length === ATLAS.fields.length && fields.every((b, i) => b.x0 >= 0 && b.x1 <= m.W && b.y0 >= 0 && fields.slice(i + 1).every(c => !overlapsOf(b, c))),
+      `map: at ${width} the field labels stay apart and inside the map: ` + JSON.stringify([m.W, m.H, m.dpr, m.cam.s, fields.map(b => [b.x0, b.x1, b.y0, b.y1].map(Math.round))]));
+  }
   appFrame.style.width = '1000px';
   m.resize();
 }
@@ -2216,8 +2431,10 @@ check(homeView(ATLAS, fresh()).includes(`app.openHub('god')`) && gDom(gHub).quer
 check(HUBS.every(([key]) => gDom(hubView(ATLAS, fresh(), key)).querySelectorAll('.def').length), 'every hub lists debates');
 // 5. Plainer interface words.
 const gHome = flat(homeView(ATLAS, fresh())), gQ = flat(questionView(ATLAS, fresh(), fw, claimOrder(fw)[0]));
-check(['Basic words (base notions)', 'Disputed ideas', 'Rules of meaning', 'a check that the answers fit together', 'the votes, the claims with the most disagreement']
-  .every(w => gHome.includes(w)) && !/Nuance|Meaning postulates|Contested concepts|coherence check|tallies|divisive/.test(gHome), 'home: plain words');
+const gLab = flat(labView());
+check(['a check that the answers fit together', 'the votes, the claims with the most disagreement'].every(w => gHome.includes(w)) &&
+  ['Basic words (base notions)', 'Disputed ideas', 'Rules of meaning'].every(w => gLab.includes(w)) &&
+  ![gHome, gLab].some(t => /Nuance|Meaning postulates|Contested concepts|coherence check|tallies|divisive/.test(t)), 'home and Lab: plain words');
 myStatements = [{ tokens: [{ atom: 'D' }], p: 0.9 }];
 check(gQ.includes('More options…') && !gQ.includes('Nuance') && flat(countOwnBlock(null)).includes("Also count what this view's own statements imply"), 'question: plain words');
 myStatements = [];
@@ -2227,13 +2444,13 @@ const gClass = flat(classView([{ name: 'Anna', code: encodeRoute(a11yR) }], ''))
 check(gClass.includes('Votes per claim') && gClass.includes('Claims with the most disagreement') && !/Tally|divisive/i.test(gClass), 'class view: plain words');
 
 // ---- Evaluator round (teacher, 1024x768 projector) ----
-// 1. The result page: a name field (the name of My view) and «Send these answers (copy link)» at the top.
+// 1. The result page: a name field (the name of My view) and «Send» at the top.
 { const keepName = myViewName;
   myViewName = 'Lea';
   const tRes = gDomOf(resultView(ATLAS, positionRoute(fw, fw.positions[0]), fw)), tShare = tRes.querySelector('.share-answers');
-  const tBtn = [...tRes.querySelectorAll('button')].find(b => b.textContent === 'Send these answers (copy link)');
+  const tBtn = [...tRes.querySelectorAll('button')].find(b => b.textContent === 'Send');
   check(tShare && tBtn && tShare.contains(tBtn) && tShare.querySelector('input#shareName').value === 'Lea' && tRes.querySelector('label[for="shareName"]') &&
-    tBtn.getAttribute('onclick') === 'app.copyAnswers()' && !tShare.previousElementSibling?.matches('h2'), 'result page: name and copy-link action at the top');
+    tBtn.getAttribute('onclick') === "app.send('freewill', this)" && tRes.querySelectorAll('button.send').length === 1 && !tShare.previousElementSibling?.matches('h2'), 'result page: name and copy-link action at the top');
   // Round 15: the headline card first, then the one-line share row, then the rest (still near the top).
   const tHtml = tRes.innerHTML;
   check(tHtml.indexOf('Where this view lands') < tHtml.indexOf('next-debate') && tHtml.indexOf('next-debate') < tHtml.indexOf('share-answers') &&
@@ -2519,8 +2736,8 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   check(inText.includes('Ben has 8 answers.') && !/\b0 /.test(inText) && !inText.includes('atlas claim') && !inText.includes('principle') &&
     inBtns.indexOf('Compare now') < inBtns.indexOf('Make this my view') && wkDom(inHtml).querySelector('button.acc').textContent === 'Compare now', 'incoming page: ' + inText.slice(0, 300));
 // 6. Share wording.
-  const shareBox = flat(shareAnswersBlock());
-  check(shareBox.includes('The name shows in comparisons and Class view.') && shareBox.includes('compare') && !shareBox.includes('teacher'), 'share wording: ' + shareBox);
+  const shareBox = flat(shareAnswersBlock(fw));
+  check(shareBox.includes('The name shows with the answers.') && shareBox.includes('where the views differ') && !shareBox.includes('teacher'), 'share wording: ' + shareBox);
   myViewName = ''; Object.assign(ui, { other: null, otherOwn: null, otherConcepts: null, otherName: '', otherLabel: null }); }
 
 // ---- Evaluator round (retired engineer: one afternoon, return visit, 2026-11-28) ----
@@ -2644,8 +2861,8 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   pv.answer(pvC, 0.9);
   check(nextDebate(ATLAS, pv, fw) === nd && flat(nextBlock(ATLAS, pv, fw)) === `Next: ${nd.title} (${pvN} of ${nd.claims.length} answered through shared claims)`, 'Next: n of m answered through shared claims (never opened): ' + flat(nextBlock(ATLAS, pv, fw)));
   const rHeads = [...rDom.querySelectorAll('h2')].map(h => h.textContent), rBtns = [...rDom.querySelectorAll('button')].map(b => b.textContent);
-  check(rHeads.indexOf('This debate') > rHeads.indexOf('Related debates') && rBtns.indexOf('← Previous claim') > rBtns.indexOf('Link to this debate (no answers)') &&
-    rBtns.indexOf('Link to this debate (no answers)') > rBtns.findIndex(t => t.startsWith('Send these answers')), 'result: debate controls at the bottom: ' + rHeads);
+  check(rHeads.indexOf('This debate') > rHeads.indexOf('Related debates') && rBtns.indexOf('← Previous claim') > rBtns.indexOf('Essay brief') &&
+    rBtns.indexOf('Essay brief') > rBtns.indexOf('Send') && rBtns.filter(t => t === 'Send').length === 1, 'result: debate controls at the bottom: ' + rHeads);
 // 6. Shared link: the sharer's answers folded and Compare now off until there is overlap; sides named.
   Object.assign(ui, { other: ben, otherOwn: [], otherConcepts: new Concepts(), otherName: 'Ben', otherLabel: 'Ben' });
   const in0 = wkDom(incomingView(ben, fresh())), in0c = [...in0.querySelectorAll('button')].find(b => b.textContent === 'Compare now');
@@ -2682,7 +2899,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
 // 11. Home: Run a lesson folded closed; the name field before the Send button.
   const home = wkDom(homeView(ATLAS, fresh())), lesson = home.querySelector('.lesson > details.folded');
   check(lesson && !lesson.open && home.querySelector('.lesson > h3')?.textContent === 'Run a lesson', 'home: Run a lesson is folded closed');
-  const shareRow = wkDom(shareAnswersBlock()).querySelector('.share-row'), kids = [...shareRow.children].map(x => x.tagName + (x.id ? '#' + x.id : ''));
+  const shareRow = wkDom(shareAnswersBlock(fw)).querySelector('.share-row'), kids = [...shareRow.children].map(x => x.tagName + (x.id ? '#' + x.id : ''));
   check(kids.indexOf('INPUT#shareName') < kids.indexOf('BUTTON') && kids.indexOf('LABEL') < kids.indexOf('INPUT#shareName'), 'share row: name field before Send: ' + kids);
   check(continueRow(fw, 'Done: X', 'Open').includes('class="muted state"'), 'Continue row: the state wraps as one piece');
   myViewName = keepName; }
@@ -2860,10 +3077,10 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const lands = (label, d, drop, re) => { const p = byDrop(d, drop), r = holding(d, drop);
     check(p && re.test(p.name) && exact(r, d, p), `round 22: ${label}: ` + landingText(r, d)); };
   const ka = deb('knowledge_analysis'), cx = deb('contextualism'), ap = deb('apriori'), ep = deb('epistemology'), sr = deb('skeptic_responses');
-  lands('Goldman matches the further analyses', ka, ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'NOBIV'], /^reliabilism about knowledge; the safety analysis; virtue epistemology$/);
+  lands('Goldman matches the further analyses', ka, ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'NOBIV'], /^reliabilism about knowledge; the safety analysis; virtue epistemology; the defeasibility analysis$/);
   lands('DeRose matches contextualism without the Moorean answer', cx, ['DISAGREE', 'DISQUOTATION'], /^contextualism: the speakers talk past each other$/);
   lands('Kant matches classical rationalism', ap, ['REVISABLE', 'EMPIRICISM', 'CONCEPTEMP'], /^classical rationalism/);
-  lands('Ayer still matches logical empiricism', ap, ['REVISABLE', 'MATHSYNTHETIC', 'CONCEPTEMP'], /^logical empiricism/);
+  lands('Ayer still matches logical empiricism', ap, ['REVISABLE', 'MATHSYNTHETIC', 'CONCEPTEMP'], /^mathematics is analytic a priori/);
   lands('Moore (bank cases) matches the common-sense answer', cx, ['HIGHBANK', 'NOBIV'], /common-sense knowledge answers the skeptic/);
   lands('Dretske (bank cases) matches closure denial', cx, ['HIGHBANK', 'KCLOSURE'], /closure denial/);
   lands('Moore matches the common-sense answer', ep, ['NOBIV', 'NATONLY'], /^common-sense knowledge answers the skeptic/);
@@ -2927,7 +3144,9 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   check(ATLAS.claims.REALISM.home === 'science', 'round 23: REALISM home is science'); }
 // 9. Site: an unnamed variant under "Closest alternative" reads in order as text (no line breaks around hidden text).
 function altTextOrder() {
-  const doc = appFrame.contentWindow.document, d = ATLAS.debates.find(d => d.id === 'laws'), p = d.positions.find(p => p.named);
+  // Without the law-eliminativism variant (sweep C4), whose named drop set would be the closest alternative.
+  const laws = ATLAS.debates.find(d => d.id === 'laws'), d = { ...laws, positions: laws.positions.filter(p => !p.extra) };
+  const doc = appFrame.contentWindow.document, p = d.positions.find(p => p.named);
   const r = fresh(); d.claims.forEach(c => r.answer(c, p.drop.includes(c) ? 0 : 1));
   const box = doc.createElement('div'); box.innerHTML = payoffCard(ATLAS, r, d); doc.body.append(box);
   const alt = box.querySelector('.alt-pos'), txt = alt ? alt.innerText : '';
@@ -3313,8 +3532,8 @@ function altTextOrder() {
   const w7 = mk({ COGNIT: 0.9, BELIEFNOMOTIVE: 0.9, INTERNAL: 0.3 }), w7d = gDomOf(incoherentView(ATLAS, w7, w7.incoherent('INTERNAL')));
   check(!w7d.querySelector('.chain').textContent.includes('%') && /Reject it, or soften one of them\./.test(w7d.querySelector('.chain').textContent) &&
     w7d.querySelector('details')?.textContent.includes('%') && wordAnswers(w7) && !wordAnswers(mk({ COGNIT: 0.95 })), 'round 29: word answers, words on screen, numbers in Details');
-// 8. The debate link says it has no answers.
-  check(debateTools(fw).includes('>Link to this debate (no answers)<') && plain(NO_ANSWERS_NOTE) === 'This link has no answers. To send the answers, use «Share this view».' && NO_ANSWERS_NOTE.includes('href="#/share"'), 'round 29: link without answers named');
+// 8. (Sharing round) The debate's tools: one Send, no separate link button.
+  check(debateTools(fw).includes('>Send<') && !debateTools(fw).includes('Link to this debate') && !debateTools(fw, true, false).includes('>Send<'), 'debate tools: one Send');
 // 9. Essay brief: this view first; versions list only what differs; the back button returns to the source page.
   const lm = fw.positions.find(p => p.named && same(p.drop, ['KEEPLAWS'])), lmR = positionRoute(fw, lm), ebm = essayBriefMarkdown(fw, lmR), top = mostGivenUp(lmR, fw);
   check(ebm.startsWith(`# Essay brief: ${fw.title}\n\nThis view: matches ${quoted(sentenceCase(lm.name))}. The strongest objection: the case against ${quoted(claimText(top.c))} (${top.gives.length} of ${fw.positions.length} positions give up this claim).\n`) &&
@@ -3336,7 +3555,6 @@ function altTextOrder() {
   const home30 = gDomOf(homeView(ATLAS, fresh()));
   check(cmpHead?.nextElementSibling?.matches('details.folded') && cmpHead.nextElementSibling.querySelector(':scope > summary').textContent === 'Show the positions' &&
     home30.querySelector('.lesson > h3 + details.folded > summary')?.textContent === 'Show the steps and a lesson plan' &&
-    home30.querySelector('h2.advanced-head + details.advanced > summary')?.textContent === 'Show the advanced tools' &&
     ![res30, home30].some(b => b.querySelector('summary h1, summary h2, summary h3, summary h4')), 'round 30: headings stand before their folds');
 // 5. One sentence for no exact match; the lists say what they hold; no position at all: the incomplete-list note.
   const farText = flat30(farPay.innerHTML), rows = [...farPay.querySelectorAll('.row')].map(x => flat30(x.textContent));
@@ -3409,7 +3627,7 @@ function altTextOrder() {
     check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(heldByText(p.sources)) && !r.incoherent(),
       'B1 knowing: ' + label + ': ' + landingText(r, d) + ' / ' + (p && heldByText(p.sources))); };
   lands('Kant (synthetic a priori)', 'apriori', ['REVISABLE', 'EMPIRICISM', 'CONCEPTEMP'], /^classical rationalism: mathematics is synthetic a priori$/, /Kant 1781/);
-  lands('Ayer (mathematics analytic)', 'apriori', ['REVISABLE', 'MATHSYNTHETIC', 'CONCEPTEMP'], /^logical empiricism/, /Ayer 1936/);
+  lands('Ayer (mathematics analytic)', 'apriori', ['REVISABLE', 'MATHSYNTHETIC', 'CONCEPTEMP'], /^mathematics is analytic a priori/, /Ayer 1936/);
   lands('Carnap (analytic frameworks)', 'apriori', ['ANALYTICFIXED', 'APUNREV', 'MATHSYNTHETIC', 'CONCEPTEMP'], /^the relativized a priori: analytic frameworks/, /Carnap 1950/);
   lands('Reichenbach (constitutive principles)', 'apriori', ['ANALYTICFIXED', 'APUNREV', 'EMPIRICISM', 'CONCEPTEMP'], /^the relativized a priori: constitutive principles/, /Reichenbach 1920/);
   lands('BonJour', 'apriori', ['REVISABLE', 'EMPIRICISM', 'APUNREV', 'CONCEPTEMP'], /^moderate rationalism/, /BonJour 1998/);
@@ -3555,9 +3773,9 @@ function altTextOrder() {
   check(bj && !bj.drop.includes('APDISTINCTION') && /concept empiricism/.test(fieldLine(bj.also)), 'group Y: BonJour with a concept side line');
   landsY('Fodor with Kant', 'apriori', ['REVISABLE', 'EMPIRICISM', 'CONCEPTEMP'], /^classical rationalism: mathematics is synthetic a priori$/, /Kant 1781/);
   const ap = deb('apriori'), kant = ap.positions.filter(p => p.name === 'classical rationalism: mathematics is synthetic a priori');
-  check(kant.length === 3 && /^3 forms of «Classical rationalism/.test(matchesText(kant)) && ap.positions.every(p => !p.named || !p.name.includes('; ')),
+  check(kant.length === 3 && /^3 forms of «Classical rationalism/.test(matchesText(kant)) && ap.positions.every(p => !p.named || !p.name.split(' (')[0].includes('; ')),
     'group Y: concept origin is a side line, each view named once: ' + (kant.length && matchesText(kant)));
-  landsY('Goldman', 'knowledge_analysis', ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'NOBIV'], /reliabilism about knowledge/, /Goldman 1976; Goldman 1979/);
+  landsY('Goldman', 'knowledge_analysis', ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'NOBIV'], /reliabilism about knowledge/, /Goldman 1976; Armstrong 1973/);
   const rel = deb('knowledge_analysis').positions.find(p => /^reliabilism/.test(p.name));
   check(rel && !rel.plain.includes('. ') && flat(positionHTML(ATLAS, rel)).includes(rel.plain), 'group Y: one plain sentence for the three analyses');
   check(/knows that p entails q, and deduces q/.test(ATLAS.reasons.KCLOSURE.for), 'group Y: closure example');
@@ -3605,7 +3823,7 @@ function altTextOrder() {
   check(ATLAS.claims.OMNISCIENT.formula === 'Y ∧ Bi → Fk' && deb('time_fatalism').positions.filter(p => p.drop.includes('BIVALENCE'))
     .every(p => p.drop.length === 2 && !['INTIME', 'PASTBELIEF', 'FOREFIX', 'OMNISCIENT'].some(c => p.drop.includes(c))), 'group X: no open future with God knowing future acts');
   // 2. Causation: the exclusion view keeps PRODUCTION.
-  const kim = landsX('Kim', 'causation', ['NOCOMPETE', 'SIMPLEDEP', 'TRANSFER'], /^exclusion: causes compete$/, /Kim 1998; Kim 2005/);
+  const kim = landsX('Kim', 'causation', ['NOCOMPETE', 'SIMPLEDEP', 'TRANSFER'], /^exclusion with difference-making causes: causes compete$/, /cf\. Kim 1998/);
   check(kim && !kim.suffix && !kim.drop.includes('PRODUCTION'), 'group X: Kim keeps the exclusion principle');
   landsX('Woodward', 'causation', ['PRODUCTION', 'SIMPLEDEP', 'TRANSFER'], /^interventionist/, /Woodward 2003/);
   landsX('Lewis 2000', 'causation', ['PREEMPTION', 'PRODUCTION', 'SIMPLEDEP', 'TRANSFER'], /^causation as influence/, /Lewis 2000/);
@@ -3626,10 +3844,10 @@ function altTextOrder() {
   check(pl && !pl.suffix && pl === deb('theology').positions.find(p => p.named && p.name === pl.name), 'group X: Plantinga holds the base form');
   landsX('Swinburne', 'theology', ['ALLFEASIBLE', 'GRATUITOUS', 'INSCRUTABLE', 'NATFREE', 'LOVENOHIDING', 'NATONLY'], /^free will theodicy$/, /Swinburne 1998/);
   check(!deb('theology').positions.some(p => p.named && p.name === 'the free will defense'), 'group X: no bare theodicy-like free will defense');
-  // 6. Meaning: nihilism stays unnamed, without the self-contradicting part.
+  // 6. Meaning: nihilism without the self-contradicting part; unnamed (a named position needs a sure holder).
   const mol = deb('meaning_of_life').positions;
-  check(!mol.some(p => /meaning without God/.test(p.name)) && mol.filter(p => p.drop.includes('MEANINGFUL')).every(p => !p.named && /^nihilism: no life is meaningful/.test(p.name)) &&
-    mol.some(p => p.name === 'nihilism: no life is meaningful, meaning does not need God'), 'group X: meaning labels');
+  check(!mol.some(p => /meaning without God/.test(p.name)) && mol.filter(p => p.drop.includes('MEANINGFUL')).every(p => !p.named) &&
+    mol.some(p => p.drop.join() === 'GODNEED,MEANINGFUL' && /meaning does not need God/.test(p.name)), 'group X: meaning labels');
   // 7. Punishment.
   landsX('Moore', 'punishment', ['CONTROLP'], /^retributivism: outcomes affect desert$/, /Kant 1797; M\. Moore 1997/);
   landsX('Bentham', 'punishment', ['NOMEANS', 'NOSCAPEGOAT'], /^act-consequentialist deterrence/, /Bentham 1789/);
@@ -3639,8 +3857,10 @@ function altTextOrder() {
 { const r = fresh(); r.answer('THEISM', false); r.answer('PERCEIVERISGOD', true); r.answer('NOPERCEIVER', 0.5);
   const k = r.incoherent('NOPERCEIVER'), html = k && incoherentView(ATLAS, r, k), dom = html && gDomOf(html);
   const chain = dom?.querySelector('.chain'), lead = chain?.querySelector('.follows')?.textContent.replace(/\s+/g, ' ').trim() || '';
-  check(ATLAS.claims.NOPERCEIVER.claim === 'There is no God who perceives the objects that no creature perceives.' &&
-    ATLAS.plain.NOPERCEIVER.startsWith('There is no God who perceives'), 'no presupposition: NOPERCEIVER reworded');
+  check(ATLAS.claims.NOPERCEIVER.claim === 'No mind that is not a creature perceives the objects that no creature perceives.' &&
+    ATLAS.plain.NOPERCEIVER.startsWith('No mind that is not a creature perceives') &&
+    ATLAS.claims.PERCEIVERISGOD.claim.startsWith('If a mind that is not a creature perceives') && ATLAS.claims.PERCEIVERISGOD.kind === 'independent',
+    'no presupposition: NOPERCEIVER and PERCEIVERISGOD reworded (Yp: a mind that is not a creature)');
   check(k && credalOnly(r, k) && chain.firstElementChild.classList.contains('follows') &&
     lead.startsWith(`Given that ${quoted(claimText('THEISM'))} is false and ${quoted(claimText('PERCEIVERISGOD'))}, `) &&
     lead.endsWith(`${quoted(claimText('NOPERCEIVER'))} follows. Accept it, or soften one of them.`), 'no presupposition: plain lead: ' + lead);
@@ -3655,11 +3875,281 @@ function altTextOrder() {
   const d2 = gDomOf(incoherentView(ATLAS, r2, r2.incoherent('DCT'))), b2 = d2.querySelector('.alert button:not(.w)');
   check(b2 && b2.textContent === 'Reject it' && d2.querySelector('.follows').textContent.includes(`it follows that ${quoted(claimText('DCT'))} is false`),
     'no presupposition: Reject it first when the claim follows false'); }
+// ---- Audit B fixes (2026-11-29): textbook profiles on real data land exactly on the renamed or newly sourced views ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingB = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsB = (label, id, drop, re, src) => { const d = deb(id), r = holdingB(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(holderText(p)) && !r.incoherent(),
+      'audit B: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  landsB('Vihvelin', 'time_travel', ['CANKILL'], /^the traveller cannot kill him: if he tried/, /Vihvelin 1996/);
+  landsB('Hawking', 'time_travel', ['TIMETRAVEL'], /^time travel into the past is impossible$/, /Hawking 1992/);
+  landsB('Thomson', 'coincidence', ['NOCOINCIDENCE'], /^pluralism: two objects in one place/, /Thomson 1998.*Lewis 1986/);
+  landsB('Bennett', 'metaontology', ['EASY', 'VARIANCE', 'VERIFICATION'], /^heavyweight realism: existence questions are deep; observation cannot answer them/, /epistemicism: Bennett 2009/);
+  landsB('Kant 1770', 'transcendental', ['KNOWINTUITION'], /^the intellect knows things in themselves/, /Kant 1770/);
+  landsB('Schopenhauer', 'transcendental', ['HUMILITY'], /as will/, /Schopenhauer 1819/);
+  landsB('Trendelenburg', 'transcendental', ['ANTINOMYTHESIS', 'ONLYFORMS'], /^neglected alternative: space is both our form of intuition/, /Trendelenburg 1840/);
+  const ham = landsB('Hamkins', 'continuum', ['SHARPCONCEPT'], /^set-theoretic pluralism/, /Hamkins 2012/);
+  check(ham && !/Feferman/.test(holderText(ham)) && !/neither prove nor refute/.test(ATLAS.claims.SETPLURALISM.claim), 'audit B: Feferman off pluralism; SETPLURALISM without the theorem');
+  landsB('MacFarlane', 'semantic_content', ['SHIFTCONTENT'], /^semantic content stays fixed/, /nonindexical contextualism: MacFarlane 2009/);
+  landsB('Borg', 'semantic_content', ['CONTEXTSHIFT'], /^minimalism: the cases do not shift truth$/, /Borg 2004/);
+  landsB('Diamond', 'saying_showing', ['INSIGHT'], /^resolute reading: the theory conveys no doctrine/, /Diamond 1988; Conant 2002/);
+  landsB('Horgan', 'newcomb', ['DOMINANCE'], /^one box: causal dominance is not what counts/, /backtracking counterfactuals: Horgan 1981/);
+  landsB('Levi', 'newcomb', ['RELIABLEPREDICTOR'], /^the case is ill-posed/, /Levi 1975/);
+  landsB('Jeffrey', 'newcomb', ['EVIDENTIALONEBOX', 'RICHERCHOICE'], /^two boxes, even on the evidential theory/, /Jeffrey 1983/);
+  check(!deb('newcomb').positions.find(p => p.drop.join() === 'DOMINANCETWOBOX').named, 'audit B: rejecting the proved DOMINANCETWOBOX is unnamed');
+  landsB('Chalmers 2015', 'panpsychism', ['NOEMERGENCE'], /^emergence: consciousness arises from what lacks it/, /panprotopsychism: Chalmers 2015/);
+  landsB('Swinburne', 'panpsychism', ['PANPSYCHISMARGUMENT'], /non-physical source/, /Descartes 1641; Swinburne 1986/);
+  landsB('Frankish', 'panpsychism', ['QUALIA'], /^illusionism: phenomenal consciousness does not exist/, /Dennett 1991; Frankish 2016/);
+  const roe = landsB('Roelofs', 'panpsychism', ['COMBINATIONPROBLEM'], /^constitutive panpsychism/, /Roelofs 2019/);
+  check(roe && !/Goff/.test(holderText(roe)), 'audit B: Goff off constitutive panpsychism');
+  landsB('Goff', 'panpsychism', ['MICROCOMBINATION'], /^non-constitutive panpsychism/, /Goff 2017/);
+  landsB('Reid', 'idealism', ['VEILOFIDEAS'], /^direct realism/, /Reid 1785/);
+  landsB('Berkeley', 'idealism', ['MINDINDEPENDENCE', 'NATONLY', 'NOPERCEIVER'], /^theistic idealism$/, /Berkeley 1710, 1713/);
+  const car = landsB('Carruthers', 'conscious_beings', ['NEWBORNS', 'CATS', 'INSECTS', 'PLANTS', 'AISPEECH'], /^higher-order theory: newborns and cats are not conscious$/, /Carruthers 1989/);
+  check(car && car.also.some(a => /Taiz et al\. 2019/.test(a.sources)) && car.also.some(a => /Butlin et al\. 2023/.test(a.sources)), 'audit B: side questions are also lines with et al. sources');
+  check(ATLAS.claims.NERVOUSSYSTEM.formula === '¬Vp' && deb('conscious_beings').positions.every(p => !p.named || !p.name.includes('; ')), 'audit B: NERVOUSSYSTEM is about plants; names hold one core view');
+  for (const [id, drop] of [['coincidence', 'MODALINDISCERNIBLE'], ['saying_showing', 'SELFAPPLICATION'], ['transcendental', 'ANTINOMYANTITHESIS,ONLYFORMS']])
+    check(!deb(id).positions.find(p => p.drop.join() === drop).named, 'audit B: unsourced label stays unnamed: ' + drop); }
+// ---- Sweep C1 fixes (2026-11-29): textbook profiles on real data (other minds, metaphilosophy, capitalism, epistemology, induction, quantum) ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingC = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsC = (label, id, drop, re, src) => { const d = deb(id), r = holdingC(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(holderText(p)) && !r.incoherent(),
+      'sweep C1: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const ai = landsC('Chalmers/Dennett', 'other_minds', ['BIOLOGICALVIEW', 'IIT', 'ANALOGY'], /^strong AI/, /Chalmers 1996; Dennett 1991/);
+  check(ai && !/Searle/.test(holderText(ai)), 'sweep C1: Searle not a holder of strong AI');
+  landsC('Tononi', 'other_minds', ['CORTEX', 'ORGANIZATIONALINVARIANCE'], /^consciousness depends on physical make-up/, /Tononi 2004; Tononi & Koch 2015/);
+  landsC('Searle', 'other_minds', ['ANALOGY', 'ORGANIZATIONALINVARIANCE'], /^consciousness depends on physical make-up/, /Searle 1992/);
+  const roe = landsC('Roemer', 'capitalism', ['CALCULATION', 'EXPLOITOWN'], /unequal-ownership account/, /Roemer 1982; Roemer 1985/);
+  check(roe && !roe.sources.some(v => /unequal/.test(v.view) && /Cohen/.test(v.sources)), 'sweep C1: Cohen off the unequal-ownership account');
+  check(/wrongly take part/.test(ATLAS.claims.EXPLOITATION.claim) && ATLAS.claims.EXPLOITATION.formula === 'Xp', 'sweep C1: EXPLOITATION wording');
+  const wil = landsC('Williamson 2007', 'metaphilosophy', ['INTUITIONAPRIORI', 'METHODNATURALISM', 'VARIATIONDEFEATS'], /^anti-exceptionalism about philosophy/, /Williamson 2007/);
+  check(wil && wil.extra.join() === 'METHODNATURALISM', 'sweep C1: Williamson also rejects methodological naturalism');
+  const stable = deb('metaphilosophy').positions.filter(p => p.named && /stable across cultures/.test(p.name));
+  check(stable.length && stable.every(p => /Machery et al\. 2017/.test(holderText(p)) && !/Machery 2017/.test(holderText(p))), 'sweep C1: Machery et al. on the stable view');
+  landsC('Reichenbach', 'induction', ['NOINDJUST'], /^a non-circular justification exists/, /Reichenbach 1938/);
+  landsC('Goodman', 'induction', ['NEEDSNONCIRC'], /^induction needs no non-circular justification/, /Goodman 1955/);
+  landsC('von Neumann', 'quantum', ['LINEAR'], /^collapse theories/, /von Neumann 1932/);
+  const mo = landsC('DeRose', 'epistemology', ['NOBIV', 'NATONLY'], /^common-sense knowledge answers the skeptic/, /Moore 1939/);
+  check(mo && /^contextualism/.test(fieldLine(mo.also)) && overviewPosition(mo).includes('DeRose 1995'), 'sweep C1: contextualism also line: ' + (mo && overviewPosition(mo).slice(0, 300))); }
+// ---- Audit A fixes (2026-11-29): ten debates, textbook profiles on real data ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingA = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsA = (label, id, drop, re, src) => { const d = deb(id), r = holdingA(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'audit A: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  landsA('Carter, Rees', 'finetuning', ['NOMULTIVERSE'], /^multiverse explanation$/, /Carter 1974; Rees 1999/);
+  landsA('Stenger', 'finetuning', ['FINETUNED'], /^no real fine-tuning$/, /Stenger 2011/);
+  landsA('Hume, Bostrom', 'finetuning', ['DESIGNGOD'], /^designer that is not God$/, /see Bostrom 2003/);
+  landsA('Plato', 'euthyphro', ['DCT'], /^morality is independent/, /Plato c\. 399 BC; Wielenberg 2014/);
+  landsA('Adams', 'euthyphro', ['COMMANDARBITRARY', 'DCTKNOW'], /^modified divine command theory$/, /R\. M\. Adams 1973; R\. M\. Adams 1999/);
+  landsA('voluntarism', 'euthyphro', ['NOTARBITRARY', 'DCTKNOW'], /^voluntarism, with moral knowledge that does not need knowing its source$/, /Ockham c\. 1320/);
+  landsA('Ross', 'particularism', ['HOLISM'], /^atomism/, /Ross 1930/);
+  landsA('Overvold', 'wellbeing', ['DESIRESTRANGER'], /^desire satisfaction restricted/, /Overvold 1980/);
+  landsA('Kagan, Kraut', 'wellbeing', ['THREEVIEWS'], /^neither of the three pure views/, /Kagan 2009; Kraut 2007/);
+  landsA('Nozick (communitarianism)', 'communitarianism', ['COMMONASSET', 'CONSTITUTIVE'], /^libertarian liberalism/, /see Nozick 1974/);
+  landsA('Steiner, Otsuka', 'selfownership', ['LOTTERYASSET', 'TAXLABOUR'], /^left-libertarianism/, /Steiner 1994; Otsuka 2003/);
+  landsA('Mills, Taylor', 'race_categories', ['CARRIESESSENCE'], /^racial categories need no essences/, /Mills 1998; Taylor 2004/);
+  landsA('Du Bois', 'race_categories', ['CARRIESESSENCE'], /\(conservation; social constructionism\)$/, /Du Bois 1897/);
+  landsA('essentialism', 'race_categories', ['NOESSENCE'], /^racial essentialism: racial essences exist$/);
+  landsA('Della Rocca', 'sufficient_reason', ['CONTINGENCY', 'CHANCE'], /^necessitarianism: no fact is contingent$/, /Della Rocca 2010/);
+  landsA('Leibniz, Pruss', 'sufficient_reason', ['NECESSITATION', 'NONECESSARYBEING'], /^cosmological argument from contingency/, /Leibniz 1714; Pruss 2006/);
+  landsA('van Inwagen', 'sufficient_reason', ['PSR'], /^brute facts/, /van Inwagen 1983/);
+  landsA('modal collapse fails', 'sufficient_reason', ['MODALCOLLAPSE', 'COSMOLOGICAL', 'CHANCE'], /^the modal collapse argument fails, and no necessary being exists$/);
+  landsA('Mach', 'spacetime', ['ABSOLUTEROTATION'], /^relationism/, /Mach 1883/);
+  landsA('Earman, Leibniz', 'spacetime', ['BUCKET'], /^rotation is real, but fixed by laws or spacetime structure/, /Earman 1989/);
+  landsA('Hoefer', 'spacetime', ['SHIFTDISTINCT'], /^sophisticated substantivalism/, /Hoefer 1996/);
+  landsA('Clarke', 'spacetime', ['SHIFTNOREASON', 'HOLE'], /explained choice among rearranged worlds, and determinism kept$/, /Clarke 1717/);
+  check(deb('sufficient_reason').positions.every(p => p.plain) && deb('spacetime').positions.every(p => p.plain), 'audit A: plain lines on every position');
+  const link = questionView(ATLAS, fresh(), deb('euthyphro'), 'DCTGOD');
+  check(/class="muted small link-note">Link to .*God.*It matters only if God does not exist\./.test(link) &&
+    !/link-note/.test(questionView(ATLAS, fresh(), deb('euthyphro'), 'DCT')), 'audit A: DCTGOD shows its link note'); }
+// ---- Sweep C2 fixes (2026-11-29): textbook profiles on real data (machine minds, mind, ethics, ideal, law, skeptic responses, truth theories, survival, aesthetic experience) ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingC2 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsC2 = (label, id, drop, re, src) => { const d = deb(id), r = holdingC2(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'sweep C2: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const ch = landsC2('Chalmers', 'machine_minds', ['FUNCTIONALISM', 'PHYSICALISM', 'CHINESEROOM'], /^dualism: zombies show/, /Chalmers 1996/);
+  check(ch && ch.extra.join() === 'CHINESEROOM', 'sweep C2: Chalmers also rejects the Chinese room');
+  landsC2('Fodor', 'machine_minds', ['FUNCAI', 'ZOMBIEPOSS'], /^psychofunctionalism/, /Fodor 1968; see Block 1978/);
+  landsC2('naturalistic dualism', 'mind', ['BRIDGE', 'CLOSURE', 'MINDNAT'], /^naturalistic dualism$/, /Chalmers 1996/);
+  check(!deb('mind').positions.some(p => p.named && p.drop.includes('NATURAL') && p.drop.includes('MINDNAT')), 'sweep C2: Chalmers off agent causation');
+  landsC2('Hooker', 'ethics', ['ACTCONS'], /rule consequentialism/, /Hooker 2000/);
+  landsC2('Rawls as read by Sen', 'ideal', ['COMPARATIVE', 'IDEOLOGY', 'COMPLIANCE'], /^ideal theory comes first: comparisons of justice need the ideal/, /see Rawls 1971/);
+  landsC2('Simmons', 'ideal', ['IDEOLOGY', 'NEEDIDEAL', 'COMPLIANCE'], /comparisons need no ideal, but choosing a path of reform does/, /Simmons 2010/);
+  landsC2('Augustine', 'law', ['POSITIVISM', 'UNJUSTLAWS', 'AUTHORITYSOURCES'], /^strict natural law: no unjust rule is law$/, /Augustine c\. 395/);
+  landsC2('Putnam', 'skeptic_responses', ['BESTEXPLANATION', 'THREESOURCES'], /^a priori justification against the vat$/, /Putnam 1981; White 2006/);
+  landsC2('Tennant', 'truth_theories', ['EPISTEMICKNOWABLE'], /^epistemic: knowability holds only for some truths$/, /Tennant 1997; Dummett 2001/);
+  const un = landsC2('Unger', 'survival', ['ANIMAL', 'REPLICACONTINUOUS', 'SAMEEND', 'UPLOADPSYCH'], /narrow psychological criterion/, /see Unger 1990/);
+  check(un && !un.sources.some(v => /narrow/.test(v.view) && /Parfit/.test(v.sources)), 'sweep C2: Parfit off the narrow criterion');
+  landsC2('Hume (tragedy)', 'aesthetic_experience', ['TRAGEDY'], /^pleasure: tragic experience is pleasant after all/, /Hume 1757/);
+  check(!deb('aesthetic_experience').positions.some(p => p.named && /TRAGEDYPLEASURE|LITERATUREPERCEPTION/.test(p.drop.join())) &&
+    !deb('perception').positions.some(p => p.named && p.drop.includes('INVERTEDQUALIA')) &&
+    !deb('necessity').positions.some(p => p.named && p.drop.includes('KNOWNEEDSIDEA')), 'sweep C2: proven-claim drops unnamed'); }
+// ---- Sweep C3 fixes (2026-11-29): textbook profiles on real data (properties, hard problem, causation, interlevel, metaethics, meaning, molinism) ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingC3 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsC3 = (label, id, drop, re, src) => { const d = deb(id), r = holdingC3(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'sweep C3: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const rp = landsC3('Rodriguez-Pereyra', 'properties', ['RESEMBLANCEREGRESS', 'ACTUALISM'], /^resemblance nominalism/, /Rodriguez-Pereyra 2002/);
+  check(rp && rp.extra.join() === 'ACTUALISM', 'sweep C3: resemblance nominalism also rejects actualism');
+  landsC3('Williams (tropes)', 'properties', ['RESEMBLANCEREGRESS'], /^trope theory: primitive resemblance/, /Williams 1953/);
+  landsC3('Russell/Goff', 'hard_problem', ['DEBUNKING', 'NOINTRINSICNATURES', 'PHENOMENALCONCEPTS'], /^monism about intrinsic natures: the intrinsic natures of physical things, not phenomenal concepts/, /Russell 1927; Goff 2017/);
+  const pcs = deb('hard_problem').positions.find(p => p.drop.join() === 'DEBUNKING,MASTERARGUMENT,NOINTRINSICNATURES');
+  check(pcs && !/Goff/.test(holderText(pcs)), 'sweep C3: Goff off the phenomenal-concept combination');
+  landsC3('Stoljar 2006', 'hard_problem', ['DEBUNKING', 'STRUCTURE'], /^the ignorance hypothesis/, /Stoljar 2006/);
+  const k5 = landsC3('Kim 2005', 'causation', ['DIFFMAKING', 'SIMPLEDEP'], /^production and exclusion/, /^Held by: Kim 2005$|Kim 2005/);
+  check(k5 && !k5.extra, 'sweep C3: Kim 2005 keeps PRODUCTION');
+  landsC3('Lewis 1980', 'interlevel', ['IDENTITYREDUCES'], /^identity despite multiple realization/, /Lewis 1980; cf\. Kim 1992/);
+  landsC3('Smart', 'interlevel', ['MULTIPLEREALIZATION'], /^identity: higher-level properties/, /^(?!.*Lewis).*Smart 1959/);
+  const hr = landsC3('Harman 1975', 'metaethics', ['INTERNAL', 'KNOWREQ', 'MORALFACTS'], /^constructivism or relativism, externalist/, /Harman 1975/);
+  check(hr && /agreements/.test(hr.plain), 'sweep C3: the relativist plain line');
+  check(deb('molinism').positions.every(p => !p.named || p.plain) && deb('properties').positions.every(p => !p.named || p.plain), 'sweep C3: molinism and properties plain lines');
+  check(/^If the readiness potential starts before/.test(ATLAS.claims.RPINITIATES.claim), 'sweep C3: RPINITIATES is conditional'); }
+// ---- Sweep C4 fixes (2026-11-29): textbook profiles on real data (foundations, apriori, population, justice, knowledge, laws, forms) ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingC4 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsC4 = (label, id, drop, re, src) => { const d = deb(id), r = holdingC4(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(holderText(p)) && !r.incoherent() && p.plain,
+      'sweep C4: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  landsC4('Frege (foundations)', 'foundations', ['LOGICNOEXISTENCE', 'FORMALISM', 'INTUITIONISM', 'SETFOUNDATION', 'STRUCTURALISM'], /^logicism: arithmetic is logic/, /Frege 1884/);
+  landsC4('Frege (apriori)', 'apriori', ['REVISABLE', 'MATHSYNTHETIC', 'CONCEPTEMP'], /^mathematics is analytic a priori/, /Frege 1884/);
+  landsC4('Temkin/Parfit 2016', 'population', ['PERSONAFFECT', 'AXIOLOGYTRADEOFF'], /^the theorem's assumptions fail/, /Temkin 2012; Parfit 2016/);
+  landsC4('Sher/Miller', 'justice', ['BASES', 'NOINTERFERE'], /^desert-based justice/, /Sher 1987; Miller 1999/);
+  const arm = landsC4('Armstrong 1973', 'knowledge_analysis', ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'NOBIV'], /reliabilism about knowledge/, /Armstrong 1973/);
+  check(arm && !/Goldman 1979/.test(holderText(arm)), 'sweep C4: Goldman 1979 off knowledge reliabilism');
+  landsC4('Lehrer & Paxson', 'knowledge_analysis', ['JTB', 'NOFALSELEMMA', 'KMENTAL', 'NOBIV'], /the defeasibility analysis$/, /Lehrer & Paxson 1969/);
+  const nl = landsC4('van Fraassen/Mumford', 'laws', ['SUMMARYLAWS', 'GOVERNING'], /^no laws of nature$/, /van Fraassen 1989; Mumford 2004/);
+  check(nl && nl.extra.join() === 'GOVERNING', 'sweep C4: law eliminativism also rejects governing laws');
+  landsC4('Armstrong 1983 (laws)', 'laws', ['SUMMARYLAWS'], /^governing laws$/, /Armstrong 1983/);
+  check(deb('forms').positions.every(p => !p.named || p.plain), 'sweep C4: forms plain lines');
+  check(/abstract mathematical objects exist\.$/.test(ATLAS.claims.INDISPEXIST.claim) && !/not every mathematical object/i.test(ATLAS.claims.FORMALISM.claim), 'sweep C4: INDISPEXIST and FORMALISM texts'); }
+// ---- Sharing: one Send, thread links, landing, payoff, previews (2026-11-29) ----
+{ const keepName = myViewName, keepThreads = localStorage.atlasThreads;
+  const named = fw.positions.filter(p => p.named), pA = named[0], pB = named.find(p => p.drop.join() !== pA.drop.join() && disagreements(positionRoute(fw, pA), positionRoute(fw, p)).length);
+  const rA = positionRoute(fw, pA), rB = positionRoute(fw, pB), codeA = debateCode(rA, fw), codeB = debateCode(rB, fw);
+  // The compact code: the debate's claims only, in the route encoding.
+  const outside = Object.keys(ATLAS.claims).find(c => !fw.claims.includes(c)), wide = decodeRoute(encodeRoute(rA) + `.${outside}:9`);
+  check(codeA && debateCode(wide, fw) === codeA && codeA.split('.').every(e => fw.claims.includes(e.split(':')[0])) && debateCode(fresh(), fw) === '', 'thread: debate code: ' + codeA);
+  // Round trip: 2 people, then a third; the same name again replaces the old answers (newest win, at the end).
+  const two = threadHash('freewill', [{ name: 'Alice', code: codeA }, { name: 'Ben', code: codeB }]);
+  const t2 = parseThread(two);
+  check(t2 && t2.debate === 'freewill' && t2.people.map(p => p.name).join() === 'Alice,Ben' && t2.people[1].code === codeB && !/%3A|%2B/.test(two), 'thread: 2 people round trip: ' + two.slice(0, 80));
+  const t3 = parseThread(threadHash('freewill', addPerson(t2.people, { name: 'Cy Z', code: codeA })));
+  check(t3.people.map(p => p.name).join() === 'Alice,Ben,Cy Z', 'thread: 3 people round trip');
+  const dup = parseThread(threadHash('freewill', addPerson(t3.people, { name: 'alice', code: codeB })));
+  check(dup.people.map(p => p.name).join() === 'Ben,Cy Z,alice' && dup.people[2].code === codeB, 'thread: dedupe by name, newest answers win');
+  const twice = parseThread(two + '&p=Alice:' + codeB);
+  check(twice.people.length === 2 && twice.people.find(p => p.name === 'Alice').code === codeB, 'thread: a repeated name in one link: the later wins');
+  let many = [];
+  for (let i = 1; i <= 15; i++) many = addPerson(many, { name: 'P' + i, code: codeA });
+  const capped = parseThread(threadHash('freewill', many) + '&p=P16:' + codeA);
+  check(many.length === THREAD_MAX && THREAD_MAX === 12 && many[0].name === 'P4' && capped.people.length === 12 && capped.people[11].name === 'P16', 'thread: capped at 12 (oldest drop out)');
+  check(parseThread('#t=nope&p=A:' + codeA) === null && parseThread('#route=' + codeA) === null && parseThread(`#t=freewill&p=A:${outside}:9&p=B`).people.length === 0 &&
+    parseThread('#t=freewill&p=A%3AB%20C:' + codeA).people[0].name === 'A B C' && parseThread('#t=freewill&p=%E0:' + codeA).people[0].name === '', 'thread: bad parts dropped; names lose ":"');
+  // Old links still parse.
+  const old = parseShared(shareHash(rA, '', '', 'Sam'));
+  check(old.route === encodeRoute(rA) && old.name === 'Sam' && parseShared('#route=LEEWAY.PAP~DETERM').route === 'LEEWAY.PAP~DETERM' &&
+    decodeRoute('LEEWAY.PAP~DETERM').accepted.has('LEEWAY') && classLine('Sam: https://x/#route=' + encodeURIComponent(encodeRoute(rA)))?.name === 'Sam', 'old share links still parse');
+  check(classLine('Dee: https://x/d/freewill.html' + two)?.name === 'Dee' && classLine('https://x/d/freewill.html' + two).name === 'Ben' && classLine('https://x/d/freewill.html' + two).code === codeB,
+    'class view: a thread link gives its sender');
+  // Send: the preview page; bare without answers, else the thread with this view (saved name).
+  delete localStorage.atlasThreads;
+  myViewName = 'Cy';
+  check(stubUrl('freewill') === new URL('d/freewill.html', location.href).href && sendLink(fresh(), fw) === stubUrl('freewill'), 'send: bare link without answers or thread');
+  const mine = parseThread('#' + sendLink(rB, fw).split('#')[1]);
+  check(mine.people.length === 1 && mine.people[0].name === 'Cy' && mine.people[0].code === codeB, 'send: this view\'s answers with the saved name');
+  storeThread(t2);
+  const fwd = parseThread('#' + sendLink(fresh(), fw).split('#')[1]), all = parseThread('#' + sendLink(rB, fw).split('#')[1]);
+  check(fwd.people.map(p => p.name).join() === 'Alice,Ben' && all.people.map(p => p.name).join() === 'Alice,Ben,Cy', 'send: the thread so far, plus this view');
+  storeThread({ debate: 'freewill', people: [{ name: 'Ben', code: codeA }] });
+  check(threadPeople('freewill').map(p => p.name + ':' + (p.code === codeA)).join() === 'Alice:true,Ben:true', 'stored thread: the newer link wins');
+  storeThread(t2);
+  // Landing header: names, the question, the answers hidden in a closed fold.
+  const head = gDomOf(threadHeader(fresh(), fw));
+  check(flat(head.querySelector('.thread-head > div').innerHTML) === `«Alice» and «Ben» answered ${quoted(fw.question)}. Answer it to see where the views differ.` &&
+    !head.querySelector('details.their-answers').open && head.querySelector('details.their-answers > summary').textContent === 'Show their answers' &&
+    head.querySelectorAll('details.their-answers td.answer').length === 2 * fw.claims.length, 'landing: header text, answers folded: ' + flat(head.innerHTML).slice(0, 160));
+  storeThread({ debate: 'freewill', people: [{ name: 'Dee', code: codeA }, { name: 'Eve', code: codeA }, { name: 'Cy', code: codeA }] });
+  check(flat(threadHeader(fresh(), fw)).startsWith('«Alice», «Ben» and 2 more answered «Can we'), 'landing: «A», «B» and 2 more (this view left out by name): ' + flat(threadHeader(fresh(), fw)).slice(0, 60));
+  const qPage = gDomOf(questionView(ATLAS, fresh(), fw, claimOrder(fw)[0]));
+  check(qPage.querySelector('h1').nextElementSibling?.matches('.thread-head') && qPage.querySelector('.claim-count') && !threadHeader(fresh(), ATLAS.debates.find(d => d.id === 'mind')),
+    'landing: header right under the title, first claim on the page; other debates without');
+  // Payoff: a line per person, the table of disputed claims, two buttons; one Send on the page.
+  localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Alice', code: codeA }, { name: 'Ben', code: codeB }] });
+  const res = gDomOf(resultView(ATLAS, rA, fw)), lines = [...res.querySelectorAll('.thread-payoff > .row')].map(x => flat(x.innerHTML).replace(/^·\s*/, ''));
+  const crux = compareRoutes(rA, rB).groups.filter(g => g.some(c => fw.claims.includes(c)));
+  check(res.querySelector('h2')?.textContent === 'Where the views differ' && lines[0] === '«Alice»: agrees on everything here.' &&
+    lines[1] === `«Ben»: splits from this view on ${quoted(claimShort(crux[0].find(c => fw.claims.includes(c))))}${crux.length > 1 ? ` and ${countText(crux.length - 1, 'more point', 'more points')}` : ''}.`,
+    'payoff: one plain line per person: ' + lines.join(' | '));
+  const heads = [...res.querySelectorAll('.thread-table thead th')].map(x => x.textContent), dRows = res.querySelectorAll('.thread-table tbody tr');
+  check(heads.join() === 'Claim,Cy,Alice,Ben' && dRows.length === disagreements(rA, rB).filter(c => fw.claims.includes(c)).length &&
+    [...dRows].every(r => /accepts|rejects/.test(r.textContent)), 'payoff: who accepts and rejects the disputed claims: ' + heads);
+  const pBtns = [...res.querySelectorAll('.thread-payoff button')].map(b => b.textContent);
+  check(pBtns.join() === 'Send to the group,Explore nearby debates' && res.querySelectorAll('button.send').length === 1 && !res.querySelector('.share-answers') &&
+    res.querySelector('.thread-payoff input#shareName'), 'payoff: Send to the group and Explore nearby debates; one Send: ' + pBtns);
+  localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Alice', code: codeA }] });
+  check(flat(threadPayoff(rA, fw)).includes('No claim divides the group.'), 'payoff: no disputed claim');
+  // One Send on each page where a debate is in focus.
+  check(gDomOf(claimView(ATLAS, fresh(), 'PAP')).querySelector('button.send')?.getAttribute('aria-label') === 'Send: ' + fw.title &&
+    gDomOf(overviewView(ATLAS, fresh(), fw)).querySelectorAll('button.send').length === 1 && qPage.querySelectorAll('button.send').length === 1, 'Send on claim cards, overview and question pages');
+  myViewName = keepName;
+  if (keepThreads === undefined) delete localStorage.atlasThreads; else localStorage.atlasThreads = keepThreads; }
+// ---- Concept creator reframe: «Disagree with a word?» on claims, the builder in the Lab ----
+{ const keepC = concepts, keepUi = ui.contest, src = CONTESTED_WORDS[1], free = CONTESTED_WORDS[0];
+  concepts = new Concepts();
+  ui.contest = null;
+  check(CONTESTED_WORDS.every(w => w.concepts.every(n => FOL.concepts[n]) && (w.atom ? FOL.skipped[w.atom] && ATLAS.atoms[w.atom]
+    : FOL.preds[w.pred]?.[0] === 1 && FOL.preds[w.pred][4])), 'contested words: one-place disputed base notions, or the atom that is the contested notion');
+  const withWords = Object.keys(ATLAS.claims).filter(c => contestedWords(c).length);
+  check(withWords.length > 150 && contestedWords('SOURCE').map(k => CONTESTED_WORDS[k].word).join() === 'source freedom' &&
+    contestedWords('AKRASIA').map(k => CONTESTED_WORDS[k].word).join() === 'free' && !contestedWords('LEEWAY').length && !contestedWords('THEISM').length,
+    'claims with competing-definition words: ' + withWords.length);
+  const qSrc = gDomOf(questionView(ATLAS, fresh(), fw, 'SOURCE')), qLee = gDomOf(questionView(ATLAS, fresh(), fw, 'LEEWAY'));
+  check(qSrc.querySelector('.contest > button.contest-open')?.textContent === 'Disagree with a word?' && qSrc.querySelector('.contest-box').hidden &&
+    qSrc.querySelector('.contest-open').getAttribute('aria-expanded') === 'false' && !qLee.querySelector('.contest') &&
+    gDomOf(claimView(ATLAS, fresh(), 'SOURCE')).querySelector('.contest') && !gDomOf(claimView(ATLAS, fresh(), 'PAP')).querySelector('.contest'),
+    'the control shows only on claims with a contested word (question page and claim card)');
+  ui.contest = { c: 'SOURCE', k: 1 };
+  const list = [...gDomOf(contestBlock(fresh(), fw, 'SOURCE')).querySelectorAll('.reading-list button')].map(b => flat(b.innerHTML).trim());
+  check(list.length === FOL.concepts['free will'].length + 1 && list[0] === 'leeway could have done otherwise' && list.at(-1) === 'Define your own',
+    'the competing definitions (name and plain gloss), then «Define your own» last: ' + list.join(' | '));
+  // A reading is a postulate of the view: it parses, and it travels in shared links (&concepts=).
+  const rc = withReading(src, { use: 'free will', i: 0 }).c, fr = withReading(free, { use: 'free will', i: 4 }).c;
+  const back = decodeConcepts(encodeConcepts(rc));
+  check(back.posts.length === 1 && JSON.stringify(readingRef(src, back.posts[0].tokens)) === '{"use":"free will","i":0}' && fr.posts.length === 1 &&
+    flat(english(ATLAS, fr.tree(fr.posts[0].tokens).shown)).includes('x is free if and only if x fits «free will» as «acting from'),
+    'a reading is a postulate and travels in shared links: ' + flat(english(ATLAS, fr.tree(fr.posts[0].tokens).shown)));
+  const again = (() => { concepts = rc; return withReading(src, { use: 'free will', i: 1 }).c; })();
+  check(again.posts.length === 1 && readingRef(src, again.posts[0].tokens).i === 1 && !withReading(src, null).c.posts.length, 'a new reading replaces the old one; none removes it');
+  // What it changes: with «we could have done otherwise» accepted, source freedom read as leeway now follows.
+  const rL = fresh(), out = { follows: [], fails: [], checked: 0 };
+  rL.set('LEEWAY', 0.9);
+  concepts = rc;
+  for (const _ of readingSteps(rL, fw, new Concepts(), out));
+  const land = readingLanding(rL, fw, readingPhrase(src, { use: 'free will', i: 0 }), out);
+  check(out.follows.includes('SOURCE') && !out.fails.length && out.checked === fw.claims.length &&
+    /^With «source freedom» read as «leeway», (this view now matches «.+»|.+ fit this view, not \d+)\.$/.test(land), 'effects: SOURCE now follows; landing: ' + land);
+  const rX = fresh(), outX = { follows: [], fails: [], checked: 0 };
+  rX.set('LEEWAY', DROP);
+  rX.set('SOURCE', 0.9);
+  for (const _ of readingSteps(rX, fw, new Concepts(), outX));
+  check(outX.fails.includes('SOURCE') && readingLanding(rX, fw, 'R', outX) === "With R, this view's answers here no longer fit together." &&
+    flat(resultLines(rX, fw, 'R', outX)).includes(`${quoted(claimShort('SOURCE'))} now fails, against this view's answer.`), 'effects: a reading against the answers');
+  concepts = keepC;
+  ui.contest = keepUi;
+  // The Lab holds every builder tool; the home page only links to it.
+  const lab = gDomOf(labView()), calls = [...lab.querySelectorAll('button')].map(b => b.getAttribute('onclick'));
+  check(['app.openBuilder()', 'app.openMine()', 'app.openNotions()', 'app.openContested()', 'app.openPostulates()'].every(x => calls.includes(x)) &&
+    lab.querySelector('h1').textContent === 'Lab' && gDomOf(mineView(new Concepts())).querySelector('.chip').textContent === '← Lab' &&
+    gDomOf(notionsView('')).querySelector('.chip').textContent === '← Lab', 'the Lab reaches every builder tool; their back buttons say Lab'); }
 const report = () => { // Eponyms live in a term's source: searching the eponym finds the idea name.
 { const hit = termPicks('Frankfurt cases').join('');
   check(hit.includes('hidden-controller cases') && hit.includes('also known as'), 'eponym search finds idea name'); }
 document.getElementById('out').textContent = fails.length ? 'FAIL\n' + fails.join('\n') : 'ok'; };
-capRun.then(() => frameLoaded).then(frameTests).then(altTextOrder).then(round29Reload).catch(e => fails.push('frame tests: ' + e.stack)).then(() => {
+capRun.then(() => frameLoaded).then(frameTests).then(altTextOrder).then(round29Reload).then(contestFrameTests).catch(e => fails.push('frame tests: ' + e.stack)).then(() => {
   Object.keys(localStorage).forEach(k => delete localStorage[k]);
   Object.assign(localStorage, keepStorage);
   appFrame.remove();

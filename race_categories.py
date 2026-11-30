@@ -21,7 +21,7 @@ AXIOMS = [
           "present meaning.", "Ep ∧ ¬Re → ¬Mr",
           lambda w: not (w["Ep"] and not w["Re"]) or not w["Mr"],
           proof="lean/AuditSocial.lean: Race.FALSEBELIEF"),
-    Axiom("CONSERVE", 'We ought to use racial categories and keep their present meaning: races are groups with shared histories and cultures worth keeping.', "Mr ∧ Kr",
+    Axiom("CONSERVE", "We ought to use racial categories and keep their present meaning.", "Mr ∧ Kr",
           lambda w: w["Mr"] and w["Kr"],
           sources="Du Bois 1897; Outlaw 1996",
           proof="lean/AuditSocial.lean: Race.CONSERVE"),
@@ -43,9 +43,11 @@ AXIOMS = [
 
 # Core views, keyed by the axioms they drop; modifiers for other drops.
 LABELS = {
-    frozenset({"NOESSENCE"}): "keep: racial essences exist",
-    frozenset({"CARRIESESSENCE"}): "conservation: racial categories name groups with a shared "
-                                   "history and culture, not essences (Du Bois 1897; Outlaw 1996)",
+    frozenset({"NOESSENCE"}): "racial essentialism: racial essences exist",
+    frozenset({"CARRIESESSENCE"}): "racial categories need no essences: they name real groups, such as "
+                                   "groups with a shared history and culture or a shared social position "
+                                   "(conservation: Du Bois 1897; Outlaw 1996; social constructionism: "
+                                   "Mills 1998; Taylor 2004)",
     frozenset({"FALSEBELIEF"}): "keep the present categories despite the false belief they rest on",
     frozenset({"CONSERVE", "NOREVISION"}): "reconstruction: revise racial categories to drop the "
                                            "belief in essences (Glasgow 2009; Haslanger 2000)",
@@ -55,7 +57,13 @@ LABELS = {
                                           "'racialized group' (Appiah 1996; Blum 2002)",
     frozenset({"CONSERVE", "TRACKINJUSTICE"}): "eliminativism: fighting racial injustice does not "
                                                "need racial categories",
+    frozenset({"FALSEBELIEF", "DROPFALSE"}): "keep the present categories: a false belief that stays "
+                                             "is no reason to drop them",
+    frozenset({"FALSEBELIEF", "NOREVISION"}): "keep the present categories: the belief in essences "
+                                              "can be removed",
 }
+# Labels with no sure holder: they stay labels.
+UNNAMED = {frozenset({"FALSEBELIEF", "DROPFALSE"}), frozenset({"FALSEBELIEF", "NOREVISION"})}
 MODIFIERS = {
     "NOREVISION": "that belief can be removed",
     "DROPFALSE": "a false belief that stays is no reason to drop them",

@@ -59,8 +59,10 @@ LABELS = {frozenset({k}): v for k, v in {
     "MEANINGFIXED": "nothing needs to fix meaning, or something else does, such as the "
                     "naturalness of properties (quietism: McDowell 1984; reference magnetism: "
                     "Lewis 1983)",
+    # Hattiangadi 2007 denies normativity (NORMATIVITY's source) but endorses no account of what
+    # fixes meaning, so she is not a holder of this view.
     "NORMATIVITY": "use theory: meaning is not normative, so use dispositions fix it (Horwich "
-                   "1998; Hattiangadi 2007)",
+                   "1998)",
     "NORMDISPOSITION": "dispositions under ideal conditions meet normativity",
     "INTERPRETREGRESS": "an inner state, such as an image, fixes meaning",
     "ISOLATEDRULES": "community view: no one isolated from birth follows rules",

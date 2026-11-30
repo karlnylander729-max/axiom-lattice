@@ -271,8 +271,8 @@ DEFS = {
     "Fq": "forall p. " + PRINCIPLE_OF_JUSTICE.format(p="p") + " -> forall x. person(x) -> able(x, p)",
     "Rg": ("forall p. " + PRINCIPLE_OF_JUSTICE.format(p="p") + " -> exists j. justifies(j, p)"
            " and forall v. (view(v) and about(v, good_life)) -> not depends(j, v)"),
-    "Iq": ("forall x p s t. (" + JUSTICE_COMPARISON.format(p="p", s="s", t="t")
-           + " and knows(x, p)) -> " + KNOWS_IDEAL.format(x="x")),
+    "Iq": ("forall x r. (reform(r) and about(r, justice) and chooses(x, r)) -> "
+           + KNOWS_IDEAL.format(x="x")),
     "Jc": ("exists x p s t. " + JUSTICE_COMPARISON.format(p="p", s="s", t="t")
            + " and knows(x, p) and not " + KNOWS_IDEAL.format(x="x")),
     "Ca": ("forall t x c. (innate(t) and skill(t, x) and society(c) and member(x, c))"
@@ -292,8 +292,9 @@ DEFS = {
     "Sd": "forall p. (principle(p) and part_of(p, socialism)) -> good(p)",
     "Sl": "exists a. ought(we, a) and prefers(a, socialism, capitalism)",
     "Xp": ("forall w. (worker(w) and exists e. instance(e, capitalism) and member(w, e)) ->"
-           " exists c v k. takes(c, v, w) and creates(w, v) and economic(v) and value(v)"
-           " and resource(k) and owns(c, k) and uses(w, k)"),
+           " exists c v k a. takes(c, v, w) and creates(w, v) and economic(v) and value(v)"
+           " and resource(k) and owns(c, k) and uses(w, k)"
+           " and does(c, a) and about(a, v) and wrong(a)"),
 
     # --- law (Lean: AuditSocial.Law) ---
     "Lw": ("forall r. rule(r) -> (law(r) <-> (" + SOCIAL_SOURCE.format(r="r")

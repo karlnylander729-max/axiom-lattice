@@ -24,7 +24,7 @@ AXIOMS = [
     Axiom("NOIDENTITY", "Mental properties are not identical to physical ones (multiple "
                         "realizability).", "Dp", lambda w: w["Dp"],
           sources="Putnam 1967; Fodor 1974"),
-    Axiom("EXCLUSION", 'If the physical world is causally closed, mental states cause behaviour, mental properties are distinct from physical ones or mental states are non-physical, and causes compete, then behaviour systematically has two distinct sufficient causes, a mental one and a physical one.',
+    Axiom("EXCLUSION", 'If the physical world is causally closed, mental states cause behaviour, mental properties are distinct from physical ones or mental states are non-physical, and every other cause of an effect that has a sufficient cause is also sufficient, then behaviour systematically has two distinct sufficient causes, a mental one and a physical one.',
           "K ∧ C ∧ (Dp ∨ N) ∧ Pr → O",
           lambda w: not (w["K"] and w["C"] and (w["Dp"] or w["N"]) and w["Pr"]) or w["O"],
           proof="lean/Exclusion.lean: exclusion_production (fails without Pr for a "
@@ -69,8 +69,7 @@ LABELS = {
     frozenset({"MENTCAUSE"}): "epiphenomenalism: mental states cause no behaviour",
     frozenset({"CLOSURE"}): "interactionism: the physical world is not causally closed",
     frozenset({"GAP", "CLOSURE"}): "physicalism without causal closure",
-    frozenset({"GAP", "EXCLUSION"}): "non-reductive physicalism that rejects exclusion",
-    frozenset({"EXCLUSION"}): "reject exclusion",
+    frozenset({"EXCLUSION"}): "the exclusion inference fails",
     frozenset({"NOOVER"}): "mental and physical causes overdetermine behaviour",
     frozenset({"GENUINEOVER"}): "two sufficient causes, but not genuine overdetermination",
     frozenset({"PRODUCTION"}): "mental causation via difference-making",
@@ -89,11 +88,16 @@ MODIFIERS = {
     "BRIDGE": "mind not an agent-cause",
     "PHYSAGENT": "emergent agent causation (O'Connor)",
 }
+# EXCLUSION is proven (lean/Exclusion.lean), and no real holder rejects the inference itself;
+# denying that causes compete is the PRODUCTION drop.
+UNNAMED = {frozenset({"EXCLUSION"})}
 NAME = namer(LABELS, MODIFIERS)
 # Named views for dualist positions, keyed by the axioms they drop. Sources stay
 # with their own view (export: one {view, sources} per core).
 CORES = {frozenset(k): v for k, v in [
-    ({"MINDNAT"}, "naturalistic dualism (Chalmers 1996)"),
+    # Chalmers 1996 does not hold agent causation: his core includes the BRIDGE drop, so the
+    # agent-cause variants of naturalistic dualism stay unnamed (no holder).
+    ({"MINDNAT", "BRIDGE"}, "naturalistic dualism (Chalmers 1996)"),
     # Substance dualism: non-natural minds act on the body; with or without agent causation.
     ({"CLOSURE", "NATONLY", "NATURAL"}, "substance dualism: the mind as agent-cause (Swinburne 1986; "
                                         "Swinburne 2013)"),
@@ -108,8 +112,10 @@ CORES = {frozenset(k): v for k, v in [
 # answers have no dualist holder (List & Menzies 2009 and Yablo 1992 are non-reductive
 # physicalists: see LABELS), so they are side lines, not main views.
 SIDE = {frozenset(k): v for k, v in [
-    ({"NATURAL"}, "the mind is an agent-cause"),
     ({"BRIDGE"}, "non-physical mental causes are events, not agent causation"),
+    ({"NATURAL"}, "the mind is an agent-cause"),
+    # Beside epiphenomenalism (no mental causes, so BRIDGE holds idly).
+    ({"MINDNAT"}, "naturalistic dualism (Chalmers 1996)"),
     ({"CLOSURE"}, "interactionism: the physical world is not causally closed"),
     ({"PRODUCTION"}, "mental causation via difference-making"),
 ]}

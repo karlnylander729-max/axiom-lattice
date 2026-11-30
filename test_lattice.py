@@ -241,6 +241,26 @@ def test_every_debate_has_a_subfield_and_title():
     assert names == set(EXPLANATIONS)
 
 
+def test_hex_map_layout():
+    """The hex map in data.js: every debate on a hex of its own, inside its field's territory;
+    each field's territory is one connected group of hexes; the field name sits in its territory;
+    the placement is stable (the same input gives the same output)."""
+    import json
+    import export
+    import layout
+    atlas = json.loads(export.OUT.read_text()[len("const ATLAS = "):-2])
+    hexes = [(d["hq"], d["hr"]) for d in atlas["debates"]]
+    assert len(set(hexes)) == len(hexes), "two debates share a hex"
+    cells = {(q, r): f for q, r, f in atlas["hexCells"]}
+    assert all(cells.get((d["hq"], d["hr"])) == d["field"] for d in atlas["debates"])
+    split = {f: len(layout.components([c for c, x in cells.items() if x == f])) for f in atlas["fields"]}
+    assert all(n == 1 for n in split.values()), f"territories in more than one part: {split}"
+    assert all(cells[tuple(atlas["fieldHex"][f])] == f for f in atlas["fields"])
+    toy = [{"id": f"d{i}", "field": "AB"[i % 2], "positions": [0] * (i % 3)} for i in range(12)]
+    where = {d["id"]: ((i * 37) % 200, (i * 53) % 200) for i, d in enumerate(toy)}
+    assert layout.hex_map(toy, where) == layout.hex_map(toy, dict(reversed(where.items())))
+
+
 def test_segments_keep_text_and_link_terms():
     """Telescope links: joining the pieces gives the text back, and every
     term in a text becomes a link."""
@@ -818,7 +838,8 @@ def test_causation_exclusion_vs_production():
     summary = EXPLANATIONS["causation"][1]
     assert "exclusion principle" in summary and "production view" not in summary
     ax = {a.id: a for a in causation.AXIOMS}
-    assert "exclusion principle" in ax["PRODUCTION"].claim and "Kim" in ax["PRODUCTION"].sources
+    assert "every other cause of it is also a sufficient cause" in ax["PRODUCTION"].claim and "Kim" in ax["PRODUCTION"].sources
+    assert "exclusion principle" not in ax["PRODUCTION"].claim and "compete" not in ax["PRODUCTION"].claim
     assert "Hall's production concept, both" in REASONS["PRODUCTION"]["against"]
     assert "Woodward" not in ax["SIMPLEDEP"].sources and "Hume 1748" in ax["SIMPLEDEP"].sources
     assert "Woodward 2003" in ax["DIFFMAKING"].sources and ax["DIFFMAKING"].formula == "Ww"
@@ -833,7 +854,7 @@ def test_proven_claims_name_the_model_reading():
     from reasons import REASONS
     terms = {"NEEDSRC": "'source freedom'", "LUCK": "'source freedom'", "CONSEQ": "'can'",
              "ONEONE": "'identical to both'", "PREEMPTFAIL": "'simple counterfactual dependence'",
-             "EXCLUSION": "'causes compete'"}
+             "EXCLUSION": "'sufficient cause'"}
     for c, t in terms.items():
         assert f"the atlas's reading of {t}" in REASONS[c]["against"], c
     assert "Multiple occupancy does not reject this claim" in REASONS["ONEONE"]["against"]
@@ -955,9 +976,10 @@ def test_epistemology_professor_names():
     by = lambda mod: {tuple(p["drop"]): p for p in _named(mod)}
     views = lambda p: {s["view"]: s["sources"] for s in p["sources"]}
     ka = by(knowledge_analysis)[("JTB", "KMENTAL", "NOBIV", "NOFALSELEMMA")]
-    assert views(ka) == {"reliabilism about knowledge": "Goldman 1976; Goldman 1979",
+    assert views(ka) == {"reliabilism about knowledge": "Goldman 1976; Armstrong 1973",
                          "the safety analysis": "Sosa 1999; Pritchard 2005",
-                         "virtue epistemology": "Zagzebski 1996"}, views(ka)
+                         "virtue epistemology": "Zagzebski 1996",
+                         "the defeasibility analysis": "Lehrer & Paxson 1969"}, views(ka)
     cx = by(contextualism)[("DISAGREE", "DISQUOTATION")]
     assert cx["name"] == "contextualism: the speakers talk past each other"
     assert views(cx) == {"contextualism": "Cohen 1988; DeRose 1995; Lewis 1996"}
@@ -967,7 +989,7 @@ def test_epistemology_professor_names():
     kant = ap[("CONCEPTEMP", "EMPIRICISM", "REVISABLE")]
     assert kant["name"].startswith("classical rationalism") and "extra" not in kant
     assert views(kant)["classical rationalism"] == "Kant 1781"
-    assert ap[("CONCEPTEMP", "MATHSYNTHETIC", "REVISABLE")]["name"].startswith("logical empiricism")
+    assert ap[("CONCEPTEMP", "MATHSYNTHETIC", "REVISABLE")]["name"].startswith("mathematics is analytic a priori")
     ent = by(skeptic_responses)[("BESTEXPLANATION", "EVIDENCENOTRUST", "JUSTIFIEDNOTBIV")]
     assert ent["name"] == "entitlement to trust" and ent["extra"] == ["JUSTIFIEDNOTBIV"]
     nobiv = next(a for a in epistemology.AXIOMS if a.id == "NOBIV")
@@ -1023,7 +1045,7 @@ def test_science_professor_names():
     assert ind["deductivism or falsificationism: science needs no inductive inference, only conjectures and tests"]["drop"] == ["IBE", "INDUCTIONJ", "PREFERNEEDSIND"]
     nc = ind["induction needs no non-circular justification (rule-circular or reliabilist; dissolution)"]
     assert nc["drop"] == ["NEEDSNONCIRC"] and views(nc) == {
-        "rule-circular or reliabilist": "Braithwaite 1953; Van Cleve 1984", "dissolution": "P. F. Strawson 1952"}
+        "rule-circular or reliabilist": "Braithwaite 1953; Van Cleve 1984", "dissolution": "P. F. Strawson 1952; Goodman 1955"}
     pr = by(causation)["process theory: causation is a physical process, not difference-making"]
     assert pr["drop"] == ["DIFFMAKING", "PRODUCTION", "SIMPLEDEP"] and pr["extra"] == ["PRODUCTION"]
     assert by(science)["constructive empiricism"]["drop"] == ["IBE", "PMI", "REALISM", "REASONTOBELIEVE"]
@@ -1247,7 +1269,7 @@ def test_fairness_group_a_names():
         for k in export.work_keys(export.source_text(p)):
             assert k in TITLES or any(k in (r.get("read") or "") for r in __import__("reasons").REASONS.values()), k
     mind = {tuple(p["drop"]): p for p in _named(mods["mind"])}
-    assert "Descartes" not in export.source_text(mind[("CLOSURE", "MINDNAT", "NATURAL")])
+    assert "Descartes" not in export.source_text(mind.get(("CLOSURE", "MINDNAT", "NATURAL"), {}))
     assert not any("Zimmerman 1996" in export.source_text(p) for p in _named(mods["ought_can"]) if "SELFDISABLED" in p["drop"])
     ax = {a.id: a for m in joint.CLUSTERS for a in m.AXIOMS}
     assert "cannot now reason" in ax["PERSONFETUS"].claim and ax["PERSONFETUS"].formula == "Pq → ¬Kf"
@@ -1275,7 +1297,7 @@ def test_encoding_b1_knowing():
     ap = by(apriori)
     for drop, name, src in [
             (("CONCEPTEMP", "EMPIRICISM", "REVISABLE"), "classical rationalism", "Kant 1781"),
-            (("CONCEPTEMP", "MATHSYNTHETIC", "REVISABLE"), "logical empiricism", "Ayer 1936"),
+            (("CONCEPTEMP", "MATHSYNTHETIC", "REVISABLE"), "mathematics is analytic a priori", "Ayer 1936"),
             (("ANALYTICFIXED", "APUNREV", "CONCEPTEMP", "MATHSYNTHETIC"), "the relativized a priori",
              "Carnap 1950"),
             (("ANALYTICFIXED", "APUNREV", "CONCEPTEMP", "EMPIRICISM"), "the relativized a priori",
@@ -1307,7 +1329,7 @@ def test_encoding_b1_knowing():
     mf = by(rules)[("MEANINGFIXED",)]
     assert views(mf) == {"quietism": "McDowell 1984", "reference magnetism": "Lewis 1983"}, views(mf)
     white = by(skeptic_responses)[("BESTEXPLANATION", "THREESOURCES")]
-    assert white["name"].startswith("a priori justification") and "White 2006" in views(white).values()
+    assert white["name"].startswith("a priori justification") and "Putnam 1981; White 2006" in views(white).values()
     ka_ax = {a.id: a for a in knowledge_analysis.AXIOMS}
     assert "factive" in ka_ax["NOCONJANALYSIS"].claim and ka_ax["NOCONJANALYSIS"].formula == "Ks → ¬An"
 
@@ -1567,7 +1589,7 @@ def test_spot_check_group_y():
     bj = by(apriori)[("APUNREV", "CONCEPTEMP", "EMPIRICISM", "REVISABLE")]
     assert bj["name"].startswith("moderate rationalism") and bj["extra"] == ["APUNREV"]
     assert "APDISTINCTION" not in bj["drop"] and "BonJour 1998" in export.source_text(bj)
-    assert not [p for p in _named(apriori) if "; " in p["name"] or "concept" in p["name"]]
+    assert not [p for p in _named(apriori) if "; " in p["name"].split(" (")[0] or "concept" in p["name"]]
     assert all(len(p.get("also", [])) == 1 for p in _named(apriori))
     rel = by(knowledge_analysis)[("JTB", "KMENTAL", "NOBIV", "NOFALSELEMMA")]
     assert rel["plain"].count(". ") == 0 and "reliable process" in rel["plain"]
@@ -1597,7 +1619,7 @@ def test_spot_check_group_x():
     """Omniscience is conditional on bivalence (no open future with God knowing future acts);
     Kim's exclusion view keeps PRODUCTION; metaethics without "robust" and without literal
     "unnamed"; Bp is "in every case"; Plantinga holds the base free will defense and Swinburne
-    the free will theodicy; nihilism unnamed; retributivism and Feinberg named in punishment."""
+    the free will theodicy; nihilism unnamed (no sure holder); retributivism and Feinberg named in punishment."""
     import export, causation, time_fatalism, metaethics, abortion, theology, meaning_of_life, punishment
     from dictionary import ATOMS, atom_notes
     by = lambda m: {tuple(p["drop"]): p for p in export.debate(m)["positions"]}
@@ -1607,7 +1629,8 @@ def test_spot_check_group_x():
     assert all(len(d) == 2 for d in tf if "BIVALENCE" in d), [d for d in tf if "BIVALENCE" in d]
     assert "Taylor 1962" in export.source_text(tf[("LEEWAY",)])
     kim = by(causation)[("NOCOMPETE", "SIMPLEDEP", "TRANSFER")]
-    assert kim["name"] == "exclusion: causes compete" and "Kim 1998" in export.source_text(kim)
+    assert kim["name"] == "exclusion with difference-making causes: causes compete"  # sweep C3
+    assert export.source_text(kim) == "cf. Kim 1998"
     assert "every other cause of it is also a sufficient cause" in ax["PRODUCTION"].claim
     me = by(metaethics)
     assert "robust" not in ATOMS["T"] and any("Blackburn 1993" in n for n in atom_notes()["T"])
@@ -1621,12 +1644,55 @@ def test_spot_check_group_x():
     assert sw["name"] == "free will theodicy" and sw["sources"] == [{"view": "free will theodicy", "sources": "Swinburne 1998"}]
     for d, p in by(meaning_of_life).items():
         assert "meaning without God" not in p["name"]
+        # nihilism stays unnamed: a named position needs a sure holder
         assert "MEANINGFUL" not in d or not p.get("named")
     pu = by(punishment)
     assert pu[("CONTROLP",)]["name"] == "retributivism: outcomes affect desert"
     assert export.source_text(pu[("CONTROLP",)]) == "Kant 1797; M. Moore 1997"
     assert "Feinberg 1965" in export.source_text(pu[("GROUNDS",)])
     assert ax["NOMEANS"].formula == "Cs → Rt" and "deserves it" in ax["NOMEANS"].claim
+
+
+def test_audit_a_fixes():
+    """Audit A (ten debates): sources on the named views, readable names and plain lines, the
+    inert claims (CHANCE makes CHANCEBRUTE bite; DCTGOD and VIRTUEUNCODIFIABLE are links),
+    TAXLABOUR without the forced-labour clause (left-libertarians drop it), a named place for
+    social constructionism, a concrete necessary being, and the hole argument's rearrangement."""
+    import export, finetuning, euthyphro, sleeping_beauty, particularism, wellbeing
+    import communitarianism, selfownership, race_categories, sufficient_reason, spacetime
+    from dictionary import ATOMS
+    by = lambda m: {tuple(p["drop"]): p for p in export.debate(m)["positions"]}
+    src = lambda m, d: export.source_text(by(m)[d])
+    ax = {a.id: a for m in (euthyphro, sleeping_beauty, selfownership, race_categories,
+                            sufficient_reason, spacetime, wellbeing) for a in m.AXIOMS}
+    assert "Carter 1974" in src(finetuning, ("NOMULTIVERSE",)) and "Stenger 2011" in src(finetuning, ("FINETUNED",))
+    eu = by(euthyphro)
+    assert "Plato" in src(euthyphro, ("DCT",)) and "R. M. Adams 1973" in src(euthyphro, ("COMMANDARBITRARY", "DCTKNOW"))
+    assert eu[("DCTKNOW", "NOTARBITRARY")]["name"].startswith("voluntarism, with moral knowledge")
+    assert set(export.debate(euthyphro)["links"]) == {"DCTGOD"}
+    assert set(export.debate(particularism)["links"]) == {"VIRTUEUNCODIFIABLE"}
+    assert "lacked on Sunday" in ax["NOEVIDENCE"].claim and "Sunday" in ATOMS["Nv"]
+    assert "Ross 1930" in src(particularism, ("HOLISM",))
+    assert "Overvold 1980" in src(wellbeing, ("DESIRESTRANGER",)) and "Kraut 2007" in src(wellbeing, ("THREEVIEWS",))
+    assert "for how well our lives go" in ax["MACHINEHD"].claim
+    assert src(communitarianism, ("COMMONASSET", "CONSTITUTIVE")) == "see Nozick 1974"
+    so = by(selfownership)
+    assert "forced labour" not in ax["TAXLABOUR"].claim and ax["TAXLABOUR"].formula == "Ow → ¬Rd"
+    assert "Steiner 1994" in export.source_text(so[("LOTTERYASSET", "TAXLABOUR")])
+    rc = by(race_categories)
+    assert ax["CONSERVE"].claim == "We ought to use racial categories and keep their present meaning."
+    assert {v["view"] for v in rc[("CARRIESESSENCE",)]["sources"]} == {"conservation", "social constructionism"}
+    assert rc[("NOESSENCE",)]["name"] == "racial essentialism: racial essences exist" and "sources" not in rc[("NOESSENCE",)]
+    assert not rc[("DROPFALSE", "FALSEBELIEF")].get("named") and not rc[("FALSEBELIEF", "NOREVISION")].get("named")
+    sr = by(sufficient_reason)
+    assert all(p.get("plain") for p in sr.values()) and all(p.get("plain") for p in by(spacetime).values())
+    assert sr[("CHANCE", "CONTINGENCY")]["name"] == "necessitarianism: no fact is contingent"
+    assert "Leibniz 1714" in export.source_text(sr[("NECESSITATION", "NONECESSARYBEING")])
+    assert any("CHANCEBRUTE" in d for d in sr) and "concrete" in ATOMS["Nb"]
+    st = by(spacetime)
+    assert "Earman 1989" in src(spacetime, ("BUCKET",)) and "Clarke 1717" in src(spacetime, ("HOLE", "SHIFTNOREASON"))
+    assert "rearranged" in ax["SHIFTDISTINCT"].claim and "region" in ax["HOLE"].claim
+    assert "globes" in ax["ABSOLUTEROTATION"].claim and len(st) == 7
 
 
 # Entities whose existence some claim of the atlas denies or leaves open. A claim that says
@@ -1645,8 +1711,213 @@ def test_no_presupposing_negations():
     texts |= {"plain " + c: t for c, t in PLAIN.items()} | {"atom " + a: t for a, t in ATOMS.items()}
     bad = {k: t for k, t in texts.items() if NEGATED.match(t)}
     assert not bad, bad
-    assert texts["NOPERCEIVER"].startswith("There is no God who perceives")
+    assert texts["NOPERCEIVER"].startswith("No mind that is not a creature perceives")
     assert texts["GODNONNAT"].startswith("If God exists,") and texts["SOULNOTPSY"].startswith("If we are souls,")
+
+
+def test_sweep_c1_fixes():
+    """Sweep C1: Searle off strong AI; IIT and biological naturalism share the physical make-up
+    drop; Machery et al. 2017 (not Machery 2017) on stable intuitions; Williamson rejects
+    methodological naturalism; Roemer 1985 replaces Cohen on the unequal-ownership account;
+    EXPLOITATION says "wrongly"; contextualism is an also line; Reichenbach, Goodman and
+    von Neumann hold their rows."""
+    import capitalism
+    import epistemology
+    import export
+    import induction
+    import metaphilosophy
+    import other_minds
+    import quantum
+
+    def named(mod, drop):
+        d = export.debate(mod)
+        return next(p for p in d["positions"] if p.get("named") and set(drop) <= set(p["drop"])
+                    and set(p["drop"]) - set(p.get("extra", [])) == set(drop))
+
+    def views(p):
+        return {v["view"]: v["sources"] for v in p.get("sources", [])}
+    assert views(named(other_minds, ["BIOLOGICALVIEW", "IIT", "ANALOGY"]))["strong AI"] == "Chalmers 1996; Dennett 1991"
+    iit = views(named(other_minds, ["CORTEX", "ORGANIZATIONALINVARIANCE"]))
+    assert iit["biological naturalism"] == "Searle 1992" and "Tononi 2004" in iit["integrated information theory"]
+    meta = named(metaphilosophy, ["INTUITIONAPRIORI", "VARIATION"])
+    assert meta["extra"] == ["METHODNATURALISM"] and "Machery 2017" not in export.source_text(meta)
+    assert "Machery 2017" in export.source_text(named(metaphilosophy, ["INTUITIONEVIDENCE"]))
+    roemer = views(named(capitalism, ["CALCULATION", "EXPLOITOWN"]))
+    assert roemer["the unequal-ownership account of exploitation"] == "Roemer 1982; Roemer 1985"
+    assert "wrongly take" in next(a.claim for a in capitalism.AXIOMS if a.id == "EXPLOITATION")
+    for other in ["EPISTREAL", "EPNONNAT", "NATONLY"]:
+        also = named(epistemology, ["NOBIV", other])["also"]
+        assert also == [{"text": "contextualism: in ordinary contexts we know we are not brains in vats",
+                         "sources": "DeRose 1995; Lewis 1996"}]
+    assert views(named(induction, ["NOINDJUST"]))["pragmatic vindication"] == "Reichenbach 1938"
+    assert "Goodman 1955" in views(named(induction, ["NEEDSNONCIRC"]))["dissolution"]
+    assert views(named(quantum, ["LINEAR"]))["collapse postulate"] == "von Neumann 1932"
+
+
+def test_sweep_c2_fixes():
+    """Sweep C2: drops that reject a proven claim without a holder stay unnamed (INVERTEDQUALIA,
+    KNOWABILITY, EXCLUSION, FIXNOLEEWAY, TRAGEDYPLEASURE, LITERATUREPERCEPTION, KNOWNEEDSIDEA);
+    Tennant/Dummett on EPISTEMICKNOWABLE; Parfit, Block and Chalmers off views they reject;
+    PRODUCTION without "causes compete"; NEEDIDEAL independent; new named views (rule
+    consequentialism, ideal theory read as transcendental, strict natural law, Putnam)."""
+    import export, perception, truth_theories, survival, machine_minds, mind, time_fatalism
+    import ethics, ideal, law, skeptic_responses, aesthetic_experience, necessity, causation
+    from depth import AXIOM_KIND
+    by = lambda m: {tuple(p["drop"]): p for p in export.debate(m)["positions"]}
+    views = lambda p: {v["view"]: v["sources"] for v in p.get("sources", [])}
+    for m, drop in [(truth_theories, ("KNOWABILITY",)), (time_fatalism, ("FIXNOLEEWAY",)),
+                    (aesthetic_experience, ("TRAGEDYPLEASURE",)), (aesthetic_experience, ("LITERATUREPERCEPTION",)),
+                    (necessity, ("KNOWNEEDSIDEA",)), (mind, ("EXCLUSION", "GAP"))]:
+        assert not by(m)[drop].get("named"), (m.__name__, drop)
+    assert not any(p.get("named") and "INVERTEDQUALIA" in p["drop"] for p in by(perception).values())
+    assert views(by(truth_theories)[("EPISTEMICKNOWABLE",)]) == {"epistemic": "Tennant 1997; Dummett 2001"}
+    narrow = [views(p)["narrow psychological criterion"] for d, p in by(survival).items() if "REPLICACONTINUOUS" in d and p.get("named")]
+    assert narrow and all(s == "see Unger 1990" for s in narrow), narrow
+    chalmers = by(machine_minds)[("CHINESEROOM", "FUNCTIONALISM", "PHYSICALISM")]
+    assert chalmers["extra"] == ["CHINESEROOM"] and "Chalmers 1996" in export.source_text(chalmers)
+    assert "see Block 1978" in export.source_text(by(machine_minds)[("FUNCAI", "ZOMBIEPOSS")])
+    md = by(mind)
+    assert not md[("CLOSURE", "MINDNAT", "NATURAL")].get("named") and not md[("MINDNAT", "NATURAL", "PRODUCTION")].get("named")
+    assert "Chalmers 1996" in export.source_text(md[("BRIDGE", "CLOSURE", "MINDNAT")])
+    prod = next(a for a in causation.AXIOMS if a.id == "PRODUCTION").claim
+    assert "compete" not in prod and "exclusion principle" not in prod
+    assert views(by(ethics)[("ACTCONS",)]) == {"non-consequentialism": "Kant 1785; Ross 1930",
+                                               "rule consequentialism": "Hooker 2000"}
+    assert AXIOM_KIND["NEEDIDEAL"][0] == "independent"
+    idl = by(ideal)
+    assert idl[("COMPARATIVE", "COMPLIANCE", "IDEOLOGY")]["name"].startswith(
+        "ideal theory comes first: comparisons of justice need the ideal")
+    assert views(by(law)[("AUTHORITYSOURCES", "POSITIVISM", "UNJUSTLAWS")]) == {
+        "strict natural law": "Augustine c. 395; cf. Aquinas c. 1270"}
+    assert "Putnam 1981" in export.source_text(by(skeptic_responses)[("BESTEXPLANATION", "THREESOURCES")])
+    assert "Hume 1757" in export.source_text(by(aesthetic_experience)[("TRAGEDY",)])
+
+
+def test_audit_b_fixes():
+    """Audit B: claim texts (TIMETRAVEL, VERIFICATION, SETPLURALISM, idealism's Yp, NERVOUSSYSTEM),
+    per-view sources (Vihvelin, Hawking, Bennett, Kant 1770, Schopenhauer, MacFarlane, Horgan, Levi,
+    Jeffrey, Chalmers 2015, Hasker, Reid), Kant's B pages as 1787, conscious_beings' side questions."""
+    import export, idealism, newcomb, panpsychism, conscious_beings, transcendental, metaontology, continuum
+    from depth import AXIOM_KIND
+    from dictionary import ATOMS
+    ax = {a.id: a for m in (idealism, conscious_beings, transcendental, continuum) for a in m.AXIOMS}
+    by = lambda m: {tuple(p["drop"]): p for p in export.debate(m)["positions"]}
+    views = lambda p: {v["view"]: v["sources"] for v in p.get("sources", [])}
+    assert ATOMS["Yp"].startswith("some mind that is not a creature") and AXIOM_KIND["PERCEIVERISGOD"][0] == "independent"
+    assert ax["NERVOUSSYSTEM"].formula == "¬Vp" and "Aa" not in ax["NERVOUSSYSTEM"].formula
+    assert ax["HUMILITY"].sources.startswith("Kant 1787") and ax["GEOMETRY"].sources.startswith("Kant 1787")
+    assert "Trendelenburg 1840" in ax["ONLYFORMS"].sources and "Hamkins 2012" == ax["SETPLURALISM"].sources
+    assert views(by(metaontology)[("EASY", "VARIANCE", "VERIFICATION")])["epistemicism"] == "Bennett 2009"
+    nc = by(newcomb)
+    assert views(nc[("DOMINANCE",)]) == {"evidential theory": "Ahmed 2014", "backtracking counterfactuals": "Horgan 1981"}
+    assert not nc[("DOMINANCETWOBOX",)].get("named") and "Levi 1975" in export.source_text(nc[("RELIABLEPREDICTOR",)])
+    pp = by(panpsychism)
+    assert views(pp[("NOEMERGENCE",)]) == {"panprotopsychism": "Chalmers 2015", "emergent dualism": "Hasker 1999"}
+    assert "Goff" not in export.source_text(pp[("COMBINATIONPROBLEM",)])
+    assert "Reid 1785" in export.source_text(by(idealism)[("VEILOFIDEAS",)])
+    cb = [p for p in export.debate(conscious_beings)["positions"] if p.get("named")]
+    assert cb and all(p["name"] in {"first-order theory of consciousness", "higher-order thought theory",
+                                    "higher-order theory: newborns and cats are not conscious"} for p in cb)
+    for m in (idealism, newcomb, panpsychism, conscious_beings, transcendental, metaontology, continuum):
+        for p in export.debate(m)["positions"]:
+            assert not (p.get("named") and "PERCEIVERISGOD" in p["drop"]), p["name"]
+
+
+def test_named_positions_have_plain():
+    """Every named position in site/data.js has a plain line."""
+    import json
+    import export
+    data = json.loads(export.OUT.read_text()[len("const ATLAS = "):-2])
+    missing = [(d["id"], p["name"]) for d in data["debates"]
+               for p in d["positions"] if p.get("named") and not p.get("plain")]
+    assert not missing, missing
+
+
+def test_sweep_c3_fixes():
+    """Sweep C3: resemblance nominalism (variant of trope theory, also rejects ACTUALISM);
+    Russellian monism without phenomenal concepts; the ignorance hypothesis; Kim 2005 on production
+    and exclusion, the process theory its variant; Lewis 1980 on local identity; relativism with
+    constructivism; Gould 1980; RPINITIATES conditional; Hattiangadi off the use theory."""
+    import export, properties, hard_problem, causation, interlevel, metaethics
+    import selection, libet, rules
+    by = lambda m: {tuple(p["drop"]): p for p in export.debate(m)["positions"]}
+    views = lambda p: {v["view"]: v["sources"] for v in p.get("sources", [])}
+    rn = by(properties)[("ACTUALISM", "RESEMBLANCEREGRESS")]
+    assert rn["named"] and rn["extra"] == ["ACTUALISM"] and views(rn) == {"resemblance nominalism": "Rodriguez-Pereyra 2002"}
+    assert ("RESEMBLANCEREGRESS",) in by(properties)
+    hp = by(hard_problem)
+    assert views(hp[("DEBUNKING", "NOINTRINSICNATURES", "PHENOMENALCONCEPTS")]) == {"monism about intrinsic natures": "Russell 1927; Goff 2017"}
+    assert "Goff" not in export.source_text(hp[("DEBUNKING", "MASTERARGUMENT", "NOINTRINSICNATURES")])
+    assert views(hp[("DEBUNKING", "STRUCTURE")]) == {"the ignorance hypothesis": "Stoljar 2006"}
+    ca = by(causation)
+    assert views(ca[("DIFFMAKING", "SIMPLEDEP")]) == {"production and exclusion": "Kim 2005"}
+    assert ca[("DIFFMAKING", "PRODUCTION", "SIMPLEDEP")]["extra"] == ["PRODUCTION"]
+    assert not any("Kim 2005" in export.source_text(p) for d, p in ca.items() if "NOCOMPETE" in d)
+    il = by(interlevel)
+    assert "Lewis" not in export.source_text(il[("MULTIPLEREALIZATION",)])
+    assert "Lewis 1980" in export.source_text(il[("IDENTITYREDUCES",)])
+    me = by(metaethics)[("INTERNAL", "KNOWREQ", "MORALFACTS")]
+    assert me["name"].startswith("constructivism or relativism") and "Harman 1975" in export.source_text(me)
+    assert "agreements" in me["plain"]
+    assert all("Gould 1984" not in export.source_text(p) for p in export.debate(selection)["positions"])
+    rp = next(a for a in libet.AXIOMS if a.id == "RPINITIATES")
+    assert rp.claim.startswith("If the readiness potential starts") and rp.formula == "Lb → ¬Cw"
+    assert "Hattiangadi" not in export.source_text(by(rules)[("NORMATIVITY",)])
+
+
+def test_sweep_c4_fixes():
+    """Sweep C4: forms plain lines; Frege named on logicism (foundations) and on analytic a priori
+    mathematics (apriori); Temkin/Parfit 2016; desert-based justice; INDISPEXIST and FORMALISM
+    texts; Armstrong 1973 and the defeasibility analysis; law eliminativism (variant core)."""
+    import export, forms, foundations, population, justice, mathematics, knowledge_analysis
+    import apriori, laws
+    by = lambda m: {tuple(p["drop"]): p for p in export.debate(m)["positions"]}
+    views = lambda p: {v["view"]: v["sources"] for v in p.get("sources", [])}
+    assert all(p.get("plain") for p in export.debate(forms)["positions"] if p.get("named"))
+    fd = by(foundations)[("FORMALISM", "INTUITIONISM", "LOGICNOEXISTENCE", "SETFOUNDATION", "STRUCTURALISM")]
+    assert fd["name"].startswith("logicism: arithmetic is logic") and "infinitely many" in fd["plain"]
+    assert views(fd) == {"logicism": "Frege 1884", "neo-logicism": "C. Wright 1983; Hale & Wright 2001"}
+    claim = lambda m, i: next(a for a in m.AXIOMS if a.id == i)
+    fm = claim(foundations, "FORMALISM")
+    assert "not every mathematical object" not in fm.claim and fm.formula == "Fg ∧ ¬Nt ∧ ¬Us"
+    ix = claim(mathematics, "INDISPEXIST")
+    assert ix.claim.endswith("abstract mathematical objects exist.") and ix.formula == "Ix ∧ Sr → Ao"
+    pt = by(population)[("AXIOLOGYTRADEOFF", "PERSONAFFECT")]
+    assert pt["named"] and views(pt) == {"the theorem's assumptions fail": "Temkin 2012; Parfit 2016"}
+    ds = by(justice)[("BASES", "NOINTERFERE")]
+    assert views(ds) == {"desert-based justice": "Sher 1987; Miller 1999"} and ds["plain"]
+    ka = by(knowledge_analysis)[("JTB", "KMENTAL", "NOBIV", "NOFALSELEMMA")]
+    assert "Goldman 1979" not in export.source_text(ka) and "defeater" in ka["plain"]
+    ap = by(apriori)[("CONCEPTEMP", "MATHSYNTHETIC", "REVISABLE")]
+    assert views(ap) == {"logicism": "Frege 1884", "logical empiricism": "Ayer 1936"}
+    lw = by(laws)
+    assert lw[("GOVERNING", "SUMMARYLAWS")]["extra"] == ["GOVERNING"]
+    assert views(lw[("GOVERNING", "SUMMARYLAWS")]) == {"no laws of nature": "van Fraassen 1989; Mumford 2004"}
+    assert lw[("SUMMARYLAWS",)]["name"] == "governing laws"
+
+
+# Sharing: one Send, thread links, landing, payoff, previews (2026-11-29).
+def test_debate_stub_pages():
+    """Every debate has its preview page site/d/<id>.html, in step with data.js: og:title is the
+    question, og:description the summary, twitter:card summary, a canonical link, and an
+    immediate redirect to ../index.html that keeps the link's hash (else #/debate/<id>)."""
+    import json
+    from html import escape
+    import export
+    import stubs
+    data = json.loads(export.OUT.read_text()[len("const ATLAS = "):-2])
+    for d in data["debates"]:
+        page = stubs.DIR / f"{d['id']}.html"
+        assert page.exists(), f"missing {page}: run uv run export.py"
+        html = page.read_text()
+        assert html == stubs.stub(d), f"{page} is stale: run uv run export.py"
+        assert f'<meta property="og:title" content="{escape(d["question"])}">' in html
+        assert f'<meta property="og:description" content="{escape(d["summary"])}">' in html
+        assert '<meta name="twitter:card" content="summary">' in html
+        assert f'<link rel="canonical" href="{d["id"]}.html">' in html
+        assert ('location.replace("../index.html" + location.search + (location.hash.length > 1 ? '
+                f'location.hash : "#/debate/{d["id"]}"));') in html
+        assert stubs.target(d["id"]) == f"../index.html#/debate/{d['id']}"
 
 
 if __name__ == "__main__":

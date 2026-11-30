@@ -363,13 +363,13 @@ REASONS.update({
 REASONS.update({
     "DCT": {
         "for": "Obligations seem to need someone who commands and to whom they are owed. A perfectly good God fits that role and explains morality's authority.",
-        "against": "This is the Euthyphro dilemma. Does God command acts because they are right? Or are they right only because God commands them? The second makes morality arbitrary.",
+        "against": "This is the Euthyphro dilemma. Does God command acts because they are right? Or are they right only because God commands them? The second seems to make morality arbitrary.",
         "read": "R. M. Adams 1999, Finite and Infinite Goods; Plato, Euthyphro 10a",
     },
     "COMMANDARBITRARY": {
         "for": "If God's command alone makes acts right, God could have commanded cruelty. Cruelty would then be right.",
         "against": "God's commands come from a nature that is necessarily good. So they are not arbitrary, even though they constitute obligation.",
-        "read": "Plato, Euthyphro 10a; R. M. Adams 1999, Finite and Infinite Goods",
+        "read": "Plato, Euthyphro 10a; R. M. Adams 1973, A Modified Divine Command Theory of Ethical Wrongness; R. M. Adams 1999, Finite and Infinite Goods",
     },
     "NOTARBITRARY": {
         "for": "The wrongness of torturing innocents for fun seems not to depend on anyone's say-so. There is a reason behind it.",
@@ -442,7 +442,7 @@ REASONS.update({
     "MACHINE": {
         "for": "The machine gives illusions in place of real achievement and real relationships. A person who plugs in does nothing and is no one in particular.",
         "against": "The refusal may come from status quo bias. People offered the chance to leave a machine life also often refuse.",
-        "read": "Nozick 1974, Anarchy, State, and Utopia; Crisp 2006, Reasons and the Good",
+        "read": "Nozick 1974, Anarchy, State, and Utopia; Crisp 2006, Reasons and the Good; De Brigard 2010, If You Like It, Does It Matter If It's Real?",
     },
     "MACHINEHD": {
         "for": "The experiences inside and outside the machine are the same. So a reason to prefer reality must come from something other than experience.",
@@ -583,7 +583,7 @@ REASONS.update({
     },
     "HOLISMPART": {
         "for": "If any feature's moral role can change with context, the defeaters and enablers seem open-ended. They seem too many for a finite list of principles.",
-        "against": "Holism fits with finitely many principles that mention defeaters and enablers, as long as these are finite.",
+        "against": "Holism fits with finitely many principles if the defeaters and enablers can be listed, as in the default principles of McKeever & Ridge 2006.",
         "read": "Dancy 2004, Ethics Without Principles; McKeever & Ridge 2006, Principled Ethics",
     },
     "GENERALISM": {
@@ -1088,8 +1088,8 @@ REASONS.update({
 REASONS.update({
     "PRIORITYRIGHT": {
         "for": "Citizens reasonably disagree about the good life. So fair principles of justice must be justifiable without favouring one view of it.",
-        "against": "Principles of justice already rely on views of the good, such as the value of autonomy. So neutrality is not possible.",
-        "read": "Rawls 1993, Political Liberalism; Sandel 1982, Liberalism and the Limits of Justice",
+        "against": "Principles of justice already rely on views of the good, such as the value of autonomy. So full neutrality may not be possible.",
+        "read": "Rawls 1993, Political Liberalism; Sandel 1982, Liberalism and the Limits of Justice; Mulhall & Swift 1992, Liberals and Communitarians",
     },
     "UNENCUMBERED": {
         "for": "Suppose people's ends partly constitute them. Then they cannot step back to choose principles that set those ends aside.",
@@ -1122,8 +1122,8 @@ REASONS.update({
     },
     "TAXLABOUR": {
         "for": "Taxing the earnings of some hours of work is like forced work for others during those hours. That violates self-ownership.",
-        "against": "Taxation leaves people free to choose how much to work. Forced labour does not. So the two differ.",
-        "read": "Nozick 1974, Anarchy, State, and Utopia; Murphy & Nagel 2002, The Myth of Ownership",
+        "against": "Taxation leaves people free to choose how much to work. Forced labour does not. So the two differ. Also, left-libertarians accept that taxing earnings is like forced labour, yet they hold that justice needs taxes on the use of natural resources to benefit the worse off.",
+        "read": "Nozick 1974, Anarchy, State, and Utopia; Murphy & Nagel 2002, The Myth of Ownership; Steiner 1994, An Essay on Rights",
     },
     "REDISTRIBUTE": {
         "for": "Market outcomes depend on luck. Justice seems to need protection of the worst off from bad luck they did not choose.",
@@ -1155,7 +1155,7 @@ REASONS.update({
         "read": "Cohen 2009, Why Not Socialism?",
     },
     "EXPLOITATION": {
-        "for": "Workers produce more value than they receive in wages. The surplus goes to owners who do not work for it.",
+        "for": "Workers produce more value than they receive in wages. The surplus goes to owners who do not work for it, and workers without property have no fair choice but to accept this.",
         "against": "Capital, risk-taking and organisation also add to production. Profit may be a fair return to them.",
         "read": "Marx 1867, Capital; Roemer 1982, A General Theory of Exploitation and Class",
     },
@@ -1365,7 +1365,7 @@ REASONS.update({
         "read": "Appiah 1996, Race, Culture, Identity: Misunderstood Connections",
     },
     "CONSERVE": {
-        "for": "Racial groups share histories of struggle and cultures that support solidarity. That is worth keeping.",
+        "for": "Racial groups share histories of struggle and cultures that support solidarity. That is worth keeping. Also, racial sorting makes real social groups, so the categories name something real.",
         "against": "Shared culture and history can be named without racial terms that carry false biology.",
         "read": "Du Bois 1897, The Conservation of Races; Outlaw 1996, On Race and Philosophy",
     },
@@ -1395,7 +1395,7 @@ REASONS.update({
 REASONS.update({
     "IDEALFIRST": {
         "for": "To know which direction is toward justice, one seems to need a picture of the goal. Navigation needs a destination in the same way.",
-        "against": "One can know that ending slavery is more just. This needs no picture of a perfectly just society.",
+        "against": "One can choose to end slavery as a step toward justice. This needs no picture of a perfectly just society.",
         "read": "Rawls 1971, A Theory of Justice; Simmons 2010, Ideal and Nonideal Theory",
     },
     "COMPARATIVE": {
@@ -1404,7 +1404,7 @@ REASONS.update({
         "read": "Sen 2006, What Do We Want from a Theory of Justice?; Sen 2009, The Idea of Justice",
     },
     "NEEDIDEAL": {
-        "for": "If one cannot judge reforms without the ideal, then judgments comparing two options also need the ideal.",
+        "for": "Choosing a reform is choosing the more just of two options. So if choosing a path of reform needs the ideal, comparing two societies needs it too.",
         "against": "Ideal theory may come first for long-term direction. Comparisons of nearby options may still stay independent.",
         "read": "Sen 2009, The Idea of Justice; Simmons 2010, Ideal and Nonideal Theory",
     },

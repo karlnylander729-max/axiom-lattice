@@ -112,7 +112,7 @@ SEMINAR = {
         'Is a disagreement about music like a disagreement about food, or like one about history?',
     ],
     'finetuning': [
-        'Fine-tuning, design or a multiverse as the only explanations, no multiverse, design meaning God, God not being natural, and only natural facts cannot all hold. Which one should go?',
+        'Fine-tuning seems to call for design, a multiverse, or no explanation at all. Which is the cheapest, and what does each cost?',
         'A prisoner survives a firing squad of fifty marksmen who all miss. Should the prisoner be surprised to be alive?',
         'Does science need to explain why the constants of physics have the values they have?',
     ],
@@ -357,9 +357,9 @@ SEMINAR = {
         'If every outcome of a measurement happens, what does it mean to say an outcome has a probability of one half? Compare this with ordinary bets on a coin.',
     ],
     'spacetime': [
-        'The spinning bucket shows spacetime is a substance, so a shifted world is a distinct possibility. Yet sufficient reason says no two possibilities differ only by such a shift. These cannot all hold. Which premise should go, and what follows for the nature of spacetime?',
+        'The spinning bucket shows spacetime is a substance, so a rearranged world is a distinct possibility. Yet sufficient reason says no two possibilities differ only by such a rearrangement. These cannot all hold. Which premise should go, and what follows for the nature of spacetime?',
         'Imagine a world with every material thing moved one metre to the left. Is that a different world, or the same world described twice?',
-        'How does this debate bear on the principle that every fact has an explanation? Does the shifted world give a good reason to doubt that principle?',
+        'Does the hole argument show that substantivalism is false, or only that we should change how we state determinism?',
     ],
     'time_travel': [
         "If time travel is possible, the traveller seems both able and unable to kill his grandfather. Which is better: to give up time travel, or to say that 'can' depends on the facts held fixed?",
@@ -367,7 +367,7 @@ SEMINAR = {
         'Does the possibility of time travel tell against the view that only the present exists? What would a presentist say about visiting the past?',
     ],
     'coincidence': [
-        "The statue and the lump both exist and differ in what they could survive, so they cannot be one thing unless things have only counterparts in other worlds. But they cannot be two objects in one place, and 'Humphrey could have won' is about Humphrey himself. Which should go, and what does each option cost?",
+        "The statue and the lump exist and differ in what they could survive. As one object they would need counterpart theory, yet 'Humphrey could have won' is about Humphrey himself, and two objects cannot share one place. Which one should go?",
         'A sculptor makes a lump and a statue at the same moment, and destroys both at the same moment. Are there still two objects?',
         'Is a person the same thing as the body that makes them up? Compare this question with the statue and the lump.',
     ],
@@ -462,7 +462,7 @@ SEMINAR = {
         'If electrons have some form of experience, does this change how other beings ought to be treated? Connect this to the debate on which beings are conscious.',
     ],
     'idealism': [
-        'We directly perceive only ideas, and objects exist independently of minds. No inference from ideas gives knowledge of such objects. Yet we know we have hands. These cannot all hold. Which should go, and what does each choice cost?',
+        'We directly perceive only ideas, and objects exist independently of minds. No inference from ideas gives knowledge of such objects. Yet we know we have hands. These cannot all hold. Which should go, and what does each choice cost? If idealism wins, what mind keeps unperceived objects in being, and can a naturalist accept it?',
         'A tree falls in an empty forest. If objects depend on minds, what keeps the tree in existence?',
         'Is a virtual world less real than the physical one? Connect this question to the view that objects are collections of ideas.',
     ],
@@ -522,7 +522,7 @@ SEMINAR = {
         'How do the facts about a football team depend on the facts about its players? Connect this to the question how the mind depends on the brain.',
     ],
     'conscious_beings': [
-        'Higher-order thought theory says a state is conscious only if its subject thinks about it, so newborns are not conscious. Yet newborns seem conscious. Which commitment should be given up, and what does that cost?',
+        "On Carruthers' higher-order theory, newborns and cats lack the thoughts consciousness needs, so they are not conscious. Yet they seem conscious. Should we give up the theory, what it says about newborns, or the view that newborns are conscious?",
         'A language program reports that it feels sad. Is this report evidence that it is conscious?',
         'If insects are conscious, does pest control raise moral questions? Connect this to the debate on the moral status of animals.',
     ],

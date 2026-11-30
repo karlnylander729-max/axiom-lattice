@@ -107,7 +107,16 @@ CORES = {frozenset(k): v for k, v in [
     ({"METAPROBLEM", "PHYSICALISM"},
      "interactionist dualism: consciousness plays a part in causing our judgments about it "
      "(Popper & Eccles 1977)"),
-    ({"NOINTRINSICNATURES"}, LABELS[frozenset({"NOINTRINSICNATURES"})]),
+    # Russellian monism proper: the intrinsic natures close the gap, so physicalism needs no
+    # phenomenal concepts (Goff 2017 rejects the phenomenal concept strategy).
+    ({"NOINTRINSICNATURES", "PHENOMENALCONCEPTS"},
+     "monism about intrinsic natures: the intrinsic natures of physical things, not phenomenal "
+     "concepts, close the gap (Russell 1927; Goff 2017)"),
+    # Without sources: only the combination with the phenomenal concept strategy uses it.
+    ({"NOINTRINSICNATURES"}, "monism about intrinsic natures: consciousness rests on the intrinsic "
+                             "natures of physical things"),
+    ({"STRUCTURE"}, "the ignorance hypothesis: the gap comes from our ignorance of non-structural "
+                    "physical truths (Stoljar 2006)"),
 ]}
 # Secondary: who keeps consciousness and the meta-problem's solution must reject the
 # debunking step. Chalmers 2018 states the meta-problem ("see"), so it holds none of the

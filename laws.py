@@ -47,6 +47,12 @@ NAME = namer(LABELS)
 CORES = {frozenset(k): v for k, v in [
     ({"GOVERNING"}, "laws as summaries of what happens (Lewis 1973)"),
     ({"KEEPLAWS"}, "we could act so that a law would be broken (local miracles: Lewis 1981; Beebee & Mele 2002)"),
+    # Law eliminativism denies both rival views of laws; its drop set is not maximal (a variant
+    # core: REJECTS adds GOVERNING to the governing-laws drop, which stays).
+    ({"SUMMARYLAWS", "GOVERNING"}, "no laws of nature (van Fraassen 1989; Mumford 2004)"),
+]}
+REJECTS = {frozenset(k): frozenset(v) for k, v in [
+    ({"SUMMARYLAWS", "GOVERNING"}, {"GOVERNING"}),
 ]}
 
 

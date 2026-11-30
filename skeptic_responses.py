@@ -103,7 +103,7 @@ CORES = {frozenset(k): v for k, v in [
     ({"BESTEXPLANATION", "NOPROCESSALONE"}, "epistemic externalism (Goldman 1979; Sosa 1999)"),
     ({"BESTEXPLANATION", "EVIDENCENOTRUST"}, "entitlement to trust (Wright 2004)"),
     ({"BESTEXPLANATION", "EVIDENTIALISM"}, "pragmatism about belief (Rinard 2017; Rinard 2018)"),
-    ({"BESTEXPLANATION", "THREESOURCES"}, "a priori justification against the vat (White 2006)"),
+    ({"BESTEXPLANATION", "THREESOURCES"}, "a priori justification against the vat (Putnam 1981; White 2006)"),
 ]}
 
 # Entitlement is a warrant to trust, not a justified belief (Wright 2004): its holders reject

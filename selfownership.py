@@ -17,8 +17,8 @@ AXIOMS = [
     Axiom("SELFOWNERSHIP", "Each person completely owns their own body, talents and labour "
           "(self-ownership).", "Ow", lambda w: w["Ow"],
           sources="Nozick 1974; Cohen 1995"),
-    Axiom("TAXLABOUR", "If so, the government may not tax people to benefit the worse off: taxing "
-          "earnings is on a par with forced labour.", "Ow → ¬Rd",
+    Axiom("TAXLABOUR", "If so, justice does not need the government to tax some people to benefit "
+          "the worse off.", "Ow → ¬Rd",
           lambda w: not w["Ow"] or not w["Rd"],
           sources="Nozick 1974",
           proof="lean/AuditSocial.lean: Justice.TAXLABOUR"),

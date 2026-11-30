@@ -77,6 +77,8 @@ LABELS = {frozenset({k}): v for k, v in {
     "PASTBELIEF": "God's past beliefs are soft facts (Ockham c. 1320; Plantinga 1986)",
     "THEISM": "atheism",
 }.items()}
+# FIXNOLEEWAY is proven and has no holder who rejects the inference: the label stays a label.
+UNNAMED = {frozenset({"FIXNOLEEWAY"})}
 NAME = namer(LABELS)
 
 # Familiar views, in textbook order: truth and time, then foreknowledge and God.

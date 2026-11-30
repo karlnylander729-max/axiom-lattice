@@ -40,7 +40,10 @@ AXIOMS = [
 LABELS = {
     frozenset({"INTERNAL", "OPENQ"}): "naturalist realism, externalist or defeasible internalist (Cornell: Boyd 1988; Brink 1989)",
     frozenset({"KNOWREQ", "BELIEFNOMOTIVE", "MORALFACTS"}): "constructivism, beliefs alone can motivate (Korsgaard 1996)",
-    frozenset({"KNOWREQ", "INTERNAL", "MORALFACTS"}): "constructivism, externalist or defeasible internalist",
+    # Relativism (Harman 1975) has the same drops: moral judgments are beliefs, some true only
+    # relative to agreements or attitudes, with no attitude-independent moral facts.
+    frozenset({"KNOWREQ", "INTERNAL", "MORALFACTS"}): "constructivism or relativism, externalist or "
+                                                     "defeasible internalist (see Harman 1975)",
     frozenset({"NATONLY", "INTERNAL"}): "non-naturalist realism, externalist or defeasible internalist (Shafer-Landau 2003)",
     frozenset({"NATONLY", "BELIEFNOMOTIVE"}): "non-naturalist realism, beliefs alone can motivate",
     frozenset({"MORALKNOW", "INTERNAL", "MORALFACTS"}): "error theory, externalist or defeasible internalist (Olson 2014)",

@@ -6,8 +6,9 @@ lack that knowledge (skepticism), or objects are not mind-independent
 needs something to keep unperceived objects in existence.
 
 Shares atom Kw (EXTKNOW) with epistemology and atom Sj (sense data) with
-perception. God's perceiving (Yp) needs God (Yp → Y), so
-theistic idealism meets theology's arguments from evil; shares GODNONNAT
+perception. Yp: some mind that is not a creature perceives what no
+creature perceives; PERCEIVERISGOD (a premise) says that mind is God
+(Yp → Y), so theistic idealism meets theology's arguments from evil; shares GODNONNAT
 and NATONLY (atoms Y, Z) with theology and the hub.
 Run: uv run idealism.py
 """
@@ -38,15 +39,17 @@ AXIOMS = [
           proof="lean/AuditEpistemology.lean: AEKnow.VEILSKEPTIC"),
     Axiom("UNPERCEIVED", "Physical objects go on existing when no human or animal perceives them.",
           "Up", lambda w: w["Up"]),
-    Axiom("PERCEIVEDBYGOD", "If objects are not mind-independent, but exist when no creature "
-          "perceives them, God perceives them.", "¬Oo ∧ Up → Yp",
+    Axiom("PERCEIVEDBYGOD", "If objects are not mind-independent but exist when no creature "
+          "perceives them, some mind that is not a creature perceives them.", "¬Oo ∧ Up → Yp",
           lambda w: w["Oo"] or not w["Up"] or w["Yp"],
           sources="Berkeley 1713",
           proof="lean/AuditEpistemology.lean: AEKnow.PERCEIVEDBYGOD"),
-    Axiom("NOPERCEIVER", 'There is no God who perceives the objects that no creature perceives.', "¬Yp",
+    Axiom("NOPERCEIVER", "No mind that is not a creature perceives the objects that no creature "
+          "perceives.", "¬Yp",
           lambda w: not w["Yp"]),
-    Axiom("PERCEIVERISGOD", "If God perceives the objects that no creature perceives, God exists: "
-          "only an omniscient mind perceives every such object.", "Yp → Y",
+    Axiom("PERCEIVERISGOD", "If a mind that is not a creature perceives every object that no "
+          "creature perceives, that mind is God, so God exists: only an omniscient mind could "
+          "perceive them all.", "Yp → Y",
           lambda w: not w["Yp"] or w["Y"],
           sources="Berkeley 1713",
           proof="lean/AuditEpistemology.lean: AEKnow.PERCEIVERISGOD"),
@@ -57,7 +60,8 @@ AXIOMS = [
 # Core views, keyed by the axioms they drop; modifiers for other drops.
 LABELS = {
     frozenset({"EXTKNOW"}): "external-world skepticism: the veil hides the world",
-    frozenset({"VEILOFIDEAS"}): "direct realism: we perceive objects themselves",
+    frozenset({"VEILOFIDEAS"}): "direct realism: we perceive objects themselves (Reid 1785; "
+                                "disjunctivism: McDowell 1982)",
     frozenset({"VEILSKEPTIC"}): "indirect realism: we know the world by inference from our ideas "
                                 "(Locke 1690; Russell 1912)",
     frozenset({"MINDINDEPENDENCE"}): "idealism: objects are collections of ideas (Berkeley 1710)",
@@ -66,7 +70,8 @@ MODIFIERS = {
     "UNPERCEIVED": "objects stop existing when no one perceives them",
     "PERCEIVEDBYGOD": "unperceived objects are possibilities of experience (phenomenalism: "
                       "Mill 1865)",
-    "NOPERCEIVER": "God perceives what no creature perceives (theistic idealism: Berkeley 1713)",
+    "NOPERCEIVER": "a mind beyond all creatures perceives what no creature perceives (theistic "
+                   "idealism: Berkeley 1713)",
     "PERCEIVERISGOD": "the perceiver of unperceived objects is not God",
     "GODNONNAT": "God is a natural being",
     "NATONLY": "non-natural facts exist: God is not a natural being",

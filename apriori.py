@@ -76,7 +76,8 @@ NAME = namer(LABELS)
 # analytic; Kant, Reichenbach and BonJour as synthetic.
 CORES = {frozenset(k): v for k, v in [
     ({"MATHAP"}, "radical empiricism: mathematics is empirical (Mill 1843; Quine 1951)"),
-    ({"REVISABLE", "MATHSYNTHETIC"}, "logical empiricism: mathematics is analytic (Ayer 1936)"),
+    ({"REVISABLE", "MATHSYNTHETIC"}, "mathematics is analytic a priori (logicism: Frege 1884; "
+                                     "logical empiricism: Ayer 1936)"),
     ({"REVISABLE", "EMPIRICISM"}, "classical rationalism: mathematics is synthetic a priori "
                                   "(Kant 1781)"),
     ({"ANALYTICFIXED", "APUNREV", "MATHSYNTHETIC"}, "the relativized a priori: analytic "

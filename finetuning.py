@@ -30,11 +30,11 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "FINETUNED": "no real fine-tuning",
+    "FINETUNED": "no real fine-tuning (Stenger 2011; McGrew, McGrew & Vestrup 2001)",
     "EXPLAIN": "fine-tuning needs no further explanation: a brute fact, or observation selection "
                "(Sober 2003)",
-    "NOMULTIVERSE": "multiverse explanation",
-    "DESIGNGOD": "designer that is not God (Hume 1779)",
+    "NOMULTIVERSE": "multiverse explanation (Carter 1974; Rees 1999)",
+    "DESIGNGOD": "designer that is not God (Hume 1779; see Bostrom 2003)",
     "GODNONNAT": "naturalistic theism",
     "NATONLY": "design argument (Swinburne 2004; Collins 2009)",
 }.items()}

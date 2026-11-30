@@ -10,7 +10,8 @@ line of each position (plain/; absent when not written yet), the seminar
 questions per debate (seminar.py, if present), and the
 first-order layer (fol(): predicates, functions,
 atom definitions, contested concepts, meaning postulates), and the atlas
-version (git short hash and commit date, for citations). Run: uv run export.py
+version (git short hash and commit date, for citations). It also writes
+the preview page of each debate (stubs.py: site/d/<id>.html). Run: uv run export.py
 
 A position: drop (the claims it gives up), name, joined, and optional
 named, rejects, sources, also, suffix, family and plain. family: the side of a
@@ -29,7 +30,8 @@ a familiar name. Two ways give one:
   source bracket ("held by / see", kept per view: never one merged list;
   view is the core name before its first ": "; a bracket that groups its
   sources as "idea: Names" gives one view per group, label_views), also the side cores as
-  [{text, sources}] (an "also: ..." line), and
+  [{text, sources}] (an "also: ..." line; ALSO, optional {a CORES key: labels}, adds
+  lines for a rival view with the same drops, e.g. contextualism beside Moore), and
   rejects keeps the negation label of every drop («no souls, ...»).
 - An exact key of the module's LABELS, unless the module's optional UNNAMED
   holds it (a label with no sure holder stays a label). Then name is that
@@ -51,6 +53,8 @@ not "Held by": no one source holds the whole combination). SUSPENDS (optional,
 {a CORES key: claim ids}): dropped claims the view's holders leave open, neither
 accepting them nor their negation; exported as suspends, shown apart from what
 the view gives up (the kept claims must not decide them: tested).
+links (optional, a debate's LINKS {claim id: (debate id, text)}): claims no position of the
+debate drops, with the debate where they can bite; the site notes this under the claim.
 Source strings separate works with "; ". refs (top level) maps each
 "Author Year" in position, side and claim sources and in readings to
 "Author Year, Title" (see refs()).
@@ -68,6 +72,7 @@ import subprocess
 from pathlib import Path
 
 import joint
+import stubs
 import vocabulary
 from depth import AXIOM_KIND
 from reasons import REASONS
@@ -79,7 +84,7 @@ from engine.logic import constants as fo_constants, parse as fo_parse
 from engine.primitives import CONSTANT_LABELS, FUNCTIONS, KINDS, LOADED_PREDICATES, PREDICATES, WORD_TO_PREDICATES
 from explanations import EXPLANATIONS
 from bibliography import TITLES as BIB_TITLES
-from layout import layout
+from layout import hex_map, layout
 from lattice import joint_conflicts, positions
 from twins import bases
 from render import english, parse
@@ -178,8 +183,9 @@ def core_fields(mod, main, side):
         out["combines"] = True
     if view_sources(labels):
         out["sources"] = view_sources(labels)
-    if side:
-        out["also"] = [with_sources(*split_label(mod.SIDE[c])) for c in side]
+    also = [mod.SIDE[c] for c in side] + [t for c in main for t in getattr(mod, "ALSO", {}).get(c, ())]
+    if also:
+        out["also"] = [with_sources(*split_label(t)) for t in also]
     return out
 
 
@@ -246,10 +252,12 @@ def debate(mod):
     first = {}
     for i in order:
         first.setdefault(tuple(pos[i]["drop"]), i)
+    links = {c: {"debate": d, "text": t} for c, (d, t) in getattr(mod, "LINKS", {}).items()}
     return {"id": mod.__name__, "title": TITLES[mod.__name__],
             "field": FIELD[mod.__name__], "atoms": list(mod.ATOMS), "claims": ids,
             "question": EXPLANATIONS[mod.__name__][0], "summary": EXPLANATIONS[mod.__name__][1],
-            "positions": add_suffixes([pos[i] for i in order if first[tuple(pos[i]["drop"])] == i])}
+            "positions": add_suffixes([pos[i] for i in order if first[tuple(pos[i]["drop"])] == i]),
+            **({"links": links} if links else {})}
 
 
 def add_suffixes(pos):
@@ -276,10 +284,10 @@ def build():
     found = sorted(sorted(c) for c in joint_conflicts([(list(c.ATOMS), c.AXIOMS) for c in joint.CLUSTERS]))
     by_id = {a.id: a for c in joint.CLUSTERS for a in c.AXIOMS}
     debates = [debate(m) for m in joint.CLUSTERS]
-    where, centres = layout(debates, list(SUBFIELDS))
+    hexes, cells, labels = hex_map(debates, layout(debates, list(SUBFIELDS))[0])
     for d in debates:
-        d["x"], d["y"] = where[d["id"]]
-    return {"claims": claims, "debates": debates, "fieldCentres": centres,
+        d["hq"], d["hr"] = hexes[d["id"]]
+    return {"claims": claims, "debates": debates, "hexCells": cells, "fieldHex": labels,
             "conflicts": found,
             "conflictBases": bases([frozenset(k) for k in found], by_id),
             "atoms": ATOMS, "atomNotes": atom_notes(), "onceNotes": [WE_NOTE], "atomSegs": {a: segments(t) for a, t in ATOMS.items()},
@@ -397,5 +405,6 @@ def vocab():
 if __name__ == "__main__":
     data = build()
     OUT.write_text("const ATLAS = " + json.dumps(data, ensure_ascii=False) + ";\n")
+    stubs.write_stubs(data["debates"])
     print(f"{len(data['claims'])} claims, {len(data['debates'])} debates, "
           f"{len(data['conflicts'])} conflicts → {OUT} ({OUT.stat().st_size // 1024} KB)")

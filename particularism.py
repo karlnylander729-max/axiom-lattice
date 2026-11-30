@@ -40,7 +40,7 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "HOLISM": "atomism: reasons keep their force in every case",
+    "HOLISM": "atomism: reasons keep their force in every case (Ross 1930)",
     "HOLISMPART": "holism inside principles (default principles: McKeever & Ridge 2006)",
     "GENERALISM": "particularism (Dancy 2004)",
     "SUPERVENIENCE": "the moral does not supervene on the natural",
@@ -49,6 +49,8 @@ LABELS = {frozenset({k}): v for k, v in {
     "VIRTUEUNCODIFIABLE": "codifiable virtue",
 }.items()}
 NAME = namer(LABELS)
+# Claims no position of this debate drops: each links to the debate where it can bite.
+LINKS = {"VIRTUEUNCODIFIABLE": ("virtue", "No view in this debate rejects it. It matters only if virtue ethics is true.")}
 # Named views, keyed by the axioms they drop; a position joins the views it holds.
 CORES = {frozenset(k): v for k, v in [
     ({"GENERALISM"}, "particularism (Dancy 2004)"),

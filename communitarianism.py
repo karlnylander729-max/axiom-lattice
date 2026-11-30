@@ -44,7 +44,7 @@ LABELS = {
                                                    "constitutive community (Kymlicka 1989)",
     frozenset({"CONSTITUTIVE", "COMMONASSET"}): "libertarian liberalism: we can revise any "
                                                 "attachment, and our talents are our own "
-                                                "(Nozick 1974)",
+                                                "(see Nozick 1974)",
 }
 NAME = namer(LABELS)
 

@@ -9,7 +9,8 @@ from report import namer, report_cluster
 ATOMS = atoms("Sp", "Nv", "Ic", "Mh")
 
 AXIOMS = [
-    Axiom("NOEVIDENCE", "On waking, Sleeping Beauty gains no new evidence about the coin.", "Nv",
+    Axiom("NOEVIDENCE", "On waking, Sleeping Beauty gains no new evidence about the coin that she "
+          "lacked on Sunday.", "Nv",
           lambda w: w["Nv"],
           sources="Lewis 2001"),
     Axiom("NOCHANGE", "Without new evidence, her credence in heads ought to stay at its earlier "

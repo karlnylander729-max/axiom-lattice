@@ -346,7 +346,7 @@ DEFS = {
            "depends(x, m)))"),
     "Up": ("exists x. (physical(x) and persists(x) and not exists y. ((human(y) or animal(y)) "
            "and perceives(y, x)))"),
-    "Yp": (f"exists g. (exists_at(g, the_actual_world) and {f(GODLIKE, 'g')} and forall x. "
+    "Yp": ("exists g. (mind(g) and not creature(g) and forall x. "
            "((physical(x) and not exists c. (creature(c) and perceives(c, x))) -> perceives(g, x)))"),
     "Kt": ("exists p q x. (exists u w. (actual(u) and accessible(u, w) and "
            "holds_at(that_knows(we, p), w)) and about(p, q) and intrinsic(q, x))"),

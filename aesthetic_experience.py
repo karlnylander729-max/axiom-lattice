@@ -39,14 +39,18 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "AESTHETICKINDS": "no single kind of aesthetic experience",
-    "TRAGEDY": "pleasure: in tragedy the painful passions are converted into pleasure (Hume 1757)",
+    "TRAGEDY": "pleasure: tragic experience is pleasant after all, by conversion or as a mixed "
+              "feeling (Hume 1757)",
     "TRAGEDYPLEASURE": "pleasure, of a kind that can be painful",
-    "LITERATURE": "perception: even novels and proofs are attended to in quasi-perceptual "
-                  "imagining",
+    "LITERATURE": "perception, taken widely: novels and proofs are attended to in "
+                  "quasi-perceptual imagining",
     "LITERATUREPERCEPTION": "perception in a wide sense that includes imagining",
     "NOSPECIALSTATE": "sui generis: a distinct aesthetic emotion (Bell 1914)",
     "SPECIALSTATE": "sui generis, though introspection does not reveal it",
 }.items()}
+# Both rejected claims are proven, and each label only restates its sibling (a painful pleasure
+# is pleasant: the TRAGEDY drop; wide perception is the LITERATURE drop): labels, not views.
+UNNAMED = {frozenset({"TRAGEDYPLEASURE"}), frozenset({"LITERATUREPERCEPTION"})}
 NAME = namer(LABELS)
 
 

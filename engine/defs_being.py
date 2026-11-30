@@ -251,7 +251,7 @@ DEFS = {
     "Pd": "forall f. (fact(f) -> exists e. explains(e, f))",
     "Xn": "forall e f. (fact(f) and explains(e, f) -> (forall w. (world(w) and holds_at(e, w) -> holds_at(f, w))))",
     "Cu": f"exists f. (fact(f) and holds_at(f, {A}) and exists w. (accessible({A}, w) and not holds_at(f, w)))",
-    "Nb": f"exists x. forall w. (accessible({A}, w) -> exists_at(x, w))",
+    "Nb": f"exists x. (concrete(x) and forall w. (accessible({A}, w) -> exists_at(x, w)))",
     "Qr": (f"exists e x y. (measures(x, y) and outcome(e) and consequence(e, x) and holds_at(e, {A}) "
            "and not (exists c. (before(c, e) and determines(c, e))))"),
     # --- composition, coincidence, persistence, time ----------------------

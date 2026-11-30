@@ -506,3 +506,55 @@ citation now sits in the Plantinga core.
    without a name: reject «A» and «B», each with more" (their other claims folded), so no two rows read the
    same and at most two claims are named (round 14). The «we» note shows under the first atom of a page
    only (export onceNotes; app.show runs onceNotes).
+
+## Audit B fixes (unreviewed debates, 2026-11-29)
+Deviations from /tmp/audit_B.md, and points not encoded faithfully:
+- coincidence MODALINDISCERNIBLE drop, saying_showing SELFAPPLICATION drop, transcendental {ANTINOMYANTITHESIS,
+  ONLYFORMS}: renamed or re-glossed but no sure holder, so UNNAMED (a label, not a view). The audit said "leave
+  unsourced"; the house rule needs sources for a named position. The coincidence plain line says "Few defend this view."
+- newcomb: DOMINANCE text was already causal ("cannot causally affect"), so it stays; Horgan 1981 moves to the
+  DOMINANCE drop as a second view (backtracking counterfactuals), and the DOMINANCETWOBOX drop is UNNAMED (it rejects
+  a claim proved from the definitions). DOMINANCETWOBOX stays proven.
+- newcomb EVIDENTIALONEBOX is proven, yet Eells/Jeffrey reject it: the plain line says the atlas proves it only from
+  its own definitions and this view rejects one (cross-cutting rule).
+- idealism PERCEIVERISGOD: formula Yp → Y keeps only "God exists"; "that mind is God" is stronger than any atom.
+  Kind now independent (Lean AEKnow.PERCEIVERISGOD_can/_cannot: a non-creature perceiver without God).
+- metaontology VERIFICATION: text glosses ¬Hv as "no answer that holds whatever language we speak" (the atom), not
+  the audit's "no meaning of 'exists' is privileged" (that is JOINTS' gloss, a different atom).
+- conscious_beings: insects, plants and programs are SIDE questions (also lines); names hold one core view. With
+  NERVOUSSYSTEM = ¬Vp the debate has 36 positions (12 named, 24 unnamed: conscious current programs or "few neurons,
+  yet conscious" have no holder). Splitting into separate debates was not done (not simple).
+- MacFarlane is placed on the SHIFTCONTENT drop with speech-act pluralism; the position stem is now "semantic content
+  stays fixed" (two views), not "minimalism with speech-act pluralism".
+
+## Audit A fixes (unreviewed debates, 2026-11-29)
+Items of /tmp/audit_A.md that are not encoded fully, or where a choice was made:
+- Inert claims across the atlas: about 70 claims in 50 debates are never dropped in their own debate (they bite only
+  jointly). Audit A fixed its three: CHANCE (Qr) makes CHANCEBRUTE bite; DCTGOD and VIRTUEUNCODIFIABLE get a link note
+  (module LINKS, export debate "links", panel linkNote). The others have no note yet; a general rule (auto-detect) is
+  open for the site owner.
+- particularism: the audit's option "add VIRTUE [Vr]" was not taken. Importing VIRTUERIGHT doubles every generalist
+  position into variants that differ only on virtue ethics, with no holder for the split. The link note keeps the
+  question in the virtue debate.
+- selfownership: option (b) taken (formulas kept). TAXLABOUR now reads "justice does not need ...", the reading of
+  Ow → ¬Rd; the libertarian "may not" and the forced-labour thesis live in the reasons. Option (a) would put Nozick and
+  Steiner/Otsuka on one drop set, so the left-libertarian claim (resource taxes) would vanish.
+- race_categories: {CONSERVE, DROPFALSE} keeps a note in its plain line (use without endorsing); the axiom
+  ¬Rq ∧ Kr → Mr was not added (it would merge the position away). Biological realists (Andreasen 1998; Spencer 2014)
+  are named only in the essentialism plain line; the CARRIESESSENCE name says "real groups" so it covers them.
+- euthyphro: the joined "voluntarism, with moral knowledge ..." view cites "Ockham c. 1320; see R. M. Adams 1999";
+  that Ockham denies DCTKNOW is not checked. Quinn 1978 (optional) not added.
+- sufficient_reason: Spinoza's necessary being is a sentence in the necessitarianism plain line, not a drop.
+- spacetime: Clarke 1717 sits on the "explained choice, determinism kept" view with "see": the hole part is anachronistic.
+
+## Sweep C3 fixes (2026-11-29)
+- meaning_of_life: nihilism is now named without sources. Group X kept it unnamed for lack of a sure holder. The sweep
+  treats it as a textbook view, as racial essentialism is named without a holder. Revert = drop the {MEANINGFUL} core.
+- metaethics: Harman sits on the joint name "constructivism or relativism" as "see Harman 1975". A per-view
+  "relativism: Harman 1975" bracket would put "(relativism)" in the name (label_views needs two groups for per-view sources).
+- double_effect: sweep item D1 (add Foot 1967 to "another principle separates the cases") is NOT applied. B3 removed her on
+  purpose: her negative/positive-duty principle forbids the bystander's turn, and that core keeps SWITCH.
+- selection: the Gould title comes from the reasons reading; export strips "(in The Panda's Thumb)" from the shown title.
+- causation: the exclusion-with-difference-making rows keep only "cf. Kim 1998"; no source holds that exact combination.
+
+- Coordinator 2026-11-30: reverted the sweep C3 naming of nihilism (meaning_of_life). A named position needs a sure holder; nihilism stays unnamed with its label.

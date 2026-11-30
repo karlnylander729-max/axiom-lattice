@@ -726,9 +726,10 @@ theorem SMALLNOTCONSCIOUS_can : ∃ m : Model, Bx m → ¬Bu m := ⟨{ base with
 theorem SMALLNOTCONSCIOUS_cannot : ∃ m : Model, ¬(Bx m → ¬Bu m) :=
   ⟨base, fun h => h trivial conscious_ani⟩
 
-theorem NERVOUSSYSTEM_can : ∃ m : Model, ¬Vp m ∧ ¬Aa m := ⟨base, notVp_base, notAa_base⟩
-theorem NERVOUSSYSTEM_cannot : ∃ m : Model, ¬(¬Vp m ∧ ¬Aa m) :=
-  ⟨{ base with mp := mpB }, fun ⟨_, h⟩ => h aa_mpB⟩
+theorem NERVOUSSYSTEM_can : ∃ m : Model, ¬Vp m := ⟨base, notVp_base⟩
+/-- In mpB the plant is conscious. -/
+theorem NERVOUSSYSTEM_cannot : ∃ m : Model, ¬(¬Vp m) :=
+  ⟨{ base with mp := mpB }, fun h => h (by simp [Vp, mpB, coarseMach, Machine.conscious])⟩
 
 /-! ### Non-vacuity of the proven premises -/
 

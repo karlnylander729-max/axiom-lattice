@@ -33,13 +33,17 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "QUALIA": "illusionism: there is no consciousness to explain",
-    "NOEMERGENCE": "emergence: consciousness arises from non-conscious matter (physicalism or "
-                   "emergent dualism)",
-    "PANPSYCHISMARGUMENT": "consciousness comes from a non-physical source, e.g. a soul",
-    "MICROCOMBINATION": "cosmopsychism: the cosmos is conscious, and our experiences derive from "
-                        "its experience (Goff 2017)",
-    "COMBINATIONPROBLEM": "constitutive panpsychism: experiences combine (G. Strawson 2006; Goff 2017; "
+    "QUALIA": "illusionism: phenomenal consciousness does not exist; it only seems to (Dennett "
+              "1991; Frankish 2016)",
+    "NOEMERGENCE": "emergence: consciousness arises from what lacks it: from protophenomenal "
+                   "properties, from physical properties, or as a new non-physical property "
+                   "(panprotopsychism: Chalmers 2015; emergent dualism: Hasker 1999)",
+    "PANPSYCHISMARGUMENT": "consciousness comes from a non-physical source, e.g. a soul "
+                           "(Descartes 1641; Swinburne 1986)",
+    "MICROCOMBINATION": "non-constitutive panpsychism: our experiences do not combine from "
+                        "micro-experiences; they derive from the cosmos's experience, or emerge "
+                        "from micro-experience (cosmopsychism: Goff 2017)",
+    "COMBINATIONPROBLEM": "constitutive panpsychism: experiences combine (G. Strawson 2006; "
                           "Roelofs 2019; cf. Chalmers 2017)",
 }.items()}
 NAME = namer(LABELS)

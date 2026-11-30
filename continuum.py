@@ -13,12 +13,11 @@ from report import namer, report_cluster
 ATOMS = atoms("Cz", "Uw", "Mw", "Sk", "Ao")
 
 AXIOMS = [
-    Axiom("SETPLURALISM", "The standard axioms of set theory neither prove nor refute the "
-          "continuum hypothesis, and forcing builds well-understood universes of sets where it "
-          "holds and others where it fails; these universes are all equally real, so no single "
+    Axiom("SETPLURALISM", "The universes of sets that forcing builds, some where the continuum "
+          "hypothesis holds and some where it fails, are all equally real; so no single "
           "universe of sets is the only one.", "Mw ∧ ¬Uw",
           lambda w: w["Mw"] and not w["Uw"],
-          sources="Gödel 1940; Cohen 1963 (independence); Hamkins 2012 (pluralism)",
+          sources="Hamkins 2012",
           proof="lean/AuditScience.lean: SciMain.SETPLURALISM"),
     Axiom("PLURALINDETERMINATE", "If so, the continuum hypothesis has no determinate truth value: "
           "it holds in some universes of sets and fails in others.", "Mw → ¬Cz",
@@ -51,7 +50,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "PLURALINDETERMINATE": "many universes of sets, and still a determinate continuum "
                            "hypothesis",
     "SHARPCONCEPT": "set-theoretic pluralism: the concept of set is not exact, and each of its "
-                    "sharpenings has its own universe (Hamkins 2012; cf. Feferman 2011)",
+                    "sharpenings has its own universe (Hamkins 2012)",
     "SHARPUNIVERSE": "an exact concept of a set of real numbers that still leaves "
                      "many universes",
     "UNIVERSEDETERMINATE": "exactly one universe of sets, in which the continuum hypothesis is "

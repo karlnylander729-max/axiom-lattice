@@ -55,9 +55,9 @@ LABELS = {frozenset({k}): v for k, v in {
                    "2014)",
     "SUPERVENIENCEWEAK": "supervenience: higher-level facts depend on lower-level ones just in "
                          "that they supervene on them (Jackson 1998)",
-    "IDENTITYREDUCES": "identity despite multiple realization (disjunctive or local properties; cf. Kim 1992)",
-    "MULTIPLEREALIZATION": "identity: higher-level properties are lower-level properties (Smart 1959; "
-                  "Lewis 1966)",
+    # Lewis 1980 accepts multiple realization and identifies pain locally (per kind or population).
+    "IDENTITYREDUCES": "identity despite multiple realization (disjunctive or local properties; Lewis 1980; cf. Kim 1992)",
+    "MULTIPLEREALIZATION": "identity: higher-level properties are lower-level properties (Smart 1959)",
     "REALIZATIONROLES": "realization of properties that are not functional roles",
     "NONFUNCTIONAL": "realization: every higher-level property is a functional role that lower-level "
                      "properties fill (Kim 1998; Shoemaker 2007)",

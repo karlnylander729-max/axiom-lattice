@@ -26,7 +26,7 @@ ATOMS = atoms("Hf", "Nw", "Ke", "Bu", "Bx", "Vp", "Aa", "Kd", "Ce")
 AXIOMS = [
     Axiom("HIGHERORDERTHOUGHT", "A mental state is conscious only if its subject has a thought "
           "about that very state.", "Hf", lambda w: w["Hf"],
-          sources="Rosenthal 2005; Carruthers 2000"),
+          sources="Rosenthal 2005; cf. Carruthers 2000 (dispositional version)"),
     Axiom("HOTEXCLUDES", "If so, newborns and cats are not conscious: they have no thoughts about "
           "their own mental states.", "Hf → ¬Nw ∧ ¬Ke",
           lambda w: not w["Hf"] or (not w["Nw"] and not w["Ke"]),
@@ -47,7 +47,9 @@ AXIOMS = [
     Axiom("PLANTS", 'Plants are conscious.',
           "Vp", lambda w: w["Vp"],
           sources="Calvo 2017"),
-    Axiom("NERVOUSSYSTEM", 'Plants are not conscious, and no computer program that exists now, such as a large language model, is conscious.', "¬Vp ∧ ¬Aa", lambda w: not w["Vp"] and not w["Aa"],
+    Axiom("NERVOUSSYSTEM", "Plants are not conscious: every being with good evidence of "
+          "consciousness has a nervous system, and plants have none.", "¬Vp",
+          lambda w: not w["Vp"],
           sources="Taiz et al. 2019",
           proof="lean/AuditMind.lean: MindAudit.NERVOUSSYSTEM"),
     Axiom("AISPEECH", 'Some computer programs that exist now, such as large language models, are conscious.', "Aa", lambda w: w["Aa"],
@@ -76,7 +78,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "SMALLNOTCONSCIOUS": "few neurons, yet consciousness",
     "INSECTS": "insects are not conscious",
     "PLANTS": "plants are not conscious",
-    "NERVOUSSYSTEM": "consciousness without a nervous system",
+    "NERVOUSSYSTEM": "plants are conscious, though they have no nervous system",
     "AISPEECH": "no computer program that exists now is conscious",
     "AIINDICATORS": "some computer programs that exist now are conscious",
     "PROGRAMDIGITAL": "a conscious program, though no digital computer could be conscious",
@@ -85,16 +87,20 @@ LABELS = {frozenset({k}): v for k, v in {
 LABELS[frozenset({"NEWBORNS", "CATS"})] = ("higher-order theory: newborns and cats are not "
                                            "conscious (Carruthers 1989)")
 NAME = namer(LABELS)
-# Named views, keyed by the axioms they drop: newborns and cats, insects, plants, programs.
+# Named views: the higher-order clash is the core question (newborns and cats).
 CORES = {frozenset(k): v for k, v in [
     ({"HIGHERORDERTHOUGHT"}, "first-order theory of consciousness (Dretske 1995; Tye 1995; Block 2011)"),
     ({"HOTEXCLUDES"}, "higher-order thought theory (Rosenthal 2005)"),
     ({"NEWBORNS", "CATS"}, "higher-order theory: newborns and cats are not conscious (Carruthers 1989)"),
+]}
+# Side questions, one choice each: insects, plants, programs that exist now. Their answers are
+# "also" lines under the core view, not parts of its name.
+SIDE = {frozenset(k): v for k, v in [
     ({"SMALLBRAINS"}, "small brains suffice for consciousness (Barron & Klein 2016)"),
     ({"INSECTS"}, "insects are not conscious (Adamo 2016)"),
-    ({"PLANTS"}, "plants are not conscious (Taiz 2019)"),
+    ({"PLANTS"}, "plants are not conscious (Taiz et al. 2019)"),
     ({"NERVOUSSYSTEM"}, "plant consciousness (Calvo 2017)"),
-    ({"AISPEECH"}, "no computer program that exists now is conscious (Butlin 2023; Chalmers 2023)"),
+    ({"AISPEECH"}, "no computer program that exists now is conscious (Butlin et al. 2023; Chalmers 2023)"),
 ]}
 
 

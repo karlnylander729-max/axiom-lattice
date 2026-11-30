@@ -15,14 +15,17 @@ OIC = next(a for a in ought_can.AXIOMS if a.id == "OIC")
 ATOMS = atoms("Iq", "Jc", "Fq", "Oi")
 
 AXIOMS = [
-    Axiom("IDEALFIRST", "To know which reforms make a society more just, we first need to know "
-          "what a perfectly just society is like (ideal theory comes first).", "Iq",
+    Axiom("IDEALFIRST", "To choose a path of reform toward a more just society, we first need to "
+          "know what a perfectly just society is like (ideal theory comes first).", "Iq",
           lambda w: w["Iq"],
           sources="Rawls 1971; Simmons 2010"),
     Axiom("COMPARATIVE", "We can judge which of two societies is more just without knowing what "
           "a perfectly just society is like.", "Jc", lambda w: w["Jc"],
           sources="Sen 2006; Sen 2009"),
-    Axiom("NEEDIDEAL", "If ideal theory comes first, such comparisons need the ideal.",
+    # Independent: Sen 2009 holds it, Simmons 2010 denies it (choosing a path of reform needs
+    # the ideal, comparing two societies does not).
+    Axiom("NEEDIDEAL", "If ideal theory comes first, judging which of two societies is more just "
+          "also needs the ideal.",
           "Iq → ¬Jc", lambda w: not w["Iq"] or not w["Jc"],
           sources="Sen 2009",
           proof="lean/AuditSocial.lean: Ideal.NEEDIDEAL"),
@@ -63,6 +66,9 @@ NAME = namer(LABELS, MODIFIERS)
 CORES = {frozenset(k): v for k, v in [
     ({"IDEOLOGY"}, "ideal theory comes first: it sets the standard for correcting oppression "
                    "(Rawls 1971; Simmons 2010; Shelby 2016)"),
+    # Sen 2009 reads Rawls 1971 as "transcendental": comparisons need the ideal.
+    ({"IDEOLOGY", "COMPARATIVE"}, "ideal theory comes first: comparisons of justice need the ideal "
+                                  "(transcendental institutionalism: see Rawls 1971)"),
     ({"NEEDIDEAL"}, "comparisons need no ideal, but choosing a path of reform does "
                     "(Simmons 2010)"),
     ({"OICFEASIBLE"}, "principles of justice are not directives, so they need not be achievable "

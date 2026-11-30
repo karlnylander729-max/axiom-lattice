@@ -17,8 +17,8 @@ AXIOMS = [
     Axiom("PREFERACHIEVABLE", "We ought to prefer socialism only if it is achievable on a large "
           "scale.", "Sl → Ay", lambda w: not w["Sl"] or w["Ay"],
           proof="lean/AuditSocial.lean: Justice.PREFERACHIEVABLE"),
-    Axiom("EXPLOITATION", "Capitalism exploits workers: capitalists take part of the "
-          "economic value that workers produce.", "Xp", lambda w: w["Xp"],
+    Axiom("EXPLOITATION", "Capitalism exploits workers: capitalists wrongly take part of "
+          "the economic value that workers produce.", "Xp", lambda w: w["Xp"],
           sources="Marx 1867"),
     Axiom("EXPLOITSOCIALISM", "If capitalism exploits workers, we ought to prefer socialism.",
           "Xp → Sl", lambda w: not w["Xp"] or w["Sl"],
@@ -65,7 +65,7 @@ LABELS = {
 }
 MODIFIERS = {
     "EXPLOITOWN": "exploitation wrongs workers because the means of production are unequally "
-                  "owned, not because of self-ownership (Roemer 1982; Cohen 1995)",
+                  "owned, not because of self-ownership (Roemer 1982; Roemer 1985)",
     "CONSENTINGADULTS": "self-ownership does not rule out socialism, given joint ownership "
                         "of the world (Cohen 1995)",
     "EXPLOITATION": "the case rests on equality and community, not on exploitation",
@@ -81,7 +81,7 @@ CORES = {frozenset(k): v for k, v in [
                        "community, not on exploitation (Cohen 2009)"),
     ({"EXPLOITOWN"}, "the unequal-ownership account of exploitation: exploitation wrongs workers "
                      "because the means of production are unequally owned, not because of "
-                     "self-ownership (Roemer 1982; Cohen 1995)"),
+                     "self-ownership (Roemer 1982; Roemer 1985)"),
     ({"CONSENTINGADULTS"}, "joint ownership of the world: self-ownership does not rule out "
                            "socialism, given joint ownership of the world (Cohen 1995)"),
 ]}

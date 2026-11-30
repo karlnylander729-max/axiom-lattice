@@ -532,7 +532,7 @@
  "CONTINGENCY": "Cu",
  "NECESSITATION": "Xn",
  "MODALCOLLAPSE": "(Pd ∧ Xn) → ¬Cu",
- "COSMOLOGICAL": "(Pd ∧ Cu) → Nb",
+ "COSMOLOGICAL": "Pd ∧ Cu → Nb",
  "NONECESSARYBEING": "¬Nb",
  "CHANCEBRUTE": "(Qr ∧ Xn) → ¬Pd",
  "COMPLETE": "Wq",
@@ -821,7 +821,7 @@
  "SMALLBRAINS": "Bx",
  "SMALLNOTCONSCIOUS": "Bx → ¬Bu",
  "PLANTS": "Vp",
- "NERVOUSSYSTEM": "¬Vp ∧ ¬Aa",
+ "NERVOUSSYSTEM": "¬Vp",
  "AISPEECH": "Aa",
  "AIINDICATORS": "¬Aa",
  "PROGRAMDIGITAL": "Aa → Kd",
@@ -880,5 +880,6 @@
  "NMASTRUCT": "(Su ∧ Ie) → Qs",
  "STRUCTURECONTENT": "Qs → Sr",
  "REASONTOBELIEVE": "Qb",
- "PMIREASON": "Pf → ¬Qb"
+ "PMIREASON": "Pf → ¬Qb",
+ "CHANCE": "Qr"
 }

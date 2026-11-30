@@ -38,7 +38,7 @@ def show_positions(kept_sets, axioms, atoms, label):
         print(f"       → {label(dropped)}")
 
 
-PARTICLES = {"see", "de", "van", "den", "von", "of", "and", "&", "cf.", "c.", "late", "early", "le", "du"}
+PARTICLES = {"see", "de", "van", "den", "von", "of", "and", "&", "cf.", "c.", "late", "early", "le", "du", "et", "al."}
 
 
 def _people(text):

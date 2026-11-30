@@ -19,6 +19,7 @@ const ROUTES = {
   term: t => Object.hasOwn(ATLAS.terms, t) ? app.openTerm(t) : app.home(),
   claim: c => Object.hasOwn(ATLAS.claims, c) ? app.showClaim(c) : app.home(),
   view: () => app.openView(),
+  lab: () => app.openLab(),
   build: () => app.openBuilder(),
   analysis: () => app.lastAnalysis ? app.showAnalysis(...app.lastAnalysis) : app.openBuilder(),
   notions: () => app.openNotions(),
@@ -88,12 +89,13 @@ const app = {
     if (nav.ready && !nav.popping && path !== location.hash) history.pushState(null, '', location.href.split('#')[0] + path);
   },
 
-  // Opens the page of a hash: a route (#/…), a shared view (#route=…) or a deep link; else the home page.
+  // Opens the page of a hash: a route (#/…), a thread (#t=…), a shared view (#route=…) or a deep link; else the home page.
   openPath(hash) {
     nav.popping = true;
     try {
       const [name, ...args] = hash.slice(2).split('/').map(decodeURIComponent);
       if (hash.startsWith('#/') && Object.hasOwn(ROUTES, name)) ROUTES[name](...args);
+      else if (parseThread(hash)) app.openThread(parseThread(hash));
       else if (parseShared(hash).route) app.loadShared(parseShared(hash));
       else if (deepLink(hash, ATLAS) || hash.startsWith('#analyze=')) app.openDeepLink(hash);
       else app.home();

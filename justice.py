@@ -56,7 +56,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "MERIT": "income is not a matter of desert",
     "BASES": "desert need not go all the way down (Nozick 1974)",
     "LOTTERY": "talents are deserved",
-    "INCOMEDESERT": "pre-institutional but non-basic desert (Miller, Sher)",
+    "INCOMEDESERT": "pre-institutional but non-basic desert",
     "PATTERNED": "justice needs no pattern of what people hold",
     "LIBERTY": "transfers are not simply free (Cohen 1995)",
     "LIBERTYUPSETS": "patterns kept without continual interference",
@@ -79,6 +79,8 @@ CORES = {frozenset(k): v for k, v in [
     ({"MERIT", "PATTERNED", "VEIL"}, "entitlement theory (Nozick 1974)"),
     ({"PATTERNED", "VEIL"}, "entitlement theory (Nozick 1974)"),
     ({"BASES"}, "desert need not go all the way down (Nozick 1974)"),
+    ({"BASES", "NOINTERFERE"}, "desert-based justice: income can be deserved without deserving "
+     "one's talents, and keeping a desert pattern justifies interference (Sher 1987; Miller 1999)"),
     ({"MERIT"}, "legitimate expectations, not desert (Rawls 1971)"),
     ({"LIBERTY"}, "transfers are not simply free (Cohen 1995)"),
     ({"PATTERNED", "STRUCTUREPATTERN"}, "background procedural justice: principles for the basic "

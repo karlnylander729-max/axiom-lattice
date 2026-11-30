@@ -25,7 +25,8 @@ AXIOMS = [
           sources="Benacerraf 1973",
           proof="lean/AuditScience.lean: SciMain.CAUSALK"),
     Axiom("INDISP", "Mathematics is indispensable to science.", "Ix", lambda w: w["Ix"]),
-    Axiom("INDISPEXIST", "If science is true, believe in what it needs.",
+    Axiom("INDISPEXIST", "If mathematics is indispensable to our best science and that science "
+          "is approximately true, abstract mathematical objects exist.",
           "Ix ∧ Sr → Ao", lambda w: not (w["Ix"] and w["Sr"]) or w["Ao"],
           sources="Quine 1948; Putnam 1971",
           proof="lean/AuditScience.lean: SciMain.INDISPEXIST"),

@@ -181,7 +181,7 @@ EXPLANATIONS = {
         "If a zombie world is possible, consciousness is neither a functional role nor physical."),
     "euthyphro": (
         "Does morality depend on God's commands?",
-        "If God's commands make acts right, morality seems arbitrary, but it is not. "
+        "If God's commands make acts right, morality seems arbitrary, yet it seems not to be. "
         "The theory also needs God to exist. "
         "And moral knowledge would need knowledge of God's commands. "
         "Yet atheists seem to have moral knowledge."),
@@ -286,7 +286,7 @@ EXPLANATIONS = {
         "Waking gives her no new evidence. "
         "So her credence in heads seems to stay at one half. "
         "Yet the two tails wakings seem equally likely. "
-        "With one half for heads once told it is Monday, heads gets one third."),
+        "With one half for heads once told it is Monday, conditionalization gives heads one third."),
     "double_effect": (
         "Is it worse to harm someone as a means than as a side effect?",
         "Turning a trolley onto one person to save five seems permissible. "
@@ -370,7 +370,7 @@ EXPLANATIONS = {
         "Treating talents as a common asset also seems to need such a community."),
     "selfownership": (
         "Do people own their own bodies, talents and labour?",
-        "If self-ownership is complete, taxing people to help the worse off is like forced labour. "
+        "If self-ownership is complete, justice seems not to need taxes that help the worse off: taxing earnings seems like forced labour. "
         "Yet justice seems to need such taxes. "
         "If no one deserves their talents, the distribution of talents is a common asset. "
         "Self-ownership denies this."),
@@ -432,8 +432,8 @@ EXPLANATIONS = {
         "Does every fact have an explanation?",
         "If every fact has an explanation that necessitates it, no fact is contingent. "
         "Yet some facts are contingent. "
-        "With contingent facts, the principle also implies a necessary being, though none seems to exist. "
-        "And outcomes of pure chance seem to have no necessitating explanation."),
+        "With contingent facts, the principle also implies a necessary concrete being, though none seems to exist. "
+        "And some outcomes seem to happen by pure chance, with no necessitating explanation."),
     "quantum": (
         "What happens in a quantum measurement?",
         "If the wave function is complete and follows linear dynamics, measurements have no single outcome. "
@@ -444,14 +444,14 @@ EXPLANATIONS = {
         "Is spacetime a substance, or only relations among material things?",
         "Water in a spinning bucket seems to show rotation that relations among objects cannot fix. "
         "So spacetime seems to be a substance. "
-        "Then a world with everything shifted in spacetime is a distinct possibility. "
-        "Such shifts would break the principle of sufficient reason and make general relativity indeterministic."),
+        "Then a world with its material things smoothly rearranged over spacetime points is a distinct possibility. "
+        "Such rearrangements would break the principle of sufficient reason. "
+        "One confined to a region of the future would make general relativity indeterministic."),
     "time_travel": (
         "If time travel into the past is possible, can a time traveller kill his own grandfather?",
         "A time traveller with a gun and the chance seems able to kill his grandfather. "
         "Yet the grandfather in fact had children, so the traveller cannot kill him. "
-        "Both hold only if 'can' is relative to the facts held fixed. "
-        "And presentism leaves no past to visit."),
+        "Both hold only if 'can' is relative to the facts held fixed."),
     "coincidence": (
         "Are a statue and the lump of clay it is made of one object or two?",
         "The lump could survive squashing, but the statue could not. "
@@ -569,8 +569,9 @@ EXPLANATIONS = {
         "Do physical objects exist independently of minds, and can we know them?",
         "If we are directly conscious only of ideas, mind-independent objects lie beyond our knowledge. "
         "Denying mind-independence avoids that skepticism. "
-        "But then God must perceive the objects that no creature perceives. "
-        "Such a God is not natural, which conflicts with naturalism."),
+        "But then some mind beyond all creatures must perceive the objects no creature perceives. "
+        "Theistic idealism identifies that mind with God. "
+        "Such a mind is not natural, which conflicts with naturalism."),
     "wager": (
         "Can practical benefits make belief in God rational?",
         "If evidence leaves God's existence open, belief seems to promise infinite gain at finite cost. "

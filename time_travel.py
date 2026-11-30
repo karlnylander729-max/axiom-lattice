@@ -1,7 +1,8 @@
 """Time travel cluster: the grandfather paradox. Encodes the argument
 that a time traveller both can and cannot kill his grandfather, the
 reply that 'can' is relative to the facts held fixed, and the worry
-that presentism leaves no past to travel to.
+that presentism leaves no past to travel to (it bites only with
+presentism, which this debate does not assert).
 
 Shares atom Pz (presentism) with persistence. Run: uv run time_travel.py
 """
@@ -12,8 +13,7 @@ from report import namer, report_cluster
 ATOMS = atoms("Tt", "Gk", "Gu", "Pz")
 
 AXIOMS = [
-    Axiom("TIMETRAVEL", "Time travel into the past is possible: general relativity has solutions "
-          "with closed paths through time.", "Tt", lambda w: w["Tt"],
+    Axiom("TIMETRAVEL", "Time travel into the past is possible.", "Tt", lambda w: w["Tt"],
           sources="Gödel 1949; Lewis 1976"),
     Axiom("CANKILL", "If so, a time traveller with a gun, the skill and the chance can kill his "
           "grandfather before his father was conceived.", "Tt → Gk",
@@ -36,8 +36,8 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "TIMETRAVEL": "time travel into the past is impossible",
-    "CANKILL": "the traveller cannot kill him: whatever he tries, something stops him",
+    "TIMETRAVEL": "time travel into the past is impossible (Hawking 1992)",
+    "CANKILL": "the traveller cannot kill him: if he tried, something would stop him (Vihvelin 1996)",
     "CANNOTKILL": "the traveller arrives in another history, which he can change (branching histories: "
                   "Deutsch 1991)",
     "NOBOTH": "compossibility: he can kill him relative to some facts and cannot relative to "

@@ -70,7 +70,8 @@ AXIOMS = [
 # Core views, keyed by the axioms they drop; modifiers for other drops.
 LABELS = {
     frozenset({"LINEAR"}): "collapse theories: the wave function sometimes collapses "
-                           "(GRW: Ghirardi, Rimini & Weber 1986; Penrose 1996)",
+                           "(collapse postulate: von Neumann 1932; objective collapse: "
+                           "Ghirardi, Rimini & Weber 1986; Penrose 1996)",
     frozenset({"COMPLETE", "NOFRAME"}): "hidden variables: particles have exact locations, with "
                                         "a preferred frame (pilot wave: Bohm 1952; Dürr, Goldstein "
                                         "& Zanghì 1992)",

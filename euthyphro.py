@@ -28,8 +28,8 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "DCT": "morality is independent of God's commands",
-    "COMMANDARBITRARY": "modified divine command theory: obligations from a good God's commands (Adams)",
+    "DCT": "morality is independent of God's commands (Plato c. 399 BC; Wielenberg 2014)",
+    "COMMANDARBITRARY": "modified divine command theory: obligations from a good God's commands (R. M. Adams 1973; R. M. Adams 1999)",
     "NOTARBITRARY": "morality is arbitrary (voluntarism: Ockham c. 1320)",
     "DCTGOD": "divine command theory without God",
     "DCTKNOW": "metaphysics, not epistemology: we know morality without knowing its source (R. M. Adams 1999)",
@@ -37,9 +37,12 @@ LABELS = {frozenset({k}): v for k, v in {
     "KCNOATHEIST": "atheists know God's commands without knowing they are God's",
 }.items()}
 NAME = namer(LABELS)
+# Claims no position of this debate drops: each links to the debate where it can bite.
+LINKS = {"DCTGOD": ("theology", "No view in this debate rejects it. It matters only if God does not exist.")}
 # Named views, keyed by the axioms they drop; a position joins the views it holds.
 CORES = {frozenset(k): v for k, v in [
-    ({"COMMANDARBITRARY", "DCTKNOW"}, "modified divine command theory (R. M. Adams 1999)"),
+    ({"COMMANDARBITRARY", "DCTKNOW"}, "modified divine command theory (R. M. Adams 1973; R. M. Adams 1999)"),
+    ({"NOTARBITRARY", "DCTKNOW"}, "voluntarism, with moral knowledge that does not need knowing its source (Ockham c. 1320; see R. M. Adams 1999)"),
     ({"NOTARBITRARY"}, "morality is arbitrary (voluntarism: Ockham c. 1320)"),
     ({"DCTKNOW"}, "metaphysics, not epistemology: we know morality without knowing its source (R. M. Adams 1999)"),
 ]}

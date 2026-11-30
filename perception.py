@@ -74,8 +74,6 @@ LABELS = {
     frozenset({"NAIVEREALISM", "PHENOMENALPRINCIPLE", "INVERTEDSPECTRUM"}):
         "representationalism: phenomenal character is fixed by content (Harman 1990; Tye 1995; "
         "Dretske 1995)",
-    frozenset({"NAIVEREALISM", "PHENOMENALPRINCIPLE", "INVERTEDQUALIA"}):
-        "representationalism: inverted experiences differ in what they represent",
     frozenset({"NAIVEREALISM", "PHENOMENALPRINCIPLE", "TRANSPARENCY"}):
         "qualia theory: experiences have qualities beyond their content (Peacocke 1983; Block "
         "1990)",
@@ -90,7 +88,7 @@ MODIFIERS = {
     "TRANSPARENCY": "experience is not transparent",
     "TRANSPARENTCONTENT": "transparency without representationalism",
     "INVERTEDSPECTRUM": "no inverted spectrum",
-    "INVERTEDQUALIA": "inverted experiences differ in what they represent",
+    "INVERTEDQUALIA": "inverted spectra possible, yet character fixed by content",
     "INVERTEDNEEDSQ": "an inverted spectrum without phenomenal consciousness",
 }
 NAME = namer(LABELS, MODIFIERS)
@@ -101,7 +99,6 @@ CORES = {frozenset(k): v for k, v in [
     ({"NAIVEREALISM", "FROMHALLUCINATION"}, LABELS[frozenset({"NAIVEREALISM", "FROMHALLUCINATION"})]),
     ({"INVERTEDSPECTRUM"}, "representationalism: phenomenal character is fixed by content (Harman 1990; "
                            "Tye 1995; Dretske 1995)"),
-    ({"INVERTEDQUALIA"}, "representationalism: inverted experiences differ in what they represent"),
     ({"TRANSPARENCY"}, "qualia theory: experiences have qualities beyond their content (Peacocke "
                        "1983; Block 1990)"),
     ({"TRANSPARENTCONTENT"}, "qualia theory that accepts transparency"),

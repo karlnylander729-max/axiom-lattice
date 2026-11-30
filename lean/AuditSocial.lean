@@ -486,18 +486,17 @@ structure Model where
   Pair : Type
   reform : Pair → Prop
   judgeable : Pair → Prop  -- we can know which is more just without knowing the ideal
+  choosable : Pair → Prop  -- we can choose this reform as a path toward justice without the ideal
   /-- Meaning postulate: some society has a reform to compare it with. -/
   some_reform : ∃ p, reform p
 
 def Oi (m : Model) : Prop := Dilemma.Oi m.d
 def Fq (m : Model) : Prop := ∀ a, m.justReq a → m.achievable a
-/-- Ideal theory comes first: no reform comparison can be known without the ideal. -/
-def Iq (m : Model) : Prop := ∀ p, m.reform p → ¬ m.judgeable p
+/-- Ideal theory comes first: no reform can be chosen as a path toward justice without the
+ideal. Choosing is apart from judging, so NEEDIDEAL is left open. -/
+def Iq (m : Model) : Prop := ∀ p, m.reform p → ¬ m.choosable p
 /-- Any two societies can be compared without knowing the ideal. -/
 def Jc (m : Model) : Prop := ∀ p, m.judgeable p
-
-theorem NEEDIDEAL (m : Model) : Iq m → ¬Jc m :=
-  fun hi hj => let ⟨p, hp⟩ := m.some_reform; hi p hp (hj p)
 
 def dl : Dilemma.Model := { W := Unit, open_ := fun _ => True, Ought := fun _ => False }
 
@@ -505,10 +504,10 @@ def dl : Dilemma.Model := { W := Unit, open_ := fun _ => True, Ought := fun _ =>
 def base : Model :=
   { d := dl, justReq := fun _ => False, achievable := fun _ => False,
     Pair := Unit, reform := fun _ => True, judgeable := fun _ => False,
-    some_reform := ⟨(), trivial⟩ }
+    choosable := fun _ => False, some_reform := ⟨(), trivial⟩ }
 
 theorem COMPLIANCE_can : ∃ m : Model, Fq m → ¬Iq m :=
-  ⟨{ base with judgeable := fun _ => True }, fun _ hi => hi () trivial trivial⟩
+  ⟨{ base with choosable := fun _ => True }, fun _ hi => hi () trivial trivial⟩
 theorem COMPLIANCE_cannot : ∃ m : Model, ¬(Fq m → ¬Iq m) :=
   ⟨base, fun h => h (fun _ hr => False.elim hr) (fun _ _ hj => hj)⟩
 
@@ -519,7 +518,9 @@ theorem OICFEASIBLE_cannot : ∃ m : Model, ¬(Oi m → Fq m) :=
   ⟨{ base with justReq := fun _ => True },
    fun h => h (fun _ ho => False.elim ho) (fun _ => True) trivial⟩
 
-theorem NEEDIDEAL_atoms : (∃ m : Model, Iq m) ∧ (∃ m : Model, Jc m) :=
-  ⟨⟨base, fun _ _ h => h⟩, ⟨{ base with judgeable := fun _ => True }, fun _ => trivial⟩⟩
+theorem NEEDIDEAL_can : ∃ m : Model, Iq m → ¬Jc m := ⟨base, fun _ hj => hj ()⟩
+/-- Simmons: no reform is chosen without the ideal, yet every pair can be judged without it. -/
+theorem NEEDIDEAL_cannot : ∃ m : Model, ¬(Iq m → ¬Jc m) :=
+  ⟨{ base with judgeable := fun _ => True }, fun h => h (fun _ _ hc => hc) (fun _ => trivial)⟩
 
 end Ideal

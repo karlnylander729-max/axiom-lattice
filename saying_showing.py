@@ -47,11 +47,13 @@ LABELS = {frozenset({k}): v for k, v in {
     "SELFAPPLICATION": "the theory escapes its own limits",
     "SENSELESSEMPTY": "ineffability reading: nonsense can show what cannot be said (Anscombe "
                       "1959; Geach 1976; Hacker 2000)",
-    "INSIGHT": "the theory conveys no insight: it is plain nonsense, and the point is to see "
-               "that (resolute reading, which denies that the book has doctrines: Diamond 1988; "
-               "Conant 2002)",
+    "INSIGHT": "resolute reading: the theory conveys no doctrine; its sentences are plain "
+               "nonsense, and the point is to recognize them as nonsense (Diamond 1988; Conant "
+               "2002)",
 }.items()}
 NAME = namer(LABELS)
+# The elucidation reply has no sure holder as a whole position: a label, not a view.
+UNNAMED = {frozenset({"SELFAPPLICATION"})}
 
 
 if __name__ == "__main__":

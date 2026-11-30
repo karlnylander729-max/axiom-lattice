@@ -1,6 +1,8 @@
 * { box-sizing: border-box; }
 /* Headings keep the look of the classes on them (.k, .name). */
 h1, h2, h3 { font: inherit; margin: 0; }
+/* Headings and the map's labels: a book serif (map.js SERIF). */
+h1, h2, h3, .name { font-family: "Iowan Old Style", Georgia, serif; }
 /* Buttons that look like text: defined words, text links, search results. */
 :where(button.w, button.linklike, button.pick) { background: none; border: 0; border-radius: 0; padding: 0; margin: 0;
   font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
@@ -90,6 +92,12 @@ select { background: #161a24; color: #d9dce2; border: 1px solid #2c3345; border-
 .nuance { display: contents; }
 .nuance[hidden] { display: none; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+/* A hexagon in the map legend: the outer colour is the ring, the inner one the fill. */
+.hexmark { display: inline-block; width: 12px; height: 13px; vertical-align: middle; padding: 2px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.hexmark > span { display: block; width: 100%; height: 100%; clip-path: inherit; }
+.hexmark > .hole { background: #0e1118; }
+body.light .hexmark > .hole { background: #efe6d3; }
 .legend { margin: 8px 0; }
 #map { touch-action: none; }
 .plain { margin-bottom: 2px; }
@@ -104,9 +112,9 @@ ul.clash-list li { margin: 2px 0; }
 .qcards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .qcard { text-align: left; padding: 10px 12px; font-size: 14px; color: #eef0f4; }
 /* Folds under their own heading (a heading inside a summary is hidden from VoiceOver). */
-.advanced-head { margin-top: 24px; }
-details.advanced > summary, details.folded > summary { margin: 0 0 6px; font-size: 12.5px; color: #8a92a2; cursor: pointer; }
-body.light details.advanced > summary, body.light details.folded > summary { color: #3a4152; }
+.foot { margin-top: 24px; }
+details.folded > summary { margin: 0 0 6px; font-size: 12.5px; color: #8a92a2; cursor: pointer; }
+body.light details.folded > summary { color: #4f4538; }
 .lesson > .k { margin-top: 0; }
 .share-answers label { font-weight: 600; }
 ul.plan { margin: 4px 0; padding-left: 20px; font-size: 12.5px; }
@@ -115,7 +123,7 @@ button.pick:focus-visible, .qcard:focus-visible { outline: 2px solid #f0d68a; }
 button.big { font-size: 15px; padding: 10px 18px; }
 .small { font-size: 11px; }
 .variant-tag { font-size: 12px; color: #8a92a2; font-weight: 400; }
-body.light .variant-tag { color: #3f4757; }
+body.light .variant-tag { color: #5e5446; }
 .w[data-kind="word"], .w[data-kind="name"] { border-bottom-color: transparent; }
 .w[data-kind="word"]:hover, .w[data-kind="name"]:hover, .w[data-kind="word"]:focus, .w[data-kind="name"]:focus,
 .w[data-kind="word"].open, .w[data-kind="name"].open { border-bottom-color: #3a4152; }
@@ -127,13 +135,12 @@ details.more > summary { margin: 2px 0; }
 .tally span { display: block; height: 100%; }
 .tally .a { background: #4f9f74; } .tally .a2 { background: #8fcfaa; } .tally .u { background: #727a8a; }
 .tally .r2 { background: #e0a0a0; } .tally .r { background: #a55a5a; }
-body.light #themeToggle[aria-pressed="true"] { border-color: #a86f00; font-weight: 600; }
-/* The buttons over the map (theme, projector mode, map). A bar of their own above the panel when the map
+/* The buttons over the map (View, projector mode, map). A bar of their own above the panel when the map
    is hidden, in projector mode and on phones, so they never cover the back button. */
 #tools { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 410px); }
 #tools button { padding: 4px 10px; font-size: 12px; background: rgba(22, 26, 36, .9); }
 #projectorToggle[aria-pressed="true"] { border-color: #f0d68a; font-weight: 600; }
-body.light #projectorToggle[aria-pressed="true"] { border-color: #a86f00; }
+body.light #projectorToggle[aria-pressed="true"] { border-color: #9a5b2a; }
 body.nomap #map, body.projector #map, body.nomap #hint, body.projector #hint, body.projector #mapToggle { display: none; }
 body.nomap, body.projector { flex-direction: column; }
 body.nomap #tools, body.projector #tools { position: static; order: -1; max-width: none; padding: 8px 8px 0; }
@@ -146,41 +153,47 @@ body.nomap #panel, body.projector #panel { width: 100%; flex: 1; min-height: 0; 
 /* A claim's formula and the definitions of its statements, under «Precise wording». */
 .formula code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; overflow-wrap: anywhere; }
 .formula .def { margin: 6px 0; }
-/* The View button collapses the theme and projector buttons on phones only. */
-#viewMenu { display: none; }
+/* The View button opens the theme choice (the theme follows the system until chosen); on phones it
+   also holds the projector button. */
 #viewItems { display: contents; }
+#themeChoice { display: none; font-size: 12px; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px;
+  background: rgba(22, 26, 36, .9); }
+#tools.open #themeChoice { display: inline-flex; }
+#tools select { font-size: 12px; }
+body.light #themeChoice { background: #ebe1cb; }
 /* Projector mode: the panel's text and controls 1.4 times as large. */
 body.projector #panel { zoom: 1.4; }
 
-/* Light theme (for projectors): light, high contrast (body.light; toggled by #themeToggle, kept in localStorage). */
-body.light { background: #ffffff; color: #111827; font-size: 15px; }
-body.light #panel { background: #f7f8fa; border-left-color: #c5cad6; }
-body.light #hint { color: #4d5464; }
-body.light .k { color: #3a4152; }
-body.light .chip { background: #eef0f5; border-color: #aab2c2; color: #111827; }
-body.light .chip:hover, body.light button:where(:not(.w, .linklike, .pick)):hover { border-color: #a86f00; color: #7a5200; }
-body.light .claim, body.light .chain, body.light .q, body.light .qcard { color: #000000; }
-body.light button:where(:not(.w, .linklike, .pick)), body.light #tools button { background: #eef0f5; border-color: #8a93a8; color: #111827; }
-body.light button.acc { border-color: #1b7a45; } body.light button.rej { border-color: #c62828; }
-body.light .a { color: #1b7a45; } body.light .r { color: #b71c1c; } body.light .e { color: #7a5200; }
-body.light .muted { color: #3f4757; }
-body.light .muted a, body.light a.more, body.light .linklike { color: #1f4fd1; }
-body.light :focus-visible { outline-color: #1f4fd1; }
-body.light .def, body.light .box, body.light .model, body.light .toks { background: #eceff4; color: #111827; }
-body.light .def b, body.light .box b { color: #1f3a9e; }
-body.light .alert { background: #fdecec; border-color: #c62828; }
-body.light .alert.soft { background: #fff7e0; border-color: #a86f00; }
-body.light .name { color: #6b4700; }
-body.light .atom { color: #22336e; }
-body.light .w { border-bottom-color: #1f4fd1; }
-body.light .w:hover, body.light .w.open { color: #1f3a9e; }
-body.light .tag { color: #6b4700; border-color: #a86f00; }
-body.light textarea.link, body.light textarea.text, body.light input.search, body.light select { background: #ffffff; color: #111827; border-color: #8a93a8; }
-body.light .pick:hover { background: #e3e9ff; color: #111827; }
-body.light .rest { background: #e3e6ec; }
-body.light details.fold .tb { color: #2a3140; }
-body.light .tok.atom { background: #dfe6ff; color: #1c2a66; }
-body.light .tally { background: #d9dde5; }
+/* Light theme "Parchment" (body.light): the default when the system is light, chosen in the View menu,
+   always on in projector mode (input.js showTheme). Text 4.5:1 or more on #f4ecdc and the panel. */
+body.light { background: #f4ecdc; color: #2b2620; }
+body.light #panel { background: #efe6d3; border-left-color: #cdbf9f; }
+body.light #hint { color: #5e5446; }
+body.light .k { color: #4f4538; }
+body.light .chip { background: #ebe1cb; border-color: #b5a582; color: #2b2620; }
+body.light .chip:hover, body.light button:where(:not(.w, .linklike, .pick)):hover { border-color: #9a5b2a; color: #7a4520; }
+body.light .claim, body.light .chain, body.light .q, body.light .qcard { color: #1e1a15; }
+body.light button:where(:not(.w, .linklike, .pick)), body.light #tools button { background: #ebe1cb; border-color: #9c8b6c; color: #2b2620; }
+body.light button.acc { border-color: #3d6b2a; } body.light button.rej { border-color: #a33a2a; }
+body.light .a { color: #3d6b2a; } body.light .r { color: #9b2c1c; } body.light .e { color: #7a4520; }
+body.light .muted { color: #5e5446; }
+body.light .muted a, body.light a.more, body.light .linklike { color: #245a74; }
+body.light :focus-visible { outline-color: #245a74; }
+body.light .def, body.light .box, body.light .model, body.light .toks { background: #ebe1cb; color: #2b2620; }
+body.light .def b, body.light .box b { color: #1f4a5e; }
+body.light .alert { background: #f4dccf; border-color: #a33a2a; }
+body.light .alert.soft { background: #f1e3c0; border-color: #9a5b2a; }
+body.light .name { color: #7a4520; }
+body.light .atom { color: #24506a; }
+body.light .w { border-bottom-color: #245a74; }
+body.light .w:hover, body.light .w.open { color: #1f4a5e; }
+body.light .tag { color: #7a4520; border-color: #9a5b2a; }
+body.light textarea.link, body.light textarea.text, body.light input.search, body.light select { background: #f4ecdc; color: #2b2620; border-color: #9c8b6c; }
+body.light .pick:hover { background: #e3d8bf; color: #2b2620; }
+body.light .rest { background: #e6dcc4; }
+body.light details.fold .tb { color: #3a3128; }
+body.light .tok.atom { background: #d9e3e2; color: #1f4a5e; }
+body.light .tally { background: #ddd0b4; }
 
 /* Phones: the panel takes the full width and scrolls; the map is a strip at the top. */
 @media (max-width: 700px) {
@@ -239,9 +252,9 @@ table.dense caption { text-align: left; }
 /* Wide screens: the claim column takes most of the comparison table. */
 @media (min-width: 1200px) { table.dense th.claim-col { width: 60%; } }
 label.file { display: block; margin: 6px 0; }
-body.light .badge { color: #3f4757; border-color: #8a93a8; }
-body.light .badge.full { color: #1b7a45; border-color: #1b7a45; }
-body.light table.dense th, body.light table.dense td { border-bottom-color: #c5cad6; }
+body.light .badge { color: #5e5446; border-color: #9c8b6c; }
+body.light .badge.full { color: #3d6b2a; border-color: #3d6b2a; }
+body.light table.dense th, body.light table.dense td { border-bottom-color: #cdbf9f; }
 #hint.covered { visibility: hidden; }
 @media (max-height: 560px) { #hint { display: none; } }
 
@@ -271,7 +284,7 @@ details.short[open] > summary { display: list-item; }
 .pos-name, .pos-plain, .pos-gives { display: block; }
 .pos-name { font-weight: 600; }
 .pos-big .pos-name, .pos-big .pos-label { font-size: 19px; color: #f0d68a; font-weight: 600; }
-body.light .pos-big .pos-name, body.light .pos-big .pos-label { color: #6b4700; }
+body.light .pos-big .pos-name, body.light .pos-big .pos-label { color: #7a4520; }
 .pos-label.variant { font-weight: 400; }
 /* Round 14: neutral bound box, room above the claim counter, variant folds, held-back changes. */
 .def.bound { border: 1px solid #2c3345; }
@@ -294,16 +307,16 @@ table.dense td.answer { white-space: nowrap; }
   table.dense td.answer::before { content: attr(data-who) ": "; }
   table.dense td.answer + td.answer::before { content: " · " attr(data-who) ": "; }
 }
-body.light table.dense tr { border-bottom-color: #c5cad6; }
+body.light table.dense tr { border-bottom-color: #cdbf9f; }
 .compare-legend .key { white-space: nowrap; margin-right: 10px; }
 /* Open contradictions (view.js contradictionBadge), the landing of each debate, the nearest named position. */
 .badge.clash { color: #e57373; border-color: #a55a5a; }
 h1 .badge { text-transform: none; letter-spacing: normal; font-weight: 400; vertical-align: middle; }
-body.light .badge.clash { color: #a12a2a; border-color: #a12a2a; }
+body.light .badge.clash { color: #8e1b2f; border-color: #8e1b2f; }
 .stand .landing, .def .landing { margin-top: 2px; }
 .nearest-named { font-size: 19px; color: #f0d68a; margin-bottom: 2px; }
 .nearest-named .muted { font-weight: 400; font-size: 13px; }
-body.light .nearest-named { color: #7a5200; }
+body.light .nearest-named { color: #7a4520; }
 ul.pressure-list { margin: 2px 0; padding-left: 20px; }
 button.secondary { font-size: 12.5px; padding: 4px 10px; border-color: #252b3a; color: #aeb4c0; }
 .share-row { align-items: center; margin: 4px 0; }
@@ -316,7 +329,7 @@ body.nomap #panel, body.projector #panel { padding-inline: max(20px, calc((100% 
   background: #161a24; border: 1px solid #3a4258; color: #e6e8ee; font-size: 12.5px; line-height: 1.35; }
 #maptip[hidden] { display: none; }
 #maptip b { display: block; margin-bottom: 2px; }
-body.light #maptip { background: #ffffff; border-color: #8a93a8; color: #111827; }
+body.light #maptip { background: #f4ecdc; border-color: #9c8b6c; color: #2b2620; }
 /* The Continue row's state ("Done: <position>") wraps as one piece, so no gap opens in it. */
 .row.continue .state { display: inline-block; }
 /* The comparison's headline, and its mechanics in a closed fold. */
@@ -329,7 +342,21 @@ details.worked-out { margin: 10px 0; }
 }
 /* If-claim part answers (panel.js partsBlock). */
 .if-parts { margin: 4px 0; }
+.contest { margin: 6px 0; }
+.contest-box { margin: 6px 0 0 12px; }
+.contest-box[hidden] { display: none; }
+.contest .reading-list { display: grid; gap: 4px; justify-items: start; margin: 4px 0; }
+.contest .reading-list .pick { text-align: left; }
+.contest .landing { margin: 6px 0; }
 .if-parts .parts { margin: 6px 0 0 12px; display: grid; gap: 4px; justify-items: start; }
 .if-parts .parts[hidden] { display: none; }
 .if-parts button.part { text-align: left; }
-.if-hint { margin: 2px 0 6px; }
+.if-hint, .link-note { margin: 2px 0 6px; }
+/* Sharing (thread.js): the map tooltip takes the pointer for its Send button; the thread's tables scroll sideways. */
+#maptip { pointer-events: auto; }
+#maptip .btns { display: flex; flex-wrap: wrap; margin: 4px 0 0; }
+#maptip .send-note { display: block; }
+.thread-head { margin: 6px 0 8px; }
+.thread-wrap { overflow-x: auto; }
+table.thread-table td.answer { white-space: nowrap; }
+.send-note input.send-field { width: 100%; }
