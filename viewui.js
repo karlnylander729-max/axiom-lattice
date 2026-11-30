@@ -1,7 +1,8 @@
 // "My view" panel, the "Add to my view" block of the builder's analysis, and
 // the Calculemus blocks of the comparison (calculemus.js).
 
-let myStatements = loadOwn(concepts);
+// This view's own statements; they load at startup (input.js), after the concepts they may use.
+let myStatements = [];
 
 // The optional name of this view (shown in comparisons and class mode), at most NAME_MAX characters.
 const NAME_MAX = 30;
@@ -73,7 +74,7 @@ function conflictRow(k) {
   if (k.credal) return credalRow(k, k.parts.map(x => `· ${esc(x.text)} <span class="muted">${partStance(x)}</span>`).join('<br>'));
   const verdict = k.coherent ? LOWER_NOTE
     : 'The degrees of belief do not fit either: they say each is very likely, yet they cannot all be true.';
-  return `<div class="alert"><b>Open contradiction.</b> ${esc(contradictionItem(k))}
+  return `<div class="alert"><b>Open contradiction.</b> ${esc(contradictionItem(k))}${clashWhyFold(partPremises(k))}
     <div class="muted">${verdict}</div><details><summary class="muted">Why</summary><div class="muted">The chances that each
     part is wrong add up to ${k.doubts}%. Coherence needs at least 100%. A contradiction stays one at any degree of belief.</div></details></div>`;
 }
@@ -104,7 +105,7 @@ function coherenceRows(coh) {
 // act: each answer of this browser's view gets a button to give it up (app.settle). '' for none.
 function contradictionBlock(list, name, act = false) {
   if (!list.length) return '';
-  const item = k => `<li>${esc(contradictionItem(k))}${act ? giveUpButtons(k) : ''}</li>`;
+  const item = k => `<li>${esc(contradictionItem(k))}${clashWhyFold(partPremises(k))}${act ? giveUpButtons(k) : ''}</li>`;
   return `<div class="alert contradiction"><b>${esc(contradictionHead(name, list.length))}</b>
     <ul class="clash-list">${list.map(item).join('')}</ul>${act ? `<div class="muted">${LOWER_NOTE}</div>` : ''}</div>`;
 }
@@ -272,6 +273,8 @@ Object.assign(app, {
   setViewName(text) {
     myViewName = cleanText(text, NAME_MAX);
     localStorage.atlasViewName = myViewName;
+    const own = document.getElementById('ownLabel');
+    if (own) own.textContent = ownLabelText();  // round 34: the label line follows the name
     forgetUndo();
   },
 

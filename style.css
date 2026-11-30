@@ -167,6 +167,16 @@ body.projector #panel { zoom: 1.4; }
 /* Light theme "Parchment" (body.light): the default when the system is light, chosen in the View menu,
    always on in projector mode (input.js showTheme). Text 4.5:1 or more on #f4ecdc and the panel. */
 body.light { background: #f4ecdc; color: #2b2620; }
+/* Before the scripts run (round 33), the page takes the OS theme's colours, so a light phone sees no
+   dark → Parchment flip; applyTheme then sets .light or .dark. #loading: the line shown meanwhile. */
+@media (prefers-color-scheme: light) {
+  body:not(.dark) { background: #f4ecdc; color: #2b2620; }
+  body:not(.dark) #panel { background: #efe6d3; border-left-color: #cdbf9f; }
+  /* Round 34: the tool buttons too (index.html now sets the theme class before the first paint). */
+  body:not(.dark) #tools button { background: #ebe1cb; border-color: #9c8b6c; color: #2b2620; }
+  body:not(.dark) #themeChoice { background: #ebe1cb; }
+}
+#loading { margin: 0; font-size: 15px; }
 body.light #panel { background: #efe6d3; border-left-color: #cdbf9f; }
 body.light #hint { color: #5e5446; }
 body.light .k { color: #4f4538; }
@@ -235,7 +245,7 @@ pre.brief { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
 .row.continue { align-items: center; justify-content: space-between; }
 .row.continue button, .row.compared button { padding: 2px 10px; white-space: nowrap; min-width: 4.5em; flex: none; }
 .badge { white-space: nowrap; display: inline-block; }
-.qcard .via { display: block; }
+.qcard .via { display: inline; margin-left: 4px; }  /* round 37: on the line of the count */
 .pos-version { display: block; }
 details.versions > summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 details.versions[open] > summary { white-space: normal; }
@@ -294,18 +304,21 @@ details.variant-more > summary { display: inline; }
 details.variant-more[open] > summary { display: list-item; }
 details.variant-more .pos-gives { display: block; }
 .closest .muted { font-weight: 400; font-size: 13px; }
-/* A claim mentioned again on a page: its short handle, a button that shows the full text. */
-button.mention { font-size: inherit; color: inherit; border-bottom: 1px dotted currentColor; text-align: left; }
-body.light button.mention { color: inherit; }
+/* A claim mentioned again on a page: its short handle, a span with role=button that shows the full
+   text (round 38: a button is one box and broke the line; a span wraps with the sentence). */
+.mention { cursor: pointer; border-bottom: 1px dotted currentColor; }
+/* Why these cannot all hold: numbered steps, the numbers on the first line of each step. */
+ol.clash-steps { margin: 6px 0; padding-left: 24px; }
+ol.clash-steps li { margin: 4px 0; padding-left: 2px; }
 /* Comparison: answers never break inside a word; below 480px each row stacks (compare.js denseTable). */
 table.dense td.answer { white-space: nowrap; }
 @media (max-width: 480px) {
   table.dense thead { display: none; }
-  table.dense tr { display: block; padding: 4px 0; border-bottom: 1px solid #252b3a; }
+  /* Round 32: the cells of a row wrap as whole items with a gap; no separator can start a line. */
+  table.dense tr { display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 2px; padding: 4px 0; border-bottom: 1px solid #252b3a; }
   table.dense th[scope="row"], table.dense td { display: inline; border: 0; padding: 0; }
-  table.dense th[scope="row"] { display: block; }
+  table.dense th[scope="row"] { display: block; flex-basis: 100%; }
   table.dense td.answer::before { content: attr(data-who) ": "; }
-  table.dense td.answer + td.answer::before { content: " · " attr(data-who) ": "; }
 }
 body.light table.dense tr { border-bottom-color: #cdbf9f; }
 .compare-legend .key { white-space: nowrap; margin-right: 10px; }
@@ -345,8 +358,14 @@ details.worked-out { margin: 10px 0; }
 .contest { margin: 6px 0; }
 .contest-box { margin: 6px 0 0 12px; }
 .contest-box[hidden] { display: none; }
-.contest .reading-list { display: grid; gap: 4px; justify-items: start; margin: 4px 0; }
-.contest .reading-list .pick { text-align: left; }
+/* The definitions are choice rows (round 33: they read as plain text): a border and 44px to tap. */
+.contest .reading-list { display: grid; gap: 6px; margin: 6px 0; }
+.contest .reading-list .pick { text-align: left; min-height: 44px; padding: 8px 12px; border: 1px solid #2c3345; border-radius: 6px; background: #161a24; }
+.contest .reading-list .pick:hover { border-color: #f0d68a; }
+.contest .reading-list .pick[aria-pressed="true"] { border: 2px solid #f0d68a; padding: 7px 11px; }
+.contest .reading-list .pick.own { font-weight: 600; }
+body.light .contest .reading-list .pick { border-color: #9c8b6c; background: #ebe1cb; }
+body.light .contest .reading-list .pick:hover, body.light .contest .reading-list .pick[aria-pressed="true"] { border-color: #9a5b2a; }
 .contest .landing { margin: 6px 0; }
 .if-parts .parts { margin: 6px 0 0 12px; display: grid; gap: 4px; justify-items: start; }
 .if-parts .parts[hidden] { display: none; }
@@ -360,3 +379,80 @@ details.worked-out { margin: 10px 0; }
 .thread-wrap { overflow-x: auto; }
 table.thread-table td.answer { white-space: nowrap; }
 .send-note input.send-field { width: 100%; }
+/* Thread payoff (round 31): accept and reject cells in the colour of their column (this view: the map's
+   own colour; the others: the friend colour). Accepts: a tint; rejects: a paler tint and an inset line.
+   The words stay, so colour is not the only cue. */
+table.thread-table td.me.acc { background: rgba(240, 214, 138, .3); }
+table.thread-table td.me.rej { background: rgba(240, 214, 138, .08); box-shadow: inset 0 0 0 1.5px rgba(240, 214, 138, .6); }
+table.thread-table td.friend.acc { background: rgba(122, 156, 255, .3); }
+table.thread-table td.friend.rej { background: rgba(122, 156, 255, .08); box-shadow: inset 0 0 0 1.5px rgba(122, 156, 255, .6); }
+body.light table.thread-table td.me.acc { background: rgba(154, 91, 42, .25); }
+body.light table.thread-table td.me.rej { background: rgba(154, 91, 42, .06); box-shadow: inset 0 0 0 1.5px rgba(154, 91, 42, .6); }
+body.light table.thread-table td.friend.acc { background: rgba(46, 111, 142, .22); }
+body.light table.thread-table td.friend.rej { background: rgba(46, 111, 142, .06); box-shadow: inset 0 0 0 1.5px rgba(46, 111, 142, .6); }
+.agree-most { margin: 6px 0; }
+/* Round 32: what is new in a thread since the last visit; the label others see without a name. */
+.new-since { margin: 4px 0; font-weight: 600; }
+.badge.new { color: #f0d68a; border-color: #b59b52; }
+body.light .badge.new { color: #7a4520; border-color: #9a5b2a; }
+.own-label { margin: 2px 0 6px; }
+.thread-lands { margin: 6px 0 10px; }
+/* The zoom buttons of the map (input.js), in the tools bar; hidden with the map. */
+body.nomap #zoomBtns, body.projector #zoomBtns { display: none; }
+#zoomBtns { display: inline-flex; gap: 6px; }
+#zoomBtns button { min-width: 32px; font-weight: 600; }
+/* Round 34: thread tables that do not fit their box (thread.js fitThreadTables) take the card layout of
+   phones; one that still does not fit fades at its right edge as a scroll cue. */
+.thread-wrap.cards table.dense thead { display: none; }
+.thread-wrap.cards table.dense tr { display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 2px; padding: 4px 0; border-bottom: 1px solid #252b3a; }
+.thread-wrap.cards table.dense th[scope="row"], .thread-wrap.cards table.dense td { display: inline; border: 0; padding: 0; }
+.thread-wrap.cards table.dense th[scope="row"] { display: block; flex-basis: 100%; }
+.thread-wrap.cards table.dense td.answer::before { content: attr(data-who) ": "; }
+.thread-wrap.scrolls { mask-image: linear-gradient(to right, #000 85%, transparent); }
+/* Round 35: in the card layout (phones, .cards) the tinted answer cells keep 2px 4px of padding, so the
+   tint does not touch the words. */
+.thread-wrap.cards table.thread-table td:is(.acc, .rej) { padding: 2px 4px; border-radius: 4px; }
+@media (max-width: 480px) { table.thread-table td:is(.acc, .rej) { padding: 2px 4px; border-radius: 4px; } }
+/* Round 34: how the views split on a claim, at the start of its row; a chosen reading. */
+.split-count { display: inline-block; font-size: 11.5px; font-weight: 600; margin-right: 4px; white-space: nowrap; }
+.contest-now, .reading-note, .reading-diff { overflow-wrap: anywhere; }
+/* The party (party.js): the Party button and the overlay legend in the tools bar; the sheet (a dialog,
+   from the bottom on phones); the difference view. */
+#partyBtn[hidden], #overlayLegend[hidden] { display: none; }
+#overlayLegend { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 4px 2px 8px; border-radius: 6px;
+  background: rgba(22, 26, 36, .9); border: 1px solid #2c3345; }
+#overlayLegend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-left: 4px; }
+#overlayLegend .sw.friend { background: none; border: 2px solid #7a9cff; margin: 0 4px 0 0; vertical-align: -1px; }
+body.light #overlayLegend .sw.friend { border-color: #2e6f8e; }
+#overlayLegend .ov-x { display: none; }
+/* Phones (round 38: the legend took a second row of the tools): the short form «○ «Ben» ■ agree ■
+   split ✕», floating at the bottom of the map strip (the strip starts under the tools, 28vh tall). */
+@media (max-width: 700px) {
+  #tools { position: relative; top: 0; left: 0; }
+  #overlayLegend { position: absolute; left: 8px; top: calc(100% + 28vh - 6px); transform: translateY(-100%); z-index: 2; }
+  #overlayLegend .ov-word { display: none; }
+  #overlayLegend .ov-x { display: inline; }
+}
+.sw.agree { background: #5fb3a1; } .sw.split { background: #e0587a; }
+body.light .sw.agree { background: #4f8a6e; } body.light .sw.split { background: #8e1b2f; }
+body.light #overlayLegend { background: #ebe1cb; border-color: #9c8b6c; color: #2b2620; }
+body.nomap #overlayLegend, body.projector #overlayLegend { display: none; }
+dialog.sheet { width: min(460px, calc(100% - 24px)); max-height: 85vh; overflow-y: auto; padding: 16px 18px; border-radius: 10px;
+  background: #0e1118; color: #d9dce2; border: 1px solid #2c3345; }
+dialog.sheet::backdrop { background: rgba(0, 0, 0, .45); }
+body.light dialog.sheet { background: #efe6d3; color: #2b2620; border-color: #9c8b6c; }
+.party-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.party-head h2 { font-size: 18px; }
+ul.party-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+.party-member { padding: 8px 0; border-top: 1px solid #252b3a; }
+body.light .party-member { border-top-color: #cdbf9f; }
+.party-member .btns { margin: 6px 0; }
+.party-member button[aria-pressed="true"] { border: 2px solid #f0d68a; }
+body.light .party-member button[aria-pressed="true"] { border-color: #9a5b2a; }
+.party-row { align-items: center; flex-wrap: wrap; }
+.differ-head { font-size: 19px; margin: 4px 0 6px; }
+.differ-line { margin: 8px 0; }
+@media (max-width: 700px) {
+  dialog.sheet { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 12px 12px 0 0; max-height: 80vh; }
+  .party-member button, .party-close, .party-invite { min-height: 44px; }
+}

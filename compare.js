@@ -203,16 +203,9 @@ function countsLine(calc, deepIdx) {
 // One sentence on screen for the unit the counts use.
 const DIRECT_NOTE = 'A direct disagreement is a claim one view accepts and the other rejects, where no other answer forces either side.';
 
-// A view's place in debate d: its named position, the open positions, or the nearest ones.
-function placeText(r, d) {
-  const s = standing(r, d);
-  if (s.here) return positionHead(s.here);
-  if (s.comp.length) return `consistent with ${positionCount(s.comp)}`;
-  const near = closestPosition(r, d);
-  if (near) return matchText(near).replace(/^./, t => t.toLowerCase());
-  const list = nearestPositions(r, d), names = [...new Set(list.map(x => quoted(positionHead(x.p))))];
-  return `no exact position; closest to ${orText(names)} ${differText(list[0])}`;
-}
+// A view's place in debate d inside a sentence: the one landing sentence (progress.js landingText),
+// first letter in lower case.
+const placeText = (r, d) => landingText(r, d).replace(/^./, t => t.toLowerCase());
 
 // The side of a view in debate d when d groups its named positions into families (export field
 // family; free will only): the family of its position, else the family most of its nearest named

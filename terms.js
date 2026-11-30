@@ -76,23 +76,42 @@ function newHandle(c) {
   const head = full.split(/[:;]/)[0].split(/\s+/).length;
   let n = head <= HEAD_MAX && head < words.length ? head : 6;
   while (n < words.length && (taken(n) || weak(n))) n++;
-  const rest = words.length - n;  // a long claim may leave out its last word only
-  return rest > 1 || (rest === 1 && words.length > 10) ? firstWords(full, n).replace(/[,;:]$/, '') + '…' : full;
+  const rest = words.length - n, cut = firstWords(full, n).replace(/[,;:]$/, '');  // a long claim may leave out its last word only
+  const cuts = rest > 1 || (rest === 1 && words.length > 10);
+  return cuts && full.length - cut.length > HANDLE_SLACK ? cut + '…' : full;
 }
 
+// A cut that would save this many characters or fewer keeps the whole claim (round 37).
+const HANDLE_SLACK = 8;
+
 // Claim c quoted in a sentence, as HTML: the full text the first time on the page, then its
-// short handle, a button that shows the full text (also its title).
+// short handle, a button that shows the full text (mentionButton).
 function claimMention(c) {
   const full = claimText(c), seen = mentioned?.has(c);
   mentioned?.add(c);
   if (!seen || claimHandle(c) === full) return prose(quoted(full));
-  return `<button type="button" class="linklike mention" title="${esc(full)}" data-full="${esc(quoted(full))}"
-    aria-label="${esc(full)}" onclick="showMention(this)">${esc(quoted(claimHandle(c)))}</button>`;
+  return mentionButton(c);
 }
 
-// A short handle clicked: the full text in its place.
+// Claim c's short handle in quotes as a button (tappable, also on touch screens); a click, Enter or
+// Space shows the full text, also its title and its name for screen readers. A span with
+// role=button (round 38): a button element is one box and cannot wrap inside a sentence.
+const mentionButton = c => `<span role="button" tabindex="0" class="mention" title="${esc(claimText(c))}" data-full="${esc(quoted(claimText(c)))}"
+    aria-label="${esc(claimText(c))}" onclick="showMention(this)" onkeydown="mentionKey(event)">${esc(quoted(claimHandle(c)))}</span>`;
+
+// Enter or Space on a mention: as a click.
+function mentionKey(e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  showMention(e.currentTarget);
+}
+
+// A short handle clicked: the full text in its place, as plain text that flows with the sentence
+// (a button is one box, round 37: line breaks around it). The focus goes to the text.
 function showMention(button) {
-  button.textContent = button.dataset.full;
+  const text = Object.assign(document.createElement('span'), { className: 'mention-full', tabIndex: -1, textContent: button.dataset.full });
+  button.replaceWith(text);
+  text.focus();
 }
 
 // The claims as quoted mentions: "«A», «B» and «C»" (claimMention).
@@ -165,6 +184,14 @@ function positionPicks(q, n = 5) {
   const fresh = x => !seen.has(x.p.name) && (per[x.d.id] = (per[x.d.id] || 0) + 1) <= 2 && seen.add(x.p.name);
   return hits.sort((a, b) => named(a) - named(b)).filter(fresh).slice(0, n)
     .map(({ d, p }) => `<button type="button" class="pick" onclick="app.openOverview('${d.id}')">${esc(p.name)}<span class="muted"> · position in ${esc(d.title)}</span></button>`);
+}
+
+// A base notion [arity, template, …] as a search hit, without raw variables (round 37: "x is
+// personal"): "being personal", "having a body"; else its words with «…» for the slots ("… accepts …").
+function notionHitText([n, template]) {
+  const one = n === 1 && template.match(/^\{0\} (is|has) (.+)$/);
+  if (one) return `${one[1] === 'is' ? 'being' : 'having'} ${one[2]}`;
+  return fillTemplate(template, Array(n).fill('…'));
 }
 
 Object.assign(app, {

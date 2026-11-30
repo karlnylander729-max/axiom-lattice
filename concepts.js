@@ -241,13 +241,23 @@ function decodeConcepts(code) {
   try { return Concepts.unpack(fromB64url(code)); } catch (e) { return new Concepts(); }
 }
 
-function loadConcepts() {
-  try { return Concepts.unpack(JSON.parse(localStorage.atlasConcepts || '{}')); } catch (e) { return new Concepts(); }
+// This view's concepts. The saved ones load at startup (input.js), after every script: a reading
+// (a postulate with a slot) needs FOL_TEXT, DEPTH and slotOk, declared further down this file.
+// Loaded here, it threw, and the view lost its readings on every reload (round 33).
+let concepts = new Concepts(), conceptsLoaded = false;
+
+// Loads the saved concepts. When that fails, saveConcepts keeps the stored copy as it is.
+function loadSavedConcepts() {
+  try {
+    concepts = Concepts.unpack(JSON.parse(localStorage.atlasConcepts || '{}'));
+    conceptsLoaded = true;
+  } catch (e) { concepts = new Concepts(); }
 }
 
-function saveConcepts(c) { localStorage.atlasConcepts = JSON.stringify(c.pack()); }
-
-let concepts = loadConcepts();
+// Saves concepts c; never before a successful load (the stored copy would be lost).
+function saveConcepts(c) {
+  if (conceptsLoaded) localStorage.atlasConcepts = JSON.stringify(c.pack());
+}
 
 // ---- Quantifier scope ----
 // A quantifier directly followed by "(" binds up to the matching ")". Without

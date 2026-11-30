@@ -3,22 +3,31 @@
 // A reading is a postulate of this view (My postulates, concepts.js), for example
 //   every x (x is free if and only if x fits «free will» as «leeway»).
 // So it is saved with the view, every analysis and comparison uses it, and «Share this view»
-// links carry it (&concepts=). «Send» links of a debate carry answers only.
+// links carry it (&concepts=). «Send» links of a debate carry the readings of the debate's words
+// as a short code per person (round 34; own definitions stay home).
 // The control then checks which claims of the debate now follow or fail from this view's
 // answers with the reading (prover.js prove), and where the view then lands.
 
 // The words, each with the contested concepts that define it. A base notion (pred) is read for
 // every x. «source freedom» (atom S) has no definition of its own (it is the contested notion
-// itself), so its reading is said of «we». forms: the word as the texts write it.
+// itself), so its reading is said of «we». forms: the word as the texts write it. debates (optional):
+// the only debates where the word's contested sense is at issue (round 32). «person»: personal
+// identity, survival and persistence; elsewhere «people» just means humans («most people can live
+// healthy lives without eating meat»); abortion's atoms state personhood without the predicate.
+// «physical»: the debates about mental states (not quantum states or physical objects in idealism).
+// «true»: the debates about truth, bivalence and truthmakers (not «a true theory», «true belief»).
 const CONTESTED_WORDS = [
   { word: 'free', pred: 'free', concepts: ['free will'], forms: /\bfree(ly|dom)?\b/i },
   { word: 'source freedom', atom: 'S', concepts: ['free will'], forms: /\bsource freedom\b/i },
-  { word: 'person', pred: 'person', concepts: ['person', 'person (bearer of a right to life)'], forms: /\b(persons?|people)\b/i },
+  { word: 'person', pred: 'person', concepts: ['person', 'person (bearer of a right to life)'], forms: /\b(persons?|people)\b/i,
+    debates: ['identity', 'survival', 'persistence'] },
   { word: 'woman', pred: 'woman', concepts: ['woman'], forms: /\bwom[ae]n\b/i },
   { word: 'man', pred: 'man', concepts: ['man'], forms: /\bm[ae]n\b/i },
-  { word: 'physical', pred: 'physical', concepts: ['physical'], forms: /\bphysical(ly)?\b/i },
+  { word: 'physical', pred: 'physical', concepts: ['physical'], forms: /\bphysical(ly)?\b/i,
+    debates: ['mind', 'identity', 'machine_minds', 'hard_problem', 'interlevel'] },
   { word: 'conscious', pred: 'conscious', concepts: ['conscious being'], forms: /\b(un)?conscious(ly|ness)?\b/i },
-  { word: 'true', pred: 'true', concepts: ['truth'], forms: /\b(true|truths?)\b/i },
+  { word: 'true', pred: 'true', concepts: ['truth'], forms: /\b(true|truths?)\b/i,
+    debates: ['time_fatalism', 'mathematics', 'vagueness', 'truth', 'lucas_penrose', 'molinism', 'truth_theories', 'logic', 'foundations'] },
 ];
 
 const CONTEST_MS = 250;        // per search
@@ -29,10 +38,12 @@ const CONTEST_CAP_MS = 15000;  // per check
 const usesWord = (a, w) => w.forms.test(ATLAS.atoms[a]) &&
   (w.atom ? a === w.atom : !!atomDefinition(a) && folSymbols(atomDefinition(a)).includes(w.pred));
 
-// The words of claim c with competing definitions: indices into CONTESTED_WORDS.
+// The words of claim c with competing definitions: indices into CONTESTED_WORDS. A word with a
+// debates list counts only in those debates (the claim's home).
 function contestedWords(c) {
-  const atoms = atomsIn(parse(ATLAS.claims[c].formula));
-  return CONTESTED_WORDS.map((w, k) => k).filter(k => atoms.some(a => usesWord(a, CONTESTED_WORDS[k])));
+  const atoms = atomsIn(parse(ATLAS.claims[c].formula)), home = ATLAS.claims[c].home;
+  const atIssue = w => !w.debates || w.debates.includes(home);
+  return CONTESTED_WORDS.map((w, k) => k).filter(k => atIssue(CONTESTED_WORDS[k]) && atoms.some(a => usesWord(a, CONTESTED_WORDS[k])));
 }
 
 // ---- Readings as postulates ----
@@ -65,7 +76,16 @@ function refLabel(ref) {
 }
 
 // «free» read as «leeway»; an own definition: «free» read by this view's own definition.
-const readingPhrase = (w, ref) => `${quoted(w.word)} read ${ref.def !== undefined ? "by this view's own definition" : 'as ' + quoted(refLabel(ref).name)}`;
+const readingPhrase = (w, ref) => `${quoted(w.word)} read ${readsAs(ref)}`;
+
+// "as «leeway»", or "by this view's own definition".
+const readsAs = ref => ref.def !== undefined ? "by this view's own definition" : 'as ' + quoted(refLabel(ref).name);
+
+// The reading of word w in this view (a ref), or null.
+function viewReading(w) {
+  const post = readingPost(concepts, w);
+  return post ? readingRef(w, post.tokens) : null;
+}
 
 // The view's concepts with word w read by ref (null: no reading); {c} or {error}.
 function withReading(w, ref) {
@@ -93,13 +113,13 @@ function provesFrom(route, d, c, t) {
   return !!prove([...answerPremises(route, d, c), ...mine], folLift(t), CONTEST_MS).proof;
 }
 
-// 'follows', 'fails' or null: claim c of d from the other answers. An answered claim is
-// checked only against its answer.
+// 'follows', 'fails' or null: claim c of d from the other answers. An answered claim is checked
+// against its answer first, then on its own side (an accepted claim that now follows is listed too).
 function claimVerdict(route, d, c) {
-  const tree = route.trees[c], p = route.decided(c) ? route.p[c] : 0.5;
-  if (p <= 0.5 && provesFrom(route, d, c, tree)) return 'follows';
-  if (p >= 0.5 && provesFrom(route, d, c, notTree(tree))) return 'fails';
-  return null;
+  const tree = route.trees[c], p = route.decided(c) ? route.p[c] : 0.5, follows = () => provesFrom(route, d, c, tree);
+  if (p <= 0.5 && follows()) return 'follows';
+  if (provesFrom(route, d, c, notTree(tree))) return 'fails';
+  return p > 0.5 && follows() ? 'follows' : null;
 }
 
 // The claims of d whose verdict differs with the reading (concepts now) and without it
@@ -127,10 +147,12 @@ function readingLanding(route, d, phrase, out) {
   return `With ${phrase}, the landing position of this debate stays the same.`;
 }
 
-// The lines of a result: the landing, then each claim that now follows or fails.
+// The lines of a result: the landing, then each claim that now follows or fails: against this view's
+// answer, or on its side ("now follows from other answers (already accepted)").
 function resultLines(route, d, phrase, out) {
-  const against = (c, kind) => route.decided(c) && route.p[c] !== 0.5 && (kind === 'follows') !== (route.p[c] > 0.5) ? ", against this view's answer" : '';
-  const line = (c, kind) => `<div class="def">${esc(quoted(claimShort(c)))} now ${kind}${against(c, kind)}.</div>`;
+  const answered = c => route.decided(c) && route.p[c] !== 0.5, agrees = (c, kind) => (kind === 'follows') === (route.p[c] > 0.5);
+  const tail = (c, kind) => !answered(c) ? '' : agrees(c, kind) ? ` from other answers (already ${kind === 'follows' ? 'accepted' : 'rejected'})` : ", against this view's answer";
+  const line = (c, kind) => `<div class="def">${esc(quoted(claimShort(c)))} now ${kind}${tail(c, kind)}.</div>`;
   const lines = [...out.follows.map(c => line(c, 'follows')), ...out.fails.map(c => line(c, 'fails'))].join('');
   const cut = out.checked < d.claims.length ? `<div class="muted">Stopped at the time limit: ${out.checked} of ${d.claims.length} claims checked.</div>` : '';
   return `<div class="landing"><b>${esc(readingLanding(route, d, phrase, out))}</b></div>
@@ -169,31 +191,112 @@ function contestResultHTML(route, d, k) {
   if (!post) return '';
   const out = CONTEST_RESULTS.get(contestKey(route, d)), phrase = readingPhrase(w, readingRef(w, post.tokens));
   if (out) return resultLines(route, d, phrase, out);
-  return `<div class="muted">This view reads ${esc(phrase)}.</div><div class="btns"><button type="button" onclick="app.checkReading()">Show what changes</button></div>`;
+  return `<div class="muted">${esc(readsLine(w, readingRef(w, post.tokens)))}</div><div class="btns"><button type="button" onclick="app.checkReading()">Show what changes</button></div>`;
 }
 
-// «Disagree with a word?» under claim c of debate d (answers in route); '' when no word of c has competing definitions.
+// "This view reads «source freedom» as «agent causation»." (round 34: not "reads … read as").
+const readsLine = (w, ref) => `This view reads ${quoted(w.word)} ${readsAs(ref)}.`;
+
+// After the closed control: " — reading: «source freedom» as «agent causation»" for the words of
+// claim c (indices ks) this view reads (round 34: a chosen reading was invisible); '' without one.
+function readingNow(ks) {
+  const said = ks.map(k => [CONTESTED_WORDS[k], viewReading(CONTESTED_WORDS[k])]).filter(([, ref]) => ref)
+    .map(([w, ref]) => `${quoted(w.word)} ${ref.def !== undefined ? 'by its own definition' : 'as ' + quoted(refLabel(ref).name)}`);
+  return said.length ? `<span class="muted contest-now"> — reading: ${esc(said.join('; '))}</span>` : '';
+}
+
+// The words of debate d with competing definitions (indices into CONTESTED_WORDS).
+const contestedOf = d => [...new Set(d.claims.flatMap(contestedWords))];
+
+// The lines "This view reads «x» as «y»." for the words of debate d (result page).
+function readingNotes(d) {
+  const lines = contestedOf(d).map(k => [CONTESTED_WORDS[k], viewReading(CONTESTED_WORDS[k])]).filter(([, ref]) => ref);
+  return lines.map(([w, ref]) => `<div class="muted reading-note">${esc(readsLine(w, ref))}</div>`).join('');
+}
+
+// ---- Readings in Send links (round 34) ----
+// A code per person: <k>-<n>-<i> per word, joined by '_' (k: the word's index in CONTESTED_WORDS,
+// n: the contested concept's index in CONCEPT_NAMES, i: its definition). Own definitions stay home.
+
+// This view's readings of the words of debate d (or of the words ks) as a code ('' without any).
+function readingCode(d, ks = contestedOf(d)) {
+  const part = k => { const ref = viewReading(CONTESTED_WORDS[k]); return ref?.use ? `${k}-${CONCEPT_NAMES.indexOf(ref.use)}-${ref.i}` : ''; };
+  return ks.map(part).filter(Boolean).join('_');
+}
+
+// The readings of a code: [{k, ref}]; parts that name no word of debate d or no definition of its concepts drop out.
+function codeReadings(d, code) {
+  const words = contestedOf(d), one = ([k, n, i]) => ({ k, ref: { use: CONCEPT_NAMES[n], i } });
+  const ok = ({ k, ref }) => words.includes(k) && CONTESTED_WORDS[k].concepts.includes(ref.use) && !!FOL.concepts[ref.use][ref.i];
+  return code.split('_').filter(x => /^\d+-\d+-\d+$/.test(x)).map(x => one(x.split('-').map(Number))).filter(ok);
+}
+
+// A code with only its valid parts, for debate d.
+const cleanReadings = (d, code) => codeReadings(d, code).map(({ k, ref }) => `${k}-${CONCEPT_NAMES.indexOf(ref.use)}-${ref.i}`).join('_');
+
+// In the thread payoff: where another person reads a word of debate d otherwise than this view.
+// "«Anna» reads «source freedom» as «agent causation»; this view reads it as «leeway»."
+function threadReadings(d, others) {
+  const mine = Object.fromEntries(contestedOf(d).map(k => [k, viewReading(CONTESTED_WORDS[k])]));
+  const as = ref => ref ? readsAs(ref) : null, lines = [];
+  for (const x of others) {
+    const theirs = Object.fromEntries(codeReadings(d, x.rd || '').map(r => [r.k, r.ref]));
+    for (const k of contestedOf(d).filter(k => as(theirs[k]) !== as(mine[k]))) {
+      const w = quoted(CONTESTED_WORDS[k].word), they = theirs[k] ? `reads ${w} ${as(theirs[k])}` : `leaves ${w} undefined`;
+      lines.push(`${quoted(x.name)} ${they}; this view ${mine[k] ? `reads it ${as(mine[k])}` : 'leaves it undefined'}.`);
+    }
+  }
+  return lines.map(t => `<div class="muted reading-diff">${esc(t)}</div>`).join('');
+}
+
+// A claim of debate d that says «leeway freedom» (atom L) has no contested word: L is defined as the
+// leeway reading itself, so no reading of «freedom» can change it (round 34). It points to the first
+// claim of d (in the asking order) where a word of «free will» can be contested, by that word's own
+// label («source freedom» at SOURCE); '' elsewhere.
+function contestPointer(d, c) {
+  const free = x => contestedWords(x).find(k => CONTESTED_WORDS[k].concepts.includes('free will'));
+  const order = claimOrder(d), at = order.find(x => free(x) !== undefined);
+  const says = atomsIn(parse(ATLAS.claims[c].formula)).some(a => /\bleeway freedom\b/i.test(ATLAS.atoms[a]));
+  if (!at || !says || at === c) return '';
+  const n = order.indexOf(at) + 1;
+  return `<div class="muted contest-pointer">The word «${esc(CONTESTED_WORDS[free(at)].word)}» can be contested at <button type="button" class="linklike"
+    onclick="app.contestAt('${d.id}', '${at}')" aria-label="${esc(`Go to claim ${n}: ${claimText(at)}`)}">claim ${n}</button>.</div>`;
+}
+
+// «Disagree with a word?» under claim c of debate d (answers in route); without a word of c that has
+// competing definitions, the pointer to where «freedom» can be contested (or '').
 function contestBlock(route, d, c) {
   const ks = contestedWords(c);
-  if (!ks.length) return '';
+  if (!ks.length) return contestPointer(d, c);
   const open = ui.contest?.c === c, k = open && ks.includes(ui.contest.k) ? ui.contest.k : ks.length === 1 ? ks[0] : null;
   const words = ks.length > 1 ? `<div class="btns wrap">${ks.map(x => `<button type="button" aria-pressed="${x === k}" onclick="app.pickWord(${x})">«${esc(CONTESTED_WORDS[x].word)}»</button>`).join('')}</div>` : '';
   const intro = `${ks.length > 1 ? 'These words have' : `«${esc(CONTESTED_WORDS[ks[0]].word)}» has`} competing definitions in the atlas.
     A definition picked here applies to this view: every analysis and comparison uses it.`;
-  return `<div class="contest" data-d="${d.id}" data-c="${c}"><button type="button" class="contest-open" aria-expanded="${open}" onclick="app.toggleContest(this)" ${about('Disagree with a word?', c)}>Disagree with a word?</button>
+  return `<div class="contest" data-d="${d.id}" data-c="${c}"><button type="button" class="contest-open" aria-expanded="${open}" onclick="app.toggleContest(this)" ${about('Disagree with a word?', c)}>Disagree with a word?</button>${readingNow(ks)}
     <div class="contest-box"${open ? '' : ' hidden'}><div class="muted">${intro}</div>${words}
     ${k === null ? '' : readingList(k)}<div class="contest-result">${k === null ? '' : contestResultHTML(route, d, k)}</div></div></div>`;
 }
 
 Object.assign(app, {
+  // The pointer of contestPointer: claim c of debate id, its control open.
+  contestAt(id, c) {
+    ui.debate = byId[id];
+    ui.contest = { c, k: contestedWords(c)[0] };
+    app.ask(c);
+    panel.querySelector('.contest-open')?.focus();
+  },
+
   // The debate and claim of the control on the page.
   contestPlace() {
     const el = panel.querySelector('.contest');
     return { d: byId[el.dataset.d], c: el.dataset.c };
   },
 
+  // The box is not the button's next sibling once a reading shows (readingNow), so it is found by class.
   toggleContest(button) {
-    toggleNuance(button);
+    const box = button.parentElement.querySelector('.contest-box');
+    box.hidden = !box.hidden;
+    button.setAttribute('aria-expanded', String(!box.hidden));
     const { c } = app.contestPlace(), ks = contestedWords(c);
     ui.contest = button.getAttribute('aria-expanded') === 'true' ? { c, k: ks.length === 1 ? ks[0] : ui.contest?.k } : null;
   },

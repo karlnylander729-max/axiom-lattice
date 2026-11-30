@@ -176,9 +176,9 @@ function defWords(d, arg, html) {
 }
 
 function folUse(f, html) {
-  const [, name, i, term] = f, label = FOL.concepts[name][i][0];
-  if (!html) return `${folTerm(term)} fits «${name}» as «${label}»`;
-  return `${folTerm(term, true)} fits ${teleWord('concept', `${name}|${i}`, `«${esc(name)}» as «${esc(label)}»`, { cls: 'concept' })}`;
+  const [, name, i, term] = f, label = FOL.concepts[name][i][0], fits = folTerm(term) === 'we' ? 'fit' : 'fits';  // "we fit" (round 36)
+  if (!html) return `${folTerm(term)} ${fits} «${name}» as «${label}»`;
+  return `${folTerm(term, true)} ${fits} ${teleWord('concept', `${name}|${i}`, `«${esc(name)}» as «${esc(label)}»`, { cls: 'concept' })}`;
 }
 
 const chainOf = (f, op) => f[0] === op ? [...chainOf(f[1], op), ...chainOf(f[2], op)] : [f];

@@ -12,6 +12,7 @@
 <meta name="twitter:description" content="The boxes are filled before the choice. So taking both does better, whatever they hold. Yet the predictor is reliable, so taking one box has more expected value. Those who take one box also end up richer.">
 <link rel="canonical" href="newcomb.html">
 <link rel="icon" href="data:,">
-<script>location.replace("../index.html" + location.search + (location.hash.length > 1 ? location.hash : "#/debate/newcomb"));</script>
+<script>const q = new URLSearchParams(location.search); q.set("loading", "The predictor's two boxes"); q.set("d", "newcomb");
+location.replace("../index.html?" + q + (location.hash.length > 1 ? location.hash : "#/debate/newcomb"));</script>
 <noscript><meta http-equiv="refresh" content="0; url=../index.html#/debate/newcomb"></noscript>
 </head><body><p><a href="../index.html#/debate/newcomb">When a reliable predictor has already filled two boxes, is it rational to take one box or both?</a></p></body></html>

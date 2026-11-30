@@ -7,12 +7,20 @@
 //   d/<id>.html                                  the bare debate (#/debate/<id>)
 //   d/<id>.html#t=<id>&p=<name>:<code>&p=…       a thread: the answers of up to THREAD_MAX people
 //     to the debate, oldest first. <code>: the route code (crux.js encodeRoute) of the debate's
-//     claims only. A name has no ':' (cleanName); unnamed people show as «Someone».
+//     claims only. A name has no ':' (cleanName). An unnamed person's code ends in !<id>: the
+//     random id of their browser (myThreadId), so they know their own entry in a later link.
+//     Unnamed people show by a fixed label made from that id (unnamedLabel: «Blue otter»), the same
+//     on every phone; entries of links from before the id take the label of their answer code.
+//     A person's readings of contested words (contest.js readingCode) follow as !r<k>-<n>-<i>_…
+//     (round 34); a link without them parses as before.
+//     Each entry ends in !v<version> (round 37): six base-36 digits, the seconds since 2026-01-01 when
+//     the person sent it (threadVersion). A stored entry gives way only to a newer one (newerEntry).
+//     A link cut off in a chat loses its last entry (cutOff); links without versions still parse.
 // Old links (#route=… of Share this view, #debate=…) keep working.
 
 const THREAD_MAX = 12;
 const SENT_NOTE = 'Copied. Paste it into a chat.';
-const SOMEONE = 'Someone';
+const CUT_NOTE = 'This link looks cut off; stored answers kept.';
 
 const cleanName = s => cleanText(String(s ?? '').replace(/:/g, ' '), NAME_MAX);
 const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -27,9 +35,62 @@ function debateCode(r, d) {
   return encodeRoute(r).split('.').filter(e => own.has(e.split(':')[0])).join('.');
 }
 
-// people with x added: x replaces the entry of the same name (the newest answers win); past
-// THREAD_MAX the oldest drop out.
-const addPerson = (people, x) => [...people.filter(p => !sameName(p.name, x.name)), x].slice(-THREAD_MAX);
+// Whether entry p is the same person as the new entry x (round 38: every entry carries the browser
+// id, so an unnamed Send and a later named one are one person): the same browser id, or the same
+// name (any case: one person on two browsers); unnamed entries without an id: identical answers.
+const samePerson = (p, x) => p.id && p.id === x.id || !!(p.name && x.name && sameName(p.name, x.name))
+  || !p.name && !x.name && !(p.id && x.id) && p.code === x.code;
+
+// people with x added: x replaces the entry of the same person (samePerson; the newest answers win)
+// and goes to the end; past THREAD_MAX the oldest drop out.
+const addPerson = (people, x) => [...people.filter(p => !samePerson(p, x)), x].slice(-THREAD_MAX);
+
+// people with x merged in: the newer of x and the same person's entries (newerEntry) takes the place
+// of the first of them (round 38: x can join an unnamed entry and a named one); it keeps the newest
+// name and the browser id. A new person goes to the end (round 33: an older link no longer moves
+// people around). Past THREAD_MAX the oldest drop out.
+function mergePerson(people, x) {
+  const same = people.filter(p => samePerson(p, x));
+  if (!same.length) return [...people, x].slice(-THREAD_MAX);
+  const all = [...same, x], best = same.reduce((a, p) => newerEntry(p, a), x), id = best.id || all.find(p => p.id)?.id;
+  const merged = { ...best, name: newestName(all) || best.name, ...id ? { id } : {} };
+  return people.filter(p => !same.includes(p) || p === same[0]).map(p => p === same[0] ? merged : p);
+}
+
+// The name of the newest named entry of es (versionOf); '' when none has a name.
+const newestName = es => es.filter(p => p.name).sort((a, b) => versionOf(a) - versionOf(b)).pop()?.name || '';
+
+// ---- Versions (round 37: a cut-off or older link replaced 16 stored answers with 3) ----
+
+const VERSION_START = Date.UTC(2026, 0, 1);
+
+// The version of an entry sent now: the seconds since VERSION_START, six base-36 digits.
+const threadVersion = () => Math.max(0, Math.floor((Date.now() - VERSION_START) / 1000)).toString(36).padStart(6, '0');
+
+const versionOf = p => /^[a-z0-9]{6}$/.test(p.v || '') ? parseInt(p.v, 36) : -1;
+const answersOf = p => p.code.split('.').filter(Boolean);
+
+// Whether the answers of a are a strict subset of those of b.
+function strictSubset(a, b) {
+  const own = new Set(answersOf(b)), xs = answersOf(a);
+  return xs.length < own.size && xs.every(e => own.has(e));
+}
+
+// Of stored entry p and incoming entry x of the same person: never fewer answers of the same kind
+// (a strict subset); else the newer version (an entry with a version is newer than one without);
+// on a tie, more answers; then x.
+function newerEntry(p, x) {
+  if (strictSubset(x, p)) return p;
+  if (strictSubset(p, x)) return x;
+  if (versionOf(x) !== versionOf(p)) return versionOf(x) > versionOf(p) ? x : p;
+  return answersOf(p).length > answersOf(x).length ? p : x;
+}
+
+// The random id of this browser in thread links (localStorage.atlasThreadId), made on first use.
+function myThreadId() {
+  if (!/^[a-z0-9]{6}$/.test(localStorage.atlasThreadId || '')) localStorage.atlasThreadId = Math.random().toString(36).slice(2, 8).padEnd(6, '0');
+  return localStorage.atlasThreadId;
+}
 
 // encodeURIComponent, with ':' and '+' left as they are (both are safe in a hash; shorter links).
 const urlPart = s => encodeURIComponent(s).replace(/%3A/g, ':').replace(/%2B/g, '+');
@@ -38,21 +99,64 @@ function urlDecode(s) {
   try { return decodeURIComponent(s); } catch (e) { return ''; }
 }
 
-const threadHash = (id, people) => `#t=${id}` + people.map(p => `&p=${urlPart(p.name)}:${urlPart(p.code)}`).join('');
+// One person's p= value: <name>:<code>[!<id>][!r<readings>][!O<debates>][!v<version>] (thread and
+// party links; !O: the debates an invite's sender opened, party.js).
+const entryPart = p => `${urlPart(p.name)}:${urlPart(p.code)}${p.id ? '!' + p.id : ''}${p.rd ? '!r' + p.rd : ''}${p.O ? '!O' + p.O : ''}${p.v ? '!v' + p.v : ''}`;
 
-// One p=<name>:<code> value (still URL-encoded) as a person of debate d, or null when it holds no answer to d.
-function personOf(d, value) {
-  const i = value.indexOf(':'), code = debateCode(decodeRoute(urlDecode(value.slice(i + 1))), d);
-  return i < 0 || !code ? null : { name: cleanName(urlDecode(value.slice(0, i))), code };
+const threadHash = (id, people) => `#t=${id}` + people.map(p => `&p=${entryPart(p)}`).join('');
+
+// The parts of one p= value (still URL-encoded): {name, raw (the route code), id, rd, O, v}; null without ':'.
+// Readings always hold a '-' (a browser id such as r3abcd is no readings tag).
+function parseEntry(value) {
+  const i = value.indexOf(':'), [raw, ...tags] = urlDecode(value.slice(i + 1)).split('!');
+  if (i < 0) return null;
+  const id = tags.find(t => /^[a-z0-9]{6}$/.test(t)), v = tags.find(t => /^v[a-z0-9]{6}$/.test(t))?.slice(1), O = tags.find(t => t.startsWith('O'))?.slice(1);
+  return { name: cleanName(urlDecode(value.slice(0, i))), raw, id, rd: tags.find(t => /^r\d+-/.test(t))?.slice(1) ?? '', O, v };
 }
 
-// The thread of a link's hash: {debate, people}; null when the hash holds no thread of a known debate.
+// The entry of debate d for the parts e (parseEntry) with route r: r's answers to d's claims, the
+// readings of d's words; null when r holds no answer to d.
+function debateEntry(d, e, r) {
+  const code = debateCode(r, d), rd = cleanReadings(d, e.rd);
+  if (!code) return null;
+  return { name: e.name, code, ...e.id ? { id: e.id } : {}, ...rd ? { rd } : {}, ...e.v ? { v: e.v } : {} };
+}
+
+// One p= value (still URL-encoded) as a person of debate d, or null when it holds no answer to d.
+// Readings that name no word or definition of d drop out.
+function personOf(d, value) {
+  const e = parseEntry(value);
+  return e && debateEntry(d, e, decodeRoute(e.raw));
+}
+
+// Whether the last tag of an entry leaves the entry whole: a browser id, a version or readings (a
+// cut inside a version or readings leaves the answers whole; cleanReadings drops broken parts).
+const wholeTag = t => /^[a-z0-9]{6}$/.test(t) || /^[vrO]/.test(t);
+
+// Whether a route code ends in a whole answer of a known claim ('fw3:' or a part of an id does not).
+const wholeAnswer = code => code.includes('~') || /^(.+):(\d+\+?a?|da?)$/.test(code.split('.').pop()) && code.split('.').pop().split(':')[0] in ATLAS.claims;
+
+// Whether the last p= value of a link (still URL-encoded) was cut off in a chat: no ':', nothing after
+// it or a broken escape; a last answer or tag that is not whole; or no version when other entries of
+// the link have one.
+function cutOff(value, versioned) {
+  const i = value.indexOf(':'), rest = urlDecode(value.slice(i + 1)), [code, ...tags] = rest.split('!');
+  if (i < 0 || !rest) return true;
+  if (tags.length ? !wholeTag(tags[tags.length - 1]) : !wholeAnswer(code)) return true;
+  return versioned && !tags.some(t => t.startsWith('v'));
+}
+
+// The thread of a link's hash: {debate, people, cut}; null when the hash holds no thread of a known
+// debate. cut: the last entry was cut off and is left out (round 37).
 function parseThread(hash) {
   const pairs = hash.replace(/^#/, '').split('&').map(x => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]);
   const d = debateOf(urlDecode(pairs.find(([k]) => k === 't')?.[1] ?? ''));
   if (!d) return null;
-  const people = pairs.filter(([k]) => k === 'p').map(([, v]) => personOf(d, v)).filter(Boolean);
-  return { debate: d.id, people: people.reduce(addPerson, []) };
+  const values = pairs.filter(([k]) => k === 'p').map(([, v]) => v), last = pairs[pairs.length - 1];
+  const versioned = values.slice(0, -1).some(v => /![v][a-z0-9]{6}$/.test(urlDecode(v)));
+  const cut = last[0] === 'p' && cutOff(last[1], versioned);
+  const people = values.slice(0, cut ? -1 : values.length).map(v => personOf(d, v)).filter(Boolean);
+  return { debate: d.id, people: people.reduce(addPerson, []), cut };
 }
 
 // ---- The threads met in this browser (atlasThreads: {debate id: people}) ----
@@ -67,27 +171,102 @@ function loadThreads() {
 const threadPeople = id => (Array.isArray(loadThreads()[id]) ? loadThreads()[id] : [])
   .filter(p => typeof p?.name === 'string' && typeof p.code === 'string');
 
-// Adds the people of thread t to the stored thread of its debate (the link's answers win).
+// Whether entry p is this browser's own: the saved name, or the browser id of an unnamed Send.
+const isMine = p => myViewName && sameName(p.name, myViewName) || p.id && p.id === localStorage.atlasThreadId;
+
+// An entry without its marks: {name, code} and the id and readings when it has them.
+const bareEntry = p => ({ name: p.name, code: p.code, ...p.id ? { id: p.id } : {}, ...p.rd ? { rd: p.rd } : {}, ...p.v ? { v: p.v } : {} });
+
+// Merges the people of thread t into the stored thread of its debate (mergePerson; the newer entry
+// wins, newerEntry; the stored order stays). When the
+// link brings new people or new answers, those entries get isNew (round 32: «new» since the last
+// visit; not on a first visit, not this view's own entry); a link with nothing new keeps the marks.
 function storeThread(t) {
-  const all = loadThreads();
-  all[t.debate] = t.people.reduce(addPerson, threadPeople(t.debate));
+  const all = loadThreads(), before = threadPeople(t.debate), after = t.people.reduce(mergePerson, before);
+  const old = p => before.find(q => samePerson(q, p) && q.code === p.code), fresh = !after.every(old);
+  const isNew = p => fresh ? before.length > 0 && !old(p) && !isMine(p) : !!old(p).isNew;
+  all[t.debate] = after.map(p => isNew(p) ? { ...bareEntry(p), isNew: true } : bareEntry(p));
   localStorage.atlasThreads = JSON.stringify(all);
 }
 
-// The others in debate id's thread: everyone but this view (by its saved name), with their routes.
-const threadOthers = id => threadPeople(id).filter(p => !myViewName || !sameName(p.name, myViewName))
-  .map(p => ({ name: p.name || SOMEONE, route: decodeRoute(p.code) }));
-
-// The link Send gives for debate d: the thread so far plus route r's answers in d (under the saved
-// name); without either, the bare preview page.
-function sendLink(r, d) {
-  const code = debateCode(r, d), people = threadPeople(d.id);
-  const all = code ? addPerson(people, { name: cleanName(myViewName), code }) : people;
-  return stubUrl(d.id) + (all.length ? threadHash(d.id, all) : '');
+// After the comparison of debate id showed the «new» marks once, they go (round 36: they never
+// cleared). The page on screen keeps them until it is drawn again.
+function markThreadSeen(id) {
+  const all = loadThreads();
+  if (!all[id]?.some(p => p.isNew)) return;
+  all[id] = all[id].map(bareEntry);
+  localStorage.atlasThreads = JSON.stringify(all);
 }
 
-// The one Send button of debate d; the note after it says what happened.
-const sendButton = (d, label = 'Send') => `<button class="send" onclick="app.send('${d.id}', this)"
+// ---- Labels of unnamed people (round 32): a colour and an animal, «Blue otter» ----
+// The label comes from the entry's browser id (old links without one: its answer code) by a fixed
+// hash, so it is the same on every phone. No colour that names a skin colour (black, white, brown,
+// yellow, red); no animal used as an insult; no pair with a second meaning (silver fox).
+const LABEL_COLOURS = ['Amber', 'Azure', 'Blue', 'Coral', 'Gold', 'Green', 'Indigo', 'Jade', 'Lilac', 'Mint', 'Olive', 'Orange', 'Plum', 'Ruby', 'Teal', 'Violet'];
+const LABEL_ANIMALS = ['otter', 'fox', 'owl', 'heron', 'hare', 'lynx', 'seal', 'robin', 'wren', 'panda', 'koala', 'falcon', 'finch', 'crane', 'swan', 'puffin',
+  'dolphin', 'gecko', 'bison', 'deer', 'ibex', 'jay', 'llama', 'orca', 'raven', 'stork', 'magpie', 'hedgehog', 'kestrel', 'marten', 'newt', 'beetle'];
+
+// FNV-1a: a fixed 32-bit hash of string s.
+function labelHash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+  return h;
+}
+
+const labelKey = p => p.id || p.code;
+
+// The label of unnamed entry p: «Blue otter».
+function unnamedLabel(p) {
+  const h = labelHash(labelKey(p));
+  return `${LABEL_COLOURS[h % LABEL_COLOURS.length]} ${LABEL_ANIMALS[(h >>> 4) % LABEL_ANIMALS.length]}`;
+}
+
+// The names of entries ps: the name, else the label; two entries with the same label get a short
+// fixed tag from their hash, «Blue otter (k3f)», so a label never stands for two people.
+function entryNames(ps) {
+  const labels = ps.map(p => p.name || unnamedLabel(p));
+  const twin = (l, i) => labels.indexOf(l) !== labels.lastIndexOf(l) && !ps[i].name;
+  return labels.map((l, i) => twin(l, i) ? `${l} (${labelHash(labelKey(ps[i])).toString(36).slice(0, 3)})` : l);
+}
+
+// The label others see for this view when it has no name.
+const myLabel = () => unnamedLabel({ id: myThreadId() });
+
+// The others in debate id's thread: everyone but this view (isMine), with their names (entryNames),
+// routes and whether they are new since the last visit.
+function threadOthers(id) {
+  const others = threadPeople(id).filter(p => !isMine(p)), names = entryNames(others);
+  return others.map((p, i) => ({ name: names[i], route: decodeRoute(p.code), isNew: !!p.isNew, rd: p.rd || '' }));
+}
+
+// "1 new answer since the last visit." for the new entries of others; '' without any.
+function newLine(others) {
+  const n = others.filter(x => x.isNew).length;
+  return n ? `<div class="new-since">${esc(countText(n, 'new answer', 'new answers'))} since the last visit.</div>` : '';
+}
+
+const NEW_BADGE = '<span class="badge new">new</span>';
+
+// The link Send gives for debate d with people (default: sendPeople); without any, the bare preview page.
+const sendLink = (r, d, people = sendPeople(r, d)) => stubUrl(d.id) + (people.length ? threadHash(d.id, people) : '');
+
+// This view's entry for debate d: route r's answers in d under the saved name, with this browser's
+// id (round 38: also with a name), the readings and a version; null without answers in d.
+function myEntry(r, d) {
+  const code = debateCode(r, d), name = cleanName(myViewName), rd = readingCode(d);
+  return code ? { name, code, id: myThreadId(), ...rd ? { rd } : {}, v: threadVersion() } : null;
+}
+
+// The people in the link Send gives for debate d: the thread so far plus this view's entry; this
+// view's older entries (isMine) give way to the new one.
+function sendPeople(r, d) {
+  const me = myEntry(r, d), people = threadPeople(d.id);
+  return me ? addPerson(people.filter(p => !isMine(p)), me) : people;
+}
+
+// The one Send button of debate d; the note after it says what happened. fn: the app action
+// (party.js: sendComparison).
+const sendButton = (d, label = 'Send', fn = 'send') => `<button class="send" onclick="app.${fn}('${d.id}', this)"
   aria-label="${esc(`${label}: ${d.title}`)}">${label}</button><span class="muted send-note"></span>`;
 
 // ---- The landing header and the payoff ----
@@ -95,65 +274,203 @@ const sendButton = (d, label = 'Send') => `<button class="send" onclick="app.sen
 // "«Alice»", "«Alice» and «Ben»", "«Alice», «Ben» and 2 more".
 const peopleText = others => listText(others.map(x => quoted(x.name)), others.length > 3 ? 2 : 3);
 
-// The stance of route r on claim c in a table cell.
-const stanceCell = (r, c, who) => `<td class="answer" data-who="${esc(who)}">${!r.decided(c) ? 'no answer'
-  : r.accepted.has(c) ? 'accepts' : r.rejected.has(c) ? 'rejects' : 'undecided'}</td>`;
+// The stance of route r on claim c: 'accepts', 'rejects', 'undecided' or 'no answer'.
+const stanceWord = (r, c) => !r.decided(c) ? 'no answer' : r.accepted.has(c) ? 'accepts' : r.rejected.has(c) ? 'rejects' : 'undecided';
+
+// The stance in a table cell. An accept or reject cell takes the colour of its column (side 'me':
+// this view, 'friend': the others; style.css); the word stays, so colour is not the only cue.
+function stanceCell(r, c, who, side) {
+  const word = stanceWord(r, c), cls = word === 'accepts' ? ` ${side} acc` : word === 'rejects' ? ` ${side} rej` : '';
+  return `<td class="answer${cls}" data-who="${esc(who)}">${word}</td>`;
+}
 
 // The claims of d that the views split on: some accept, some reject.
 function splitClaims(d, views) {
   return d.claims.filter(c => views.some(x => x.route.accepted.has(c)) && views.some(x => x.route.rejected.has(c)));
 }
 
+// "4 accept · 3 reject": how the views split on claim c (round 34: at the start of each row).
+function splitCount(c, views) {
+  const n = set => views.filter(x => x.route[set].has(c)).length;
+  return [n('accepted') && `${n('accepted')} accept`, n('rejected') && `${n('rejected')} reject`].filter(Boolean).join(' · ');
+}
+
+// ---- Words read differently (round 37: Class view and «Show their answers» ignored readings) ----
+
+// The contested words of debate d that the views xs ({name, rd}) read differently: [{k, reads}];
+// reads[i]: how xs[i] reads word k ("as «agent causation»"), '' when it leaves the word undefined.
+// Only words that some view reads, with two or more readings among the views.
+function mixedWords(d, xs) {
+  const as = (x, k) => { const ref = codeReadings(d, x.rd || '').find(r => r.k === k)?.ref; return ref ? readsAs(ref) : ''; };
+  return contestedOf(d).map(k => ({ k, reads: xs.map(x => as(x, k)) })).filter(w => w.reads.some(Boolean) && new Set(w.reads).size > 1);
+}
+
+// "«source freedom»: «Ana» reads it as «X», «Cleo» as «Y»; «Ben» leaves it undefined." for word w
+// of mixedWords(d, xs); people with the same reading share a part.
+function mixedLine(w, xs) {
+  const groups = new Map();
+  xs.forEach((x, i) => groups.set(w.reads[i], [...groups.get(w.reads[i]) || [], x]));
+  const said = [...groups].filter(([a]) => a).map(([a, g], i) => `${peopleText(g)} ${i ? '' : g.length > 1 ? 'read it ' : 'reads it '}${a}`);
+  const none = groups.get('') || [], rest = none.length ? `; ${peopleText(none)} ${none.length > 1 ? 'leave' : 'leaves'} it undefined` : '';
+  return `${quoted(CONTESTED_WORDS[w.k].word)}: ${said.join(', ')}${rest}.`;
+}
+
+// The claims of d that use a word of ws (mixedWords): their votes have mixed readings.
+const mixedClaims = (d, ws) => new Set(d.claims.filter(c => contestedWords(c).some(k => ws.some(w => w.k === k))));
+
+const MIXED_BADGE = '<span class="badge mixed">mixed readings</span>';
+
+// The lines of mixedLine as HTML.
+const mixedLines = (ws, xs) => ws.map(w => `<div class="muted reading-mixed">${esc(mixedLine(w, xs))}</div>`).join('');
+
 // Who accepts and who rejects the claims: one row per claim, one column per view {name, route}.
-function threadTable(claims, views, caption) {
+// With three or more views each row starts with the count of accepts and rejects; a claim in mixed
+// has «mixed readings».
+function threadTable(claims, views, caption, mixed = new Set()) {
   if (!claims.length) return '';
-  const head = views.map(x => `<th scope="col">${esc(x.name)}</th>`).join('');
-  const rows = claims.map(c => `<tr><th scope="row">${esc(claimShort(c))}</th>${views.map(x => stanceCell(x.route, c, x.name)).join('')}</tr>`);
+  const head = views.map(x => `<th scope="col">${esc(x.name)}${x.isNew ? NEW_BADGE : ''}</th>`).join('');
+  const side = x => x.mine ? 'me' : 'friend', tag = c => mixed.has(c) ? MIXED_BADGE : '';
+  const count = c => views.length > 2 ? splitCount(c, views) : '';  // round 38: two views need no count
+  const rows = claims.map(c => `<tr><th scope="row">${count(c) ? `<span class="split-count">${count(c)}</span> ` : ''}${esc(capital(claimText(c)))}${tag(c)}</th>${views.map(x => stanceCell(x.route, c, x.name, side(x))).join('')}</tr>`);
   return `<div class="thread-wrap"><table class="dense thread-table"><caption class="muted">${caption}</caption>
     <thead><tr><th scope="col" class="claim-col">Claim</th>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 }
 
-// On the debate's question pages: who answered, and their answers in a closed fold.
+// Who answered debate d: "«Ana» and «Ben» answered «question»."; a person who has not finished
+// (round 35): "«Cleo» answered 3 of 16 claims of «question»."
+function answeredText(d, others) {
+  const n = x => d.claims.filter(c => x.route.decided(c)).length, full = others.filter(x => n(x) === d.claims.length);
+  const part = others.filter(x => !full.includes(x)).map(x => `${quoted(x.name)} answered ${n(x)} of ${d.claims.length} claims of ${quoted(d.question)}.`);
+  return [full.length ? `${peopleText(full)} answered ${quoted(d.question)}.` : '', ...part].filter(Boolean).join(' ');
+}
+
+// On the debate's question pages: who answered, and their answers in a closed fold, with a line per
+// word they read differently (round 37).
 function threadHeader(r, d) {
   const others = threadOthers(d.id);
   if (!others.length) return '';
-  const claims = d.claims.filter(c => others.some(x => x.route.decided(c)));
-  return `<div class="def thread-head"><div>${esc(`${peopleText(others)} answered ${quoted(d.question)}.`)} Answer it to see where the views differ.</div>
-    <details class="their-answers"><summary>Show their answers</summary>${threadTable(claims, others, 'Their answers')}</details></div>`;
+  const claims = d.claims.filter(c => others.some(x => x.route.decided(c))), ws = mixedWords(d, others);
+  return `<div class="def thread-head"><div>${esc(answeredText(d, others))} Answer it to see where the views differ.</div>${newLine(others)}
+    <details class="their-answers" ontoggle="fitThreadTables(this)"><summary>Show their answers</summary>${mixedLines(ws, others)}${threadTable(claims, others, 'Their answers', mixedClaims(d, ws))}</details></div>`;
 }
 
-// One plain line for person x against route r in debate d: the first crux, or agreement.
+// Whether route r accepts or rejects claim c (not undecided, not unanswered).
+const takesSide = (r, c) => r.accepted.has(c) || r.rejected.has(c);
+
+// The claims of d that routes a and b both decided (each accepts or rejects): the one base of the
+// person lines and of agreeMost (round 32).
+const bothDecided = (d, a, b) => d.claims.filter(c => takesSide(a, c) && takesSide(b, c));
+
+// "4 decided claims; 3 undecided": the base, and the claims both answered that one leaves undecided.
+const baseText = (n, undecided) => countText(n, 'decided claim', 'decided claims') + (undecided ? `; ${undecided} undecided` : '');
+
+// The main split of routes a and b in debate d, the same from either side (round 34: it was the first
+// crux from the viewer's side): of the cruxes that touch d, the heaviest (ties: more claims, then the
+// one with the earliest claim of d); in it, the first claim of d that no answer forces, in debate order.
+function mainSplit(a, b, d) {
+  const res = compareRoutes(a, b), at = c => d.claims.indexOf(c), first = g => Math.min(...g.map(at));
+  const own = g => g.filter(c => at(c) >= 0).sort((x, y) => res.forced.has(x) - res.forced.has(y) || at(x) - at(y));
+  const groups = res.groups.map(g => ({ g, mine: own(g) })).filter(x => x.mine.length);
+  groups.sort((x, y) => res.total(y.g) - res.total(x.g) || y.g.length - x.g.length || first(x.mine) - first(y.mine));
+  return groups[0]?.mine[0] ?? null;
+}
+
+// One plain line for person x against route r in debate d: on how many of the claims both decided
+// they split (one accepts, one rejects), how many of the claims both answered stay undecided, and
+// the main split (mainSplit).
 function personLine(r, d, x) {
-  const own = new Set(d.claims), who = quoted(x.name);
-  if (!d.claims.some(c => r.decided(c) && x.route.decided(c))) return `${who}: no answers in common with this view here.`;
-  const groups = compareRoutes(r, x.route).groups.filter(g => g.some(c => own.has(c)));
-  if (!groups.length) return `${who}: agrees on everything here.`;
-  const more = groups.length > 1 ? ` and ${countText(groups.length - 1, 'more point', 'more points')}` : '';
-  return `${who}: splits from this view on ${quoted(claimShort(groups[0].find(c => own.has(c))))}${more}.`;
+  const own = new Set(d.claims), who = quoted(x.name), answered = d.claims.filter(c => r.decided(c) && x.route.decided(c));
+  if (!answered.length) return `${who}: no answers in common with this view here.`;
+  const sided = bothDecided(d, r, x.route), undecided = answered.length - sided.length, split = disagreements(r, x.route).filter(c => own.has(c));
+  if (!sided.length) return `${who}: no claim here that both decided; ${undecided} undecided.`;
+  if (!split.length) return `${who}: ${undecided ? `agrees on all ${baseText(sided.length, undecided)}` : 'agrees on everything here'}.`;
+  const main = mainSplit(r, x.route, d) ?? split[0];
+  return `${who}: differs on ${split.length} of ${baseText(sided.length, undecided)}; the main split: ${quoted(capital(claimText(main)))}.`;
 }
 
-// The name field of this view and a Send button (label): the name goes with the answers.
-const sendRow = (d, label) => `<div class="btns wrap share-row"><label for="shareName">Name (optional)</label>
-  <input id="shareName" class="search" maxlength="${NAME_MAX}" value="${esc(myViewName)}" oninput="app.setViewName(this.value)">
-  ${sendButton(d, label)}</div>`;
+// Where route r lands in d: the one landing sentence (progress.js landingText), first letter in
+// lower case, after a name: "«Ben»: closest to «X» (2 answers differ)."
+const landingWords = (r, d) => landingText(r, d, true).replace(/^./, t => t.toLowerCase());
 
-// The result page's lead when others in a thread answered d: a line per person, who accepts and
-// rejects the disputed claims, Send to the group and Explore nearby debates. '' without a thread.
+// The pair of views (three or more) that agree on the largest share of the claims both decided
+// (the base of personLine): "«A» and «B» agree most (7 of 8 decided claims)."; '' with fewer views
+// or no claim both decided.
+function agreeMost(d, views) {
+  if (views.length < 3) return '';
+  const pairs = views.flatMap((a, i) => views.slice(i + 1).map(b => {
+    const both = bothDecided(d, a.route, b.route);
+    return { a, b, n: both.length, same: both.filter(c => stanceWord(a.route, c) === stanceWord(b.route, c)).length };
+  })).filter(x => x.n);
+  const best = pairs.sort((x, y) => y.same / y.n - x.same / x.n || y.same - x.same)[0];
+  return best ? `${viewWho(best.a)} and ${inSentence(viewWho(best.b))} agree most (${best.same} of ${countText(best.n, 'decided claim', 'decided claims')}).` : '';
+}
+
+// A view of a thread in a sentence: this browser's own row is always "This view" (round 36: after
+// naming it read as another person), others by their name in quotes.
+const viewWho = x => x.mine ? 'This view' : quoted(x.name);
+
+// The name field of this view (answers r) and a Send button (label): the name goes with the answers. Under
+// it, the label others see without a name (round 32), and a note when the view holds a
+// contradiction there (round 36).
+const sendRow = (r, d, label) => `<div class="btns wrap share-row"><label for="shareName">Name (optional)</label>
+  <input id="shareName" class="search" maxlength="${NAME_MAX}" value="${esc(myViewName)}" oninput="app.setViewName(this.value)" aria-describedby="ownLabel">
+  ${sendButton(d, label)}</div><div class="muted own-label" id="ownLabel">${esc(ownLabelText())}</div>${hasContradiction(r, d) ? SEND_CONTRA : ''}`;
+
+// Next to Send when this view's answers in the debate contain a contradiction (round 36).
+const SEND_CONTRA = '<div class="muted send-contra">This view contains a contradiction; the link carries it.</div>';
+
+// Under the name field: the label others see without a name; with one, the name (round 34).
+const ownLabelText = () => myViewName ? `Others see this view as ${quoted(myViewName)}.` : `Without a name, others see this view as ${quoted(myLabel())}.`;
+
+// The result page's lead when others in a thread answered d: a line per person, the pair that
+// agrees most, where each view lands, who accepts and rejects the disputed claims, Send to the
+// group and Explore nearby debates. '' without a thread.
 function threadPayoff(r, d) {
   const others = threadOthers(d.id);
   if (!others.length) return '';
-  const lines = others.map(x => row('·', 'muted', esc(personLine(r, d, x)))).join('');
-  const views = [{ name: nameA(), route: r }, ...others];
-  const table = threadTable(splitClaims(d, views), views, 'Disputed claims') || '<div class="muted">No claim divides the group.</div>';
-  return section('Where the views differ', `<div class="def thread-payoff">${lines}${table}${sendRow(d, 'Send to the group')}
+  markThreadSeen(d.id);
+  const lines = others.map(x => `<div class="muted person-line">${esc(personLine(r, d, x))}${x.isNew ? NEW_BADGE : ''}</div>`).join('');
+  const views = [{ name: 'This view', route: r, mine: true, rd: readingCode(d) }, ...others], most = agreeMost(d, views);
+  const lands = views.map(x => `<div>${esc(`${viewWho(x)}: ${landingWords(x.route, d)}.`)}</div>`).join('');
+  const mixed = mixedClaims(d, mixedWords(d, views));
+  const table = threadTable(splitClaims(d, views), views, 'Disputed claims', mixed) || '<div class="muted">No claim divides the group.</div>';
+  return section('Where the views differ', `<div class="def thread-payoff">${newLine(others)}${lines}${threadReadings(d, others)}${most ? `<div class="agree-most">${esc(most)}</div>` : ''}
+    <div class="thread-lands"><h3 class="k">Where each view lands</h3>${lands}</div>${table}${sendRow(r, d, 'Send to the group')}
     <div class="btns"><button onclick="app.exploreNearby('${d.id}')">Explore nearby debates</button></div></div>`);
+}
+
+// Thread tables that do not fit their box switch to the card layout of phones (round 34: 7 people
+// on a 1280px laptop were cut off with no cue); one that still does not fit gets an edge fade.
+// Tables in a closed fold have no size: the fold fits them when it opens.
+function fitThreadTables(root = panel) {
+  for (const wrap of root.querySelectorAll('.thread-wrap')) {
+    const over = () => wrap.scrollWidth > wrap.clientWidth + 1;
+    wrap.classList.remove('cards', 'scrolls');
+    if (over()) wrap.classList.add('cards');
+    if (over()) wrap.classList.add('scrolls');
+  }
+}
+
+// The steps between two debates on the hex map.
+const hexSteps = (a, b) => (Math.abs(a.hq - b.hq) + Math.abs(a.hr - b.hr) + Math.abs(a.hq + a.hr - b.hq - b.hr)) / 2;
+
+// The debates Explore nearby shows for d: Next and the related debates; with fewer than 3 related,
+// debates of d's field within 2 hexes fill up to 3 (round 32): unanswered (by route r) first, then the nearest.
+function nearbyDebates(r, d) {
+  const next = nextDebate(ATLAS, r, d), related = relatedDebates(ATLAS, d).map(x => x.d), done = new Set(homeAnswered(r));
+  const fill = ATLAS.debates.filter(x => x !== d && x !== next && x.field === d.field && !related.includes(x) && hexSteps(d, x) <= 2)
+    .sort((a, b) => done.has(a) - done.has(b) || hexSteps(d, a) - hexSteps(d, b) || a.id.localeCompare(b.id));
+  return [...new Set([next, ...related, ...fill.slice(0, Math.max(0, 3 - related.length))].filter(Boolean))];
 }
 
 Object.assign(app, {
   // Send for debate id: the share sheet on touch screens (pointer: coarse) where the browser has
-  // one; else (or when sharing fails) a copy of the link, with the note after the button.
-  send(id, button) {
-    const d = debateOf(id), link = sendLink(route, d), note = button.nextElementSibling;
+  // one; else (or when sharing fails) a copy of the link, with the note after the button. The sent
+  // people are stored, so a later link shows who is new (round 33: the starter saw no «new»).
+  // people: who the link carries (default: sendPeople; party.js sendComparison: two views only).
+  send(id, button, people = sendPeople(route, debateOf(id))) {
+    const d = debateOf(id), link = sendLink(route, d, people), note = button.nextElementSibling;
+    if (people.length) storeThread({ debate: id, people });
     if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return app.copySend(link, note);
     navigator.share({ title: d.question, url: link }).catch(e => e.name === 'AbortError' || app.copySend(link, note));
   },
@@ -170,16 +487,23 @@ Object.assign(app, {
   },
 
   // A thread link: keep its people, then open its debate (the first claim, or the result page).
+  // A cut-off link (t.cut) says so on top (round 37).
   openThread(t) {
     storeThread(t);
     app.openDebate(t.debate);
+    if (!t.cut) return;
+    panel.insertAdjacentHTML('afterbegin', `<div class="alert soft link-incomplete">${esc(CUT_NOTE)}</div>`);
+    announce(CUT_NOTE);
   },
 
-  // The map flies to the next and the related debates; the focus goes to the Next button.
+  // The map shows (also on phones), flies to the nearby debates (nearbyDebates) and makes them glow
+  // (map.glow); the focus goes to the Next button.
   exploreNearby(id) {
-    const d = debateOf(id), next = nextDebate(ATLAS, route, d);
-    const near = [...new Set([next, ...relatedDebates(ATLAS, d).map(x => x.d)].filter(Boolean))];
+    const d = debateOf(id), next = nextDebate(ATLAS, route, d), near = nearbyDebates(route, d);
+    mapChoice = true;  // as if the Map button was pressed: phones hide the map on a debate's pages
+    showMap();
     map.focusOn(near.flatMap(homeClaims), near.map(x => x.id));
+    map.glow(near.map(x => x.id));
     const target = panel.querySelector('.next-debate button') || panel.querySelector('.chips.related button');
     target?.focus();
     target?.scrollIntoView({ block: 'center' });

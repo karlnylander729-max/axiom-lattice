@@ -114,3 +114,49 @@ class Derivation {
 function derive(support, treeOf, target) {
   return new Derivation(support, treeOf).run(target);
 }
+
+// ---- Why answers clash: a derivation that ends in a claim and its opposite ----
+
+// A held answer in the forms the rules read: no double negation; a rejected if-claim as its parts
+// (the "if" part holds, the "then" part fails); a rejected "or" as each part false.
+function plainPremise(t) {
+  if (t[0] !== 'not') return t;
+  const u = t[1];
+  if (u[0] === 'not') return plainPremise(u[1]);
+  if (u[0] === 'imp') return ['and', u[1], plainPremise(['not', u[2]])];
+  if (u[0] === 'or') return ['and', plainPremise(['not', u[1]]), plainPremise(['not', u[2]])];
+  return t;
+}
+
+// The steps that step n rests on, n last, each once: first the derived ones, then the premises
+// (so a rule stands next to its result). A part taken from a step stands for that step.
+function stepOrder(d, n, out = []) {
+  const s = d.steps[n - 1], premise = k => d.steps[k - 1].why === 'premise';
+  if (s.why === 'and-elimination') return stepOrder(d, s.from[0], out);
+  [...s.from.filter(k => !premise(k)), ...s.from.filter(premise)].forEach(k => stepOrder(d, k, out));
+  if (!out.includes(n)) out.push(n);
+  return out;
+}
+
+// Why the premises (held trees) cannot all hold: {steps, pair} or null when the rules stall.
+// steps: [{premise (index into trees) | tree, from: [step numbers]}], numbered from 1 in order;
+// pair: the two step numbers that say a statement and its opposite (the last step is one of them).
+// Of all such pairs, the one with the fewest steps; a premise side comes last ("But …").
+function clashDerivation(trees) {
+  const d = new Derivation(trees.map((_, i) => i), i => plainPremise(trees[i]));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const r of d.rules) grew = d.fire(r) || grew;
+  }
+  const pairs = [...d.known].filter(([k]) => k.endsWith('=true')).map(([k, n]) => [n, d.known.get(k.replace(/=true$/, '=false'))])
+    .filter(([, m]) => m).map(p => d.steps[p[0] - 1].why === 'premise' ? [p[1], p[0]] : p);
+  if (!pairs.length) return null;
+  const orders = pairs.map(([a, b]) => [stepOrder(d, b, stepOrder(d, a)), a, b]);
+  const [order, a, b] = orders.reduce((x, y) => y[0].length < x[0].length ? y : x);
+  const num = n => order.indexOf(stepOrder(d, n).pop()) + 1;
+  const steps = order.map(n => {
+    const s = d.steps[n - 1];
+    return s.why === 'premise' ? { premise: s.id, from: [] } : { tree: s.tree, from: [...new Set(s.from.map(num))].sort((x, y) => x - y) };
+  });
+  return { steps, pair: [num(a), num(b)] };
+}
