@@ -37,7 +37,7 @@ function hex(map, a, rad, style) {
   ctx.globalAlpha = style.alpha ?? 1;
   if (style.fill) { ctx.fillStyle = style.fill; ctx.fill(path); }
   ctx.globalAlpha = 1;
-  if (style.ring) { ctx.strokeStyle = style.ring; ctx.lineWidth = style.width; ctx.stroke(path); }
+  if (style.ring) { ctx.strokeStyle = style.ring; ctx.lineWidth = style.width; ctx.setLineDash(style.dash || []); ctx.stroke(path); ctx.setLineDash([]); }
 }
 
 const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
@@ -45,27 +45,46 @@ const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a
 // Writes text centred at p (moved by style.dx, style.dy) and records its box (with style.id), so a click can hit it.
 // A text whose box overlaps a box in style.avoid is skipped; style.inside keeps the text inside the
 // canvas; style.keepIn does so while p is on the canvas, and skips a text that an edge would
-// still cut. style.spacing: letter spacing in pixels. Returns the box, or null when skipped.
+// still cut. style.spacing: letter spacing in pixels; style.plate: a colour under the text. A '\n'
+// starts a new line. Returns the box, or null when skipped.
+const EDGE = 8;  // CSS pixels between a kept-in label and the canvas edge
+const PLATE_PAD = 3;  // CSS pixels of a name plate around its text
+const NAME_GAP = 4;  // CSS pixels at least between two name plates (round 33: names touched)
+
 function text(map, p, s, style) {
   const a = map.screen(p), ctx = map.ctx, size = style.size * INK.scale * map.dpr, dy = (style.dy || 0) * map.dpr;
   ctx.font = `${style.weight || 400} ${size}px ${SERIF}`;
   ctx.letterSpacing = `${(style.spacing || 0) * map.dpr}px`;
-  const w = ctx.measureText(s).width;
+  const lines = s.split('\n'), lh = 1.15 * size, more = (lines.length - 1) * lh, w = Math.max(...lines.map(t => ctx.measureText(t).width));
   a.x += (style.dx || 0) * map.dpr;
-  if (style.inside || style.keepIn && map.onScreen(p)) a.x = Math.min(Math.max(a.x, w / 2 + 4), map.W - w / 2 - 4);
-  if (style.inside) a.y = Math.min(Math.max(a.y, size + 4 - dy), map.H - 8 - dy);
-  const y = a.y + dy, box = { x0: a.x - w / 2, x1: a.x + w / 2, y0: y - size, y1: y + 4 };
+  const m = EDGE * map.dpr;  // round 32: a margin in CSS pixels (phones: 4 canvas pixels were near the screen's edge)
+  if (style.inside || style.keepIn && map.onScreen(p)) a.x = Math.min(Math.max(a.x, w / 2 + m), map.W - w / 2 - m);
+  if (style.inside) a.y = Math.min(Math.max(a.y, size + m - dy), map.H - 2 * m - dy - more);
+  const y = a.y + dy, box = { x0: a.x - w / 2, x1: a.x + w / 2, y0: y - size, y1: y + 4 + more };
   if (style.avoid?.some(b => overlaps(box, b)) || style.keepIn && (box.x0 < 0 || box.x1 > map.W || box.y0 < 0 || box.y1 > map.H)) {
     ctx.letterSpacing = '0px';
     return null;  // skipped: it would touch another label or be cut at the edge
   }
+  if (style.plate) plate(map, padBox(box, PLATE_PAD * map.dpr), style.plate);
   ctx.fillStyle = style.color;
   ctx.textAlign = 'center';
-  ctx.fillText(s, a.x, y);
+  lines.forEach((t, i) => ctx.fillText(t, a.x, y + i * lh));
   ctx.letterSpacing = '0px';
   if (style.onClick) map.hits.push({ ...box, onClick: style.onClick, id: style.id });
   map.boxes?.push(box);
   return box;
+}
+
+// A rounded box in colour, a little transparent: the plate under a debate name, so the name reads
+// on its lamp and on lines.
+function plate(map, b, colour) {
+  const ctx = map.ctx;
+  ctx.globalAlpha = 0.78;
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.roundRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 4 * map.dpr);
+  ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
 // ---- The land: the field territories (static paths in map units, drawn with the camera) ----
@@ -100,23 +119,38 @@ function drawHexes(map, t) {
     if (a.x < -rad || a.y < -rad || a.x > map.W + rad || a.y > map.H + rad) continue;
     debateHex(map, d, a, L);
     if (map.ui.debate === d) hex(map, a, rad, { ring: inkA(0.9), width: 2 * map.dpr });  // the open debate
+    glowRing(map, d, a, t);
   }
+}
+
+const GLOW_MS = 6000;
+
+// The ring of a glowing debate (map.glow): it pulses and fades out over GLOW_MS.
+function glowRing(map, d, a, t) {
+  const g = map.glows, k = g ? (t - g.t) / GLOW_MS : 1;
+  if (k >= 1 || !g.ids.has(d.id)) return;
+  hex(map, a, hexRadius(map) * (1.02 + 0.06 * Math.sin(t / 180)), { ring: inkA(0.95 * (1 - k * k)), width: 3 * map.dpr });
 }
 
 // One debate's hex at the canvas point a, by its lamp state L (map.lamps).
 function debateHex(map, d, a, L) {
   const rad = hexRadius(map), state = L.state[d.id], lit = state === 'lit', friend = L.friend.has(d.id), w = Math.min(Math.max(2, rad / map.dpr * 0.12), 6) * map.dpr;
   if (L.split.has(d.id)) hex(map, a, rad, { fill: PAL.crimson, alpha: 0.22 });  // the Crimson Hexagon: a tint, and a ring on top
+  if (L.agree?.has(d.id)) hex(map, a, rad, { fill: PAL.agree, alpha: 0.3 });  // a party overlay: agreed, a calm tint (party.js); the ring on top
   const close = map.level() === 'close';  // close in, the lamp is a tint, so the claim dots show on it
   if (lit && close) hex(map, a, rad * 0.8, { fill: PAL.me, alpha: 0.12, ring: PAL.me, width: w / 3 });
   else if (lit) {
     hex(map, a, rad * 0.94, { fill: PAL.me, alpha: 0.25 });  // the lamp's soft glow
     hex(map, a, rad * 0.8, { fill: PAL.me });
+  } else if (state === 'shared') {  // half-lit (round 34): answers only through claims shared with other debates
+    hex(map, a, rad * 0.8, { fill: PAL.me, alpha: close ? 0.12 : 0.35, ring: PAL.me, width: w / 2, dash: [3 * map.dpr, 3 * map.dpr] });
   } else if (state === 'opened') hex(map, a, rad * 0.8, { fill: PAL.me, alpha: close ? 0.12 : 0.35 });
   if (friend && !lit) hex(map, a, rad * 0.8, { fill: PAL.friend, alpha: 0.14 });
   if (friend) hex(map, a, rad * (lit ? 0.9 : 0.8), { ring: PAL.friend, width: w });  // the friend: an outlined hex
-  if (L.split.has(d.id)) hex(map, a, rad * 0.97, { ring: PAL.crimson, width: Math.min(Math.max(2.5, rad / map.dpr * 0.1), 6) * map.dpr });
-  if (lit || friend || state === 'opened') return;
+  const edge = Math.min(Math.max(2.5, rad / map.dpr * 0.1), 6) * map.dpr;  // the outer rings: split (crimson), agreed (round 38: the tint alone hid under the lamp)
+  if (L.split.has(d.id)) hex(map, a, rad * 0.97, { ring: PAL.crimson, width: edge });
+  if (L.agree?.has(d.id)) hex(map, a, rad * 0.97, { ring: PAL.agree, width: edge });
+  if (lit || friend || state === 'opened' || state === 'shared') return;
   if (d.id === L.start) {
     hex(map, a, rad * (0.8 + 0.08 * Math.sin(performance.now() / 300)), { fill: PAL.start, alpha: 0.3 });  // the start glows
     return hex(map, a, rad * 0.55, { fill: PAL.start, ring: inkA(0.4), width: map.dpr });
@@ -202,14 +236,24 @@ function drawClash(map, k, t) {
 // A box grown by m on every side.
 const padBox = (b, m) => ({ x0: b.x0 - m, x1: b.x1 + m, y0: b.y0 - m, y1: b.y1 + m });
 
-// A field's name in its territory; when it would touch a name already placed, it moves a line down
-// or up (phones: the names stay apart and inside the canvas). style: {size, alpha, moves, keepIn}.
+// The places a field's name tries at the far zoom: [dx in CSS pixels, dy in lines].
+const FIELD_MOVES = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5].flatMap(k => [0, -40, 40, -80, 80].map(dx => [dx, k]));
+
+// A field's name in its territory; when it would touch a name already placed or a box in style.avoid
+// (at the far zoom: every lamp, and the core of every fog mark), it
+// moves (style.moves: up to 5 lines down or up, 80 pixels aside, its middle still on its own land), then
+// (style.shrink) tries a smaller size; else it is hidden (round 33: on phones the names covered
+// debate hexes and each other). style: {size, alpha, moves, keepIn, narrow, shrink, avoid, plate}.
+// placed gets the name's box with a gap around it (narrow: 3px, round 35). Placed: a truthy value.
 function fieldLabel(map, f, style, placed) {
-  const step = 1.3 * style.size, moves = style.moves ? [0, 1, -1, 2, -2, 3, -3].flatMap(k => [[0, k], [-40, k], [40, k]]) : [[0, 0]];
-  for (const [dx, k] of moves) {
-    const box = text(map, map.pos.field[f], f.toUpperCase(), { size: style.size, color: inkA(style.alpha), weight: 600, dx, dy: k * step,
-      spacing: style.size / 7, inside: style.moves, keepIn: style.keepIn, avoid: placed, onClick: () => map.ui.openField(f) });
-    if (box) return placed.push(padBox(box, 4 * map.dpr));
+  const p = map.pos.field[f], moves = style.moves ? FIELD_MOVES : [[0, 0]];
+  const ownLand = (dx, dy) => !style.moves || map.land.owner[hexKey(...hexOf(p.x + dx / map.cam.s, p.y + dy / map.cam.s))] === f;
+  for (const size of style.shrink ? [style.size, 0.8 * style.size] : [style.size]) {
+    for (const [dx, k] of moves.filter(([dx, k]) => ownLand(dx, k * 1.3 * size))) {
+      const box = text(map, map.pos.field[f], style.narrow ? narrowName(f) : f.toUpperCase(), { size, color: inkA(style.alpha), weight: 600, dx, dy: k * 1.3 * size,
+        spacing: size / 7, inside: style.moves, keepIn: style.keepIn, avoid: [...placed, ...style.avoid || []], plate: style.plate ? PAL.bg : null, onClick: () => map.ui.openField(f) });
+      if (box) return placed.push(padBox(box, (style.narrow ? 3 : 6) * map.dpr));
+    }
   }
 }
 
@@ -264,38 +308,61 @@ function claimLabels(map, taken, list) {
 function markBoxes(map, L) {
   const rad = hexRadius(map);
   return debatesOnScreen(map).map(d => {
-    const a = map.screen(map.pos.debate[d.id]), lit = L.state[d.id] === 'lit', big = lit || L.state[d.id] === 'opened' || L.friend.has(d.id);
+    const a = map.screen(map.pos.debate[d.id]), lit = L.state[d.id] === 'lit', big = lit || ['opened', 'shared'].includes(L.state[d.id]) || L.friend.has(d.id);
     const k = rad * (lit ? 0.94 : big ? 0.8 : 0.55);
     return [d, { x0: a.x - k * 0.87, x1: a.x + k * 0.87, y0: a.y - k, y1: a.y + k }, big];
   });
 }
 
-// A debate's name: below its hex at the mid level, above it close in. Lit, opened, the friend's and
-// the suggested start in full ink; debates in the fog in a dimmer ink (still 4.5:1, also on a pale
-// mark). Skipped when it would touch a name already placed or another debate's lamp.
+// A debate's name, inside its hex on a plate (round 31: names between the hex rows were unclear):
+// on its middle; close in, where it must not cover a claim dot, else near its top or bottom corner.
+// Lit, opened, the friend's and the suggested start in full ink; debates in the fog in a dimmer ink.
+// Skipped when it would touch a name already placed, another debate's lamp or (close in) a dot.
 function debateLabel(map, d, placed, L) {
   const close = map.level() === 'close', bright = L.state[d.id] !== 'fog' || L.friend.has(d.id) || map.ui.debate === d || L.start === d.id;
   const r = HEX * map.cam.s, size = close ? 13 : 12, lamps = L.marks.filter(([x, , big]) => x !== d && big).map(([, b]) => b);
-  const box = text(map, map.pos.debate[d.id], d.title, { size, color: inkA(bright ? 1 : PAL.fogInk), weight: bright ? 600 : 400,
-    dy: close ? -(r + 8) : r * 0.95 + size, keepIn: true, avoid: [...placed, ...lamps], id: d.id,
-    onClick: () => map.ui.openDebate(d.id) });
-  if (box) placed.push(padBox(box, 2 * map.dpr));
+  for (const at of close ? [0, -0.84 * r, 0.84 * r] : [0]) {
+    const box = text(map, map.pos.debate[d.id], d.title, { size, color: inkA(bright ? 1 : PAL.fogInk), weight: bright ? 600 : 400,
+      dy: at + 0.4 * size, keepIn: true, avoid: [...placed, ...lamps, ...L.dots], plate: PAL.bg, id: d.id,
+      onClick: () => map.ui.openDebate(d.id) });
+    if (box) return placed.push(padBox(box, (2 * PLATE_PAD + NAME_GAP) * map.dpr));  // both plates, then the gap
+  }
 }
 
-// The order of the debate names: the open debate, the suggested start, lit and opened ones, the friend's, then
+// A field's name for a narrow canvas: the full name of the Subfields list in capitals, a long one on
+// two lines at its «&» (round 36: one set of field names everywhere; round 35's short words differed
+// from the list).
+const narrowName = f => f.toUpperCase().replace(' & ', ' &\n');
+
+// The order of the debate names: in a party overlay the split and agreed debates (round 38: a split
+// hex lost its name), the open debate, the suggested start, lit and opened ones, the friend's, then
 // the debates with more positions.
 function labelOrder(map, L) {
-  const rank = d => (map.ui.debate === d) * 16 + (L.start === d.id) * 8 + (L.state[d.id] === 'lit') * 4 + (L.state[d.id] === 'opened') * 2 + L.friend.has(d.id);
+  const met = d => !!L.overlay && (L.split.has(d.id) || L.agree.has(d.id));
+  const rank = d => met(d) * 32 + (map.ui.debate === d) * 16 + (L.start === d.id) * 8 + (L.state[d.id] === 'lit') * 4 + ['opened', 'shared'].includes(L.state[d.id]) * 2 + L.friend.has(d.id);
   return [...map.atlas.debates].sort((a, b) => rank(b) - rank(a) || b.positions.length - a.positions.length);
 }
+
+// The field names at the overview: they keep clear of every lamp, of the core of every fog mark and
+// of each other; on a phone smaller, long ones on two lines. A name with no place between the hexes
+// sits on a plate over them (as debate names do; round 35: a phone's whole land is about 390 × 195
+// pixels; round 36: also on a laptop at a mid zoom, where every name must show).
+function overviewFields(map, L, taken, narrow) {
+  const hexes = L.marks.map(([, b, big]) => big ? b : padBox(b, -0.3 * (b.x1 - b.x0)));
+  const style = { size: narrow ? 10 : 16, alpha: 0.85, moves: true, narrow, shrink: true, avoid: hexes };
+  map.atlas.fields.forEach(f => fieldLabel(map, f, style, taken) || fieldLabel(map, f, { ...style, avoid: [], plate: true }, taken));
+}
+
+// The overview zoom: up to this multiple of the fit (map.fit), field names come before debate names.
+const OVERVIEW = 1.25;
 
 function drawLabels(map) {
   const level = map.level(), narrow = map.W / map.dpr < 600, taken = buttonBoxes(map), L = { ...map.lamps() };
   L.marks = level === 'close' ? [] : markBoxes(map, L);
-  if (level === 'out') {  // the field names keep clear of the lamps
-    const avoid = [...taken, ...L.marks.filter(([, , big]) => big).map(([, b]) => b)];
-    return map.atlas.fields.forEach(f => fieldLabel(map, f, { size: narrow ? 11 : 16, alpha: 0.85, moves: true }, avoid));
-  }
+  L.dots = level === 'close' ? dotBoxes(map).map(([, b]) => b) : [];
+  if (level === 'out') return overviewFields(map, L, taken, narrow);
+  // Round 36: at the overview zoom of a large canvas (a laptop's fit is a mid zoom) the field names come first.
+  if (level === 'mid' && map.cam.s <= OVERVIEW * map.fit()) overviewFields(map, L, taken, narrow);
   labelOrder(map, L).filter(d => map.onScreen(map.pos.debate[d.id])).forEach(d => debateLabel(map, d, taken, L));
   if (level === 'mid') return map.atlas.fields.forEach(f => fieldLabel(map, f, { size: 11, alpha: PAL.fogInk, keepIn: true }, [...taken, ...L.marks.map(([, b]) => b)]));
   if (map.ui.debate) claimNumbers(map, taken);

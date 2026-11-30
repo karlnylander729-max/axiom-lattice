@@ -67,22 +67,44 @@ function debateSplit(r, mine = true) {
   return { played: answered.filter(played), spill: answered.filter(d => !played(d)) };
 }
 
-// Where route r lands in debate d: a named position's base name, an unnamed position's "Unnamed variant:
-// gives up «A»; «B»" (short: "Unnamed variant (gives up N claims)", for lists that only point the
-// way), "Consistent with N positions", or "Closest to: X (N answers differ)".
+// The one landing sentence of route r in debate d (round 36), for the result page, comparisons, Class
+// view, the thread payoff, My view and the home Continue card:
+// - a contradiction in its answers there: "Contains a contradiction";
+// - a named position held, or matched with nothing more: "Matches «X»";
+// - the same answers with extra unforced rejections (namedMatch, round 20: no change advice):
+//   "Closest to «X»: the same answers, except this view also rejects «A»";
+// - answers that differ: "Closest to «X» (2 answers differ)", never a match (round 22);
+// - open positions: "Consistent with N positions"; no named position in d: the unnamed variant
+//   (short: "Unnamed variant (gives up N claims)"), else "No named position".
 function landingText(r, d, short = false) {
-  const s = standing(r, d);
-  if (s.here && short && !s.here.named) return `Unnamed variant (gives up ${countText(s.here.drop.length, 'claim', 'claims')})`;
-  if (s.here) return positionHead(s.here);
-  if (s.comp.length) return `Consistent with ${positionCount(s.comp)}`;
-  const near = nearestPositions(r, d)[0];
-  return near ? matchText(near) : 'No position fits';
+  if (hasContradiction(r, d)) return 'Contains a contradiction';
+  const s = standing(r, d), x = namedMatch(r, d);
+  if (s.here?.named) return `Matches ${quoted(positionHead(s.here))}`;
+  if (x) return matchText(x);
+  if (s.comp.length > 1) return `Consistent with ${positionCount(s.comp)}`;
+  if (d.positions.some(p => p.named)) return matchText(nearestPositions(r, d)[0]);
+  if (!s.here) return 'No named position';
+  return short ? `Unnamed variant (gives up ${countText(s.here.drop.length, 'claim', 'claims')})` : positionHead(s.here);
 }
+
+// Whether route r's answers in debate d contain a contradiction: this browser's view with its own
+// statements (view.js debateContradictions), another view by its answers alone.
+const hasContradiction = (r, d) => typeof route !== 'undefined' && r === route ? debateContradictions(resultViewOf(r), d).length > 0
+  : heldContradictions(r).some(k => k.some(x => d.claims.includes(x.c)));
 
 // The extras line under a landing that matches a named position (result.js extrasHTML); else ''.
 function landingExtras(r, d) {
-  const s = standing(r, d), near = !s.here && !s.comp.length && d.claims.some(c => r.decided(c)) ? closestPosition(r, d) : null;
-  return near && !near.diff.length ? extrasHTML(near) : '';
+  const x = namedMatch(r, d);
+  return x ? extrasHTML(x) : '';
+}
+
+// After an answer, the count the live region says: "2 of 5 positions (1 of 3 named views) fit the
+// answers."; the same count as «Compatible positions». A view with the same answers as a named
+// position plus extra rejections (namedMatch) gets its landing (round 36): "0 of 5 positions (0 of 3
+// named views) fit the answers. Closest to «X»: the same answers, except this view also rejects «A»."
+function fitCountText(r, d, comp) {
+  const x = namedMatch(r, d), count = `${positionCount(comp, d.positions)} fit the answers.`;
+  return x?.also.length ? `${count} ${matchText(x)}.` : count;
 }
 
 // The Continue block: a comparison stored in this browser (comparisonRow); the debates the visitor
@@ -158,30 +180,34 @@ function routeBefore(r, changes) {
   return old;
 }
 
-// Where route r stands in debate d: the position it holds (or null) and, for a named one, its
-// name in quotes (else '').
+// The named position route r holds or matches in debate d (namedMatch: with extra rejections), or
+// null: {p, text: its name in quotes (else ''), also: the tail of a landing with extra rejections
+// (matchTail: "the same answers, except this view also rejects «A»"; else '')}.
 function placeWord(r, d) {
-  const here = standing(r, d).here;
-  return { here, text: here?.named ? quoted(positionLabel(ATLAS, here)) : '' };
+  const here = standing(r, d).here, x = namedMatch(r, d);
+  if (x) return { p: x.p, text: matchName(x), also: matchTail(x) };
+  return here?.named ? { p: here, text: quoted(positionLabel(ATLAS, here)), also: '' } : { p: null, text: '', also: '' };
 }
 
 // The debates where the answers came to match a named position, or stopped matching one:
-// [{d, from, to, done}], from and to a named position's quoted name or '' (placeWord); done: the
-// number of d's claims answered.
+// [{d, from, to, also, done}], from and to a named position's quoted name or '' (placeWord); also:
+// the extra rejections of the new match; done: the number of d's claims answered.
 function debateShifts(r, changes) {
   const old = routeBefore(r, changes), ids = new Set(changes.map(([c]) => c));
   return ATLAS.debates.filter(d => d.claims.some(c => ids.has(c))).map(d => {
     const a = placeWord(old, d), b = placeWord(r, d), done = d.claims.filter(c => r.decided(c)).length;
-    return a.here === b.here || a.text === b.text ? null : { d, from: a.text, to: b.text, done };
+    return a.p === b.p || a.text === b.text ? null : { d, from: a.text, to: b.text, also: b.also, done };
   }).filter(Boolean);
 }
 
 // The wording follows progress. Debate fully answered: "These answers now match «Name» in
-// «debate»." or "These answers no longer match a named position in «debate»." Not yet: "«Name» is
+// «debate»." (with extra rejections: "These answers now come closest to «Name» in «debate»: the
+// same answers, except this view also rejects «A».") or "These answers no longer match a named position in «debate»." Not yet: "«Name» is
 // the only named position still open in «debate» (2 of 6 answered)." or "«Name» is no longer the
 // only named position open in «debate» (2 of 6 answered)."
 function shiftSentence(x) {
   const n = x.d.claims.length, where = quoted(x.d.title);
+  if (x.done === n && x.to && x.also) return `These answers now come closest to ${x.to} in ${where}: ${x.also}.`;
   if (x.done === n) return x.to ? `These answers now match ${x.to} in ${where}.` : `These answers no longer match a named position in ${where}.`;
   const count = `(${x.done} of ${n} answered)`;
   return x.to ? `${x.to} is the only named position still open in ${where} ${count}.`
@@ -232,13 +258,17 @@ function zeroPositionsBlock(r, d, extra) {
 Object.assign(app, {
   // After changes [[claim, old value]] that hold: the log, the end of
   // Undo, and the message when a debate's position changed (shown and said with the next page).
-  // While a debate is answered, changes in other debates wait for its result page (laterShifts).
+  // While a debate is answered, changes in other debates wait for its result page (laterShifts), and
+  // a change in the debate itself shows only once it is fully answered (the result page): a notice
+  // such as "«X» is the only named position still open…" does not interrupt the questions (round 31).
   afterChange(changes) {
     logChanges(route, changes);
     forgetUndo();
-    const shifts = debateShifts(route, changes), later = ui.pending?.answering ? shifts.filter(x => x.d !== ui.debate) : [];
+    const answering = ui.pending?.answering, shifts = debateShifts(route, changes);
+    const later = answering ? shifts.filter(x => x.d !== ui.debate) : [];
+    const unfinished = x => answering && x.d === ui.debate && x.done < x.d.claims.length;
     later.forEach(app.holdShift);
-    ui.shift = shifts.filter(x => !later.includes(x)).map(shiftSentence).join(' ') || null;
+    ui.shift = shifts.filter(x => !later.includes(x) && !unfinished(x)).map(shiftSentence).join(' ') || null;
   },
 
   // Keeps a change in another debate for the result page: the first "from", the latest "to".

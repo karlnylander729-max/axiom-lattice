@@ -71,15 +71,17 @@ function positionDiff(route, d, p) {
 // The named positions of d nearest to the answers (all positions when none is named), by the
 // matching rule (positionDiff): fewest answers that differ, then fewest extra rejections and open
 // claims. On a tie, positions that give up what the view rejects come first, then shorter drop
-// sets. [{p, diff, also, open, fits, matches}], at most 3; on a match (no answer differs), matches:
-// the positions that match as closely (a view with few answers fits several), fits: their number.
+// sets. [{p, diff, also, open, fits, matches, sameAlso}], at most 3; on a match (no answer differs),
+// matches: the positions that match as closely (a view with few answers fits several), fits: their
+// number, sameAlso: whether they all leave the view the same extra rejections.
 function nearestPositions(route, d) {
   const kept = x => x.diff.filter(c => route.rejected.has(c)).length, more = x => x.also.length + x.open.length;
   const named = d.positions.filter(p => p.named), pool = named.length ? named : d.positions;
   const list = pool.map(p => positionDiff(route, d, p))
     .sort((x, y) => x.diff.length - y.diff.length || more(x) - more(y) || kept(x) - kept(y) || x.p.drop.length - y.p.drop.length);
-  const matches = list.filter(x => !x.diff.length && more(x) === more(list[0])).map(x => x.p);
-  return list.filter(x => x.diff.length === list[0].diff.length).slice(0, 3).map(x => ({ ...x, fits: matches.length, matches }));
+  const fit = list.filter(x => !x.diff.length && more(x) === more(list[0])), matches = fit.map(x => x.p);
+  const sameAlso = fit.every(x => x.also.join() === fit[0].also.join());
+  return list.filter(x => x.diff.length === list[0].diff.length).slice(0, 3).map(x => ({ ...x, fits: matches.length, matches, sameAlso }));
 }
 
 // The note shown once per page where a nearest named position or an unnamed one stands for a view.
@@ -110,6 +112,10 @@ function closestPosition(route, d) {
 // "(1 answer differs)", "(2 answers differ)"; '' when none does.
 const differText = x => x.diff.length ? `(${countText(x.diff.length, 'answer differs', 'answers differ')})` : '';
 
+// With extra rejections too (round 38: two views both "1 answer differs" yet far apart): "(1 key
+// answer differs; 2 more rejected)", so the count does not look like the whole difference.
+const keyDifferText = x => `(${countText(x.diff.length, 'key answer differs', 'key answers differ')}; ${x.also.length} more rejected)`;
+
 // Each list labelled: " Differs on: «A»; «B». Also rejects: «C». Leaves open: «D»." (the claims
 // that differ, then the extras); '' when there is nothing. Claims by claimShort: never cut.
 const extrasText = x => [['Differs on', x.diff], ['Also rejects', x.also], ['Leaves open', x.open]].filter(([, cs]) => cs.length)
@@ -118,33 +124,56 @@ const extrasText = x => [['Differs on', x.diff], ['Also rejects', x.also], ['Lea
 // "Agent-causal libertarianism (1 answer differs). Differs on: «A»." with any extras (extrasText).
 const nearestText = (route, x) => `${positionLabel(ATLAS, x.p)} ${differText(x)}`.trim() + (x.diff.length ? '.' : '') + extrasText(x);
 
-// The one headline of a view against a named position x (positionDiff), base name only: "Matches
-// «Name»" when no answer differs (several equal matches: matchesText); else "Closest to «Name» (N
-// answers differ)". The extra rejections and open claims go on a second line (extrasLine).
-function matchText(x) {
-  if (x.diff.length) return `Closest to ${quoted(positionHead(x.p))} ${differText(x)}`;
-  return `Matches ${x.fits > 1 ? matchesText(x.matches) : quoted(positionHead(x.p))}`;
+// The one headline of a view against a named position x (positionDiff), base name only (round 36):
+// "Matches «Name»" when no answer differs and the view rejects nothing more (several equal matches:
+// matchesText); "Closest to «Name»" when it also rejects principles the position keeps (no answer
+// differs, round 20: no change advice); else "Closest to «Name» (N answers differ)".
+function matchHead(x) {
+  if (x.diff.length) return `Closest to ${quoted(positionHead(x.p))} ${x.also.length ? keyDifferText(x) : differText(x)}`;
+  return `${x.also.length ? 'Closest to' : 'Matches'} ${matchName(x)}`;
+}
+
+// After a "Closest to" head with no answer that differs: "the same answers, except this view also
+// rejects «A»" (the short handle, claimHandle: the full claim is in the fold; past two claims, their
+// number; several equal matches with other extras: none is named); '' otherwise.
+function matchTail(x) {
+  if (x.diff.length || !x.also.length) return '';
+  const what = x.fits > 1 && !x.sameAlso ? 'more claims than they do' : x.also.length > 2 ? countText(x.also.length, 'more claim', 'more claims') : x.also.map(c => quoted(claimHandle(c))).join(' and ');
+  return `the same answers, except this view also rejects ${what}`;
+}
+
+// The one landing sentence against x: the head, then the tail after a colon. Its extra open claims
+// go on a second line (extrasLine).
+const matchText = x => matchHead(x) + (matchTail(x) ? ': ' + matchTail(x) : '');
+
+// The position(s) a match names: «Name», or several equal matches (matchesText).
+const matchName = x => x.fits > 1 ? matchesText(x.matches) : quoted(positionHead(x.p));
+
+// The one landing of route r in debate d when it is a match (round 35): r holds no named position of
+// d, no positions stay open, and the nearest named position differs on no answer (positionDiff). That
+// position {p, diff, also, open, fits, matches}, else null. Banners, live regions, the result page,
+// Class view and comparisons all use it, so none says "no longer match" where another says "Matches".
+function namedMatch(r, d) {
+  const s = standing(r, d);
+  if (s.here?.named || s.comp.length > 1 || !d.positions.some(p => p.named) || !d.claims.some(c => r.decided(c))) return null;
+  const x = nearestPositions(r, d)[0];
+  return x.diff.length ? null : x;
 }
 
 // A position in a headline: a named one by its base name, an unnamed one by what it gives up.
 const positionHead = p => p.named ? baseName(p) : positionLabel(ATLAS, p);
 
-// The short second line under a headline, one sentence: "This view also rejects 2 more claims.",
-// "This view leaves 1 claim open.", or both ("This view also rejects 1 more claim and leaves 1
-// open."); '' when there is none.
+// The short second line under a headline, one sentence: "This view leaves 1 claim open."; '' when
+// there is none. Extra rejections are in the headline's tail (matchTail) and its fold (closestHTML).
 function extrasLine(x) {
-  const parts = [x.also.length && `also rejects ${countText(x.also.length, 'more claim', 'more claims')}`,
-    x.open.length && `leaves ${x.also.length ? x.open.length : countText(x.open.length, 'claim', 'claims')} open`].filter(Boolean);
-  return parts.length ? `This view ${parts.join(' and ')}.` : '';
+  return x.open.length ? `This view leaves ${countText(x.open.length, 'claim', 'claims')} open.` : '';
 }
 
-// The second line as a toggle: the claims behind it (claimShort, never cut), and what the extra
-// rejections mean. '' when there is none.
+// The second line as a toggle: the claims behind it (claimShort, never cut). '' when there is none.
 function extrasHTML(x) {
   if (!extrasLine(x)) return '';
   const items = (head, cs) => cs.length ? `<div>${head}: ${cs.map(c => prose(quoted(claimShort(c)))).join('; ')}</div>` : '';
-  const note = x.also.length && !x.diff.length && x.fits < 2 ? `<div class="match-note">${matchNote(x.also.length)}</div>` : '';
-  return `<details class="extras small muted"><summary>${esc(extrasLine(x))} <span class="show">(show)</span></summary>${items('Also rejects', x.also)}${items('Leaves open', x.open)}${note}</details>`;
+  return `<details class="extras small muted"><summary>${esc(extrasLine(x))} <span class="show">(show)</span></summary>${items('Leaves open', x.open)}</details>`;
 }
 
 // Several positions that match as closely, with no arbitrary first: their shared part first when
@@ -161,19 +190,20 @@ function matchesText(ps) {
   return `${ps.length} named positions that share ${say(shared.join('; '))}: ${orText(rest.map(say))}`;
 }
 
-// Under a match: why the extra rejections are no difference.
-const matchNote = n => `Same as that position, except this view also rejects the ${n === 1 ? 'claim' : 'claims'} above.`;
-
 const nearestRows = (route, d) => nearestPositions(route, d).map(x => row('◇', 'muted', prose(nearestText(route, x)))).join('');
 
-// A close named position as the headline (matchText): "Matches «Name»" or "Closest to «Name» (1
-// answer differs)"; the version small under it; the extras line (extrasHTML); its plain line; and
-// the answers that differ in one closed fold.
+// A close named position as the headline (matchHead, big: the name only): "Matches «Name»",
+// "Closest to «Name»" or "Closest to «Name» (1 answer differs)"; the tail as one short line under
+// it ("The same answers, except this view also rejects «A»."); the version small; the extras line
+// (extrasHTML); its plain line; and the answers that differ, or the extra rejections in full, in one
+// closed fold (round 36: never a whole conditional in the big headline).
 function closestHTML(route, x) {
-  const plainLine = x.p.plain ? `<div class="pos-plain">${prose(x.p.plain)}</div>` : '';
+  const plainLine = x.p.plain ? `<div class="pos-plain">${prose(x.p.plain)}</div>` : '', tail = matchTail(x);
   const why = c => row('◇', 'muted', `This view ${answerVerb(route, c)} ${claimMention(c)}. The position ${x.p.drop.includes(c) ? 'gives it up' : 'holds it'}.`);
-  return `<div class="name closest">${prose(matchText(x))}</div>${x.fits > 1 ? '' : versionTag(x.p)}${extrasHTML(x)}
-    ${plainLine}${details(x.diff.map(why).join(''), 'Where this view differs')}`;
+  const whyAlso = c => row('◇', 'muted', `This view does not accept ${prose(quoted(claimText(c)))}. The position holds it.`);
+  const also = x.diff.length || x.fits > 1 && !x.sameAlso ? '' : x.also.map(whyAlso).join('');
+  return `<div class="name closest">${prose(matchHead(x))}</div>${tail ? `<div class="match-tail">${prose(capital(tail))}.</div>` : ''}
+    ${x.fits > 1 ? '' : versionTag(x.p)}${extrasHTML(x)}${plainLine}${details(x.diff.map(why).join('') + also, 'Where this view differs')}`;
 }
 
 // Accepted claims of d, most confident first; rejected claims, most firmly rejected first.
@@ -248,28 +278,29 @@ function keyClaim(atlas, route, d) {
   return { c: x.c, html: `${word(x.c)} is under the most pressure in this debate: ${x.gives.length} of ${countText(d.positions.length, 'position', 'positions')} give up this claim.` };
 }
 
-// The headline of an unnamed position or no position: "Nearest named position: <Name> (N answers
-// differ)"; '' when the debate names no position.
+// The headline of an unnamed position or no position: "Closest to «Name» (N answers differ)", or the
+// close match (closestHTML); '' when the debate names no position.
 function nearestNamedHTML(route, d) {
   if (!d.positions.some(p => p.named)) return '';
   const x = nearestPositions(route, d)[0];
-  return `<div class="name nearest-named">${prose(matchText(x))}</div>${x.diff.length ? versionTag(x.p) : extrasHTML(x)}`;
+  return x.diff.length ? `<div class="name nearest-named">${prose(matchHead(x))}</div>${versionTag(x.p)}` : closestHTML(route, x);
 }
 
 // An unnamed variant below the headline: "Unnamed variant: gives up «A»; «B»", each claim in full.
 const variantLineHTML = p => `<div class="pos-label variant-line">Unnamed variant: gives up ${p.drop.map(c => prose(quoted(claimText(c)))).join('; ')}</div>`;
 
 // A view that is exactly an unnamed variant while every named position differs (round 22): the
-// variant leads ("This view: unnamed variant that gives up «A»; «B»"); the nearest named position
-// follows as a small line only, never as the headline.
+// headline is the closest named position with the number of answers that differ (round 36: "Closest
+// to «X» (2 answers differ)"), so a far named position never reads as a match. The claims the variant
+// gives up: in a closed fold.
 function variantLeadHTML(route, d, here) {
-  const x = nearestPositions(route, d)[0], gives = here.drop.map(c => prose(quoted(claimText(c)))).join('; ');
-  return `<div class="name variant-lead">This view: unnamed variant that gives up ${gives}</div>
-    <div class="muted nearest-line">${prose(matchText(x))}</div>`;
+  const x = nearestPositions(route, d)[0], gives = here.drop.map(c => row('○', 'r', prose(quoted(claimText(c))))).join('');
+  return `<div class="name variant-lead">${prose(matchHead(x))}</div>
+    <details class="variant-gives"><summary>Show the ${countText(here.drop.length, 'claim', 'claims')} this view gives up</summary>${gives}</details>`;
 }
 
 // The lead of an own unnamed position: the variant first (variantLeadHTML) when every named
-// position differs; under a named match ("Matches <Name>, and also rejects …") when one fits.
+// position differs; under the closest named position ("Closest to «Name»: the same answers, …") when one fits.
 function unnamedLead(atlas, route, d, here) {
   if (!d.positions.some(p => p.named)) return positionNameHTML(atlas, here);
   return nearestPositions(route, d)[0].diff.length ? variantLeadHTML(route, d, here) : nearestNamedHTML(route, d) + variantLineHTML(here);
@@ -282,16 +313,18 @@ function positionLead(atlas, route, d, s) {
   if (here) return here.named ? positionNameHTML(atlas, here) : unnamedLead(atlas, route, d, here);
   if (s.comp.length) return `<div class="name">No single position yet</div>${openText(s)}`;
   if (near) return closestHTML(route, near);
-  return head || '<div class="name">No exact position</div>';
+  return head || '<div class="name">No named position</div>';
 }
 
 // The adjacent position, described by how it differs from this view (never as advice to change).
+// Round 37: the position's name, not "it", leads the sentence; an unnamed one is "A view without a name".
 function alternativeText(atlas, d, here) {
   const near = adjacent(d, here)[0];
   if (!near) return '';
   const give = near.rejects.length ? `gives up ${mentionList(near.rejects)}` : '';
   const take = near.accepts.length ? `${give ? ' and ' : ''}accepts ${mentionList(near.accepts)}` : '';
-  return `<div><b>Closest alternative:</b> it ${give}${take}, unlike this view. That is this ${near.p.named ? 'position' : 'unnamed variant'}:</div><div class="alt-pos">${positionHTML(atlas, near.p)}</div>`;
+  const who = near.p.named ? esc(quoted(baseName(near.p))) : 'A view without a name';
+  return `<div class="alt-line"><b>Closest alternative:</b> ${who} ${give}${take}, unlike this view.</div><div class="alt-pos">${positionHTML(atlas, near.p)}</div>`;
 }
 
 // Readings for every claim of the debate (reasons data), grouped: accepted (above 50%), rejected
@@ -309,11 +342,13 @@ function readingsFold(atlas, route, d) {
 // The lead of the end of a debate, the one position block of the page: the debate's open
 // contradictions, the position (an unnamed one or none under the nearest named position) with
 // what goes with it (positionExtras), the key claim (keyClaim), the closest alternative.
-function payoffCard(atlas, route, d) {
+// send: the name field and Send of the result page, right under the headline (round 31: on a phone
+// it was more than a screen below).
+function payoffCard(atlas, route, d, send = '') {
   const s = standing(route, d, ownExtra(route, d)), here = s.here, name = positionLead(atlas, route, d, s);
   const contra = contradictionBlock(debateContradictions(resultViewOf(route), d), nameA(), true), key = keyClaim(atlas, route, d);
-  return `<div class="def payoff">${contra}${name}${positionExtras(atlas, route, d)}${key ? `<div class="key-claim">${key.html}</div>` : ''}
-    ${here ? alternativeText(atlas, d, here) : ''}${debateNote(route, d)}${readingsFold(atlas, route, d)}</div>`;
+  return `<div class="def payoff">${contra}${name}${send}${positionExtras(atlas, route, d)}${key ? `<div class="key-claim">${key.html}</div>` : ''}
+    ${here ? alternativeText(atlas, d, here) : ''}${debateNote(route, d)}${readingNotes(d)}${readingsFold(atlas, route, d)}</div>`;
 }
 
 // The positions to compare with: each named view once as a chip; its other versions, and the
@@ -351,11 +386,11 @@ const resultViewOf = route => ({ route, concepts, own: typeof myStatements === '
 const sharedButton = () => ui.other && ui.otherShared
   ? '<div class="btns"><button class="acc big" onclick="app.compare()">See how the two views compare</button></div>' : '';
 
-// After the headline card: one compact row with the optional name (the name of My view) and Send
-// (thread.js): the answers to this debate, to anyone to compare views, or to a teacher for Class
-// view. With a thread, the thread's payoff at the top holds this row instead.
-function shareAnswersBlock(d) {
-  return `<div class="def share-answers">${sendRow(d, 'Send')}
+// Under the headline of the lead card: one compact row with the optional name (the name of My view)
+// and Send (thread.js): the answers to this debate, to anyone to compare views, or to a teacher for
+// Class view. With a thread, the thread's payoff at the top holds this row instead.
+function shareAnswersBlock(r, d) {
+  return `<div class="def share-answers">${sendRow(r, d, 'Send')}
     <div class="muted">The name shows with the answers. Whoever opens the link answers the same debate and sees where the views differ.</div></div>`;
 }
 
@@ -379,7 +414,7 @@ function resultHTML(atlas, route, d) {
   const acc = count(route.accepted), rej = count(route.rejected);
   const thread = threadPayoff(route, d);
   return `${debateBack(d, '#/debate/' + d.id)}<h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>
-    ${thread}${section('Where this view lands', payoffCard(atlas, route, d))}${nextBlock(atlas, route, d)}${thread ? '' : shareAnswersBlock(d)}${sharedButton()}
+    ${thread}${section('Where this view lands', payoffCard(atlas, route, d, thread ? '' : shareAnswersBlock(route, d)))}${nextBlock(atlas, route, d)}${sharedButton()}
     ${section(acc.length ? `Accepted: ${countText(acc.length, 'claim', 'claims')}` : 'Accepted', list(route.accepted, '●', 'a', 'Accepted') || '<div class="muted">none</div>')}
     ${section('Entailed', entailedRows(atlas, newEntailed(atlas, route, d), route, d))}
     ${section(rej.length ? `Rejected: ${rejectCount(route, rej)}` : 'Rejected', list(route.rejected, '○', 'r', 'Rejected') || '<div class="muted">none</div>')}

@@ -721,8 +721,8 @@ TERMS = {
     "maximin": ("Choose the option whose worst outcome is best.", "Rawls 1971"),
     "aggregate well-being": ("The total or average of everyone's well-being.",
                           "Sidgwick 1874; Harsanyi 1955"),
-    "hedonism": ("Only pleasure and pain, including attitudinal pleasures, are intrinsically "
-                 "good or bad for a person.", "Bentham 1789; Feldman 2004"),
+    "hedonism": ("Only pleasure and pain are good or bad for a person in themselves.",
+                 "Bentham 1789; Feldman 2004"),
     "experientialism": ("Only experiences are intrinsically good or bad for a person; hedonism "
                         "is one form of it.", ""),
     "experience machine": ("A machine that gives you any experiences you desire while you float "

@@ -21,7 +21,7 @@ function slotWords(t) {
   if (t.def !== undefined) return concepts.def(t.def) ? fillTemplate(defReading(concepts.def(t.def)), a) : '?';
   if (t.pred === '=') return `${a[0]} is the same thing as ${a[1]}`;
   if (t.pred !== undefined) return fillTemplate(FOL.preds[t.pred]?.[1] ?? '?', a);
-  return `${a[0]} fits «${t.use}» as «${FOL.concepts[t.use]?.[t.i]?.[0] ?? '?'}»`;
+  return `${a[0]} ${a[0] === 'we' ? 'fit' : 'fits'} «${t.use}» as «${FOL.concepts[t.use]?.[t.i]?.[0] ?? '?'}»`;
 }
 
 function tokenChips(tokens) {
@@ -138,11 +138,14 @@ function scopeNoteRows(tokens, free) {
 // Why a statement cannot go to the engine yet: a free variable.
 const freeNote = res => res.free?.length ? `<div class="alert soft">Free variable ${res.free.join(', ')}: bind it with every or some.</div>` : '';
 
+// The intro's example; typed into the field, it parses (round 36).
+const BUILDER_EXAMPLE = 'if «determinism is true» then not «we could have done otherwise»';
+
 function builderView(tokens, useRoute, saved) {
   const res = tokensToTree(tokens), ok = res.tree && !res.free?.length, links = concepts.premises().length;
   const list = saved.map((s, i) => `<button class="pick" onclick="app.loadStatement(${i})">${esc(s.text)}</button>`).join('');
   return `${back('Lab', 'app.openLab()')}<h1 class="k">Build a statement</h1>
-    <div class="muted">Join statements from the atlas with if/then, and, or, not. Example: if «determinism is true» then not «we could have done otherwise».
+    <div class="muted">Join statements from the atlas with if/then, and, or, not. Example: ${BUILDER_EXAMPLE}.
       Base notions build statements from below. Example: every x (if x is free, then x wills …). Search for a word such as «free» or «will».</div>
     ${!tokens.length && app.lastTokens?.length ? `<div class="btns"><button onclick="app.continueLast()">Continue the last statement</button></div>` : ''}
     ${builderCore(tokens)}${freeNote(res)}${debateNotionsFold()}
@@ -239,7 +242,8 @@ function debateNotionsFold() {
 }
 
 // ---- Typed statements ----
-// A statement typed as text becomes the same tokens as the buttons make. Two forms:
+// A statement typed as text becomes the same tokens as the buttons make. Two forms (atlas
+// statements by their text, with or without «», in the words form):
 //   formula: all y (rational(y) -> desires(y, x))      words: every y (if y is rational then y desires x)
 // textTokens: {tokens} or {error}; an error names the first word it cannot read.
 
@@ -338,8 +342,34 @@ function matchTemplate(words, i) {
 const TEXT_OPS = [[['if', 'and', 'only', 'if'], { op: 'iff' }], [['it', 'is', 'not', 'the', 'case', 'that'], { op: 'not' }],
   ...['if', 'then', 'and', 'or', 'not', 'iff', '(', ')'].map(o => [[o], { op: o }])];
 
-// The token that the words from i on start with: {token, n} (n: words used), or null.
+// Atlas statements by their text (round 36: the Lab's own example «determinism is true» could not be
+// typed): each basic statement's text, that text without its gloss in brackets, the gloss alone, and
+// the text of each claim that is one basic statement. [{words, atom}] of two words or more, longest first.
+let STATEMENT_TEXTS = null;
+const textWords = s => s.toLowerCase().replace(/[.,;«»"()]/g, ' ').split(/\s+/).filter(Boolean);
+function statementTexts() {
+  if (STATEMENT_TEXTS) return STATEMENT_TEXTS;
+  const out = [], add = (text, atom) => out.push({ words: textWords(text), atom });
+  for (const [a, text] of Object.entries(ATLAS.atoms)) {
+    const gloss = text.match(/^(.*?)\s*\((.*)\)\s*$/);
+    [text, ...gloss ? [gloss[1], gloss[2]] : []].forEach(t => add(t, a));
+  }
+  for (const c of Object.values(ATLAS.claims)) if (Object.hasOwn(ATLAS.atoms, c.formula)) add(c.claim, c.formula);
+  STATEMENT_TEXTS = out.filter(x => x.words.length > 1).sort((x, y) => y.words.length - x.words.length);
+  return STATEMENT_TEXTS;
+}
+
+// The atlas statement that the words from i on spell out: {token, n}, or null.
+function statementToken(words, i) {
+  const hit = statementTexts().find(x => x.words.every((w, k) => words[i + k] === w));
+  return hit && { token: { atom: hit.atom }, n: hit.words.length };
+}
+
+// The token that the words from i on start with: {token, n} (n: words used), or null. An atlas
+// statement's text comes first: it is a closed sentence, never a connective or a base notion.
 function wordToken(words, i) {
+  const said = statementToken(words, i);
+  if (said) return said;
   const q = TEXT_QUANTS[words[i]];
   if (q && VAR_RE.test(words[i + 1] ?? '')) return { token: { q, args: [words[i + 1]] }, n: 2 };
   const op = TEXT_OPS.find(([ws]) => ws.every((w, k) => words[i + k] === w));
@@ -350,7 +380,7 @@ function wordToken(words, i) {
 
 // The words form, read from left to right. Commas only separate.
 function wordTokens(text) {
-  const words = text.toLowerCase().replace(/[.,;]/g, ' ').match(/\(|\)|[^\s()]+/g), tokens = [];
+  const words = text.toLowerCase().replace(/[.,;«»"]/g, ' ').match(/\(|\)|[^\s()]+/g), tokens = [];
   for (let i = 0; i < words.length;) {
     const hit = wordToken(words, i);
     if (!hit) throw new Error(unreadText(words, i));

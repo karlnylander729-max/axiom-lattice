@@ -6,17 +6,18 @@ const MID = 0.2, CLOSE = 1;   // the camera scales where the mid and the close l
 const SQ3 = Math.sqrt(3);
 const SERIF = '"Iowan Old Style", Georgia, serif';
 
-// Two themes with the same keys. map: the hex map (ink as "r,g,b" for alphas; fogInk: the alpha
+// Two themes with the same keys. map: the hex map (ink as "r,g,b" for alphas; bg: the page, also
+// the plate under a debate name; fogInk: the alpha
 // of a dim label, 4.5:1 or more on every field tint). colors: claim dots and rings. ink: labels.
 const THEMES = {
   dark: {
-    map: { ink: '217,220,226', line: '#2c3345', me: '#f0d68a', friend: '#7a9cff', start: '#6fcf97', crimson: '#e0587a',
+    map: { ink: '217,220,226', bg: '#07090d', line: '#2c3345', me: '#f0d68a', friend: '#7a9cff', start: '#6fcf97', crimson: '#e0587a', agree: '#5fb3a1',
       fog: '#1a1f2c', fogInk: 0.66, cell: 0.75, empty: 0.5, border: 0.4,
       fields: ['#2b2416', '#1a2a20', '#2a1d27', '#18242f', '#2e1e1a', '#252716', '#211e38', '#2a2416', '#162926'] },
     colors: { gold: '#f0d68a', red: '#e57373', dim: '#4a5370', excluded: '#6b4444', blue: '#7a9cff', grey: '#9aa3b8', crimson: '#e0587a' },
     ink: { claim: '#c3c8d2', now: '#ffffff', scale: 1 } },
   light: {
-    map: { ink: '43,38,32', line: '#cdbf9f', me: '#9a5b2a', friend: '#2e6f8e', start: '#7a8f4f', crimson: '#8e1b2f',
+    map: { ink: '43,38,32', bg: '#f4ecdc', line: '#cdbf9f', me: '#9a5b2a', friend: '#2e6f8e', start: '#7a8f4f', crimson: '#8e1b2f', agree: '#4f8a6e',
       fog: '#d8ccb2', fogInk: 0.76, cell: 0.8, empty: 0.5, border: 0.55,
       fields: ['#e3cfa6', '#cddbc4', '#ddcbd6', '#c9d6e0', '#e6c9bf', '#d9dcb8', '#d0cbe2', '#e2d3b4', '#c6ddd6'] },
     colors: { gold: '#9a5b2a', red: '#5a4e42', dim: '#8a7d68', excluded: '#b39a78', blue: '#2e6f8e', grey: '#6e6252', crimson: '#8e1b2f' },
@@ -32,6 +33,7 @@ function applyTheme(name) {
   Object.assign(COLORS, t.colors);
   Object.assign(INK, t.ink);
   document.body.classList.toggle('light', t === THEMES.light);
+  document.body.classList.toggle('dark', t !== THEMES.light);  // style.css: the OS theme applies only before this
 }
 
 const inkA = a => `rgba(${PAL.ink},${a})`;
@@ -100,7 +102,7 @@ function territories(atlas) {
       borders.lineTo(b.x, b.y);
     });
   }
-  return { fills, borders, debateAt };
+  return { fills, borders, debateAt, owner };
 }
 
 // For each debate, the pairs of its claims that belong to one conflict of two or three claims
@@ -187,6 +189,10 @@ class AtlasMap {
 
   ripple(c, color) { this.ripples.push({ c, color, t: performance.now() }); }
 
+  // Debates (by id) that glow for a while: a pulsing ring (Explore nearby, round 33: the map showed
+  // only the current debate).
+  glow(ids) { this.glows = { ids: new Set(ids), t: performance.now() }; }
+
   step(now) {
     if (!this.flight) return;
     const f = this.flight, k = Math.max(0, Math.min(1, (now - f.t) / 900));
@@ -238,12 +244,24 @@ function friendDebates(atlas, ui) {
   return new Set(Object.keys(loadThreads()).filter(id => threadOthers(id).length));
 }
 
-// The state of each debate's hex: {id: 'fog' | 'opened' | 'lit'}, the friend's debates, the split
-// debates (a claim of the last comparison's disagreements at home there) and the suggested start.
+// Whether route r has an answer on any claim of debate d (also claims shared with other debates).
+const hasAnyAnswer = (r, d) => d.claims.some(c => r.decided(c));
+
+// The state of each debate's hex: {id: 'fog' | 'opened' | 'shared' | 'lit'}, the friend's debates, the split
+// debates (a claim of the last comparison's disagreements at home there) and the suggested start. With a
+// party overlay (party.js overlayState): the member's debates, and of those both answered the split and
+// the agreed ones (agree).
+// 'lit' only when the visitor opened the debate and answered one of its claims (round 35: a claim's
+// home debate lit up unopened debates); answers in a debate not opened are 'shared' (round 34).
 function lampState(atlas, route, ui) {
   const opened = typeof loadOpened === 'function' ? loadOpened() : {}, state = {};
-  for (const d of atlas.debates) state[d.id] = hasAnswerIn(atlas, route, d) ? 'lit' : Object.hasOwn(opened, d.id) ? 'opened' : 'fog';
+  for (const d of atlas.debates) {
+    const open = Object.hasOwn(opened, d.id), any = hasAnyAnswer(route, d);
+    state[d.id] = open && any ? 'lit' : any ? 'shared' : open ? 'opened' : 'fog';
+  }
   const split = new Set([...ui.crux || []].map(c => atlas.claims[c]?.home).filter(Boolean));
   const start = typeof FIRST_DEBATE === 'string' && state[FIRST_DEBATE] !== 'lit' ? FIRST_DEBATE : null;
-  return { state, friend: friendDebates(atlas, ui), split, start };
+  const ov = typeof overlayState === 'function' ? overlayState(atlas, route) : null;  // a party member on the map (party.js)
+  if (ov) return { state, friend: ov.friend, split: ov.split, agree: ov.agree, start, overlay: true };
+  return { state, friend: friendDebates(atlas, ui), split, agree: new Set(), start };
 }

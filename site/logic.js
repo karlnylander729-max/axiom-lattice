@@ -82,6 +82,26 @@ function quickCore(items, treeOf, fixed) {
   return items.length ? qx([], false, items) : [];
 }
 
+// Time for smallCore to try other orders, in ms.
+const CORE_MS = 30;
+
+// A small core: quickCore under the given order, then the reverse, then with each item of the first
+// core moved last (so a core without it comes first). The core with the least total weight wins, then
+// the one with fewer items; on a tie the earlier order. A core of 3 or fewer items is kept as it is.
+// The core keeps the order of items.
+function smallCore(items, treeOf, fixed, weight = () => 1) {
+  const start = Date.now(), score = k => k.reduce((s, x) => s + weight(x), 0);
+  let best = quickCore(items, treeOf, fixed);
+  if (best.length <= 3) return best;
+  const orders = [[...items].reverse(), ...best.map(x => [...items.filter(y => y !== x), x])];
+  for (const order of orders) {
+    if (Date.now() - start > CORE_MS) break;
+    const k = quickCore(order, treeOf, fixed);
+    if (score(k) < score(best) || score(k) === score(best) && k.length < best.length) best = k;
+  }
+  return items.filter(x => best.includes(x));
+}
+
 class Route {
   constructor(atlas) {
     this.atlas = atlas;
@@ -281,9 +301,18 @@ class Route {
       const base = groups.flatMap(g => this.groupPart(g, tier, firm)).filter(x => x.c !== c && this.doubtOf(x) < budget);
       if (base.length === size) continue;
       size = base.length;
-      if (!satisfiable([target, ...base.map(x => this.signed(x))])) return quickCore(base, x => this.signed(x), [target]);
+      if (satisfiable([target, ...base.map(x => this.signed(x))])) continue;
+      const core = smallCore(this.coreOrder(base), x => this.signed(x), [target], x => this.doubtOf(x));
+      return base.filter(x => core.includes(x));
     }
     return null;
+  }
+
+  // Answers in the order a clash core prefers them: the most confident first; on a tie the last
+  // changed claim, then rejections (a rejected claim often settles a clash in few steps).
+  coreOrder(items) {
+    const tie = x => (x.c === this.last ? 0 : 2) + (x.neg ? 0 : 1);
+    return [...items].sort((x, y) => this.doubtOf(x) - this.doubtOf(y) || tie(x) - tie(y));
   }
 
   // The conflict of the answer {c, neg} with its support, if incoherent.
@@ -297,19 +326,20 @@ class Route {
   }
 
   // An incoherent conflict that holds c (any conflict, without c), or null.
-  // First the atlas conflicts, then entailment by SAT: c's own answer, c's
-  // far side, and the far sides of the linked answers. A far side x joins an
+  // The smallest of the atlas conflicts and the one found by SAT for c's own answer
+  // (or c's far side); else the far sides of the linked answers. A far side x joins an
   // incoherent conflict with c only if the doubts of both stay below 100%.
   incoherent(c) {
     if (c === undefined) {
       for (const x of this.countedIds()) { const k = this.incoherent(x); if (k) return k; }
       return null;
     }
-    const atlas = this.atlas.conflicts.find(k => k.includes(c) && k.every(x => this.counted(x)) && this.doubts(k) < 100);
-    if (atlas) return this.conflict(atlas.map(x => ({ c: x, neg: false })), atlas);
+    const atlas = this.atlas.conflicts.filter(k => k.includes(c) && k.every(x => this.counted(x)) && this.doubts(k) < 100)
+      .map(k => this.conflict(k.map(x => ({ c: x, neg: false })), k));
+    const own = this.counted(c) && (this.clashAt(c, this.held(c).neg) || this.clashAt(c, !this.held(c).neg));
+    const found = [...atlas, ...own ? [own] : []];
+    if (found.length) return found.reduce((a, b) => b.items.length < a.items.length ? b : a);
     if (!this.counted(c)) return null;
-    const own = this.clashAt(c, this.held(c).neg) || this.clashAt(c, !this.held(c).neg);
-    if (own) return own;
     for (const x of this.otherTargets(c)) {
       const k = this.clashAt(x.c, x.neg);
       if (k && k.ids.includes(c)) return k;

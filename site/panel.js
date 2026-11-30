@@ -257,13 +257,9 @@ function closePartConfirm(button) {
 // A claim in a position label: its short handle in quotes (terms.js claimHandle).
 const handleQuote = c => quoted(claimHandle(c));
 
-// A claim's short handle in quotes as HTML, as in "Gives up: «A» and «B»" under a named position. A handle shorter than the claim keeps the full text
-// as its title and, for screen readers, after it.
-function handleHTML(c) {
-  const h = claimHandle(c), full = claimText(c);
-  if (h === full) return prose(quoted(h));
-  return `<span class="handle" title="${esc(full)}">${prose(quoted(h))}<span class="sr-only"> (${esc(full)})</span></span>`;
-}
+// A claim's short handle in quotes as HTML, as in "Gives up: «A» and «B»" under a named position. A handle shorter than the claim is
+// a mention button (terms.js mentionButton; round 37: a title was out of reach on touch screens).
+const handleHTML = c => claimHandle(c) === claimText(c) ? prose(quoted(claimText(c))) : mentionButton(c);
 
 // A text with its first letter in capitals.
 const sentenceCase = t => t ? t[0].toUpperCase() + t.slice(1) : t;
@@ -454,8 +450,15 @@ function relatedDebates(atlas, d) {
     .filter(x => x.n).sort((x, y) => y.n - x.n || x.d.title.localeCompare(y.d.title)).slice(0, 4);
 }
 
+// A related debate as a button with its count in the words of Next (round 36: one count form on
+// the result page): "Moral luck (3 of 12 answered)", "Moral luck (complete)"; no count without answers.
+function relatedChip(route, d) {
+  const g = debateProgress(route, d), count = g.n ? ` (${debateProgressText(g)})` : '';
+  return `<button type="button" class="chip" data-debate="${d.id}" onclick="app.openDebate('${d.id}')">${esc(d.title + count)}</button>`;
+}
+
 function relatedBlock(atlas, d, route) {
-  const list = relatedDebates(atlas, d).map(x => debateChip(route, x.d)).join('');
+  const list = relatedDebates(atlas, d).map(x => relatedChip(route, x.d)).join('');
   return section('Related debates', list && `<div class="muted">Debates that share basic statements with this one.</div>
     <div class="chips related">${list}</div>`);
 }
@@ -473,7 +476,7 @@ function homeResults(atlas, q, r = null) {
   const claims = searchClaims(atlas, q)
     .map(c => pick(`app.showClaim('${c}')`, `${esc(claimText(c))}<span class="muted"> · claim</span>`));
   const notions = top(Object.keys(FOL.preds), n => `${n} ${FOL.preds[n][3].join(' ')} ${FOL.preds[n][1]}`, 5)
-    .map(n => pick(`app.openNotions('${esc(n)}')`, `${esc(slotForm(FOL.preds[n][1]))}<span class="muted"> · base notion</span>`));
+    .map(n => pick(`app.openNotions('${esc(n)}')`, `${esc(notionHitText(FOL.preds[n]))}<span class="muted"> · base notion</span>`));
   return [...debates, ...termPicks(q), ...positionPicks(q), ...claims, ...notions].join('') || '<div class="muted">Nothing in the atlas matches.</div>';
 }
 
@@ -597,18 +600,24 @@ const comparisonBlock = () => ui.other ? section('Comparison', `<div class="btns
   <button class="acc" onclick="app.compare()">Compare with ${esc(inSentence(otherName()))}</button>
   <button onclick="app.endCompare()">End comparison</button></div>`) : '';
 
+// "5 to 20": the fewest and the most claims of a debate (round 33: «a few» undersold 20).
+function claimRange(atlas) {
+  const ns = atlas.debates.map(d => d.claims.length);
+  return `${Math.min(...ns)} to ${Math.max(...ns)}`;
+}
+
 function homeView(atlas, route) {
   const fields = atlas.fields.map(f => chip(f, `app.openField('${f}')`)).join('');
   const n = Object.keys(route.p).length;
-  return `<h1 class="k">Atlas of arguments</h1>${undoBlock()}${comparisonBlock()}${continueBlock(route)}
+  return `<h1 class="k">Atlas of arguments</h1>${undoBlock()}${comparisonBlock()}${partyHome(route)}${continueBlock(route)}
     <div class="q">Pick a debate, answer its claims, and see what follows and where the answers clash.</div>
     ${startButton(route)}
-    <input class="search" placeholder="Search debates, terms, positions, claims and base notions…" aria-label="Search debates, terms, positions, claims and base notions"
+    <input class="search" placeholder="Search the atlas" aria-label="Search debates, terms, positions, claims and base notions"
       value="${esc(app.query || '')}" oninput="app.query = this.value; document.getElementById('homeResults').innerHTML = homeResults(ATLAS, this.value, route); announceMatches('homeResults')">
     <div id="homeResults">${homeResults(atlas, app.query || '', route)}</div>
     ${section('Big questions', `<div class="qcards">${questionCards(atlas, route)}</div>`)}
     <div class="muted">${atlas.debates.length} debates · ${Object.keys(atlas.claims).length} claims to answer.
-      Each debate asks one big question through a few short claims. Accept or reject each claim.
+      Each debate asks one big question through ${claimRange(atlas)} short claims. Accept or reject each claim.
       The atlas then shows what follows and where the answers clash.</div>
     ${section('Subfields', `<div class="chips">${fields}</div>`)}
     ${section('My view', `<div class="btns"><button onclick="app.openView()">My view</button></div>
@@ -631,10 +640,12 @@ function mapLegend() {
   return `<details class="legend"><summary class="muted">Map legend</summary>
     <div class="muted">Each hexagon is a debate; each coloured region is a field. Zoom in to see a debate's claims on its walls.</div>
     ${item(hexMark(PAL.fog), 'Small pale hexagon: a debate not opened yet.')}
-    ${item(hexMark(PAL.me), 'Filled hexagon: a debate with answers (a lamp). Paler: opened, no answers yet.')}
+    ${item(hexMark(PAL.me), 'Filled hexagon: a debate opened and answered (a lamp). Paler: opened, no answers yet.')}
+    ${item(hexMark(null, `repeating-linear-gradient(90deg, ${PAL.me} 0 2px, transparent 2px 4px)`), 'Dotted outline: a debate not opened yet, with answers given elsewhere (claims it shares).')}
     ${item(hexMark(PAL.start), 'Green hexagon: the suggested start.')}
     ${item(hexMark(null, PAL.friend), 'Outlined hexagon: a debate the other view in a comparison or thread answered.')}
-    ${item(hexMark(null, PAL.crimson), 'Crimson hexagon: after a comparison, a debate where the two views split.')}
+    ${item(hexMark(null, PAL.crimson), 'Crimson hexagon: after a comparison or in a party overlay, a debate where the two views split.')}
+    ${item(hexMark(null, PAL.agree), 'Green outline: in a party overlay, a debate where both views agree.')}
     ${item(dot(COLORS.gold), 'Filled dot: an accepted claim. Stronger means more confident.')}
     ${item(dot(COLORS.red, true), 'Dark ring: a rejected claim.')}
     ${item(dot(COLORS.excluded, true), 'Pale ring: not answered, but the answers so far rule it out.')}
@@ -785,7 +796,8 @@ function ruledOutNote(route, c) {
   const by = quickCore(route.ifBase(c), x => route.signed(x), [route.trees[c][1]]), names = by.map(x => prose(handleQuote(x.c)));
   const lead = by.every(x => x.neg) ? `Rejecting ${listText(names, 2)}` : by.every(x => !x.neg) ? `Accepting ${listText(names, 2)}`
     : `The answers on ${listText(names, 2)}`;
-  return `<div class="def bound ruled-out">${lead} ${by.length > 1 ? 'rule' : 'rules'} out the "if" part. So this if-claim holds here in any case.
+  // A gerund subject is singular ("Rejecting «A» and «B» rules out"); "The answers" is plural (round 36).
+  return `<div class="def bound ruled-out">${lead} ${lead.startsWith('The answers') ? 'rule' : 'rules'} out the "if" part. So this if-claim holds here in any case.
     Any answer on it is about the link as a principle. No answer on it clashes with the other answers.</div>`;
 }
 
@@ -796,13 +808,13 @@ const thenSettledNote = () => `<div class="def bound then-settled">The other ans
 function boundBox(atlas, route, c) {
   const b = route.bounds(c);
   if (b.cap >= 100 && b.floor <= 0) return '';
-  if (!usesNuance(route)) return plainBound(atlas, c, b);
+  if (!usesNuance(route)) return plainBound(atlas, route, c, b);
   const given = xs => xs.map(x => '· ' + citeText(atlas, route, x)).join('<br>');
-  const why = (head, xs) => xs ? `<div>${head}<br>${given(xs)}</div>` : '';
+  const why = (head, xs, neg) => xs ? `<div>${head}<br>${given(xs)}${boundWhy(route, c, xs, neg)}</div>` : '';
   const vac = b.floor > 0 ? vacuousText(atlas, c, b.floorBy) : '';
   const both = b.cap < 100 && b.floor > 0;
-  const capWhy = why(b.cap === 0 && !both ? 'The answers so far rule this out:' : `Above ${b.cap}%, it cannot be true together with these answers:`, b.capBy);
-  const floorWhy = vac ? `<div>${vac}</div>` : why(b.floor === 100 && !both ? 'The answers so far entail this:' : `Below ${b.floor}%, it does not fit these answers, which together entail it:`, b.floorBy);
+  const capWhy = why(b.cap === 0 && !both ? 'The answers so far rule this out:' : `Above ${b.cap}%, it cannot be true together with these answers:`, b.capBy, false);
+  const floorWhy = vac ? `<div>${vac}</div>` : why(b.floor === 100 && !both ? 'The answers so far entail this:' : `Below ${b.floor}%, it does not fit these answers, which together entail it:`, b.floorBy, true);
   return `<div class="def bound">${vac && !both ? '' : boundSentence(b)}${b.cap < 100 ? capWhy : ''}${b.floor > 0 ? floorWhy : ''}
     ${details(`<div class="muted">${boundSums(route, b)}</div>`)}</div>`;
 }
@@ -813,11 +825,11 @@ const usesNuance = r => Object.keys(r.p).some(c => !r.dropped(c) && r.p[c] !== 0
 
 // The bounds without percentages, for answers given with Accept and Reject only: which of the two
 // would clash with the answers so far. Accept clashes when the cap is below 90%, Reject when the floor is above 10%.
-function plainBound(atlas, c, b) {
+function plainBound(atlas, route, c, b) {
   const answers = xs => listText(xs.map(x => `${x.neg ? 'the rejection of ' : ''}${prose(handleQuote(x.c))}`), xs.length);
   const vac = b.floor > 0 ? vacuousText(atlas, c, b.floorBy) : '';
-  const acc = b.cap < 90 ? `<div>Accepting this would clash with ${answers(b.capBy)}.</div>` : '';
-  const rej = vac ? `<div>${vac}</div>` : b.floor > 10 ? `<div>Rejecting this would clash with ${answers(b.floorBy)}.</div>` : '';
+  const acc = b.cap < 90 ? `<div>Accepting this would clash with ${answers(b.capBy)}.${boundWhy(route, c, b.capBy, false)}</div>` : '';
+  const rej = vac ? `<div>${vac}</div>` : b.floor > 10 ? `<div>Rejecting this would clash with ${answers(b.floorBy)}.${boundWhy(route, c, b.floorBy, true)}</div>` : '';
   return acc || rej ? `<div class="def bound">${acc}${rej}</div>` : '';
 }
 
@@ -931,8 +943,8 @@ function countOwnBlock(extra) {
 function midwayCard(atlas, route, d) {
   const n = d.claims.filter(c => route.decided(c)).length, left = d.claims.length - n;
   if (!n || n % 5 || !left) return '';
-  const s = standing(route, d);
-  const body = s.here ? `<div>Only ${prose('t' + positionPhrase(s.here).slice(1))} fits the answers so far.</div>`
+  const s = standing(route, d), x = namedMatch(route, d);  // a match with extra rejections (round 35)
+  const body = x ? `<div>${prose(matchText(x))}.</div>` : s.here ? `<div>Only ${prose('t' + positionPhrase(s.here).slice(1))} fits the answers so far.</div>`
     : s.comp.length ? openText(s) : '<div class="muted">No named position fits all the answers so far.</div>';
   return `<div class="def midway"><b>Where this view stands so far</b>${body}
     <div class="muted">${countText(left, 'claim', 'claims')} left.</div></div>`;
@@ -1025,6 +1037,100 @@ function clashWhy(route, k) {
   if (negs.length !== 1 || !rest.length || !firm) return 'These cannot all be true.';
   return rest.length > 1 ? 'The accepted claims together entail the rejected one.' : 'The accepted claim entails the rejected one.';
 }
+
+// ---- Why these cannot all hold: a derivation in plain words (derive.js clashDerivation) ----
+// A premise {tree, id, neg, text, note, hypo}: tree as held; id an atlas claim (else text and note,
+// "own statement" or "link statement"); neg a rejection; hypo an answer only supposed (a bound:
+// "Suppose «X» is accepted").
+
+// A statement in a derivation as {html, neg, claim}: the claim that states it or its opposite
+// (claimMention: in full the first time in the steps, then its handle); else its plain words.
+function stepPart(t, ids) {
+  const hit = partClaim(t, { claims: ids }, null), neg = hit ? hit.p !== DROP : t[0] === 'not';
+  return { neg, claim: !!hit, html: hit ? claimMention(hit.c) : calcEnglish(neg ? t[1] : t) };
+}
+
+// One part in words (round 38: «X» is false, not not-«X»): "«X» is false", "it is false that …";
+// marked (a list with a false part): a true part as "«X» is true", so each part reads alone.
+const factText = (s, marked) => s.neg ? (s.claim ? `${s.html} is false` : `it is false that ${s.html}`) : marked && s.claim ? `${s.html} is true` : s.html;
+
+// The parts of a conjunction.
+const conjuncts = t => t[0] === 'and' ? [...conjuncts(t[1]), ...conjuncts(t[2])] : [t];
+
+// Statements ts as one list: "«A» and «B»", or with a false part "«A» is true and «B» is false".
+function stepList(ts, ids) {
+  const ps = ts.flatMap(conjuncts).map(t => stepPart(t, ids)), marked = ps.length > 1 && ps.some(x => x.neg);
+  return listText(ps.map(x => factText(x, marked)), 9);
+}
+
+// An if-claim's parts. Accepted: ": if «A» and «B», then «C»". Rejected (neg): what must then all
+// hold: "«A» is true, «B» is true and «C» is false". '' for other claims.
+function ifStepText(c, neg, ids) {
+  const t = c ? parse(ATLAS.claims[c].formula) : null;
+  if (t?.[0] !== 'imp') return '';
+  return neg ? stepList([t[1], plainPremise(notTree(t[2]))], ids) : `: if ${stepList([t[1]], ids)}, then ${stepList([t[2]], ids)}`;
+}
+
+// One premise as a step; last: it closes the clash ("But …"). A rejected one: "«X» is rejected, so it
+// is false." (an if-claim: "so «A» is true and «C» is false").
+function premiseStep(p, ids, last) {
+  const label = p.id ? claimMention(p.id) : prose(quoted(p.text)), parts = ifStepText(p.id, p.neg, ids);
+  const but = last ? 'But ' : '', kind = p.id ? '' : ` (${p.note})`, so = `so ${parts || 'it is false'}`;
+  if (p.hypo) return p.neg ? `Suppose ${label} is rejected, ${so}.` : `Suppose ${label} is accepted${parts}.`;
+  if (p.neg) return `${but}${label}${kind} is rejected, ${so}.`;
+  return last ? `But ${label}${kind} is accepted${parts}.` : `${label} (${p.id ? 'accepted' : p.note})${parts}.`;
+}
+
+// The steps of a derivation as list items; the last one ends in the clash.
+function clashStepItems(premises, r, ids) {
+  const from = s => s.from.length ? ` (from steps ${listText(s.from.map(String), 9)})` : '';
+  const items = r.steps.map((s, i) => 'premise' in s ? premiseStep(premises[s.premise], ids, i === r.steps.length - 1 && i > 0)
+    : `So ${stepList([s.tree], ids)}${from(s)}.`);
+  items[items.length - 1] += ` Steps ${r.pair[0]} and ${r.pair[1]} cannot both hold.`;
+  return items;
+}
+
+// Why the premises cannot all hold, as an ordered list: at most CLASH_STEPS steps, the rest in a fold
+// "and N more steps". When the simple rules stall: the premises, then the full check. Each claim
+// shows in full the first time in the steps, then by its handle (round 38).
+const CLASH_STEPS = 6;
+function clashStepsHTML(premises) {
+  const ids = premises.map(p => p.id).filter(Boolean), r = clashDerivation(premises.map(p => p.tree)), page = mentioned;
+  mentioned = new Set();
+  try {
+    return stepsList(r ? clashStepItems(premises, r, ids)
+      : [...premises.map(p => premiseStep(p, ids, false)), 'A check of every case shows that these cannot all hold together.']);
+  } finally {
+    mentioned = page;
+  }
+}
+
+// The steps as an ordered list of at most CLASH_STEPS items; the rest in a fold, numbered on.
+function stepsList(items) {
+  const li = xs => xs.map(x => `<li>${x}</li>`).join('');
+  const rest = items.length - CLASH_STEPS, n = rest > 0 ? CLASH_STEPS : items.length;
+  const more = rest > 0 ? details(`<ol class="clash-steps" start="${n + 1}">${li(items.slice(n))}</ol>`, `and ${countText(rest, 'more step', 'more steps')}`) : '';
+  return `<ol class="clash-steps">${li(items.slice(0, n))}</ol>${more}`;
+}
+
+// The premises of a logical clash k of route: each answer on its held side (undecided ones left out).
+const clashPremises = (route, k) => k.items.filter(x => route.p[x.c] !== 0.5).map(x => route.held(x.c))
+  .map(x => ({ tree: route.signed(x), id: x.c, neg: x.neg }));
+
+// The section on a clash screen: the heading, then the steps.
+const CLASH_WHY = 'Why these cannot all hold';
+const clashWhyBlock = premises => `<div class="clash-why">${section(CLASH_WHY, clashStepsHTML(premises))}</div>`;
+
+// The same, folded (bounds, My view): closed until opened.
+const clashWhyFold = premises => details(clashStepsHTML(premises), CLASH_WHY);
+
+// The parts of a view's contradiction k (view.js conflictOf) as premises.
+const partPremises = k => k.parts.map(x => ['accept', 'reject'].includes(x.kind) ? { tree: x.tree, id: x.id, neg: x.kind === 'reject' }
+  : { tree: x.tree, text: x.text, note: x.kind === 'link' ? 'link statement' : 'own statement' });
+
+// Why the answers `by` (cited sides) rule out claim c on side neg (a bound): the answers, then c as supposed.
+const boundWhy = (route, c, by, neg) => clashWhyFold([...by.map(x => ({ tree: route.signed(x), id: x.c, neg: x.neg })),
+  { tree: route.signed({ c, neg }), id: c, neg, hypo: true }]);
 
 // A credence clash in which one answer is too weak: the other answers (by), on the sides held,
 // entail the held side (x) of the one answer of k that is on the far side, so a belief in x
@@ -1196,7 +1302,7 @@ function incoherentView(atlas, route, k, state = '') {
   const lower = !credal && k.items.some(x => softer(route, k, x) !== null) ? `<div class="muted">${LOWER_NOTE}</div>` : '';
   return `${back(ui.pending?.label || 'Back', 'app.undoAnswer()')}
     <div class="alert"><h1 class="clash-head">${clashHead(route, k, state)}</h1><div class="chain">${clashChain(atlas, k, route, act)}</div>${lower}
-    ${whyFold(atlas, route, k, credal)}</div>
+    ${credal ? '' : clashWhyBlock(clashPremises(route, k))}${whyFold(atlas, route, k, credal)}</div>
     <div class="muted">To resolve it, change one answer above. Or go back: the last answer is then undone.</div>
     <div class="btns"><button onclick="app.undoAnswer()">Go back without deciding</button></div>`;
 }

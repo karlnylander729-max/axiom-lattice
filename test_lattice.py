@@ -180,6 +180,98 @@ def test_site_script_order():
     assert "route.load()" in (site / "input.js").read_text()
 
 
+def test_site_saved_view_loads_at_startup():
+    """Round 33: concepts.js loaded the saved concepts at its own load time, before the consts
+    further down (FOL_TEXT, DEPTH, slotOk) existed; a reading threw and was lost on reload. The
+    saved concepts and own statements load in input.js, once every script is in."""
+    site = Path(__file__).parent / "site"
+    loads = re.compile(r"^(?:let|const|var)\s+\w+\s*=\s*(?:loadSavedConcepts|loadConcepts|loadOwn)\(", re.M)
+    calls = re.compile(r"^(?:loadSavedConcepts|loadOwn)\(", re.M)
+    for js in site.glob("*.js"):
+        if js.name in ("input.js", "data.js"):
+            continue
+        text = js.read_text()
+        assert not loads.search(text) and not calls.search(text), js.name
+    start = (site / "input.js").read_text()
+    assert start.index("loadSavedConcepts();") < start.index("myStatements = loadOwn(concepts);")
+    assert "let concepts = new Concepts()" in (site / "concepts.js").read_text()
+
+
+def test_site_loading_line():
+    """Round 33: index.html shows a loading line in the panel; a stub page passes the debate's
+    title (?loading=) and the line names it before any site script runs. Round 34: the title is
+    read by a script before the stylesheet."""
+    import subprocess
+    import tempfile
+    import stubs
+    site = Path(__file__).parent / "site"
+    tmp_path = Path(tempfile.mkdtemp())
+    index = (site / "index.html").read_text()
+    assert '<main id="panel" aria-label="Atlas of arguments"><p id="loading" role="status">Loading the atlas…</p></main>' in index
+    (tmp_path / "index.html").write_text(re.sub(r'<script src="[\w.]+"></script>\n', "", index))
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "x.html").write_text(stubs.stub({"id": "x", "title": "Free will </script>", "question": "Q?", "summary": "S."}))
+    dom = subprocess.run([CHROME, "--headless=new", "--dump-dom", (tmp_path / "d" / "x.html").as_uri() + "#t=x"],
+                         capture_output=True, text=True, timeout=60).stdout
+    assert "Loading «Free will &lt;/script&gt;»…" in dom, dom[:500]
+    css = (site / "style.css").read_text()
+    light = re.search(r"@media \(prefers-color-scheme: light\) \{\s*body:not\(\.dark\) \{ background: (#\w+); color: (#\w+); \}", css)
+    assert light and light.groups() == ("#f4ecdc", "#2b2620"), "the OS theme's colours before the scripts run"
+    assert "body:not(.dark) #tools button { background: #ebe1cb;" in css, "round 34: the tool buttons too"
+    assert "document.body.classList.toggle('dark', t !== THEMES.light)" in (site / "map.js").read_text()
+
+
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+
+def body_classes(page, size, store="", hash=""):
+    """The body's classes of index.html without its site scripts (only the inline ones), after
+    localStorage gets store (JS assignments) before the page's own scripts."""
+    import subprocess
+    import tempfile
+    tmp = Path(tempfile.mkdtemp()) / "index.html"
+    head = f"<script>localStorage.clear(); {store}</script>"
+    tmp.write_text(re.sub(r'<script src="[\w.]+"></script>\n', "", page).replace("<head>", "<head>" + head, 1))
+    dom = subprocess.run([CHROME, "--headless=new", f"--window-size={size}", "--dump-dom", tmp.as_uri() + hash],
+                         capture_output=True, text=True, timeout=60).stdout
+    return set(re.search(r'<body class="([^"]*)"', dom).group(1).split())
+
+
+def test_site_incomplete_link():
+    """Round 36: a cut-off link (here a thread link whose debate id lost its end) opened through a
+    stub page lands on the stub's debate (?d=) with a line that says the link is incomplete; without
+    a stub, the home page says so. Before, both landed home without a word."""
+    import subprocess
+    site = Path(__file__).parent / "site"
+
+    def dom(url):
+        return subprocess.run([CHROME, "--headless=new", "--virtual-time-budget=3000", "--dump-dom", url],
+                              capture_output=True, text=True, timeout=120).stdout
+    stub = dom((site / "d" / "freewill.html").as_uri() + "#t=freew")
+    assert '<div class="alert soft link-incomplete">This link is incomplete. It opens «Free will».</div>' in stub, stub[-1500:]
+    assert re.search(r'<h1 class="name"[^>]*>Free will', stub), "the stub's debate opens"
+    home = dom((site / "index.html").as_uri() + "#/debate/nope")
+    assert '<div class="alert soft link-incomplete">This link is incomplete.</div>' in home, home[-1500:]
+
+
+def test_site_first_paint():
+    """Round 34: a script before the stylesheet chooses the theme (projector, the View menu's choice,
+    else the system's) and, on a phone opening a debate, nomap; the body takes them at once, so a slow
+    load shows neither a theme flip nor an empty map strip above the loading line."""
+    page = (Path(__file__).parent / "site" / "index.html").read_text()
+    head = page[:page.index("</head>")]
+    assert head.index("const PRE =") < head.index('<link rel="stylesheet" href="style.css">'), "the script comes before the stylesheet"
+    assert page.index("<body>\n<script>document.body.className = PRE.classes;</script>\n<canvas") > 0
+    assert page.index("PRE.title") < page.index('<script src="data.js">')
+    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'light'") == {"light"}
+    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'") == {"dark"}
+    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'; localStorage.atlasProjector = '1'") == {"light"}
+    assert body_classes(page, "390,800", "localStorage.atlasTheme = 'dark'", "#t=freewill&p=A:LEEWAY:9") == {"dark", "nomap"}
+    assert body_classes(page, "390,800", "localStorage.atlasTheme = 'dark'", "#/debate/freewill") == {"dark", "nomap"}
+    assert body_classes(page, "390,800", "localStorage.atlasTheme = 'dark'") == {"dark"}
+    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'", "#/debate/freewill") == {"dark"}
+
+
 def test_formula_checked_proofs():
     """Every proof in the NS.ID convention proves exactly the engine's formula."""
     import depth
@@ -1915,10 +2007,26 @@ def test_debate_stub_pages():
         assert f'<meta property="og:description" content="{escape(d["summary"])}">' in html
         assert '<meta name="twitter:card" content="summary">' in html
         assert f'<link rel="canonical" href="{d["id"]}.html">' in html
-        assert ('location.replace("../index.html" + location.search + (location.hash.length > 1 ? '
-                f'location.hash : "#/debate/{d["id"]}"));') in html
+        assert (f'q.set("loading", {json.dumps(d["title"])}); q.set("d", "{d["id"]}");\nlocation.replace("../index.html?" + q + (location.hash.length > 1 ? '
+                f'location.hash : "#/debate/{d["id"]}"));') in html  # round 33: the title for the loading line
         assert stubs.target(d["id"]) == f"../index.html#/debate/{d['id']}"
 
+
+
+def test_party_stub_page():
+    """Invite links lead with site/d/party.html (round 38: chats showed no preview): og:title and
+    og:description of the party, twitter:card summary, a canonical link, and an immediate redirect
+    to ../index.html that keeps the link's hash (#party=...)."""
+    import stubs
+    page = stubs.DIR / "party.html"
+    assert page.exists(), "missing site/d/party.html: run uv run export.py"
+    html = page.read_text()
+    assert html == stubs.party_stub(), "site/d/party.html is stale: run uv run export.py"
+    assert '<meta property="og:title" content="Join the party on the Atlas of arguments">' in html
+    assert f'<meta property="og:description" content="{stubs.PARTY_TEXT}">' in html
+    assert '<meta name="twitter:card" content="summary">' in html
+    assert '<link rel="canonical" href="party.html">' in html
+    assert 'location.replace("../index.html" + location.search + location.hash);' in html
 
 if __name__ == "__main__":
     for name, fn in list(globals().items()):

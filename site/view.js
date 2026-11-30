@@ -169,14 +169,14 @@ function conflictOf(v, ps, credal) {
 
 // Minimal sets of route r's answers that cannot all be true as held: accepted claims true,
 // rejected claims false (undecided answers and dropped principles assert nothing). Per group of
-// linked answers, the most confident first: a smallest clash, then the search goes on without
-// its least confident answer, until the rest fit. So each one asks for one more change.
+// linked answers, the most confident first (Route.coreOrder): a small clash (smallCore), then the
+// search goes on without its least confident answer, until the rest fit. So each one asks for one more change.
 function heldContradictions(r) {
   const out = [], sat = xs => satisfiable(xs.map(x => r.signed(x)));
   for (const g of r.groups()) {
-    let items = g.claims.filter(c => r.p[c] !== 0.5).map(c => r.held(c)).sort((x, y) => r.doubtOf(x) - r.doubtOf(y));
+    let items = r.coreOrder(g.claims.filter(c => r.p[c] !== 0.5).map(c => r.held(c)));
     while (!sat(items)) {
-      const core = quickCore(items, x => r.signed(x), []);
+      const core = smallCore(items, x => r.signed(x), [], x => r.doubtOf(x));
       out.push(core);
       items = items.filter(x => x !== core[core.length - 1]);
     }

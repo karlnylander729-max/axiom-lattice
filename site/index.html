@@ -2,14 +2,30 @@
 <html lang="en"><head><meta charset="utf-8"><title>Atlas of arguments</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
+<script>
+// Round 34: what the first paint needs, before the stylesheet and the scripts (a slow phone saw the
+// wrong theme, dark tool buttons and an empty map strip for seconds). The theme as input.js showTheme
+// chooses it (projector mode: light; else the View menu's choice; else the system's); nomap on a phone
+// when the address opens a debate (as input.js showMap); the debate's title of a stub page (?loading=).
+const PRE = (() => {
+  let theme = '', projector = '';
+  try { theme = localStorage.atlasTheme || ''; projector = localStorage.atlasProjector || ''; } catch (e) {}
+  const light = projector || theme === 'light' || (theme !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
+  const title = new URLSearchParams(location.search).get('loading'), debate = title !== null || /^#(t=|\/debate\/|debate=)/.test(location.hash);
+  const nomap = !projector && debate && matchMedia('(max-width: 700px)').matches;
+  return { classes: (light ? 'light' : 'dark') + (nomap ? ' nomap' : ''), title };
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 </head><body>
+<script>document.body.className = PRE.classes;</script>
 <canvas id="map" aria-hidden="true"></canvas>
 <div id="tools"><button id="viewMenu" type="button" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()">View</button>
 <span id="viewItems"><label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light (Parchment)</option><option value="dark">Dark</option></select></label>
 <button id="projectorToggle" type="button" aria-pressed="false" onclick="toggleProjector()">Projector mode</button></span>
 <button id="mapToggle" type="button" aria-pressed="true" onclick="toggleMap()">Map</button></div>
-<main id="panel" aria-label="Atlas of arguments"></main>
+<main id="panel" aria-label="Atlas of arguments"><p id="loading" role="status">Loading the atlas…</p></main>
+<script>if (PRE.title) document.getElementById('loading').textContent = `Loading «${PRE.title.slice(0, 80)}»…`;</script>
 <div id="hint" aria-hidden="true"></div>
 <div id="announce" class="sr-only" aria-live="polite"></div>
 <div id="alert" class="sr-only" role="alert"></div>
@@ -45,6 +61,7 @@
 <script src="contest.js"></script>
 <script src="overview.js"></script>
 <script src="thread.js"></script>
+<script src="party.js"></script>
 <script src="classroom.js"></script>
 <script src="progress.js"></script>
 <script src="present.js"></script>

@@ -2,8 +2,12 @@
 
 Send (site/thread.js) links to these pages. Each page carries the debate's question as
 og:title and its summary as og:description, then sends the browser on to the debate in the
-site at once: ../index.html with the link's hash (a thread, #t=...), else #/debate/<id>.
+site at once: ../index.html with the link's hash (a thread, #t=...), else #/debate/<id>. The query
+?loading=<title> lets the site's loading line name the debate (round 33); ?d=<id> lets the site
+open this debate when the link's hash is cut off (round 36).
+d/party.html is the same kind of page for invite links (party.js), without a debate.
 export.py calls write_stubs, so the pages stay in step with site/data.js."""
+import json
 from html import escape
 from pathlib import Path
 
@@ -18,6 +22,8 @@ def target(debate_id):
 def stub(d):
     """The HTML of debate d's stub page (d: a debate of the export)."""
     q, s, url = escape(d["question"]), escape(d["summary"]), target(d["id"])
+    # The title for the site's loading line (?loading=): a JS string that cannot end the script.
+    title = json.dumps(d["title"]).replace("<", "\\u003c")
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>{q} · Atlas of arguments</title>
@@ -32,14 +38,45 @@ def stub(d):
 <meta name="twitter:description" content="{s}">
 <link rel="canonical" href="{d["id"]}.html">
 <link rel="icon" href="data:,">
-<script>location.replace("../index.html" + location.search + (location.hash.length > 1 ? location.hash : "#/debate/{d["id"]}"));</script>
+<script>const q = new URLSearchParams(location.search); q.set("loading", {title}); q.set("d", "{d["id"]}");
+location.replace("../index.html?" + q + (location.hash.length > 1 ? location.hash : "#/debate/{d["id"]}"));</script>
 <noscript><meta http-equiv="refresh" content="0; url={url}"></noscript>
 </head><body><p><a href="{url}">{q}</a></p></body></html>
 """
 
 
+PARTY_TITLE = "Join the party on the Atlas of arguments"
+PARTY_TEXT = ("A friend sent their map of answers on the big questions of philosophy. "
+              "Open it to see where your views agree and where they split.")
+
+
+def party_stub():
+    """The HTML of site/d/party.html, the preview page of invite links (round 38): it passes the
+    hash (#party=...) on to the site, which stores the people of the invite."""
+    t, s = escape(PARTY_TITLE), escape(PARTY_TEXT)
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>{t}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{s}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Atlas of arguments">
+<meta property="og:title" content="{t}">
+<meta property="og:description" content="{s}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{t}">
+<meta name="twitter:description" content="{s}">
+<link rel="canonical" href="party.html">
+<link rel="icon" href="data:,">
+<script>location.replace("../index.html" + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0; url=../index.html"></noscript>
+</head><body><p><a href="../index.html">{t}</a></p></body></html>
+"""
+
+
 def write_stubs(debates):
-    """Writes one stub page per debate into site/d/."""
+    """Writes one stub page per debate into site/d/, and the invite page party.html."""
     DIR.mkdir(exist_ok=True)
     for d in debates:
         (DIR / f"{d['id']}.html").write_text(stub(d))
+    (DIR / "party.html").write_text(party_stub())

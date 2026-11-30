@@ -183,7 +183,14 @@ function hubView(atlas, route, key) {
     ${landing(d)}${proseBlock(d.question, 'hubq')}</div>`;
   return `${back('Atlas', 'app.home()')}<h1 class="name">${esc(q)}</h1>
     <div class="muted">Each debate takes up one part of this question. A name starts the debate. «Overview» shows its positions and claims.</div>
-    ${section('Debates', hubDebates(atlas, ids).map(item).join(''))}`;
+    ${section('Debates', ownNameFirst(key, q, hubDebates(atlas, ids)).map(item).join(''))}`;
+}
+
+// The debates of hub key (question q) with the debate named by the hub first (round 37: «Free will»
+// first in «Do we have free will?»): the debate whose id is the key, or whose title the question holds.
+function ownNameFirst(key, q, ds) {
+  const own = d => d.id === key || q.toLowerCase().includes(d.title.toLowerCase());
+  return [...ds.filter(own), ...ds.filter(d => !own(d))];
 }
 
 Object.assign(app, {
@@ -220,5 +227,6 @@ Object.assign(app, {
     if (link?.kind === 'debate') app.openOverview(link.id);
     if (link?.kind === 'claim') app.showClaim(link.id);
     if (link?.kind === 'class') app.openClass(link.code);
+    if (!link && LINK_HASH.test(hash)) app.openIncomplete();
   },
 });

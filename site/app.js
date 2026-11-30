@@ -9,15 +9,21 @@ const homeClaims = d => d.claims.filter(c => ATLAS.claims[c].home === d.id);
 
 // Page routes: the hash of each page (#/home, #/debate/freewill, …) and what opens it again.
 // Back and Forward (popstate) and a loaded link with such a hash open the page by its route.
+// A hash that means to open a debate, a claim, a thread, an invite or a shared view (app.openIncomplete when it does not resolve).
+const LINK_HASH = /^#(t=|party=|route=|debate=|claim=|\/(debate|overview|essay|claim|field|differ)\/)/;
+
+// The stub page's debate (?d=, round 36): a cut-off link still opens it. Read before input.js drops the query.
+const STUB_DEBATE = new URLSearchParams(location.search).get('d') || '';
+
 const ROUTES = {
   home: () => app.home(),
-  field: f => ATLAS.fields.includes(f) ? app.openField(f) : app.home(),
-  debate: id => byId[id] ? app.openDebate(id) : app.home(),
-  overview: id => byId[id] ? app.openOverview(id) : app.home(),
-  essay: id => byId[id] ? app.openEssayBrief(id) : app.home(),
+  field: f => ATLAS.fields.includes(f) ? app.openField(f) : app.openIncomplete(),
+  debate: id => byId[id] ? app.openDebate(id) : app.openIncomplete(),
+  overview: id => byId[id] ? app.openOverview(id) : app.openIncomplete(),
+  essay: id => byId[id] ? app.openEssayBrief(id) : app.openIncomplete(),
   hub: key => HUBS.some(h => h[0] === key) ? app.openHub(key) : app.home(),
   term: t => Object.hasOwn(ATLAS.terms, t) ? app.openTerm(t) : app.home(),
-  claim: c => Object.hasOwn(ATLAS.claims, c) ? app.showClaim(c) : app.home(),
+  claim: c => Object.hasOwn(ATLAS.claims, c) ? app.showClaim(c) : app.openIncomplete(),
   view: () => app.openView(),
   lab: () => app.openLab(),
   build: () => app.openBuilder(),
@@ -33,6 +39,7 @@ const ROUTES = {
   brief: () => ui.other || restoreComparison() ? app.printBrief() : app.home(),
   present: () => app.present(),
   'present-shared': () => ui.other ? app.presentShared() : app.home(),
+  differ: id => byId[id] && overlayMember() ? app.openDifference(id) : app.openIncomplete(),
 };
 
 // nav.ready: the first page is up (input.js); before that, pages do not change the address.
@@ -42,6 +49,14 @@ const nav = { ready: false, popping: false };
 // The pages a debate or its overview can be opened from, so its back button returns there.
 const FROM_PAGES = ['home', 'field', 'hub', 'overview', 'term', 'shared', 'debate'];
 const pageKind = path => path.slice(2).split('/')[0];
+
+// The browser tab's title for the page shown (round 35): "Free will · Atlas of arguments"; its h1's
+// own text (badges left out), a fixed word for some pages; the home page: "Atlas of arguments".
+const SITE_TITLE = 'Atlas of arguments', PAGE_TITLES = { compare: 'Comparison' };
+function pageTitle() {
+  const h = panel.querySelector('h1'), name = PAGE_TITLES[pageKind(app.path)] || h?.firstChild?.textContent.trim();
+  return name && name !== SITE_TITLE ? `${name} · ${SITE_TITLE}` : SITE_TITLE;
+}
 
 const app = {
   view: () => app.home(),
@@ -70,6 +85,9 @@ const app = {
     showMap();
     showHint();
     showWide(app.path);
+    fitThreadTables();
+    showParty();
+    document.title = pageTitle();
     const el = findByKey(key);
     el?.focus();
     if (!el || document.activeElement !== el) focusHeading();  // gone, or hidden (closed More options)
@@ -95,13 +113,25 @@ const app = {
     try {
       const [name, ...args] = hash.slice(2).split('/').map(decodeURIComponent);
       if (hash.startsWith('#/') && Object.hasOwn(ROUTES, name)) ROUTES[name](...args);
+      else if (parseParty(hash)) app.openInvite(parseParty(hash));
       else if (parseThread(hash)) app.openThread(parseThread(hash));
       else if (parseShared(hash).route) app.loadShared(parseShared(hash));
       else if (deepLink(hash, ATLAS) || hash.startsWith('#analyze=')) app.openDeepLink(hash);
+      else if (LINK_HASH.test(hash)) app.openIncomplete();
       else app.home();
     } finally {
       nav.popping = false;
     }
+  },
+
+  // A link to a debate, a claim or a thread that does not resolve (round 36: cut off in a chat, it
+  // landed home without a word): the debate of the stub page it came through (?d=), else home; a
+  // line at the top says that the link is incomplete.
+  openIncomplete() {
+    const d = byId[STUB_DEBATE], text = d ? `This link is incomplete. It opens ${quoted(d.title)}.` : 'This link is incomplete.';
+    if (d) app.openDebate(d.id); else app.home();
+    panel.insertAdjacentHTML('afterbegin', `<div class="alert soft link-incomplete">${esc(text)}</div>`);
+    announce(text);
   },
 
   // q: a search to show again (the back button of a page opened from the search).
@@ -109,7 +139,7 @@ const app = {
     app.ownEdit = null;
     app.query = q;
     Object.assign(ui, { debate: null, question: null, clash: null, selected: null, marks: null });
-    map.fly(map.centre(), map.fit());
+    map.focus([]);  // the whole land; showMap fits it again once a hidden map (phones) has a size
     app.show(homeView(ATLAS, route), () => app.home(app.query), '#/home');
   },
 
@@ -123,7 +153,7 @@ const app = {
 
   openField(f) {
     Object.assign(ui, { debate: null, question: null, selected: null });
-    map.fly(map.pos.field[f], 0.75);
+    map.focusOn([], ATLAS.debates.filter(d => d.field === f).map(d => d.id));  // the field's debates
     app.show(fieldView(ATLAS, route, f), () => app.openField(f), '#/field/' + encodeURIComponent(f));
   },
 
@@ -197,7 +227,7 @@ const app = {
   // After an answer: the next claim and the number of positions still open, or the end of the debate.
   announceStep() {
     const d = ui.debate, comp = route.compatible(d, ownExtra(route, d));
-    const open = `${positionCount(comp, d.positions)} fit the answers.`;
+    const open = fitCountText(route, d, comp);
     const notice = ui.notice ? 'As flat-out beliefs, these answers cannot all be right. ' : '';
     if (!ui.question) return announce(app.withShift(`${notice}All claims answered. ${open}`));
     announce(app.withShift(`${notice}${app.claimStep()} ${open}`));
