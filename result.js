@@ -360,9 +360,17 @@ function resultLead(atlas, route, d, send) {
 function payoffCard(atlas, route, d, send = false) {
   const s = standing(route, d, ownExtra(route, d)), contra = contradictionBlock(debateContradictions(resultViewOf(route), d), nameA(), true);
   const share = send ? `<div class="lead-action">${sendSheet(route, d, 'Send to a friend', 'primary')}</div>` : '';
-  return `<div class="payoff">${contra}${positionLead(atlas, route, d, s)}${share}${ui.other ? sharedButton() : ''}${nextBlock(atlas, route, d)}
+  return `<div class="payoff">${contra}${finishedLine(route, d)}${positionLead(atlas, route, d, s)}${share}${ui.other ? sharedButton() : ''}${nextBlock(atlas, route, d)}
     <div class="quiet-row">${revealButton('details-' + d.id, 'All answers and details')}</div>
     <div class="nuance result-details" id="details-${d.id}" hidden>${resultDetails(atlas, route, d, s)}</div></div>`;
+}
+
+// The small line above the landing: "Finished ✓ · 5 of 5 claims answered" (debateFinished), else
+// "3 of 5 claims answered" with «Answer the rest ›» (the first open claim, app.next).
+function finishedLine(route, d) {
+  const g = debateProgress(route, d), count = `${g.n} of ${g.m} claims answered`;
+  if (g.n === g.m) return `<div class="finished-line">Finished <span class="tick" aria-hidden="true">✓</span> · ${count}</div>`;
+  return `<div class="finished-line">${count} · <button type="button" class="quiet rest" onclick="app.next()">Answer the rest ›</button></div>`;
 }
 
 // Under «All answers and details»: the key claim, the answers, one «Precise wording» for all, the

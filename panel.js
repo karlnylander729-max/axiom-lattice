@@ -713,6 +713,7 @@ function mapLegend() {
     ${item(dot(COLORS.dim), 'Small dot: not answered yet.')}
     ${item(dot(INK.now, true), `${dark} ring: the claim asked now.`)}
     ${item(dot(COLORS.blue, true), 'Lavender ring: the claim open in the panel.')}
+    ${item('<span aria-hidden="true">✓</span>', 'A ✓ after a debate\'s name: every claim of the debate is answered (finished).')}
     ${item('<span aria-hidden="true">╌</span>', 'Dashed lines: claims that clash.')}
     <div class="muted">In a comparison: ${dark.toLowerCase()} = both views accept, this view's colour = only this view, the other colour = only the other view.</div>
     <h3 class="k">The dots above a claim</h3>${stepLegend()}</div>`;
@@ -1079,7 +1080,8 @@ const stepLegend = () => STEP_KEYS.map(([cls, text]) => `<div class="step-key"><
 
 // Dots only: a small dot per claim of debate d in claimOrder, no visible text. The row's name says
 // "Claim 2 of 5" (c: the claim shown; none on the result page); each dot names its claim and state.
-// ← and → on a dot step through the claims. A claim with an answer: «Next ›» at the right end.
+// ← and → on a dot step through the claims. A finished debate: a small ✓ after the dots. A claim
+// with an answer: «Next ›» at the right end.
 function claimStepper(route, d, c = null) {
   const order = claimOrder(d), i = order.indexOf(c);
   const dot = (x, k) => {
@@ -1089,7 +1091,8 @@ function claimStepper(route, d, c = null) {
   };
   const name = c ? `Claim ${i + 1} of ${order.length}` : 'Claims of this debate';
   const next = c && route.decided(c) ? '<button type="button" class="quiet step-next" onclick="app.next()">Next ›</button>' : '';
-  return `<nav class="stepper" aria-label="${name}"><div class="steps" onkeydown="stepKey(event)">${order.map(dot).join('')}</div>${next}</nav>`;
+  const done = debateFinished(route, d) ? `<span class="steps-done" role="img" aria-label="All ${order.length} claims answered">✓</span>` : '';
+  return `<nav class="stepper" aria-label="${name}"><div class="steps" onkeydown="stepKey(event)">${order.map(dot).join('')}</div>${done}${next}</nav>`;
 }
 
 // ← and → on a dot of the stepper: the claim before or after it, and the focus on its dot.

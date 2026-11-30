@@ -314,13 +314,13 @@ function markBoxes(map, L) {
 
 // A debate's name, inside its hex on a plate (round 31: names between the hex rows were unclear):
 // on its middle; close in, where it must not cover a claim dot, else near its top or bottom corner.
-// Lit, opened and the friend's in full ink; debates in the fog in a dimmer ink.
+// Lit, opened and the friend's in full ink; debates in the fog in a dimmer ink. A finished debate: «Name ✓».
 // Skipped when it would touch a name already placed, another debate's lamp or (close in) a dot.
 function debateLabel(map, d, placed, L) {
   const close = map.level() === 'close', bright = L.state[d.id] !== 'fog' || L.friend.has(d.id) || map.ui.debate === d;
   const r = HEX * map.cam.s, size = close ? 13 : 12, lamps = L.marks.filter(([x, , big]) => x !== d && big).map(([, b]) => b);
   for (const at of close ? [0, -0.84 * r, 0.84 * r] : [0]) {
-    const box = text(map, map.pos.debate[d.id], d.title, { size, color: inkA(bright ? 1 : PAL.fogInk), weight: bright ? 600 : 400,
+    const box = text(map, map.pos.debate[d.id], d.title + (L.done?.has(d.id) ? ' ✓' : ''), { size, color: inkA(bright ? 1 : PAL.fogInk), weight: bright ? 600 : 400,
       dy: at + 0.4 * size, keepIn: true, avoid: [...placed, ...lamps, ...L.dots], plate: PAL.bg, id: d.id,
       onClick: () => map.ui.openDebate(d.id) });
     if (box) return placed.push(padBox(box, (2 * PLATE_PAD + NAME_GAP) * map.dpr));  // both plates, then the gap

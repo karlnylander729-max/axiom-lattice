@@ -570,6 +570,14 @@ ul.field-debates .chip, body.light ul.field-debates .chip { background: none; bo
   font-size: 16px; font-weight: 600; color: var(--ink); text-align: left; }
 ul.field-debates .chip:hover { color: var(--accent); text-decoration: underline; }
 ul.field-debates .hubq { margin-top: 2px; font-size: 14px; color: var(--muted); }
+/* Finished debates (progress.js debateFinished): a ✓ after the name, else a quiet «3 of 7»; no pill. */
+.badge.done, .badge.count, body.light .badge.done, body.light .badge.count { border: 0; padding: 0; margin-left: 6px; color: var(--muted); font-weight: 400; }
+.badge.done, body.light .badge.done { color: var(--accent); }
+.stepper .steps-done { color: var(--accent); font-size: 14px; margin-left: -4px; }
+.finished-line { font-size: 14px; color: var(--muted); }
+.finished-line .tick { color: var(--accent); }
+.finished-line button.rest { min-height: 32px; padding: 0; color: var(--muted); }
+.finished-line button.rest:hover { color: var(--accent); text-decoration: underline; }
 /* The result page: the landing in the accent (this view's data), 20px serif, no box. */
 .payoff { margin-top: 24px; }
 .payoff .name.closest, .nearest-named, .name.variant-lead, .pos-big .pos-name, .pos-big .pos-label { font-family: "Iowan Old Style", Georgia, serif;

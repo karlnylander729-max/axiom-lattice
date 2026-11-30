@@ -1,5 +1,5 @@
 // Progress through the debates and the history of changes, kept in this browser:
-// - progress badges "n/m" on debate chips, and the Continue block of the home page;
+// - progress marks on debate names (✓ or "3 of 7"), and the Continue line of the home page;
 // - the debates the visitor opened, with the time of the last visit (atlasOpened);
 // - the last changes of answers (atlasChanges), and the message when an answer changes
 //   the position reached in a debate;
@@ -17,11 +17,17 @@ function debateProgress(r, d) {
 // "3 of 5 answered", or "complete".
 const debateProgressText = ({ n, m }) => n === m ? 'complete' : `${n} of ${m} answered`;
 
-// A badge "n/m" after a debate's name, when some of its claims have answers; the words for screen readers.
+// The one rule of a finished debate (result page, stepper, debate lists, map): route r decided every
+// claim debate d asks, shared claims too (debateProgress; an undecided answer counts as decided).
+const debateFinished = (r, d) => d.claims.every(c => r.decided(c));
+
+// After a debate's name in a list (field and hub pages, search, chips, Continue): finished, a ✓
+// (screen readers: "finished"); started, a quiet "3 of 7"; no answers, nothing.
 function progressBadge(r, d) {
   const g = debateProgress(r, d);
   if (!g.n) return '';
-  return ` <span class="badge${g.n === g.m ? ' full' : ''}"><span aria-hidden="true">${g.n}/${g.m}</span><span class="sr-only">, ${debateProgressText(g)}</span></span>`;
+  if (g.n === g.m) return ' <span class="badge done"><span aria-hidden="true">✓</span><span class="sr-only">, finished</span></span>';
+  return ` <span class="badge count"><span aria-hidden="true">${g.n} of ${g.m}</span><span class="sr-only">, ${debateProgressText(g)}</span></span>`;
 }
 
 // A big question's badge "n/m" over the distinct claims of its debates (claims): its title and
@@ -112,9 +118,9 @@ function fitCountText(r, d, comp) {
 // was opened. Then a comparison stored in this browser (comparisonRow). Finished debates show as lamps
 // on the map and in My view.
 function continueBlock(r) {
-  const played = debateSplit(r).played, done = d => debateProgress(r, d).n === debateProgress(r, d).m;
-  const x = played.find(d => !done(d)) || (played[0] && nextDebate(ATLAS, r, played[0]));
-  const go = x ? `<div class="quiet-row"><button type="button" class="quiet continue" onclick="app.openDebate('${x.id}')">Continue: ${esc(x.title)}</button></div>` : '';
+  const played = debateSplit(r).played;
+  const x = played.find(d => !debateFinished(r, d)) || (played[0] && nextDebate(ATLAS, r, played[0]));
+  const go = x ? `<div class="quiet-row"><button type="button" class="quiet continue" onclick="app.openDebate('${x.id}')">Continue: ${esc(x.title)}${progressBadge(r, x)}</button></div>` : '';
   return go + comparisonRow();
 }
 

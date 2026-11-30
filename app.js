@@ -242,12 +242,13 @@ const app = {
     app.change(x, p);
   },
 
-  // After an answer: the next claim and the number of positions still open, or the end of the debate.
+  // After an answer: the next claim and the number of positions still open, or the end of the debate
+  // ("Debate finished." first).
   announceStep() {
     const d = ui.debate, comp = route.compatible(d, ownExtra(route, d));
     const open = fitCountText(route, d, comp);
     const notice = ui.notice ? 'As flat-out beliefs, these answers cannot all be right. ' : '';
-    if (!ui.question) return announce(app.withShift(`${notice}All claims answered. ${open}`));
+    if (!ui.question) return announce(`Debate finished. ${app.withShift(`${notice}All ${d.claims.length} claims answered. ${open}`)}`);
     announce(app.withShift(`${notice}${app.claimStep()} ${open}`));
   },
 
