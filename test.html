@@ -46,7 +46,7 @@ const frameLoaded = new Promise(res => { appFrame.onload = res; });
 appFrame.style.cssText = 'width: 1000px; height: 700px';
 appFrame.srcdoc = `<link rel="stylesheet" href="style.css"><canvas id="map" aria-hidden="true"></canvas>
   <div id="tools"><button id="viewMenu" type="button" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()">View</button>
-  <span id="viewItems"><label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light (Parchment)</option><option value="dark">Dark</option></select></label>
+  <span id="viewItems"><label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   <button id="projectorToggle" type="button" aria-pressed="false" onclick="toggleProjector()">Projector mode</button></span>
   <button id="mapToggle" type="button" aria-pressed="true" onclick="toggleMap()">Map</button></div><main id="panel" aria-label="Atlas of arguments"><p id="loading" role="status">Loading the atlas…</p></main><div id="hint" aria-hidden="true"></div>
   <div id="announce" class="sr-only" aria-live="polite"></div><div id="alert" class="sr-only" role="alert"></div>
@@ -2983,7 +2983,7 @@ function projectorTests(win, doc) {
   win.setTheme('light');
   const bg = win.getComputedStyle(mapBtn).backgroundColor, ink = win.getComputedStyle(mapBtn).color;
   win.setTheme('');
-  check(bg === 'rgb(235, 225, 203)' && ink === 'rgb(43, 38, 32)', 'frame: the Map button reads in the light theme at phone width: ' + bg + ' ' + ink);
+  check(bg === 'rgb(241, 241, 246)' && ink === 'rgb(17, 17, 24)', 'frame: the Map button reads in the light theme at phone width: ' + bg + ' ' + ink);
   appFrame.style.width = '1000px';
   win.eval('map').resize();
   w.app.home();
@@ -2991,7 +2991,7 @@ function projectorTests(win, doc) {
 const rectBox = b => ({ x0: b.left, x1: b.right, y0: b.top, y1: b.bottom });
 
 // Hex map redesign: the theme follows the system (prefers-color-scheme) unless chosen in the View
-// menu; projector mode forces the light theme (Parchment); no theme button in the toolbar.
+// menu; projector mode forces the light theme; no theme button in the toolbar.
 function themeTests(win, doc) {
   const keep = win.matchMedia, h1 = () => doc.querySelector('#panel h1');
   let light = true;
@@ -3000,10 +3000,10 @@ function themeTests(win, doc) {
   const toolbar = [...doc.querySelectorAll('#tools button, #tools select')].filter(el => el.offsetParent);
   check(!doc.getElementById('themeToggle') && toolbar.every(el => !/theme/i.test(el.textContent + el.id)), 'theme: no theme button in the main toolbar: ' + toolbar.map(el => el.id));
   win.setTheme('');
-  check(isLight() && win.eval('PAL.me') === '#9a5b2a' && doc.getElementById('themeSelect').value === '', 'theme: follows a light system (Parchment)');
+  check(isLight() && win.eval('PAL.me') === '#1d3fa8' && doc.getElementById('themeSelect').value === '', 'theme: follows a light system (blue/lavender on white)');
   light = false;
   win.showTheme();
-  check(!isLight() && win.eval('PAL.me') === '#f0d68a', 'theme: follows a dark system');
+  check(!isLight() && win.eval('PAL.me') === '#6f8dff', 'theme: follows a dark system');
   win.setTheme('light');
   check(isLight() && doc.getElementById('themeSelect').value === 'light' && win.localStorage.atlasTheme === 'light', 'theme: the View menu chooses light over a dark system');
   light = true;
