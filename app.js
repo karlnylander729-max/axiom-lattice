@@ -86,7 +86,7 @@ const app = {
     if (view) app.view = view;
     if (path) app.go(path);
     showMap();
-    showHint();
+    map.render();
     showWide(app.path);
     fitThreadTables();
     showParty();
@@ -142,7 +142,7 @@ const app = {
     app.ownEdit = null;
     app.query = q;
     Object.assign(ui, { debate: null, question: null, clash: null, selected: null, marks: null });
-    map.focus([]);  // the whole land; showMap fits it again once a hidden map (phones) has a size
+    map.focusOn([]);  // the whole board: no highlight, scrolled to the top
     app.show(homeView(ATLAS, route), () => app.home(app.query), '#/home');
   },
 
@@ -156,7 +156,7 @@ const app = {
 
   openField(f) {
     Object.assign(ui, { debate: null, question: null, selected: null });
-    map.focusOn([], ATLAS.debates.filter(d => d.field === f).map(d => d.id));  // the field's debates
+    map.focusField(f);  // the field's block: highlighted, in view
     app.show(fieldView(ATLAS, route, f), () => app.openField(f), '#/field/' + encodeURIComponent(f));
   },
 

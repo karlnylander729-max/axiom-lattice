@@ -210,13 +210,13 @@ function ownNameFirst(key, q, ds) {
 Object.assign(app, {
   openHubs() {
     Object.assign(ui, { debate: null, question: null, clash: null, selected: null });
-    map.fly(map.centre(), map.fit());
+    map.focusOn([]);
     app.show(hubsView(ATLAS, route), () => app.openHubs(), '#/hubs');
   },
 
   openHub(key) {
     Object.assign(ui, { debate: null, question: null, clash: null, selected: null });
-    map.fly(map.centre(), map.fit());
+    map.focusOn([]);
     app.show(hubView(ATLAS, route, key), () => app.openHub(key), '#/hub/' + key);
   },
 

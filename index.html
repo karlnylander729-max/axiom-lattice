@@ -19,7 +19,7 @@ const PRE = (() => {
 <link rel="stylesheet" href="style.css">
 </head><body>
 <script>document.body.className = PRE.classes;</script>
-<canvas id="map" aria-hidden="true"></canvas>
+<section id="map" aria-label="Map of the debates"></section>
 <div id="tools"><button id="viewMenu" type="button" class="tool" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()"><span aria-hidden="true">☰</span> Menu<span class="menu-dot" hidden></span></button>
 <div id="viewItems" class="popover" hidden><button type="button" class="quiet" onclick="menuItem('hubs')">Big questions</button>
 <button type="button" class="quiet" onclick="menuItem('view')">My view</button>
@@ -33,7 +33,6 @@ const PRE = (() => {
 <button id="mapToggle" type="button" class="tool" aria-pressed="true" onclick="toggleMap()">Map</button></div>
 <main id="panel" aria-label="Atlas of arguments"><p id="loading" role="status">Loading the atlas…</p></main>
 <script>if (PRE.title) document.getElementById('loading').textContent = `Loading «${PRE.title.slice(0, 80)}»…`;</script>
-<div id="hint" aria-hidden="true"></div>
 <div id="announce" class="sr-only" aria-live="polite"></div>
 <div id="alert" class="sr-only" role="alert"></div>
 <script src="data.js"></script>
@@ -44,7 +43,6 @@ const PRE = (() => {
 <script src="concepts.js"></script>
 <script src="sound.js"></script>
 <script src="map.js"></script>
-<script src="draw.js"></script>
 <script src="panel.js"></script>
 <script src="telescope.js"></script>
 <script src="result.js"></script>

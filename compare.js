@@ -270,13 +270,12 @@ function questionClaims(res) {
 const questionLine = (res, c) => `<div class="def">${esc(`${nameA()}: ${quoted(claimText(c))} — ${answerWord(res.a, c)}. ${otherName()}: ${answerWord(res.b, c)}.`)}</div>`;
 const questionLines = res => questionClaims(res).map(c => questionLine(res, c)).join('');
 
-// What the colours of the map mean in a comparison (draw.js compareStyle).
+// What the map shows in a comparison (map.js lampState: split and friend).
 function compareLegend() {
-  const dot = (color, ring) => `<span class="dot" style="${ring ? `border: 2px solid ${color}` : `background: ${color}`}"></span>`;
+  const tile = cls => `<span class="sw-tile ft0 ${cls}" aria-hidden="true"></span>`;
   const item = (d, text) => `<span class="key">${d} ${esc(text)}</span>`;
-  return `<div class="legend compare-legend muted">Map: ${item(dot(COLORS.gold), `only ${inSentence(nameA())} accepts`)}
-    ${item(dot(COLORS.blue), `only ${inSentence(otherName())} accepts`)}
-    ${item(dot(INK.now), 'both accept')}${item(dot(COLORS.crimson, true), 'disputed (crimson ring; their debates get a crimson hexagon)')}</div>`;
+  return `<div class="legend compare-legend muted">Map: ${item(tile('split'), 'a debate where the two views split')}
+    ${item(tile('friend'), `a debate ${inSentence(otherName())} answered`)}</div>`;
 }
 
 // How the comparison was worked out, in a closed fold: the name of the method, the counts, the roles
