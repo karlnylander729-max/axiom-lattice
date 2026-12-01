@@ -659,6 +659,33 @@ ATOM_STATUS = {
     "Wi": ("thesis", "The practical wisdom account of practical reason."),
     "Qp": ("normative", "The guidance demand on practical reason."),
     "Qx": ("thesis", "The phenomenal concept strategy."),
+    # free speech
+    "Zh": ("normative", "A principle about when the government may limit liberty."),
+    "Za": ("normative", "A statement about what the law may ban."),
+    "Zb": ("thesis", "Whether hate speech harms mixes evidence about its effects with a view of what harm is."),
+    "Zc": ("empirical", "Whether true views win out in open debate is a question for history and social science."),
+    "Zg": ("empirical", "How officials would use a hate speech law is a question for history and law."),
+    "Ze": ("normative", "A statement about what it is morally permissible for private platforms to do."),
+    "Zf": ("empirical", "Where public debate happens is observed."),
+    # assisted dying
+    "Ya": ("normative", "A statement about what the law may forbid."),
+    "Yb": ("empirical", "Whether safeguards keep vulnerable people from dying under pressure is observed where such a law is in force."),
+    "Yf": ("normative", "A principle about when ending a life is wrong."),
+    "Yu": ("empirical", "Whether any suffering is beyond the reach of palliative care is a question for medicine."),
+    "Ye": ("normative", "A thesis about the moral weight of killing and letting die."),
+    # drug laws
+    "Qa": ("normative", "A statement about what the law may punish."),
+    "Qh": ("empirical", "Whom drug use harms, and how much, is a question for public health and criminology."),
+    "Qe": ("thesis", "Whether addiction takes away choice mixes brain science with a view of what a free choice is."),
+    "Qf": ("empirical", "Whether punishing drug use does more harm than good is a question for criminology and public health."),
+    "Qg": ("normative", "A statement about what the law may punish."),
+    # immigration
+    "Ja": ("normative", "A statement about what a country may do."),
+    "Jb": ("normative", "A statement about human rights."),
+    "Jg": ("normative", "A statement about desert."),
+    "Jd": ("normative", "A statement about the rights of a people."),
+    "Je": ("normative", "A statement about whose interests a country ought to weigh more."),
+    "Jf": ("empirical", "Whether immigration makes the lowest-paid citizens worse off is a question for economics."),
 }
 
 DEF = ("definitional", "")
@@ -1167,7 +1194,80 @@ AXIOM_KIND = {
     "CONSTITUTIVISM": PREMISE, "CONSTITUTIVECATEGORICAL": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "SHMAGENCY": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "KANTGUIDE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PRACTICALWISDOM": PREMISE, "WISDOMCATEGORICAL": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
     "UNCODIFIABLE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PROCEDURENEEDED": PREMISE,
+    # free speech
+    "BANHATE": PREMISE, "HATEHARMS": PREMISE, "OFFENCEONLY": PREMISE, "HARMPRINCIPLE": PREMISE,
+    "HARMONLY": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "MARKETPLACE": PREMISE,
+    "MOREHATE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "MISUSE": PREMISE,
+    "MISUSEBAN": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PLATFORMRULES": PREMISE, "PUBLICSQUARE": PREMISE,
+    "SQUARERULE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    # assisted dying
+    "LEGALDYING": PREMISE, "OWNLIFE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PRESSURE": PREMISE,
+    "PRESSUREBAN": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "SANCTITY": PREMISE,
+    "SANCTITYLAW": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "MERCY": PREMISE,
+    "MERCYLAW": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "EQUIVALENCE": PREMISE,
+    "ACTIVEPASSIVE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "EQUIVALENCEDDA": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    # drug laws
+    "PUNISHUSE": PREMISE, "DRUGLIBERTY": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "ADDICTION": PREMISE, "MAINLYUSER": PREMISE,
+    "ADDICTIONBAN": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "PROHIBITIONCOSTS": PREMISE,
+    "COSTSLAW": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "ALCOHOLLEGAL": PREMISE,
+    "ALCOHOLPARITY": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "OWNBODY": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    # immigration
+    "RIGHTTOEXCLUDE": PREMISE, "MOVEWITHIN": PREMISE, "CANTILEVER": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "BIRTHLUCK": PREMISE, "BIRTHRIGHT": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "SELFDETERMINATION": PREMISE,
+    "SELFDETEXCLUDE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."), "CITIZENSFIRST": PREMISE, "WAGES": PREMISE,
+    "WAGEBRIDGE": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
+    "OWNLABOUR": ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open."),
 }
+
+# Everyday debates (lean/AuditCivic.lean): every bridge is independent there.
+OPEN = ("independent", "Lean builds a model where it holds and one where it fails: the definitions leave it open.")
+ATOM_STATUS.update({
+    # war and pacifism
+    "Wp": ("normative", "A statement that war is sometimes permissible."),
+    "Ki": ("normative", "A statement about when killing in self-defence is permissible."),
+    "Wv": ("empirical", "Whether every war kills civilians is a question for history."),
+    "Ls": ("empirical", "Whether peaceful means always remain is a question about real conflicts."),
+    "Vh": ("normative", "A statement that rescue by war is sometimes permissible."),
+    "Xb": ("normative", "A statement that deliberately killing civilians is sometimes permissible."),
+    # giving to the distant poor
+    "Qk": ("normative", "A verdict on a case: the drowning child."),
+    "Yw": ("empirical", "Whether the best aid charities save lives cheaply is a question for trials and economics."),
+    "Yn": ("normative", "A statement that distance makes no moral difference."),
+    "Yg": ("normative", "A statement of a duty to give."),
+    "Yh": ("empirical", "Whether global rules cause poverty is a question for economics and history."),
+    "Ym": ("normative", "A statement about where to give."),
+    # guns and self-defence
+    "Ur": ("normative", "A statement of a right to own a gun."),
+    "Uh": ("empirical", "Whether armed citizens deter tyranny is a question for history and politics."),
+    "Uy": ("empirical", "Whether more guns bring more deaths is a question for criminology and public health."),
+    "Ui": ("normative", "A statement that a ban on guns is permissible."),
+    "Uf": ("normative", "A statement that licensing guns is permissible."),
+    # affirmative action
+    "Va": ("normative", "A statement that weighing race in admissions or hiring is sometimes permissible."),
+    "Vq": ("normative", "A statement about desert."),
+    "Vw": ("empirical", "Whether past injustice still holds groups back is a question for history and social science."),
+    "Vk": ("thesis", "A thesis about what equal opportunity is."),
+    "Vb": ("empirical", "Whether weighing race helps those it favours is a question for social science (the mismatch debate)."),
+    "Vm": ("empirical", "Whether diversity benefits everyone in a group is a question for social science."),
+})
+AXIOM_KIND.update({
+    # war and pacifism
+    "WARPERMISSIBLE": PREMISE, "SELFDEFENCE": PREMISE, "DOMESTICANALOGY": OPEN, "CIVILIANS": PREMISE,
+    "NOCOLLATERAL": OPEN, "LASTRESORT": OPEN, "PEACEFULMEANS": PREMISE, "RESCUEWAR": OPEN,
+    "NONINTERVENTION": PREMISE, "NONCOMBATANT": PREMISE, "LESSEREVIL": OPEN, "WARMEANS": OPEN,
+    # giving to the distant poor
+    "POND": PREMISE, "AIDWORKS": PREMISE, "IMPARTIAL": PREMISE, "NODISTANCE": OPEN, "CHARITY": PREMISE,
+    "ITERATE": OPEN, "HARMPOOR": PREMISE, "RECTIFY": OPEN, "EFFECTIVE": OPEN, "PERSONALCAUSE": PREMISE,
+    # guns and self-defence
+    "MEANSRIGHT": OPEN, "TYRANNY": PREMISE, "TYRANNYRIGHT": OPEN, "MOREGUNS": PREMISE, "SAFETYBAN": OPEN,
+    "RIGHTBARSBAN": OPEN, "MONOPOLY": PREMISE, "LICENSING": PREMISE, "NOLICENCE": OPEN,
+    # affirmative action
+    "COLOURBLIND": PREMISE, "BESTQUALIFIED": PREMISE, "MERITBAR": OPEN, "QUALBASES": OPEN, "PASTWRONGS": PREMISE,
+    "COMPENSATE": OPEN, "EQUALCHANCES": PREMISE, "RACEHELPS": PREMISE, "LEVELFIELD": OPEN, "DIVERSITY": PREMISE,
+    "DIVERSEPERMIT": OPEN, "RACECATEGORIES": OPEN,
+})
 
 
 def all_axioms():

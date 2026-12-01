@@ -217,8 +217,7 @@ def test_site_loading_line():
     css = (site / "style.css").read_text()
     light = re.search(r"@media \(prefers-color-scheme: light\) \{\s*body:not\(\.dark\) \{ background: (#\w+); color: (#\w+); \}", css)
     assert light and light.groups() == ("#ffffff", "#111118"), "the OS theme's colours before the scripts run"
-    assert "body:not(.dark) #tools button { background: #f1f1f6;" in css, "round 34: the tool buttons too"
-    assert "document.body.classList.toggle('dark', t !== THEMES.light)" in (site / "map.js").read_text()
+    assert "document.body.classList.toggle('dark', !light);" in (site / "input.js").read_text()
 
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -255,35 +254,47 @@ def test_site_incomplete_link():
 
 
 def test_site_first_paint():
-    """Round 34: a script before the stylesheet chooses the theme (projector, the View menu's choice,
-    else the system's) and, on a phone opening a debate, nomap; the body takes them at once, so a slow
-    load shows neither a theme flip nor an empty map strip above the loading line."""
+    """Round 34: a script before the stylesheet chooses the theme (projector mode: light; else the
+    system's); the body takes it at once, so a slow load shows no theme flip. Search-first home
+    (2026-12-01): the same script marks home (no hash, or #/home) with body.home, so the search shows
+    at once on home and never flashes before a linked page. No menu (2026-12-01): a theme once chosen
+    in the old Menu (localStorage.atlasTheme) is ignored."""
     page = (Path(__file__).parent / "site" / "index.html").read_text()
     head = page[:page.index("</head>")]
     assert head.index("const PRE =") < head.index('<link rel="stylesheet" href="style.css">'), "the script comes before the stylesheet"
-    assert page.index("<body>\n<script>document.body.className = PRE.classes;</script>\n<div id=\"tools\">") > 0
-    assert page.index('<div id="tools">') < page.index('<section id="map"') < page.index('<main id="panel"'), "the bar first: the Tab order follows the screen"
+    assert page.index("<body>\n<script>document.body.className = PRE.classes;</script>\n<div id=\"home\">") > 0
+    assert page.index('<div id="home">') < page.index('<main id="panel"') < page.index('<p class="site-note">'), "home first: the Tab order follows the screen"
     assert page.index("PRE.title") < page.index('<script src="data.js">')
-    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'light'") == {"light"}
-    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'") == {"dark"}
-    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'; localStorage.atlasProjector = '1'") == {"light"}
-    assert body_classes(page, "390,800", "localStorage.atlasTheme = 'dark'", "#t=freewill&p=A:LEEWAY:9") == {"dark", "nomap"}
-    assert body_classes(page, "390,800", "localStorage.atlasTheme = 'dark'", "#/debate/freewill") == {"dark", "nomap"}
-    assert body_classes(page, "390,800", "localStorage.atlasTheme = 'dark'") == {"dark"}
-    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'", "#/debate/freewill") == {"dark"}
+    system = body_classes(page, "1280,800") & {"light", "dark"}
+    assert len(system) == 1
+    assert body_classes(page, "1280,800") == system | {"home"}
+    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'light'") & {"light", "dark"} == system
+    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'") & {"light", "dark"} == system
+    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'; localStorage.atlasProjector = '1'") == {"light", "home"}
+    assert body_classes(page, "390,800", "", "#t=freewill&p=A:LEEWAY:9") == system
+    assert body_classes(page, "390,800", "", "#/debate/freewill") == system
+    assert body_classes(page, "390,800", "", "#/home") == system | {"home"}
+    assert body_classes(page, "1280,800", "", "#/debate/freewill") == system
 
 
-def test_site_one_surface():
-    """One surface at a time: the top bar holds Menu, the quiet Continue line and the search; the panel
-    slides by a short transform transition that reduced motion turns off; no UI text names the site
-    «the atlas» (content in data.js may still speak of «the atlas's reading»)."""
-    site = Path(__file__).parent / "site"
+def test_site_search_home():
+    """Search-first home (2026-12-01): index.html holds home before the panel (the search region with its
+    field, the nav of the fields, Continue and Party), then the analytics line; no map, no top bar, no
+    menu; map.js and layout.py are gone; no UI text names the site «the atlas» (content in data.js may
+    still speak of «the atlas's reading»)."""
+    root = Path(__file__).parent
+    site = root / "site"
     page, css = (site / "index.html").read_text(), (site / "style.css").read_text()
-    bar = page[page.index('<div id="tools">'):page.index('<main id="panel"')]
-    assert bar.index('id="viewMenu"') < bar.index('id="barNote"') < bar.index('role="search"') < bar.index('id="mapToggle"')
-    assert 'aria-label="Search debates and claims"' in bar and 'placeholder="Search"' in bar
-    assert re.search(r"@media \(min-width: 701px\) \{\n  #panel \{[^}]*transition: transform \.24s", css)
-    assert "@media (prefers-reduced-motion: reduce) { #panel { transition: none; } }" in css
+    home = page[page.index('<div id="home">'):page.index('<main id="panel"')]
+    assert home.index('role="search"') < home.index('id="fieldLinks"') < home.index('id="homeNote"') < home.index('id="partyBtn"')
+    assert 'aria-label="Search debates and claims"' in home and 'placeholder="Search"' in home and 'aria-label="Fields"' in home
+    for gone in ('id="map"', 'id="tools"', "mapToggle", "viewMenu", "viewItems", "map.js", "Menu"):
+        assert gone not in page, gone
+    for gone in ("#map", ".tile", "#tools", "#maptip", "overlayLegend", "nomap"):
+        assert gone not in css, gone
+    assert not (site / "map.js").exists() and not (root / "layout.py").exists()
+    assert '</main>\n<p class="site-note">Visits are counted without cookies or personal data (Cloudflare Web Analytics).</p>' in page
+    assert "static.cloudflareinsights.com/beacon.min.js" in page
     ui = [f for f in site.glob("*.js") if f.name != "data.js"] + [site / "index.html"]
     named = [(f.name, m.group(0)) for f in ui for m in re.finditer(r"[^\n]*\b[Tt]he atlas\b[^\n]*", f.read_text())
              if not m.group(0).lstrip().startswith("//")]
@@ -351,28 +362,15 @@ def test_every_debate_has_a_subfield_and_title():
     assert names == set(EXPLANATIONS)
 
 
-def test_hex_map_layout():
-    """The hex placement in data.js (the board's order, map.js; Explore nearby, thread.js): every
-    debate on a hex of its own (105 debates, 105 hexes, no other cells exported); each field is one
-    connected cluster of its debates; no empty hex is shut in between the clusters; no field-name
-    hex (the board's headers name the fields); the placement is stable (the same input in another
-    order gives the same output)."""
+def test_no_board_layout():
+    """The board went with the map (2026-12-01): data.js holds no hex places (hq, hr), no territory
+    cells and no field-name hexes; export.py no longer lays debates out."""
     import json
     import export
-    import layout
     atlas = json.loads(export.OUT.read_text()[len("const ATLAS = "):-2])
-    hexes = [(d["hq"], d["hr"]) for d in atlas["debates"]]
-    assert len(set(hexes)) == len(hexes) == len(atlas["debates"]), "two debates share a hex"
-    assert "hexCells" not in atlas, "only the debates' hexes: no territory cells"
-    cells = {(d["hq"], d["hr"]): d["field"] for d in atlas["debates"]}
-    split = {f: len(layout.components([c for c, x in cells.items() if x == f])) for f in atlas["fields"]}
-    assert all(n == 1 for n in split.values()), f"clusters in more than one part: {split}"
-    assert not layout.pockets(cells), "empty hexes shut in between clusters"
-    assert "fieldHex" not in atlas, "the board names its fields: no field-name hexes"
-    toy = [{"id": f"d{i}", "field": "AB"[i % 2], "positions": [0] * (i % 3), "atoms": ["xy"[i % 3 == 0]]}
-           for i in range(12)]
-    where = {d["id"]: ((i * 37) % 200, (i * 53) % 200) for i, d in enumerate(toy)}
-    assert layout.hex_map(toy, where) == layout.hex_map(list(reversed(toy)), dict(reversed(where.items())))
+    assert not [d["id"] for d in atlas["debates"] if "hq" in d or "hr" in d]
+    assert "hexCells" not in atlas and "fieldHex" not in atlas
+    assert "layout" not in (Path(__file__).parent / "export.py").read_text()
 
 
 def test_segments_keep_text_and_link_terms():

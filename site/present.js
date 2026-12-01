@@ -208,16 +208,17 @@ Object.assign(app, {
     if (!u) return;
     putView(viewFromParts(u.snap.route, u.snap.concepts, u.snap.own, u.snap.name));
     forgetUndo();
-    app.openView();
+    if (app.path === '#/view') app.openView(); else app.home();  // as replaceView
     announce('Undone. The earlier view is back.');
   },
 
   // Replaces this browser's view with v after a confirmation (when there is something to lose).
+  // Then My view when it is open (a file loaded there), else home (no link leads to My view): Undo shows on both.
   replaceView(v, label, question) {
     if (hasView() && !confirm(question)) return false;
     saveUndo(label);
     putView(v);
-    app.openView();
+    if (app.path === '#/view') app.openView(); else app.home();
     announce(`${label} Undo is available.`);
     return true;
   },

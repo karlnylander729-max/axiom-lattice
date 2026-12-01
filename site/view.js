@@ -81,7 +81,7 @@ function saveOwn(list) { localStorage.atlasView = JSON.stringify(packOwn(list));
 
 // Every assertion of a view v = {route, concepts, own} as a part
 // {key, side, kind, id, tree, p, text, fol}. Kinds: accept (a claim above 50%),
-// reject (a claim below 50%, asserted as its negation at 1 - p), link, own.
+// reject (a claim below 50%, asserted as its rejected side at 1 - p: Route.signed), link, own.
 // A dropped principle asserts nothing, so it is no part (see dropPart); nor does an idle if-claim
 // below 50% (Route.asPrinciple). An accepted idle if-claim stays: the other answers entail it.
 // rename: maps the view's basic-concept ids to shared ones (two views).
@@ -90,7 +90,7 @@ function viewParts(v, side = '', rename = x => x) {
   for (const c of Object.keys(v.route.p).filter(c => !v.route.asPrinciple(c))) {
     const p = v.route.p[c], text = claimText(c);
     if (p > 0.5) out.push({ kind: 'accept', id: c, tree: v.route.trees[c], p, text });
-    if (p < 0.5) out.push({ kind: 'reject', id: c, tree: notTree(v.route.trees[c]), p: 1 - p, text });
+    if (p < 0.5) out.push({ kind: 'reject', id: c, tree: v.route.signed({ c, neg: true }), p: 1 - p, text });
   }
   for (const l of v.concepts.premises()) {
     out.push({ kind: 'link', id: l.id, tree: tree(l.tree), p: l.p, text: withConcepts(v.concepts, () => plain(english(ATLAS, l.shown))) });
@@ -221,16 +221,22 @@ function viewCoherence(v) {
 // "1 open contradiction", "2 open contradictions".
 const contradictionCount = n => countText(n, 'open contradiction', 'open contradictions');
 
-// "This view contains a contradiction." / "Anna contains 2 contradictions."
-const contradictionHead = (name, n) => `${name} contains ${n === 1 ? 'a contradiction' : n + ' contradictions'}.`;
+// "This view's answers contain a contradiction." / "Anna's answers contain 2 contradictions." (round 40:
+// «Anna contains» said it of the person).
+const contradictionHead = (name, n) => `${name}'s answers contain ${n === 1 ? 'a contradiction' : n + ' contradictions'}.`;
 
 // "«A» (accepted) and «B» (rejected) cannot all be true."
 const contradictionItem = k => `${listText(k.parts.map(x => `${quoted(x.text)} (${partStance(x)})`), k.parts.length)} cannot all be true.`;
 
 const LOWER_NOTE = 'Lowering certainty keeps the contradiction, held with less confidence.';
 
-// The badge "1 open contradiction" for a list of contradictions; '' for none.
-const contradictionBadge = list => list.length ? ` <span class="badge clash">${contradictionCount(list.length)}</span>` : '';
+// The key of the first contradiction of list made of answers only («accept:C,reject:D»); '' when none.
+const contradictionKey = list => list.find(k => k.parts.every(x => x.kind === 'accept' || x.kind === 'reject'))?.parts.map(x => x.key).join() || '';
+
+// The badge "1 open contradiction" for a list of contradictions; '' for none. Round 40: a button to the
+// clash screen of its first contradiction (app.openContradiction), to resolve it.
+const contradictionBadge = list => list.length ? ` <button type="button" class="badge clash" data-k="${esc(contradictionKey(list))}" onclick="app.openContradiction(this.dataset.k)"
+  title="Resolve">${contradictionCount(list.length)}</button>` : '';
 
 // ---- The summary ----
 

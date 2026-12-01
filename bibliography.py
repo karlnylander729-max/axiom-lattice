@@ -10,6 +10,9 @@ TITLES = {
     "Alexy 2002": "The Argument from Injustice: A Reply to Legal Positivism",
     "Allison 2004": "Kant's Transcendental Idealism",
     "Andreasen 2000": "Race: Biological Reality or Social Construct?",
+    "Aquinas c. 1270": "Summa Theologiae",
+    "Powell 1978": "Regents of the University of California v. Bakke (opinion of Powell, J.)",
+    "Roberts 2007": "Parents Involved in Community Schools v. Seattle School District No. 1 (plurality opinion)",
     "Anscombe 1959": "An Introduction to Wittgenstein's Tractatus",
     "Ayer 1954": "Freedom and Necessity",
     "Bach 1994": "Conversational Impliciture",
@@ -318,4 +321,6 @@ TITLES = {
     "Ripley 2013": "Paradoxes and Failures of Cut",
     "Harman 1975": "Moral Relativism Defended",
     "Lewis 1980": "Mad Pain and Martian Pain",
+    # Everyday liberty debates (2026-12-01).
+    "Holmes 1919": "Abrams v. United States (dissenting opinion)",
 }

@@ -86,7 +86,6 @@ from engine.logic import constants as fo_constants, parse as fo_parse
 from engine.primitives import CONSTANT_LABELS, FUNCTIONS, KINDS, LOADED_PREDICATES, PREDICATES, WORD_TO_PREDICATES
 from explanations import EXPLANATIONS
 from bibliography import TITLES as BIB_TITLES
-from layout import hex_map, layout
 from lattice import joint_conflicts, positions
 from twins import bases
 from render import english, parse
@@ -287,9 +286,6 @@ def build():
     found = sorted(sorted(c) for c in joint_conflicts([(list(c.ATOMS), c.AXIOMS) for c in joint.CLUSTERS]))
     by_id = {a.id: a for c in joint.CLUSTERS for a in c.AXIOMS}
     debates = [debate(m) for m in joint.CLUSTERS]
-    hexes = hex_map(debates, layout(debates, list(SUBFIELDS))[0])
-    for d in debates:
-        d["hq"], d["hr"] = hexes[d["id"]]
     return {"claims": claims, "debates": debates,
             "conflicts": found,
             "conflictBases": bases([frozenset(k) for k in found], by_id),

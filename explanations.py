@@ -649,4 +649,53 @@ EXPLANATIONS = {
         "Grounding reasons in the nature of acting meets a reply: why act at all? "
         "Grounding them in practical wisdom gives no procedure that the unwise can follow. "
         "Yet guidance seems to need such a procedure."),
+    "free_speech": (
+        "May the law ban hate speech, and may platforms remove posts?",
+        "The harm principle lets the government limit liberty only to prevent harm to others. "
+        "Some say hate speech harms those it targets; others say it only offends. "
+        "Some trust open debate to defeat hateful views, or fear that a ban would be used against unpopular views. "
+        "Platforms are private companies, yet a few may now be the main place of public debate."),
+    "assisted_dying": (
+        "Should the law allow assisted dying for the terminally ill?",
+        "If the harm principle holds, the law may not stop a dying adult who asks to die. "
+        "Some say that no care can relieve some suffering; others say palliative care can. "
+        "Some fear that, even with safeguards, such a law would put vulnerable people under pressure to die. "
+        "Some hold that ending an innocent life on purpose is always wrong, while others note that stopping treatment also lets patients die."),
+    "drug_laws": (
+        "May the law punish adults for using drugs such as cocaine or heroin?",
+        "If the harm principle holds, the law may not punish what harms mainly the user. "
+        "Some reply that drug use also harms others, such as users' children. "
+        "Addiction may take away the free choice that liberty protects. "
+        "Some say punishing users does more harm than the drugs, and that alcohol harms as much as many banned drugs."),
+    "immigration": (
+        "May a country refuse to let in peaceful foreigners?",
+        "Some say free movement inside a country is a human right whose reasons cross borders. "
+        "Some say no one deserves the luck of birth in a rich country. "
+        "Others say a people has a right to choose who joins it and to keep its culture. "
+        "And some say a country owes more to its poorest citizens than to foreigners."),
+    "war": (
+        "Is war ever justified, and if so, when?",
+        "A person may kill an attacker to save an innocent life. "
+        "By the same reasoning, a nation may defend its people. "
+        "Yet every war kills civilians, and some peaceful means always seems to remain. "
+        "If war is permissible, are rescue wars and the bombing of cities permissible too?"),
+    "giving": (
+        "Do well-off people have a duty to give to the distant poor, and how much?",
+        "Most think one must save a child drowning in front of one. "
+        "A donation can save a distant child at a similar cost. "
+        "If distance makes no difference, giving is a duty, not charity. "
+        "But then the same reasoning seems to demand giving almost everything."),
+    "guns": (
+        "Do people have a right to own a gun, and may the state limit it?",
+        "A person may kill an attacker to save an innocent life. "
+        "That right seems to include the means, such as a gun. "
+        "Yet more guns seem to bring more deaths. "
+        "And protecting people with deadly force may be the state's job alone."),
+    "affirmative": (
+        "Is it fair to give some weight to race in admissions or hiring?",
+        "Fair rules seem colour-blind, and places seem owed to the best-qualified. "
+        "Yet past racial injustice still shapes people's chances. "
+        "Weighing race may repair that harm, widen opportunity or bring diversity. "
+        "Critics reply that rules must treat individuals alike, "
+        "and that weighing race may not help those it favours."),
 }

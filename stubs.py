@@ -48,7 +48,7 @@ location.replace("../index.html?" + q + (location.hash.length > 1 ? location.has
 
 
 PARTY_TITLE = f"Join the party on {SITE_NAME}"
-PARTY_TEXT = ("A friend sent their map of answers on the big questions of philosophy. "
+PARTY_TEXT = ("A friend sent their answers on the big questions of philosophy. "
               "Open it to see where your views agree and where they split.")
 
 

@@ -7,7 +7,7 @@
 
 // A defined word: a button that opens or closes its definition (tele). more: {cls: extra classes, attrs: extra attributes}.
 const teleWord = (kind, key, html, more = {}) => `<button type="button" class="w${more.cls ? ' ' + more.cls : ''}" data-kind="${kind}"` +
-  ` data-key="${esc(key)}" aria-expanded="false" onclick="tele(this)"${more.attrs ?? ''}>${html}</button>`;
+  ` data-key="${esc(key)}" aria-expanded="false" onclick="tele(this, event)"${more.attrs ?? ''}>${html}</button>`;
 
 // A defined word stays on one line with the marks that touch it ("(hedonism", "views),"):
 // each run of text without spaces that holds a defined word is one unbreakable span.
@@ -100,9 +100,62 @@ function teleBox(kind, key) {
 
 let teleCount = 0;
 
-// Opens the definition of word button el under its text block, or closes it. The buttons
-// of the same word in that text show the state (class open, aria-expanded, aria-controls).
-function tele(el) {
+// ---- Word popovers (round 41): a term, a base word or a name opens its definition next to the word ----
+
+// The kinds whose definition is short enough for a popover; the others (base notions, contested
+// concepts, own definitions) open their box under the text.
+const POP_KINDS = new Set(['term', 'word', 'name']);
+
+// The popover's content: the word and its definition; for a term, «More» opens its page (the debates
+// that use it).
+function popHTML(kind, key) {
+  const text = kind === 'term' ? ATLAS.terms[key].def : kind === 'name' ? ATLAS.names[key] : ATLAS.words[key].gloss;
+  const more = kind === 'term' ? `<span class="pop-more">${pageLink('#/term/' + encodeURIComponent(key), `app.openTerm(${esc(JSON.stringify(key))})`,
+    'More', ` aria-label="${esc('More about ' + key)}"`)}</span>` : '';
+  return `<span class="pop-def"><b>${esc(key)}</b>: ${esc(text)}</span>${more}`;
+}
+
+// Opens the definition of word button el in a popover right after it, or closes it. One at a time:
+// a click elsewhere, Escape (the focus back on the word) or another word closes it (closeMenus,
+// input.js). The popover is absolute (no layout shift) and follows the word in the page, so Tab
+// goes from the word into it.
+function wordPop(el) {
+  const open = el.getAttribute('aria-expanded') === 'true';
+  closeMenus();
+  if (open) return;
+  const pop = Object.assign(document.createElement('span'), { id: 'pop' + ++teleCount, className: 'popover word-pop', innerHTML: popHTML(el.dataset.kind, el.dataset.key) });
+  el.after(pop);
+  el.setAttribute('aria-expanded', 'true');
+  el.setAttribute('aria-controls', pop.id);
+  el.setAttribute('aria-describedby', pop.id);
+  placePop(el, pop);
+  announce(pop.querySelector('.pop-def').textContent);
+}
+
+// Puts popover pop under word el (above it when there is no room below), inside the viewport with
+// 8px to spare. Measured, so any containing block works; k: the page's zoom (projector mode).
+// Round 43: a word of the question page's claim opens above the whole claim when there is room: under the
+// word the popover covered Accept, Reject and the nuance row (on a phone a tap on Accept hit the popover).
+function placePop(el, pop) {
+  pop.style.left = pop.style.top = '0px';
+  const w = el.getBoundingClientRect(), p = pop.getBoundingClientRect(), k = p.width / pop.offsetWidth || 1, ask = el.closest('.claim.ask');
+  const x = Math.max(8, Math.min(w.left, document.documentElement.clientWidth - p.width - 8));
+  const top = (ask || el).getBoundingClientRect().top, room = top - p.height - 6 > 8;
+  const up = room && (!!ask || w.bottom + 6 + p.height > innerHeight - 8);
+  pop.style.left = (x - p.left) / k + 'px';
+  pop.style.top = ((up ? top - p.height - 6 : w.bottom + 6) - p.top) / k + 'px';
+}
+
+// A defined word clicked (e: the click; never also a click on the row, card or summary around it).
+// A term, base word or name: its popover (wordPop). Else: opens the definition under its text block,
+// or closes it; the buttons of the same word in that text show the state (class open,
+// aria-expanded, aria-controls).
+function tele(el, e) {
+  if (POP_KINDS.has(el.dataset.kind)) {
+    e?.stopPropagation?.();
+    e?.preventDefault?.();
+    return wordPop(el);
+  }
   const block = el.closest('.tb'), slot = block.querySelector(':scope > .tx');
   const key = el.dataset.kind + ':' + el.dataset.key;
   const open = [...slot.children].find(b => b.dataset.key === key);

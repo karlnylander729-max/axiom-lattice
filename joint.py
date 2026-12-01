@@ -108,6 +108,14 @@ import necessity
 import interlevel
 import conscious_beings
 import practical_reason
+import free_speech
+import assisted_dying
+import drug_laws
+import immigration
+import war
+import giving
+import guns
+import affirmative
 from lattice import hitting_sets, joint_conflicts
 from report import ordered
 
@@ -121,7 +129,9 @@ CLUSTERS = [freewill, mind, metaethics, theology, epistemology, time_fatalism, i
             saying_showing, extended_mind, other_minds, aesthetic_experience, newcomb, selection,
             science_values, panpsychism,
             idealism, wager, skeptic_responses, logic, foundations, metaphilosophy, survival,
-            hard_problem, ontological, moral_argument, necessity, interlevel, conscious_beings, practical_reason]
+            hard_problem, ontological, moral_argument, necessity, interlevel, conscious_beings, practical_reason,
+            free_speech, assisted_dying, drug_laws, immigration,
+            war, giving, guns, affirmative]
 IDS = {c: frozenset(a.id for a in c.AXIOMS) for c in CLUSTERS}
 ORDER = list(dict.fromkeys(a.id for c in CLUSTERS for a in c.AXIOMS))
 BIT = {x: 1 << i for i, x in enumerate(ORDER)}

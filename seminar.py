@@ -531,6 +531,46 @@ SEMINAR = {
         'An agent has no desire that being moral would serve. Does that agent still have a reason not to cheat?',
         'Can rules teach a beginner to act well, or does only experience make someone wise? Connect this to learning a craft or sport.',
     ],
+    'free_speech': [
+        'A ban on hate speech, true views winning out in open debate, and more speech as the answer to hate speech cannot all hold. Which one should go, and what does each loss cost?',
+        'A leaflet says that one ethnic group spreads disease and should leave the country. No one acts on it. Has anyone been harmed, or only offended?',
+        'If a few large platforms are where public debate now happens, is being banned from one more like a shop refusing service, or like the government silencing a speaker?',
+    ],
+    'assisted_dying': [
+        'A law that allows assisted dying, the pressure such a law would put on vulnerable people, and a ban to protect them cannot all hold. Which one should go, and what does each loss cost?',
+        'One dying patient asks her doctor to switch off the machine that keeps her alive, and dies within the hour. Another asks for a drug that ends her life at once. Does the doctor do something different in kind?',
+        'Many people oppose the death penalty because some innocent people will die, yet support assisted dying, though some people may die who did not freely choose it. Are the two views consistent?',
+    ],
+    'drug_laws': [
+        'Punishing drug use, letting adults drink alcohol, and treating alcohol like drugs that harm as much cannot all hold. Which one should go, and what does each loss cost?',
+        'A man who has used heroin for ten years says he is trying to stop, but uses again every day. Is his use a free choice?',
+        'Someone holds that the law may not ban speech that only offends, and also that the law should punish adults for using cannabis. Can one principle explain both views?',
+    ],
+    'immigration': [
+        'Freedom to move anywhere inside one\'s own country as a human right, the step from it to free movement across borders, and a right to exclude cannot all hold. Which one should go, and what does each loss cost?',
+        'A town may not stop people from another town moving in to work. May a country stop people from another country doing the same?',
+        'Many people hold that no one deserves their natural talents, yet that a rich country may refuse to let in poor foreigners. Is luck of birth different from luck of talent?',
+    ],
+    'war': [
+        'War is sometimes permissible, every war kills some civilians, and killing civilians is wrong even as a foreseen side effect. These cannot all hold. Which one should go, and what does each choice cost?',
+        'A country could stop a mass killing across its border, but only by a war that would itself kill hundreds of civilians. Is that war permissible? Would the answer change if the victims were its own citizens?',
+        'Many people hold that a person may use a gun to save their family from an attacker, yet that war is never justified. Is that pair of views consistent, or does the domestic analogy connect them?',
+    ],
+    'giving': [
+        'One ought to save a drowning child at the cost of expensive clothes, donations save lives at a low cost, distance makes no moral difference, and these together make giving a duty; yet giving to the distant poor is only charity. These cannot all hold. Which one should go?',
+        'A woman gives a tenth of her income to the most effective charities and spends the rest on a comfortable life. Has she done all she ought, too little, or more than morality asks?',
+        'Some hold that innocent lives count the same wherever they are when they defend wars of rescue abroad. Does the same principle make giving to the distant poor a duty?',
+    ],
+    'guns': [
+        'A person may kill an attacker to save an innocent life; a right to that defence includes a right to own a gun; and protecting people with deadly force is a job for the state and its police alone. These cannot all hold. Which one should go?',
+        'A woman in a remote house, an hour from the nearest police station, is threatened by a violent former partner. Does she have a stronger case for owning a gun than someone in a city?',
+        'If a nation may defend itself with an army, may a citizen defend herself with a gun? Connect the domestic analogy in the war debate to the right to the means of self-defence.',
+    ],
+    'affirmative': [
+        'Fair rules are colour-blind, some racial groups still suffer from past racial injustice, and repairing those effects makes weighing race permissible. These cannot all hold. Which one should go, and what does each choice cost?',
+        'A university must choose between two applicants with equal grades. One went to a well-funded school; the other to a poor school in a segregated area. May the university weigh that difference, and may it weigh race?',
+        'If no one deserves their innate talents, can anyone deserve a place for their qualifications? Connect the merit argument to the debate on desert and distributive justice.',
+    ],
 }
 
 # The clash set each first question names: exactly one minimal conflict of the debate
@@ -642,4 +682,12 @@ CLASHES = {
     'foundations': ['NOFACT', 'SETFOUNDATION', 'WHICHSETS'],
     'interlevel': ['GROUNDINGIDLE', 'IDENTITYREDUCES', 'MULTIPLEREALIZATION', 'NONFUNCTIONAL', 'ONERELATION', 'REALIZATIONROLES', 'SUPERVENIENCEWEAK'],
     'practical_reason': ['CONSTITUTIVECATEGORICAL', 'CONSTITUTIVISM', 'SHMAGENCY'],
+    'free_speech': ['BANHATE', 'MARKETPLACE', 'MOREHATE'],
+    'assisted_dying': ['LEGALDYING', 'PRESSURE', 'PRESSUREBAN'],
+    'drug_laws': ['ALCOHOLLEGAL', 'ALCOHOLPARITY', 'PUNISHUSE'],
+    'immigration': ['CANTILEVER', 'MOVEWITHIN', 'RIGHTTOEXCLUDE'],
+    'war': ['CIVILIANS', 'NOCOLLATERAL', 'WARPERMISSIBLE'],
+    'giving': ['AIDWORKS', 'CHARITY', 'IMPARTIAL', 'NODISTANCE', 'POND'],
+    'guns': ['MEANSRIGHT', 'MONOPOLY', 'SELFDEFENCE'],
+    'affirmative': ['COLOURBLIND', 'COMPENSATE', 'PASTWRONGS'],
 }

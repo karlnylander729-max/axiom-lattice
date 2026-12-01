@@ -607,6 +607,60 @@ ATOMS = {
     "Wi": "practical reason is practical wisdom: the virtuous person's ability to see what a good human life calls for in each situation",
     "Qp": "practical reason gives a procedure that any agent, wise or not, can follow",
     "Qx": "phenomenal concepts explain the explanatory gap, and what makes them explain it has a physical explanation",
+    # free speech (Zh, the harm principle, is shared with assisted dying and drug laws)
+    "Zh": "the government may limit the liberty of adults only to prevent harm to others (harm principle)",
+    "Za": "the law may ban hate speech",
+    "Zb": "hate speech harms the people it targets, beyond offending them",
+    "Zc": "in open debate, true views tend in time to win out over false ones (marketplace of ideas)",
+    "Zg": "a law against hate speech would in time be used to silence views that are only unpopular",
+    "Ze": "it is permissible for large social media platforms to remove lawful posts for the views they express",
+    "Zf": "a few large social media platforms are now the main place of public debate",
+    # assisted dying
+    "Ya": "the law may forbid assisted dying for adults of sound mind who are terminally ill and ask for it",
+    "Yb": "even with safeguards, a law that allows assisted dying would lead some vulnerable people, such as the old, the disabled or the poor, to end their lives under pressure",
+    "Yf": "intentionally ending an innocent person's life is always wrong, even when that person asks for it (sanctity of life)",
+    "Yu": "some patients who are terminally ill suffer in ways that no care can relieve without ending their lives",
+    "Ye": "killing someone is not in itself morally worse than letting them die",
+    # drug laws (Zh and Ow are shared)
+    "Qa": "the law may punish adults for using drugs such as cocaine or heroin",
+    "Qh": "using drugs such as cocaine or heroin harms mainly those who use them, not other people",
+    "Qe": "addiction takes away the free choice of those who are addicted to a drug",
+    "Qf": "punishing drug use does more harm than the drug use it prevents",
+    "Qg": "the law may punish adults for drinking alcohol",
+    # immigration (Ow is shared)
+    "Ja": "a country may refuse to let in peaceful foreigners who are not fleeing persecution (right to exclude)",
+    "Jb": "freedom to move to and live in any part of one's own country is a human right",
+    "Jg": "no one deserves the advantages of being born in a rich country",
+    "Jd": "a people has a right to govern itself, including a right to choose who joins it and to keep its shared culture",
+    "Je": "a country ought to give more weight to the interests of its own citizens than to the interests of foreigners",
+    "Jf": "immigration in large numbers makes the lowest-paid citizens worse off",
+    # war and pacifism
+    "Wp": "war is sometimes permissible",
+    "Ki": "a person may kill an attacker when that is the only way to save an innocent life, their own or another's",
+    "Wv": "every war kills some civilians",
+    "Ls": "sometimes no peaceful means of ending a conflict remains",
+    "Vh": "war to stop a mass killing in another country is sometimes permissible",
+    "Xb": "deliberately killing civilians to win a war is sometimes permissible",
+    # giving to the distant poor
+    "Qk": "one ought to save a child drowning in a pond in front of one, even at the cost of one's expensive clothes",
+    "Yw": "giving money to the most effective aid charities saves lives at a low cost",
+    "Yn": "distance makes no moral difference: the life of a stranger far away counts as much as the life of a stranger nearby",
+    "Yg": "well-off people have a duty to give some of their money to save the lives of distant poor people",
+    "Yh": "well-off people share in causing global poverty, through trade rules and other institutions that harm poor people",
+    "Ym": "people who give money ought to give it where it does the most good",
+    # guns and self-defence
+    "Ur": "law-abiding adults have a right to own a gun",
+    "Uh": "armed citizens help protect a people against a government that turns tyrannical",
+    "Uy": "more guns in private hands lead to more deaths from guns",
+    "Ui": "the state may ban most private ownership of guns",
+    "Uf": "the state may make a person get a licence, after a background check, before owning a gun",
+    # affirmative action
+    "Va": "giving some weight to an applicant's race in university admissions or hiring is sometimes permissible",
+    "Vq": "the best-qualified applicants deserve the places",
+    "Vw": "some racial groups still suffer from the effects of past racial injustice",
+    "Vk": "equal opportunity needs more than equal treatment: people of every group need real chances to develop their talents",
+    "Vb": "giving some weight to an applicant's race in university admissions or hiring helps the applicants it favours",
+    "Vm": "a racially diverse student body or workforce benefits everyone in it",
 }
 
 # Notes shown with an atom under "Precise wording" (site) and in DICTIONARY.md. STRONGER: where the
@@ -1429,6 +1483,22 @@ TERMS = {
     "non-anthropocentrism": ("The view that some non-human things have intrinsic value.", ""),
     "racialism": ("The view that races exist and have racial essences.", ""),
     "constructionism": ("The view that a kind, such as race or gender, is made by social practice, not by nature.", ""),
+    # war and pacifism (2026-12-01)
+    "mass killing": ("The killing of very many civilians because of who they are, by a government or another group.", ""),
+    "pacifism": ("The view that war is never permissible. One form adds that killing is never permissible, even in self-defence.", "Tolstoy 1894; Holmes 1989"),
+    "self-defence": ("Harming an attacker when that is needed to save oneself or another person from the attacker.", ""),
+    "just war theory": ("The view that war is sometimes permissible, but only for a just cause, as a last resort, with harm that the good it does outweighs, and without deliberately killing civilians.", "Walzer 1977"),
+    "domestic analogy": ("The argument that a nation may go to war to save its people from an attacker, as a person may kill an attacker to save their own life.", "Walzer 1977"),
+    "well-off": ("Having more money than one needs to live well.", ""),
+    "effective altruism": ("The view that one ought to use some of one's money or time to do the most good one can.", "Singer 2015; MacAskill 2015"),
+    "law-abiding": ("Obeying the law: having committed no crime.", ""),
+    "background check": ("A check of a person's past, e.g. for crimes, made before the person may own something such as a gun.", ""),
+    "best-qualified": ("Having more of the skills and achievements that a place calls for than any other applicant.", ""),
+    "equal treatment": ("Judging every applicant by the same rules, giving no weight to race or to any other group a person belongs to.", ""),
+    "equal opportunity": ("Fair chances for everyone to gain places, e.g. at a university or in work.", "Rawls 1971"),
+    "race-conscious": ("Giving some weight to a person's race, e.g. in university admissions or hiring.", ""),
+    "colour-blind": ("Of a rule: giving no weight to anyone's race.", ""),
+    "last resort": ("Of a war: started only when no peaceful means of ending the conflict remains.", ""),
     # Idea names for cases usually named after people; the names live in the source.
     "hidden-controller cases": ("Cases where another agent would force an act if needed but never has to, so the agent acts alone.",
                                 "Frankfurt cases: Frankfurt 1969"),
@@ -1445,6 +1515,45 @@ TERMS = {
                              "van Inwagen 1983, An Essay on Free Will"),
     "Mind Argument": ("The argument that if the past and the laws of nature do not fix an act, the act is a matter of luck, so the agent does not control it.",
                       "van Inwagen 2000, Free Will Remains a Mystery"),
+    # free speech (2026-12-01)
+    "harm principle": ("The principle that the government may limit the liberty of adults only to prevent harm "
+                       "to others: not to protect them from themselves, and not to stop what only offends.",
+                       "Mill 1859"),
+    "hate speech": ("Speech that demeans people, or stirs up hatred against them, because of their race, "
+                    "faith, sex, sexuality or a like trait. Here it does not include threats or calls to "
+                    "violence, which every side allows the law to ban.", "Waldron 2012"),
+    "marketplace of ideas": ("The idea that in open debate true views win out over false ones, as better "
+                             "goods win out in a free market.", "Holmes 1919"),
+    "social media platforms": ("Websites where many people post words, pictures and video for others to "
+                               "read and see, run by private companies.", ""),
+    # assisted dying (2026-12-01)
+    "assisted dying": ("A doctor's help to die, given to a patient who asks for it: a drug the doctor "
+                       "prescribes for the patient to take, or gives to the patient.", ""),
+    "terminally ill": ("Having a disease that cannot be cured and is expected to cause death in a "
+                       "few months.", ""),
+    "of sound mind": ("Able to understand a choice, judge the reasons for it and make it for oneself.", ""),
+    "palliative care": ("Care that relieves the pain and other suffering of people who are terminally ill, "
+                        "without aiming to cure them or to end their lives.", ""),
+    "sanctity of life": ("The worth of every human life, which no one may intentionally end, however "
+                         "good or bad that life is.", "Keown 2002"),
+    "counterspeech": ("Answering false or demeaning speech with more speech, instead of banning it.",
+                      "Brandeis 1927; Strossen 2018"),
+    "offence principle": ("The principle that the law may limit liberty to prevent great offence to "
+                          "others, as well as harm to them.", "Feinberg 1985"),
+    # drug laws (2026-12-01)
+    "addiction": ("A state in which a person goes on taking a drug even when it harms them, with a "
+                  "craving for it and little control over its use.", ""),
+    "paternalism": ("Limiting a person's liberty for that person's own good.", "Dworkin 1972"),
+    "decriminalization": ("Ending punishment by law for taking a drug, or for having it for one's own "
+                          "use; selling it may still be against the law.", ""),
+    # immigration (2026-12-01)
+    "right to exclude": ("A country's right to refuse to let in foreigners as it chooses, other than "
+                         "refugees fleeing persecution.", "Wellman 2008"),
+    "human right": ("A right that every person has simply as a human being, in any country.", ""),
+    "immigration": ("Moving from one country to live in another.", ""),
+    "open borders": ("The view that a country may not refuse to let in peaceful foreigners.", "Carens 1987"),
+    "persecution": ("Harm done to people by others, or by a government, because of their race, faith, "
+                    "views or a like trait.", ""),
 }
 
 

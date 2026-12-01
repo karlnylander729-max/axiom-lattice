@@ -600,7 +600,7 @@ tragedy 1 tragedy | {0} is a tragedy
 training 1 training | {0} is training
 transparent 1 transparent | {0} is transparent
 transplants 3 transplant | {0} transplants {1} into {2}
-treats 2 treat | {0} treats {1}
+treats 2 treat,treatment | {0} treats {1}
 trivial 1 trivial | {0} is trivial
 trolley 1 trolley | {0} is a trolley
 trusts 2 trust | {0} trusts {1}
@@ -612,7 +612,7 @@ understands 2 understand | {0} understands {1}
 unfolds 1 unfold | {0} unfolds
 unicorn 1 unicorn | {0} is a unicorn
 unnerves 2 unnerve | {0} unnerves {1}
-uses 2 use | {0} uses {1}
+uses 2 use,using | {0} uses {1}
 value 1 value,valuable | {0} has value
 vice 1 vice | {0} is a vice
 victim 2 victim | {0} is a victim of {1}
@@ -629,7 +629,7 @@ whole 1 whole | {0} is a whole
 wills 2 volition | {0} wills {1}
 wise 1 wise | {0} is wise
 woman 1 woman,women | {0} is a woman
-wins 2 won | {0} wins {1}
+wins 2 won,win | {0} wins {1}
 word 1 word | {0} is a word
 worker 1 worker | {0} is a worker
 world 1 world | {0} is a world
@@ -664,6 +664,98 @@ belongs 2 belong | {0} belongs to {1}
 later 2 later | {0} is later than {1}
 worse 2 worse | {0} is worse than {1}
 smaller 2 smaller | {0} is smaller than {1}
+limits 2 limit | {0} limits {1}
+liberty 2 liberty | {0} has liberty to do {1}
+bans 2 ban | {0} bans {1}
+speech 1 speech | {0} is speech
+targets 2 target | {0} targets {1}
+offends 2 offend,offence | {0} offends {1}
+debate 1 debate | {0} is a debate
+election 1 election | {0} is an election
+risk 2 risk | {0} puts {1} at risk
+removes 2 remove | {0} removes {1}
+lawful 1 lawful | {0} is lawful
+post 1 post | {0} is a post
+website 1 website | {0} is a website
+demeans 2 demean | {0} demeans {1}
+hates 2 hatred | {0} hates {1}
+faith 1 faith | {0} is a faith
+sexuality 2 sexuality | {0} is the sexuality of {1}
+violence 1 violence | {0} is violence
+video 1 video | {0} is a video
+company 1 company | {0} is a company
+private 1 private | {0} is private
+goods 1 goods | {0} is goods
+protects 3 protect | {0} protects {1} from {2}
+stirs 3 stir | {0} stirs {1} in {2}
+side 2 side | {0} is a side in {1}
+reads 2 read | {0} reads {1}
+asks 3 ask | {0} asks {1} for {2}
+vulnerable 1 vulnerable | {0} is vulnerable
+old 1 old | {0} is old
+disabled 1 disabled | {0} is disabled
+poor 1 poor | {0} is poor
+pressure 2 pressure | {0} is under pressure to do {1}
+doctor 1 doctor | {0} is a doctor
+patient 2 patient | {0} is a patient of {1}
+lets 2 let | {0} lets {1} happen
+medicine 1 medicine | {0} is medicine
+drug 1 drug | {0} is a drug
+prescribes 3 prescribe | {0} prescribes {1} for {2}
+money 1 money | {0} is money
+practises 2 practise | {0} practises {1}
+trained 1 trained | {0} is trained
+cannabis 1 cannabis | {0} is cannabis
+cocaine 1 cocaine | {0} is cocaine
+heroin 1 heroin | {0} is heroin
+addicted 2 addicted | {0} is addicted to {1}
+drinks 2 drink | {0} drinks {1}
+alcohol 1 alcohol | {0} is alcohol
+craves 2 craving | {0} craves {1}
+sells 3 sell | {0} sells {1} to {2}
+penalty 1 penalty | {0} is a penalty
+advantage 2 advantage | {0} is an advantage for {1}
+born 2 born | {0} is born in {1}
+country 1 country | {0} is a country
+flees 2 flee | {0} flees {1}
+foreigner 2 foreigner | {0} is a foreigner in {1}
+freedom 2 freedom | {0} has freedom to do {1}
+interest 2 interest | {0} is in the interest of {1}
+joins 2 join | {0} joins {1}
+lowest_paid 1 lowest-paid | {0} is among the lowest-paid
+peaceful 1 peaceful | {0} is peaceful
+refuses 2 refuse | {0} refuses {1}
+border 2 border | {0} is a border of {1}
+silences 2 silence | {0} silences {1}
+unpopular 1 unpopular | {0} is unpopular
+safeguard 2 safeguard | {0} is a safeguard against {1}
+relieves 2 relieve | {0} relieves {1}
+refugee 1 refugee | {0} is a refugee
+war 1 war | {0} is a war
+civilian 1 civilian | {0} is a civilian
+attacker 1 attacker | {0} is an attacker
+poverty 1 poverty | {0} is poverty
+drowns 1 drown | {0} drowns
+pond 1 pond | {0} is a pond
+expensive 1 expensive | {0} is expensive
+clothes 1 clothes | {0} is clothing
+effective 1 effective | {0} is effective
+aid 1 aid | {0} is aid
+charity 1 charity | {0} is a charity
+global 1 global | {0} is global
+institution 1 institution | {0} is an institution
+gun 1 gun | {0} is a gun
+armed 1 armed | {0} is armed
+tyrannical 1 tyrannical | {0} is tyrannical
+licence 1 licence | {0} is a licence
+applicant 1 applicant | {0} is an applicant
+university 1 university | {0} is a university
+admits 2 admission | {0} admits {1}
+student 1 student | {0} is a student
+workforce 1 workforce | {0} is a workforce
+diverse 1 diverse | {0} is diverse
+develops 2 develop | {0} develops {1}
+opportunity 2 opportunity | {0} is an opportunity for {1}
 """
 
 _ADVERB = "adverb or degree word"
@@ -680,6 +772,11 @@ NOT_PREDICATES = {
     "seriously": _ADVERB, "simply": _ADVERB, "still": _ADVERB, "systematically": _ADVERB,
     "well": _ADVERB, "wholly": _ADVERB, "forever": "adverb: a quantifier over future times",
     "defense": "kind of argument (an argument for possibility): use argument",
+    "deliberately": _ADVERB + " (on purpose: use intends)",
+    "front": "idiom (in front of): use located", "far": "degree word: at a great distance",
+    "nearby": "degree word: at a small distance", "low": "degree word: small in amount",
+    "distance": _NUMERIC,
+    "hand": "idiom (in private hands): use owns", "ownership": "defined: owns",
     "huge": "degree word: very large", "beyond": "preposition-like",
     "onto": "preposition-like", "regardless": "connective-like (without depending on)",
     "unless": "connective-like: if not", "further": "connective-like (additional)",
@@ -754,6 +851,9 @@ NOT_PREDICATES = {
     "physics": _CONSTANT, "psychology": _CONSTANT, "science": _CONSTANT,
     "space": _CONSTANT, "toxicology": _CONSTANT, "universe": _CONSTANT,
     "veil": _CONSTANT + " (the veil of ignorance)",
+    "tend": _ADVERB + " (likely in most cases)", "main": _DEFINED + "more important than the others",
+    "internet": _CONSTANT,
+    "intentionally": _ADVERB + " (use aims)", "lasting": _ADVERB + " (for a long time)",
     "now": _INDEXICAL, "present": _INDEXICAL, "tomorrow": _INDEXICAL, "yesterday": _INDEXICAL,
 }
 

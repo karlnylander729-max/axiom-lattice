@@ -12,7 +12,7 @@ PHRASINGS = {
         "everything is already determined", "we don't have free will", "my brain made me do it",
         "can anyone really choose", "if everything is caused nobody is to blame",
         "people are responsible for their choices", "determinism is true", "we make our own choices",
-        "free will and determinism"),
+        "free will and determinism", "is everything predetermined"),
     "mind": (
         "the mind is just the brain", "is the mind physical", "we are just atoms",
         "thoughts are just chemicals", "the soul is separate from the body", "is there a soul",
@@ -70,7 +70,8 @@ PHRASINGS = {
     "science": (
         "science tells us the truth", "science is just a theory", "are electrons real",
         "science keeps changing its mind", "scientific theories are just models", "trust the science",
-        "science only gives useful fictions", "do scientists know what's real", "science is always provisional"),
+        "science only gives useful fictions", "do scientists know what's real",
+        "science is always provisional", "do atoms really exist"),
     "language": (
         "meaning is in the head", "meanings aren't in the head", "can i know my own thoughts",
         "twin earth", "do words mean what we think they mean", "does my environment shape my thoughts",
@@ -92,7 +93,7 @@ PHRASINGS = {
     "composition": (
         "is a table really one thing", "are there tables or just atoms", "when do parts make a whole",
         "do ordinary objects exist", "a heap of atoms isn't a chair", "is a car more than its parts",
-        "the whole is more than its parts", "only particles really exist"),
+        "the whole is more than its parts", "only particles really exist", "is a pile of bricks a house"),
     "vagueness": (
         "when does a heap stop being a heap", "how many hairs make someone bald", "the sorites paradox",
         "there's no sharp line", "when does a child become an adult", "fuzzy boundaries",
@@ -130,7 +131,7 @@ PHRASINGS = {
     "euthyphro": (
         "is something good because god commands it", "morality comes from god", "god decides what's right",
         "would murder be right if god commanded it", "divine command theory", "the euthyphro dilemma",
-        "good is good whether god says so or not", "does god make things right"),
+        "good is good whether god says so or not", "does god make things right", "does morality need religion"),
     "libet": (
         "the brain decides before we know it", "the libet experiment", "neuroscience disproves free will",
         "brain scans predict choices", "our choices are made unconsciously", "consciousness comes too late",
@@ -154,7 +155,7 @@ PHRASINGS = {
     "modality": (
         "are other possible worlds real", "the multiverse of possibilities", "what does possible mean",
         "do possible worlds exist", "things could have been different", "what is a possible world",
-        "modal realism", "is everything that could happen real somewhere"),
+        "modal realism", "is everything that could happen real somewhere", "do parallel universes exist"),
     "induction": (
         "the sun will rise tomorrow", "past performance doesn't predict the future", "the problem of induction",
         "why trust patterns", "just because it happened before doesn't mean it will again",
@@ -171,7 +172,7 @@ PHRASINGS = {
     "knowledge_analysis": (
         "knowledge is justified true belief", "the gettier problem", "what is knowledge",
         "can you know something by luck", "true belief isn't knowledge", "what counts as knowing",
-        "the stopped clock", "gettier cases"),
+        "the stopped clock", "gettier cases", "knowing versus believing"),
     "justification": (
         "what makes a belief justified", "reliable sources", "is it enough that the process is reliable",
         "can you be justified without knowing why", "internalism vs externalism", "justified belief",
@@ -179,7 +180,7 @@ PHRASINGS = {
     "regress": (
         "what justifies the justification", "infinite regress", "where do reasons stop",
         "every belief needs a reason", "foundationalism", "coherentism",
-        "some beliefs need no reason", "turtles all the way down", "circular reasoning"),
+        "some beliefs need no reason", "turtles all the way down", "circular reasoning", "but why is that true"),
     "contextualism": (
         "it depends on the context", "does knowing depend on what's at stake", "the bank case",
         "high stakes change what we know", "knowledge depends on the situation", "contextualism",
@@ -203,7 +204,7 @@ PHRASINGS = {
     "double_effect": (
         "intended harm vs side effect", "is collateral damage different", "doctrine of double effect",
         "it's worse to use someone as a means", "foreseen but not intended", "killing vs letting die",
-        "the intention behind the harm", "bombing a factory knowing civilians will die"),
+        "the intention behind the harm", "bombing a factory knowing civilians will die", "does intention matter"),
     "virtue": (
         "what would a good person do", "character matters more than rules", "virtue ethics",
         "be a good person not follow rules", "aristotle", "what makes someone virtuous",
@@ -211,7 +212,7 @@ PHRASINGS = {
     "particularism": (
         "there are no moral rules", "every situation is different", "ethics can't be reduced to rules",
         "moral principles", "lying is always wrong", "it depends on the situation",
-        "rules have exceptions", "moral particularism"),
+        "rules have exceptions", "moral particularism", "rules or case by case"),
     "ought_can": (
         "ought implies can", "you can't be blamed for what you couldn't do", "is it fair to demand the impossible",
         "do you have a duty you can't fulfil", "nobody is obliged to do the impossible", "duty and ability",
@@ -236,11 +237,11 @@ PHRASINGS = {
         "is eating meat wrong", "meat is murder", "vegans are right", "animals don't have feelings",
         "go vegan", "eating animals is natural", "should we eat meat", "animals feel pain",
         "factory farming is cruel", "humans are at the top of the food chain", "vegetarianism",
-        "is it ok to eat animals"),
+        "is it ok to eat animals", "vegetarian ethics"),
     "abortion": (
         "is abortion murder", "abortion is a woman's right", "my body my choice", "pro life vs pro choice",
         "life begins at conception", "is a fetus a person", "abortion should be legal",
-        "abortion is wrong", "should abortion be allowed", "abortion"),
+        "abortion is wrong", "should abortion be allowed", "abortion", "roe v wade"),
     "enhancement": (
         "designer babies", "should parents edit their kids' genes", "genetic engineering of children",
         "playing god with genes", "crispr babies", "is it ok to make kids smarter",
@@ -252,7 +253,7 @@ PHRASINGS = {
     "communitarianism": (
         "community comes before the individual", "individualism is wrong", "can a state be neutral about the good life",
         "liberalism vs communitarianism", "we are shaped by our community", "the government shouldn't impose values",
-        "there's no neutral state", "the self is social"),
+        "there's no neutral state", "the self is social", "do we need shared values"),
     "selfownership": (
         "taxation is theft", "i own my body", "my body belongs to me", "do people own their talents",
         "self ownership", "is it my money", "taxes are forced labour", "libertarianism",
@@ -277,7 +278,7 @@ PHRASINGS = {
     "race": (
         "race is a social construct", "is race real", "race is biological",
         "race doesn't exist", "is race just skin colour", "there is only one human race",
-        "race is about ancestry", "race and genetics"),
+        "race is about ancestry", "race and genetics", "is race biology or society"),
     "race_categories": (
         "should we stop talking about race", "colour blindness", "race categories on forms",
         "should we keep racial categories", "abolish race", "race labels",
@@ -342,7 +343,7 @@ PHRASINGS = {
     "propositions": (
         "what is a proposition", "do propositions exist", "what do sentences say",
         "same thought in different languages", "propositions", "what is said",
-        "meaning of a sentence", "abstract meanings"),
+        "meaning of a sentence", "abstract meanings", "what is a statement"),
     "semantic_content": (
         "it depends what you mean", "context changes what words say", "what did she actually say",
         "literal meaning", "semantics vs pragmatics", "meaning depends on context",
@@ -350,7 +351,7 @@ PHRASINGS = {
     "truth_theories": (
         "what is truth", "truth is relative", "truth is what works",
         "truth is correspondence with reality", "there's no such thing as truth", "my truth",
-        "theories of truth", "true for you not for me"),
+        "theories of truth", "true for you not for me", "what makes something true"),
     "rules": (
         "rule following", "how do we know what a word means", "private language",
         "meaning is use", "kripkenstein", "plus or quus",
@@ -362,7 +363,7 @@ PHRASINGS = {
     "extended_mind": (
         "my phone is part of my mind", "is my notebook my memory", "the extended mind",
         "does the mind stop at the skull", "google is my memory", "technology extends the mind",
-        "is the mind in the head", "cognition outside the brain"),
+        "is the mind in the head", "cognition outside the brain", "is my phone part of my mind"),
     "other_minds": (
         "how do i know other people are conscious", "other minds", "what if everyone else is a zombie",
         "can we know what others feel", "solipsism", "maybe i'm the only conscious one",
@@ -390,7 +391,7 @@ PHRASINGS = {
     "idealism": (
         "the world is all in the mind", "does a tree falling make a sound", "is reality mental",
         "matter doesn't exist", "berkeley", "idealism",
-        "does the world exist when nobody looks", "the world only exists when observed"),
+        "does the world exist when nobody looks", "the world only exists when observed", "is everything in the mind"),
     "wager": (
         "pascal's wager", "believe in god just in case", "better safe than sorry with god",
         "what if you're wrong about god", "you lose nothing by believing", "betting on god",
@@ -398,11 +399,11 @@ PHRASINGS = {
     "skeptic_responses": (
         "brain in a vat", "are we living in a simulation", "how do i know i'm not in the matrix",
         "simulation theory", "the matrix", "we could be brains in vats",
-        "how do we know we're not in a simulation", "here is a hand"),
+        "how do we know we're not in a simulation", "here is a hand", "how do you know you're not dreaming"),
     "logic": (
         "is logic universal", "classical logic", "can logic be wrong",
         "the law of excluded middle", "is everything either true or false", "different logics",
-        "non classical logic", "logic is just made up"),
+        "non classical logic", "logic is just made up", "can contradictions be true"),
     "foundations": (
         "what is maths about", "is maths just logic", "maths is a game with symbols",
         "foundations of mathematics", "logicism", "formalism in maths",
@@ -435,7 +436,7 @@ PHRASINGS = {
     "interlevel": (
         "is chemistry just physics", "does biology reduce to physics", "emergence",
         "is everything just particles", "reductionism", "grounding",
-        "higher level facts", "the whole depends on the parts"),
+        "higher level facts", "the whole depends on the parts", "emergent properties"),
     "conscious_beings": (
         "do fish feel pain", "are insects conscious", "are babies conscious", "is my dog conscious",
         "which animals are conscious", "can octopuses feel", "are plants sentient",
@@ -444,4 +445,55 @@ PHRASINGS = {
         "why be rational", "why be moral", "where do reasons to act come from",
         "is it irrational to be immoral", "desires give us reasons", "practical reason",
         "why should i do what i should do", "the authority of reason"),
+    "free_speech": (
+        "can platforms ban people for their opinions", "should hate speech be illegal", "free speech means you can say anything",
+        "words are violence", "offence is not harm", "first amendment",
+        "free speech doesn't mean freedom from consequences",
+        "it's a private company they can ban who they want", "big tech censorship", "cancel culture",
+        "deplatforming", "who decides what counts as hate speech", "the answer to bad speech is more speech",
+        "paradox of tolerance", "is censorship ever ok"),
+    "assisted_dying": (
+        "should assisted dying be legal", "euthanasia", "right to die", "my life my choice",
+        "assisted suicide", "doctors should never kill", "euthanasia is a slippery slope",
+        "we put dogs down so why not people", "dying with dignity", "people will feel like a burden",
+        "only god can take a life", "maid in canada", "mercy killing",
+        "palliative care is the answer", "dignitas"),
+    "drug_laws": (
+        "should drugs be legal", "legalise cannabis", "the war on drugs has failed", "drugs ruin lives",
+        "alcohol is worse than weed", "decriminalize drugs", "my body my choice drugs",
+        "addiction is a disease", "addiction is a choice", "portugal decriminalized drugs",
+        "drug users should go to prison", "legalizing drugs sends the wrong message",
+        "drug addicts hurt their families", "safe injection sites", "harm reduction"),
+    "immigration": (
+        "open borders", "can a country keep people out", "immigrants take our jobs",
+        "every country has the right to control its borders",
+        "immigration is good for the economy", "we should look after our own first", "no one is illegal",
+        "build the wall", "where you are born is just luck", "immigrants change our culture",
+        "too much immigration", "illegal immigration", "stop the boats",
+        "immigration puts pressure on housing", "freedom of movement"),
+    "war": (
+        "is war ever justified", "war is never the answer", "war is sometimes necessary",
+        "pacifism", "just war theory", "should we intervene to stop genocide",
+        "a country has the right to defend itself", "was hiroshima justified", "collateral damage",
+        "there's always a peaceful option", "bombing civilians is never ok", "should we send troops",
+        "what makes a war just", "humanitarian intervention", "is nuclear deterrence moral"),
+    "giving": (
+        "should i give to charity", "charity begins at home", "is it wrong not to give to charity",
+        "effective altruism", "the drowning child argument", "aid doesn't work",
+        "i don't owe strangers anything", "how much should i give", "the rich should help the poor",
+        "foreign aid is wasted", "giving is a choice not a duty", "does distance matter morally",
+        "should i tithe", "my money my choice",
+        "do we have a duty to help the poor"),
+    "guns": (
+        "gun control", "should guns be banned", "guns don't kill people people do",
+        "the right to bear arms", "more guns less crime", "background checks for guns",
+        "i need a gun to protect my family", "only the police should have guns", "second amendment",
+        "gun laws save lives", "is owning a gun a right", "why does anyone need a gun",
+        "armed citizens stop tyranny", "hunting rifles", "assault weapons ban"),
+    "affirmative": (
+        "is affirmative action fair", "affirmative action", "positive discrimination", "reverse racism",
+        "hire the best person for the job", "should race matter in college admissions", "racial quotas",
+        "colour blind admissions", "dei", "racial preferences in hiring",
+        "level the playing field", "merit not race", "diversity hiring", "equal opportunity",
+        "does affirmative action help minorities"),
 }

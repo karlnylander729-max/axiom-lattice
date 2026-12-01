@@ -1,7 +1,7 @@
 // The party: everyone met through thread links and invite links in this browser, across all
 // debates. Nothing is uploaded: the people come from the stored threads (localStorage.atlasThreads).
 //
-// Invite link (the whole map of one view):
+// Invite link (every answer of one view):
 //   d/party.html#party=1&p=<name>:<code>!<id>[!r<readings>][!O<debates>]!v<version>[&p=…]
 //   d/party.html (stubs.py) gives chat apps a preview and passes the hash on to index.html.
 //   Each p= value is a thread entry (thread.js entryPart), but <code> holds the answers of every
@@ -12,7 +12,7 @@
 //   versions, the strict subset rule). So debate pages, payoffs and the party see the same people.
 //   Every invite entry ends in a whole version: a last entry that does not was cut off in a chat and
 //   drops out (stored answers stay).
-// Overlay: one member at a time (sessionStorage.atlasOverlay: the member's key, for the session).
+// The difference view: one member at a time (sessionStorage.atlasDiffer: the member's key, for the session).
 
 const PARTY_FORMAT = '1';
 const INVITE_NOTE = "Copied. The link carries this view's answers.";
@@ -77,7 +77,7 @@ function partyMembers() {
 // The key of the member that entry x belongs to; undefined for this view's own.
 const memberKeyOf = x => partyMembers().find(m => m.entries.some(([, p]) => samePerson(p, x)))?.key;
 
-// The debates route r counts as its own (round 38): opened in this browser and answered, the lit lamps.
+// The debates route r counts as its own (round 38): opened in this browser and answered.
 const myDebates = r => new Set(ATLAS.debates.filter(d => Object.hasOwn(loadOpened(), d.id) && hasAnyAnswer(r, d)).map(d => d.id));
 
 // Whether route r takes a side on claim c (thread.js takesSide), for every claim of the atlas.
@@ -98,43 +98,15 @@ function agreeText(s) {
   return `agrees on ${s.same} of ${countText(s.n, 'shared claim', 'shared claims')}`;
 }
 
-// ---- The overlay: one member's answers on the map ----
+// ---- The member of the difference view ----
 
-const overlayKey = () => sessionStorage.atlasOverlay || '';
+const differKey = () => sessionStorage.atlasDiffer || '';
 
-// The member shown on the map, or null.
-const overlayMember = () => partyMembers().find(m => m.key === overlayKey()) || null;
+// The member of the difference view, or null.
+const differMember = () => partyMembers().find(m => m.key === differKey()) || null;
 
 // The claims of debate d that routes a and b split on (one accepts, one rejects).
 const debateSplits = (a, b, d) => disagreements(a, b).filter(c => d.claims.includes(c));
-
-// The overlay of member m against route r: friend (debates m answered, m.debates), and of the debates
-// both answered (myDebates): split (a claim of the debate split on) and agree (claims both decided, none split).
-function overlayOf(atlas, r, m) {
-  const friend = new Set(), agree = new Set(), split = new Set(), mine = myDebates(r);
-  for (const d of atlas.debates.filter(d => m.debates.includes(d.id))) {
-    friend.add(d.id);
-    if (!mine.has(d.id)) continue;
-    if (debateSplits(r, m.route, d).length) split.add(d.id);
-    else if (bothDecided(d, r, m.route).length) agree.add(d.id);
-  }
-  return { member: m, friend, agree, split };
-}
-
-// The overlay on now (map.js lampState), or null. Kept until the member, the threads or the answers change.
-let overlayCache = { key: null, value: null };
-function overlayState(atlas, r) {
-  if (!overlayKey()) return null;
-  const key = JSON.stringify([overlayKey(), localStorage.atlasThreads || '', localStorage.atlasGroups || '', localStorage.atlasOpened || '', myViewName, encodeRoute(r)]);
-  if (overlayCache.key !== key) {
-    const m = overlayMember();
-    overlayCache = { key, value: m && overlayOf(atlas, r, m) };
-  }
-  return overlayCache.value;
-}
-
-// Whether debate id is a split hex of the overlay on now.
-const overlaySplit = id => !!overlayState(ATLAS, route)?.split.has(id);
 
 // ---- Invite links ----
 
@@ -187,46 +159,53 @@ function storeParty(t) {
 
 // ---- The Party sheet (a dialog: a sheet from the bottom on phones) ----
 
-// Under a member's name: the debates where member m and route r split. One: «1 difference ›» opens its
-// difference view; more: «3 differences ›» opens their names in place. '' when none.
+// Under a member's name: the debates where member m and route r split. One: «Differs in 1 debate ›» opens
+// its difference view; more: «Differs in 3 debates ▾» opens their names in place (round 40: «1 difference»
+// counted debates, read as claims). No debate answered by both: the member's debates to answer (toCompare).
+// '' when none.
 function splitList(m, r) {
-  const ds = memberStats(m, r).both.filter(d => debateSplits(r, m.route, d).length), id = 'split-' + m.key.replace(/\W/g, '');
+  const both = memberStats(m, r).both, ds = both.filter(d => debateSplits(r, m.route, d).length), id = 'split-' + m.key.replace(/\W/g, '');
   const one = d => `<button type="button" class="chip" data-key="${esc(m.key)}" onclick="app.openDifference('${d.id}', this.dataset.key)">${esc(d.title)}</button>`;
+  if (!both.length) return toCompare(m, id);
   if (!ds.length) return '';
   if (ds.length === 1) return `<button type="button" class="quiet differ-link" data-key="${esc(m.key)}" onclick="app.openDifference('${ds[0].id}', this.dataset.key)"
-    aria-label="${esc(`Where ${quoted(m.name)} and this view differ: ${ds[0].title}`)}">1 difference ›</button>`;
-  return `${revealButton(id, `${ds.length} differences ›`, false, ` aria-label="${esc(`Where ${quoted(m.name)} and this view differ: ${ds.length} debates`)}"`)}
+    aria-label="${esc(`Where ${quoted(m.name)} and you differ: ${ds[0].title}`)}">Differs in 1 debate ›</button>`;
+  return `${revealButton(id, `Differs in ${ds.length} debates`, false, ` aria-label="${esc(`Where ${quoted(m.name)} and you differ: ${ds.length} debates`)}"`)}
     <div class="nuance chips" id="${id}" hidden>${ds.map(one).join('')}</div>`;
 }
 
-// One member: the whole row a toggle button (one member on the map at a time) with the friend dot,
-// the name and one stat; the one on the map says so. Then the way to the debates where they differ.
-function memberRow(m, r) {
-  const on = m.key === overlayKey();
-  return `<li class="party-member"><button type="button" class="member-row" aria-pressed="${on}" data-key="${esc(m.key)}" onclick="app.setOverlay(${on ? "''" : 'this.dataset.key'})"
-      aria-label="${esc(`${quoted(m.name)} on the map`)}"><span class="who-dot" aria-hidden="true"></span><span class="member-name">${esc(quoted(m.name))}</span>
-      <span class="muted small member-stat">${esc(on ? 'on the map' : agreeText(memberStats(m, r)))}</span></button>${splitList(m, r)}</li>`;
+// No debate answered by both (round 42: «no shared claims yet» was a dead end): the debates member m answered,
+// to open and answer. One: a link to it; more: their names in place (box id).
+function toCompare(m, id) {
+  const ds = ATLAS.debates.filter(d => m.debates.includes(d.id)), go = d => `app.closeParty(); app.openDebate('${d.id}')`;
+  if (ds.length === 1) return `<button type="button" class="quiet differ-link" onclick="${go(ds[0])}">Answer ${esc(quoted(ds[0].title))} to compare ›</button>`;
+  return `${revealButton(id, `Answer one of ${ds.length} debates to compare`)}
+    <div class="nuance chips" id="${id}" hidden>${ds.map(d => `<button type="button" class="chip" onclick="${go(d)}">${esc(d.title)}</button>`).join('')}</div>`;
 }
 
-// Invite to the party (the primary; with this view's answers), else a note.
+// One member: the friend dot, the name and one stat; then the way to the debates where they differ.
+// Round 42: no stat while no claim is shared (the line under it says what to answer).
+function memberRow(m, r) {
+  const s = memberStats(m, r), stat = s.n ? `<span class="muted small member-stat">${esc(agreeText(s))}</span>` : '';
+  return `<li class="party-member"><div class="member-row"><span class="who-dot" aria-hidden="true"></span><span class="member-name">${esc(quoted(m.name))}</span>
+      ${stat}</div>${splitList(m, r)}</li>`;
+}
+
+// Invite to the party (the primary; with this view's answers) under the name field (round 42: invites went
+// unnamed, so friends saw «Ruby hare» joined), else a note.
 function inviteRow(r) {
   if (!Object.keys(r.p).length) return '<div class="muted">Answer a debate first. An invite carries this view\'s answers.</div>';
-  return `<div class="sheet-foot"><button type="button" class="send primary party-invite" onclick="app.invite(this)">Invite to the party</button><span class="muted send-note"></span></div>`;
+  return `<div class="share-row party-name">${nameField()}</div><div class="sheet-foot"><button type="button" class="send primary party-invite" onclick="app.invite(this)">Invite to the party</button><span class="muted send-note"></span></div>`;
 }
 
-// The sheet: the members, «Nobody on the map», Invite and the privacy line. With a member on the map,
-// the colour key of the map.
+// The sheet: the members, Invite and the privacy line.
 function partySheetHTML(r) {
-  const ms = partyMembers(), off = !overlayKey() || !overlayMember();
-  const nobody = `<li><button type="button" class="member-row" aria-pressed="${off}" onclick="app.setOverlay('')">Nobody on the map</button></li>`;
+  const ms = partyMembers();
   return `<div class="party-head"><h2 class="name" id="partyTitle">Party</h2>${closeX('app.closeParty()').replace('close-x"', 'close-x party-close"')}</div>
-    ${ms.length ? `<ul class="party-list">${ms.map(m => memberRow(m, r)).join('')}${nobody}</ul>${off ? '' : OVERLAY_KEY}`
+    ${ms.length ? `<ul class="party-list">${ms.map(m => memberRow(m, r)).join('')}</ul>`
       : '<div class="muted party-empty">No one yet. Send an invite; when friends send theirs back, they show here.</div>'}
     ${inviteRow(r)}<div class="muted small">Stored only in this browser.</div>`;
 }
-
-// What the overlay's colours mean (the party sheet and the line when someone joins).
-const OVERLAY_KEY = '<span class="overlay-key muted small"><span class="sw agree" aria-hidden="true"></span>agree <span class="sw split" aria-hidden="true"></span>split</span>';
 
 // The dialog of the sheet, made on first use.
 function partySheet() {
@@ -238,25 +217,21 @@ function partySheet() {
   return el;
 }
 
-// ---- The Menu's Party item and the overlay chip ----
+// ---- The Party button ----
 
-// Makes the overlay chip in the tools bar (input.js): «Ben» on the map ✕.
-function partyTools() {
-  const legend = Object.assign(document.createElement('span'), { id: 'overlayLegend', hidden: true });
-  document.getElementById('mapToggle').before(legend);
-}
+// Whether this browser sent or received a party invite (localStorage.atlasParty). Round 40: people met
+// only through group and thread links made an unexplained «Party (1)»; their comparisons stay on the
+// debate's result page.
+const partyUsed = () => localStorage.atlasParty === '1';
+const markParty = () => { localStorage.atlasParty = '1'; };
 
-// The Menu's Party item with the number of members («Party (3)»), the Menu's dot while someone in a
-// thread is new, and the overlay chip: the name opens the Party sheet, ✕ turns the overlay off.
+// Home's Party button (index.html) with the number of members («Party (3)»; «Party» with none). Shown
+// after an invite (partyUsed) or once this view has finished a debate (round 41: something to compare,
+// and the only way to the sheet's «Invite to the party»). A first visit has none.
 function showParty() {
-  const btn = document.getElementById('partyBtn'), legend = document.getElementById('overlayLegend'), n = partyMembers().length, m = overlayMember();
-  if (!btn) return;
+  const btn = document.getElementById('partyBtn'), n = partyMembers().length;
+  btn.hidden = !partyUsed() && !ATLAS.debates.some(d => debateFinished(route, d));
   btn.textContent = n ? `Party (${n})` : 'Party';
-  document.querySelector('#viewMenu .menu-dot').hidden = !Object.values(loadThreads()).some(ps => Array.isArray(ps) && ps.some(p => p?.isNew));
-  legend.hidden = !m;
-  if (!m || legend.dataset.key === m.key + m.name) return;
-  legend.dataset.key = m.key + m.name;
-  legend.innerHTML = `<button type="button" class="ov-name" onclick="app.openParty()"><span class="sw friend" aria-hidden="true"></span>${esc(quoted(m.name))} on the map</button><button type="button" class="ov-x" onclick="app.setOverlay('')" aria-label="${esc(`Turn off the overlay of ${quoted(m.name)}`)}">✕</button>`;
 }
 
 // ---- The difference view: where a member and this view differ in one debate ----
@@ -266,14 +241,14 @@ function differWhy(d, x) {
   const k = x.mine ? debateContradictions(resultViewOf(x.route), d)[0] : heldContradictions(x.route).find(c => c.some(y => d.claims.includes(y.c)));
   if (!k) return '';
   const premises = x.mine ? partPremises(k) : k.map(y => ({ tree: x.route.signed(y), id: y.c, neg: y.neg }));
-  return `<div class="alert differ-why">${esc(x.mine ? "This view's" : `${quoted(x.name)}'s`)} answers here contain a contradiction.${clashWhyFold(premises, 'Why?')}</div>`;
+  return `<div class="alert differ-why">${esc(x.mine ? 'Your' : `${quoted(x.name)}'s`)} answers here contain a contradiction.${clashWhyFold(premises, 'Why?')}</div>`;
 }
 
 // The headline «Ana» vs this view, the debate's name, the grid (main split in bold), any contradiction,
 // Send this comparison (the primary) and Open debate. Back goes to the Party sheet.
 function differenceView(m, d, r) {
-  const views = [{ name: 'This view', route: r, mine: true }, { name: m.name, route: m.route }];
-  return `${back('Party', 'app.home(); app.openParty()')}<h1 class="name differ-head">${esc(quoted(m.name))} vs this view</h1>
+  const views = [{ name: ME, route: r, mine: true }, { name: m.name, route: m.route }];
+  return `${back('Party', 'app.home(); app.openParty()')}<h1 class="name differ-head">${esc(quoted(m.name))} vs you</h1>
     <div class="muted differ-debate">${esc(d.title)}</div>${splitGrid(d, views, groupSplit(d, views))}${views.map(x => differWhy(d, x)).join('')}
     <div class="lead-action">${sendButton(d, 'Send this comparison', 'sendComparison', 'primary')}</div>
     <div class="btns"><button type="button" onclick="app.openDebate('${d.id}')">Open debate</button></div>`;
@@ -286,10 +261,23 @@ function comparisonPeople(m, d, r) {
   return [theirs, myEntry(r, d)].filter(Boolean);
 }
 
+// The line of an invite from member m (HTML; round 42: a week later the same friend «joined» again, and the
+// line led nowhere): new, «Sam» joined with answers in <the debates>; known (a member before), the debates
+// whose stored answers changed (threads: the stored threads before; a new version alone is no change), else
+// «Nothing new from «Sam».».
+const answersIn = t => JSON.stringify((t || []).map(p => [p.name, p.code, p.rd || '']));
+function joinedLine(m, known, threads) {
+  const now = loadThreads(), changed = m.debates.filter(id => answersIn(threads[id]) !== answersIn(now[id]));
+  const links = ds => listText(ATLAS.debates.filter(d => ds.includes(d.id)).map(d => `<a href="#/debate/${d.id}">${esc(d.title)}</a>`));
+  const who = esc(quoted(m.name));
+  if (!known) return `${who} joined with answers in ${links(m.debates)}.`;
+  return changed.length ? `New answers from ${who} in ${links(changed)}.` : `Nothing new from ${who}.`;
+}
+
 Object.assign(app, {
-  // Send this comparison: a thread link of debate id with the member on the map and this view only.
+  // Send this comparison: a thread link of debate id with the member of the difference view and this view only.
   sendComparison(id, button) {
-    const m = overlayMember();
+    const m = differMember();
     if (m) app.send(id, button, comparisonPeople(m, debateOf(id), route));
   },
 
@@ -301,52 +289,34 @@ Object.assign(app, {
 
   closeParty() { partySheet().close(); },
 
-  // Shows member key on the map (one at a time); '' turns the overlay off. The sheet closes and the map shows.
-  setOverlay(key) {
-    if (key) sessionStorage.atlasOverlay = key; else delete sessionStorage.atlasOverlay;
+  // The difference view of debate id with member key (by default the member of the last difference view).
+  openDifference(id, key = differKey()) {
+    if (key !== differKey()) sessionStorage.atlasDiffer = key;
     if (partySheet().open) app.closeParty();
-    showParty();
-    map.lampCache = null;
-    const ov = overlayState(ATLAS, route);
-    if (!ov) return announce('Overlay off.');
-    mapChoice = true;
-    showMap();
-    map.focusOn([], [...ov.friend]);
-    const m = ov.member, said = `The map shows ${quoted(m.name)}: ${countText(ov.agree.size, 'debate', 'debates')} agreed, ${countText(ov.split.size, 'debate', 'debates')} split.`;
-    announce(said);
-  },
-
-  // The difference view of debate id with the member on the map (or member key, which then goes on the map).
-  openDifference(id, key = overlayKey()) {
-    if (key !== overlayKey()) sessionStorage.atlasOverlay = key;
-    if (partySheet().open) app.closeParty();
-    const m = overlayMember(), d = byId[id];
+    const m = differMember(), d = byId[id];
     if (!m || !d) return app.home();
     Object.assign(ui, { debate: null, question: null, selected: null });
-    map.focusOn([], [id]);
-    map.glow([id]);
     app.show(differenceView(m, d, route), () => app.openDifference(id), '#/differ/' + id);
   },
 
   // Invite to party: the share sheet on touch screens, else a copy (as app.send).
   invite(button) {
     const link = inviteLink(route), note = button.nextElementSibling;
+    markParty();
     if (!canShare()) return app.copySend(link, note, INVITE_NOTE);
     navigator.share({ title: SITE_TITLE, url: link }).catch(e => e.name === 'AbortError' || app.copySend(link, note, INVITE_NOTE));
   },
 
-  // An invite link: its people join the party; the first one who is not this view goes on the map.
-  // Home shows the map with a line on top; a cut-off link says so.
+  // An invite link: its people join the party. Home shows a line on top (who joined, or what is new from a
+  // member, with links to the debates: joinedLine); a cut-off link says so.
   openInvite(t) {
-    const stored = storeParty(t), keys = stored.filter(x => !x.mine).map(x => x.key);
-    if (keys[0]) sessionStorage.atlasOverlay = keys[0];
+    const known = new Set(partyMembers().map(m => m.key)), threads = loadThreads(), stored = storeParty(t), key = stored.find(x => !x.mine)?.key;
     if (!stored.length && !t.cut) return app.openIncomplete();
+    if (stored.length) markParty();
     app.home();
-    const ov = keys[0] && overlayState(ATLAS, route), m = ov?.member;
-    const joined = m ? `${quoted(m.name)} joined.` : '';
-    const text = [joined, t.cut ? inviteCutNote(t.name) : ''].filter(Boolean).join(' ');
-    if (ov) map.focusOn([], [...ov.friend]);
-    panel.insertAdjacentHTML('afterbegin', `<div class="alert soft party-joined${t.cut ? ' link-incomplete' : ''}">${esc(text)}${m ? ' ' + OVERLAY_KEY : ''}</div>`);
-    announce(m ? `${joined} The map shows where ${quoted(m.name)} and this view agree and split.${t.cut ? ' ' + inviteCutNote(t.name) : ''}` : text);
+    const m = key && partyMembers().find(x => x.key === key);
+    const html = [m ? joinedLine(m, known.has(key), threads) : '', t.cut ? esc(inviteCutNote(t.name)) : ''].filter(Boolean).join(' ');
+    panel.insertAdjacentHTML('afterbegin', `<div class="alert soft party-joined${t.cut ? ' link-incomplete' : ''}">${html}</div>`);
+    announce(panel.querySelector('.party-joined').textContent);
   },
 });

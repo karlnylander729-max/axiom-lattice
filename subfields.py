@@ -14,9 +14,11 @@ SUBFIELDS = {
         transcendental""",
     "Ethics": """metaethics ethics punishment moral_luck population hedonism euthyphro
         double_effect virtue particularism ought_can normative meaning_of_life wellbeing
-        capital animals abortion enhancement environment newcomb practical_reason action""",
+        capital animals abortion enhancement environment newcomb practical_reason action
+        assisted_dying war giving""",
     "Political & social": """justice politics veil communitarianism selfownership capitalism
-        law gender gender_categories race race_categories ideal""",
+        law gender gender_categories race race_categories ideal free_speech
+        drug_laws immigration guns affirmative""",
     "Theology": "theology finetuning molinism wager ontological moral_argument",
     "Language & logic": """language reference truth propositions semantic_content
         truth_theories rules saying_showing logic""",
@@ -134,4 +136,12 @@ TITLES = {
     "persistence": "Persistence through time",
     "causation": "Causation",
     "vagueness": "Vagueness",
+    "free_speech": "Free speech",
+    "assisted_dying": "Assisted dying",
+    "drug_laws": "Drug laws",
+    "immigration": "Immigration and borders",
+    "war": "War and pacifism",
+    "giving": "Giving to the distant poor",
+    "guns": "Guns and self-defence",
+    "affirmative": "Affirmative action",
 }

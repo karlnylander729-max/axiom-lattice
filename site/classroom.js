@@ -235,7 +235,7 @@ function classView(entries, id) {
     <div class="btns"><button class="primary" onclick="app.loadClass()">Show the class</button></div>`;
   // Projector mode: once the class shows, the paste box folds away (round 35).
   const fold = students.length && document.body.classList.contains('projector');
-  return `${back(SITE_TITLE, 'app.home()')}<h1 class="k">Class view</h1>
+  return `${back(HOME_NAME, 'app.home()')}<h1 class="k">Class view</h1>
     ${fold ? `<details class="class-paste"><summary>Change the links</summary>${paste}</details>` : paste}
     ${students.length ? `<div class="muted">${countText(students.length, 'student', 'students')}.</div>` : ''}${results}${lessonBox()}`;
 }
