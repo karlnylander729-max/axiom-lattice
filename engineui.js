@@ -281,13 +281,13 @@ const permalink = code => location.href.split('#')[0] + '#analyze=' + code;
 // The citation as plain text: atlas version, statement, date, search bounds and the permalink.
 function citationText(statement, job, bounds) {
   const v = ATLAS.version;
-  return `Atlas of arguments, version ${v.hash} (${v.date}). Analysis of «${statement}». Checked on ${today()}; ${bounds}. ${permalink(job.code)}`;
+  return `${SITE_TITLE}, version ${v.hash} (${v.date}). Analysis of «${statement}». Checked on ${today()}; ${bounds}. ${permalink(job.code)}`;
 }
 
 // The citation block of an analysis page. bounds: how far the checks go, in words.
 function citeBlock(statement, job, bounds) {
   const v = ATLAS.version;
-  return section('Cite this analysis', `<div class="muted">Atlas version ${esc(v.hash)} (${esc(v.date)}), checked on ${today()}, ${esc(bounds)}.</div>
+  return section('Cite this analysis', `<div class="muted">${SITE_TITLE} version ${esc(v.hash)} (${esc(v.date)}), checked on ${today()}, ${esc(bounds)}.</div>
     <textarea id="citeText" class="link" readonly aria-label="Citation" onclick="this.select()">${esc(citationText(statement, job, bounds))}</textarea>
     <div class="btns"><button onclick="app.copyCitation()">Copy citation</button><a href="${esc(permalink(job.code))}">Permalink</a>
       <span id="citeCopied" class="muted"></span></div>`);
@@ -687,10 +687,10 @@ Object.assign(app, {
 
   stopJob() { app.job?.stop(); },
 
-  // The back button names the page this one was opened from: «Atlas» for the home page, else its heading.
+  // The back button names the page this one was opened from: the site's name for the home page, else its heading.
   openPostulates() {
     const h1 = document.querySelector('#panel h1');
-    if (app.path !== '#/postulates') app.postulatesFrom = app.path === '#/home' ? 'Atlas' : h1?.firstChild?.textContent.trim() || 'Back';
+    if (app.path !== '#/postulates') app.postulatesFrom = app.path === '#/home' ? SITE_TITLE : h1?.firstChild?.textContent.trim() || 'Back';
     app.show(postulatesView(app.postulatesFrom), null, '#/postulates');
   },
 

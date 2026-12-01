@@ -273,7 +273,7 @@ const sendButton = (d, label = 'Send', fn = 'send', cls = '') => `<button class=
 // the primary «Copy link» (sendRow). The sheet is part of the page: its controls exist before it opens.
 function sendSheet(r, d, label = 'Send', cls = '') {
   const id = 'send-' + d.id;
-  return `<button type="button" class="send-open${cls ? ' ' + cls : ''}" aria-haspopup="dialog" onclick="document.getElementById('${id}').showModal()">${label}</button>
+  return `<button type="button" class="send-open${cls ? ' ' + cls : ''}" aria-haspopup="dialog" onclick="document.getElementById('${id}').showModal(); app.prepareGroup('${d.id}')">${label}</button>
     <dialog class="sheet send-sheet" id="${id}" aria-labelledby="${id}-h"><div class="party-head"><h2 class="name" id="${id}-h">${label}</h2>
     ${closeX("this.closest('dialog').close()")}</div>${sendRow(r, d, 'Copy link')}</dialog>`;
 }
@@ -329,12 +329,13 @@ const mixedLines = (ws, xs) => ws.map(w => `<div class="muted reading-mixed">${e
 // On the debate's question pages, above the title: one line with a dot per person, "«Ana» answered
 // this. Answer to compare." The line opens their answers in place (closed at first: seeing them first
 // would bias the answers), with a line per word they read differently (round 37).
+// A live group (groups.js) gives its people instead: "«Ana» and 2 others answered this. …".
 function threadHeader(r, d) {
-  const others = threadOthers(d.id);
+  const g = currentGroup(d.id), others = g ? groupOthers(g) : threadOthers(d.id);
   if (!others.length) return '';
-  const ws = mixedWords(d, others);
+  const ws = mixedWords(d, others), who = g ? groupPeopleText(others) : peopleText(others);
   const dots = others.slice(0, 4).map(() => '<span class="who-dot" aria-hidden="true"></span>').join('');
-  return `<div class="thread-head">${revealButton('their-answers', `${dots}${esc(peopleText(others))} answered this. Answer to compare.`)}${newLine(others)}
+  return `<div class="thread-head">${revealButton('their-answers', `${dots}${esc(who)} answered this. Answer to compare.`)}${newLine(others)}
     <div class="nuance their-answers" id="their-answers" hidden>${mixedLines(ws, others)}${splitGrid(d, others, null, mixedClaims(d, ws))}</div></div>`;
 }
 
@@ -376,10 +377,14 @@ const viewWho = x => x.mine ? 'This view' : quoted(x.name);
 // The name field of this view (answers r) and a Send button (label): the name goes with the answers. Under
 // it, the label others see without a name (round 32), and a note when the view holds a
 // contradiction there (round 36).
-const sendRow = (r, d, label) => `<div class="share-row"><label for="shareName">Name (optional)</label>
+// With a live group, the privacy line (groups.js GROUP_PRIVACY).
+const sendRow = (r, d, label) => `<div class="share-row">${nameField()}${hasContradiction(r, d) ? SEND_CONTRA : ''}
+  ${sendsToGroup(r, d) ? `<div class="muted small group-privacy">${GROUP_PRIVACY}</div>` : ''}<div class="sheet-foot">${sendButton(d, label, 'send', 'primary')}</div></div>`;
+
+// The optional name and, under it, the label others see without one.
+const nameField = () => `<label for="shareName">Name (optional)</label>
   <input id="shareName" class="search" maxlength="${NAME_MAX}" value="${esc(myViewName)}" oninput="app.setViewName(this.value)" aria-describedby="ownLabel">
-  <div class="muted own-label" id="ownLabel">${esc(ownLabelText())}</div>${hasContradiction(r, d) ? SEND_CONTRA : ''}
-  <div class="sheet-foot">${sendButton(d, label, 'send', 'primary')}</div></div>`;
+  <div class="muted own-label" id="ownLabel">${esc(ownLabelText())}</div>`;
 
 // Next to Send when this view's answers in the debate contain a contradiction (round 36).
 const SEND_CONTRA = '<div class="muted send-contra">This view contains a contradiction; the link carries it.</div>';
@@ -437,18 +442,23 @@ function gridHeadline(d, views, main) {
   return `${capital(inSentence(viewWho(b)))} and this view differ on ${split} of ${n}.`;
 }
 
-// The result page's lead when others in a thread answered d: the headline, the grid, Send to the group
-// (the primary) and Explore nearby debates. Word readings and the pair that agrees most: small, under
-// the grid. '' without a thread.
+// The primary Send of a thread's result page, and the muted line under it (the group does not see
+// answers until they are sent back).
+const SEND_BACK = 'Send these answers back to the group', SEND_BACK_NOTE = 'The group sees these answers only once they are sent back.';
+
+// The result page's lead when others in a thread answered d: the headline, the grid, SEND_BACK (the
+// primary) with its note, and Explore nearby debates. Word readings and the pair that agrees most:
+// small, under the grid. '' without a thread. A live group (groups.js): everyone in it, and its
+// own action (groupAction: «Add my answers to the group»).
 function threadPayoff(r, d) {
-  const others = threadOthers(d.id);
+  const g = currentGroup(d.id), others = g ? groupOthers(g) : threadOthers(d.id);
   if (!others.length) return '';
-  markThreadSeen(d.id);
+  if (!g) markThreadSeen(d.id);
   const views = [{ name: 'This view', route: r, mine: true, rd: readingCode(d) }, ...others], main = groupSplit(d, views), most = agreeMost(d, views);
   const grid = splitGrid(d, views, main, mixedClaims(d, mixedWords(d, views)));
   return `<div class="thread-payoff"><h2 class="headline grid-head">${prose(gridHeadline(d, views, main))}</h2>${newLine(others)}${grid}
     ${threadReadings(d, others)}${most ? `<div class="agree-most muted small">${esc(most)}</div>` : ''}
-    <div class="lead-action">${sendSheet(r, d, 'Send to the group', 'primary')}</div>
+    <div class="lead-action">${g ? groupAction(d, g) : `${sendSheet(r, d, SEND_BACK, 'primary')}<div class="muted send-back">${SEND_BACK_NOTE}</div>`}</div>
     <div class="btns"><button onclick="app.exploreNearby('${d.id}')">Explore nearby debates</button></div></div>`;
 }
 
@@ -477,15 +487,27 @@ function nearbyDebates(r, d) {
 }
 
 Object.assign(app, {
-  // Send for debate id: the share sheet on touch screens (pointer: coarse) where the browser has
-  // one; else (or when sharing fails) a copy of the link, with the note after the button. The sent
-  // people are stored, so a later link shows who is new (round 33: the starter saw no «new»).
-  // people: who the link carries (default: sendPeople; party.js sendComparison: two views only).
-  send(id, button, people = sendPeople(route, debateOf(id))) {
-    const d = debateOf(id), link = sendLink(route, d, people), note = button.nextElementSibling;
-    if (people.length) storeThread({ debate: id, people });
-    if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return app.copySend(link, note);
-    navigator.share({ title: d.question, url: link }).catch(e => e.name === 'AbortError' || app.copySend(link, note));
+  // Send for debate id: through its live group when there is one or can be (groups.js sendGroup);
+  // else the thread link. people: who a thread link carries (default: sendPeople; party.js
+  // sendComparison: two views only, always a thread link).
+  send(id, button, people) {
+    const d = debateOf(id);
+    if (!people && sendsToGroup(route, d)) return app.sendGroup(d, button);
+    app.sendThread(d, button, people || sendPeople(route, d));
+  },
+
+  // The thread link of debate d with people. The sent people are stored, so a later link shows who
+  // is new (round 33: the starter saw no «new»). said: the note once copied.
+  sendThread(d, button, people, said = SENT_NOTE) {
+    if (people.length) storeThread({ debate: d.id, people });
+    app.shareLink(d, sendLink(route, d, people), button.nextElementSibling, said);
+  },
+
+  // The share sheet on touch screens (pointer: coarse) where the browser has one; else (or when
+  // sharing fails) a copy of the link, with the note after the button.
+  shareLink(d, link, note, said = SENT_NOTE) {
+    if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return app.copySend(link, note, said);
+    navigator.share({ title: d.question, url: link }).catch(e => e.name === 'AbortError' || app.copySend(link, note, said));
   },
 
   // Copies the link; if copying fails, the link in a field to select and copy.
@@ -502,6 +524,7 @@ Object.assign(app, {
   // A thread link: keep its people, then open its debate (the first claim, or the result page).
   // A cut-off link (t.cut) says so on top (round 37).
   openThread(t) {
+    asideGroups(t.debate);  // groups.js: the thread shows, not a group of the debate
     storeThread(t);
     app.openDebate(t.debate);
     if (!t.cut) return;

@@ -295,7 +295,7 @@ function workedOutFold(calc, deepIdx) {
 // then the mechanics in a closed fold; then the concepts, the shared ground, the positions and the summaries.
 function compareView(a, b, calc = calculemus(a, b)) {
   const res = calc.res, deepIdx = res.groups.map((g, i) => i).filter(i => deep(res, res.groups[i]));
-  return `${back('Atlas', 'app.home()')}
+  return `${back(SITE_TITLE, 'app.home()')}
     <h1 class="name">Where the two views differ</h1>
     <div class="q headline">${esc(headline(res))}</div>${compareLegend()}
     ${contradictionLine(a, nameA())}${contradictionLine(b, otherName())}${denseTable(res)}
@@ -379,7 +379,7 @@ function incomingView(other, mine) {
   const compare = overlap ? '<button class="acc big" onclick="app.compare()">Compare now</button>'
     : `<button class="acc big" disabled aria-describedby="noOverlap">Compare now</button>`;
   const why = overlap ? '' : `<div id="noOverlap" class="muted">Compare opens once ${esc(inSentence(nameA()))} answers a claim that ${esc(who)} answered.</div>`;
-  return `${back('Atlas', 'app.home()')}<h1 class="k">Shared view</h1>
+  return `${back(SITE_TITLE, 'app.home()')}<h1 class="k">Shared view</h1>
     <div class="q">A view was shared. Answer the same debates, then compare.</div>
     <div class="muted">Two views: ${esc(inSentence(nameA()))} (the answers in this browser) and ${esc(who)} (the answers from the link).
       ${esc(sharedContents(other, them))}</div>
@@ -391,7 +391,7 @@ function incomingView(other, mine) {
 }
 
 function shareView(link) {
-  return `${back('Atlas', 'app.home()')}<h1 class="k">Share this view</h1>
+  return `${back(SITE_TITLE, 'app.home()')}<h1 class="k">Share this view</h1>
     <div class="muted">Send this link. Whoever opens it can answer the same debates, then compare. The link carries the answers,
       the own statements, My concepts and the view's name.</div>
     <textarea id="shareLink" class="link" readonly aria-label="Share link" onclick="this.select()">${esc(link)}</textarea>

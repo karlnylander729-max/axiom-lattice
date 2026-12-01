@@ -155,7 +155,7 @@ function presentView(v, name, shared = false) {
   const { played, spill } = debateSplit(v.route, !shared), debates = played.map(d => presentDebate(v, d)).join('');
   return `${back(shared ? 'Shared view' : 'My view', shared ? 'app.showShared()' : 'app.openView()')}
     <article class="present"><h1 class="name">${esc(name)}</h1>
-    <div class="muted">A view in the Atlas of arguments${ver}.${shared ? ' Read-only: from a shared link.' : ''}</div>
+    <div class="muted">A view on ${SITE_TITLE}${ver}.${shared ? ' Read-only: from a shared link.' : ''}</div>
     <div class="btns"><button class="acc" onclick="window.print()">Print</button></div>
     <p>${esc(viewSummary(v, name))}</p>
     ${debates || '<p>No debate answered yet.</p>'}${presentSpill(v.route, spill)}

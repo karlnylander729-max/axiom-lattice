@@ -528,6 +528,10 @@ details.pos-compact > :not(summary) { display: block; margin-left: 16px; }
 h1.site { font-family: inherit; font-size: 20px; font-weight: 600; color: var(--ink); margin: 0 0 8px; }
 p.intro { font-size: 16px; color: var(--muted); margin: 0 0 24px; }
 .lead-action { margin: 24px 0 12px; }
+.lead-action .send-back { margin-top: 8px; }
+.lead-action .share-row { margin-bottom: 12px; }
+.group-privacy { margin-top: 8px; }
+.group-row .send-note { display: block; }
 input.search { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 0; font-size: 16px; margin: 16px 0 8px; color: var(--ink); }
 body.light input.search { background: none; }
 input.search:focus-visible { outline-offset: 0; }
