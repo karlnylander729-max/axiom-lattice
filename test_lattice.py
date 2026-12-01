@@ -279,9 +279,11 @@ def test_site_first_paint():
 
 def test_site_search_home():
     """Search-first home (2026-12-01): index.html holds home before the panel (the search region with its
-    field, the nav of the fields, Continue and Party), then the analytics line; no map, no top bar, no
-    menu; map.js and layout.py are gone; no UI text names the site «the atlas» (content in data.js may
-    still speak of «the atlas's reading»)."""
+    field, the nav of the fields, Continue and Party), then the analytics line; no top bar, no menu; the old
+    canvas map and board code (map.js, layout.py, #map, the top bar, tooltips, overlays) stay gone; no UI
+    text names the site «the atlas» (content in data.js may still speak of «the atlas's reading»). Map as an
+    optional view (2026-12-01): the map is a page (#/map, panel.js mapView), reached by one «Map» link at
+    the end of the fields' line, not a part of home."""
     root = Path(__file__).parent
     site = root / "site"
     page, css = (site / "index.html").read_text(), (site / "style.css").read_text()
@@ -290,9 +292,12 @@ def test_site_search_home():
     assert 'aria-label="Search debates and claims"' in home and 'placeholder="Search"' in home and 'aria-label="Fields"' in home
     for gone in ('id="map"', 'id="tools"', "mapToggle", "viewMenu", "viewItems", "map.js", "Menu"):
         assert gone not in page, gone
-    for gone in ("#map", ".tile", "#tools", "#maptip", "overlayLegend", "nomap"):
+    for gone in ("#map", "#tools", "#maptip", "overlayLegend", "nomap"):
         assert gone not in css, gone
     assert not (site / "map.js").exists() and not (root / "layout.py").exists()
+    panel, app = (site / "panel.js").read_text(), (site / "app.js").read_text()
+    assert "pageLink('#/map', 'app.openMap()', 'Map')" in panel and "function mapView(" in panel
+    assert "  map: () => app.openMap()," in app
     assert '</main>\n<p class="site-note">Visits are counted without cookies or personal data (Cloudflare Web Analytics).</p>' in page
     assert "static.cloudflareinsights.com/beacon.min.js" in page
     ui = [f for f in site.glob("*.js") if f.name != "data.js"] + [site / "index.html"]

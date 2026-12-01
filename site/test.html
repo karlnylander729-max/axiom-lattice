@@ -1953,8 +1953,8 @@ function round36FrameTests(win, doc) {
   w.route.reset();
   w.app.home();
   const links = [...doc.querySelectorAll('#fieldLinks a')];
-  check(doc.body.scrollHeight <= win.innerHeight && links.length === ATLAS.fields.length && new Set(links.map(a => Math.round(a.getBoundingClientRect().top))).size === 1,
-    'round 36: a laptop (1680 × 1050) shows the whole home without scrolling, every field name on one line');
+  check(doc.body.scrollHeight <= win.innerHeight && links.length === ATLAS.fields.length + 1 && new Set(links.map(a => Math.round(a.getBoundingClientRect().top))).size === 1,
+    'round 36: a laptop (1680 × 1050) shows the whole home without scrolling, every field name (and Map) on one line');
   appFrame.style.cssText = 'width: 1000px; height: 700px';
   void appFrame.offsetWidth;
   const said = hash => { w.app.openPath(hash); return [doc.querySelector('#panel .link-incomplete')?.textContent, doc.querySelector('#panel h1')?.textContent]; };
@@ -2829,9 +2829,9 @@ function homeTests(win, doc) {
   const sb = r(box), mid = (sb.top + sb.bottom) / 2, links = [...doc.querySelectorAll('#fieldLinks a')], note = doc.querySelector('.site-note');
   check(doc.body.classList.contains('home') && box.offsetParent && Math.abs(sb.left + sb.right - win.innerWidth) < 2 && mid > win.innerHeight * 0.2 && mid < win.innerHeight * 0.45 && sb.height >= 48,
     `search home: the search centred, around the upper third: ${[sb.left, sb.right, mid, win.innerHeight]}`);
-  check(same(links.map(a => a.textContent), ATLAS.fields) && links.every(a => a.getAttribute('href') === '#/field/' + encodeURIComponent(a.textContent)) &&
+  check(same(links.map(a => a.textContent), [...ATLAS.fields, 'Map']) && links.slice(0, -1).every(a => a.getAttribute('href') === '#/field/' + encodeURIComponent(a.textContent)) &&
     doc.getElementById('fieldLinks').matches('nav[aria-label="Fields"]') && new Set(links.map(a => Math.round(r(a).top))).size === 1 && r(links[0]).top >= sb.bottom,
-    'search home: the nine fields, one line of links under the search: ' + links.map(a => Math.round(r(a).top)));
+    'search home: the nine fields and Map, one line of links under the search: ' + links.map(a => Math.round(r(a).top)));
   const ink = theme => { doc.body.classList.toggle('light', theme === 'light'); doc.body.classList.toggle('dark', theme === 'dark'); return contrastOf(rgbaOf(win.getComputedStyle(links[0]).color), rgbaOf(win.getComputedStyle(doc.body).backgroundColor)); };
   const ks = ['light', 'dark'].map(ink);
   win.showTheme();
@@ -6333,6 +6333,32 @@ function r40Grid({ win, doc, w }) {
     .filter(([q, id]) => searchDebates(ATLAS, q)[0]?.id !== id);
   check(!misses.length, 'round 44: everyday queries find their debates first: ' + misses.map(x => x[0])); }
 
+// Map as an optional view (2026-12-01), unit: home's line of fields ends in one quiet «Map» link (#/map); the map
+// is one tile per debate (all 113, the eight everyday debates too), each in its field's block under the field's
+// name, in the fields' order; a tile is a link to its debate; a finished debate is marked (✓ and «, finished»);
+// no legend, no zoom, no Lab; a debate opened from the map goes back to «Map».
+{ const links = gDomOf(fieldLinks(ATLAS)).querySelectorAll('a'), mapLink = [...links].filter(a => a.getAttribute('href') === '#/map');
+  check(links.length === ATLAS.fields.length + 1 && mapLink.length === 1 && links[links.length - 1] === mapLink[0] && mapLink[0].textContent === 'Map' &&
+    mapLink[0].className === links[0].className && mapLink[0].getAttribute('onclick').startsWith('app.openMap()'), 'map: one «Map» link, last, in the fields\' quiet style');
+  const done = fresh();
+  fw.claims.forEach(c => done.set(c, 0.9));
+  done.set(ATLAS.debates[1].claims[0], 0.9);
+  const dom = gDomOf(mapView(ATLAS, done)), tiles = [...dom.querySelectorAll('a.tile')], ids = tiles.map(a => a.dataset.debate);
+  const blocks = [...dom.querySelectorAll('section.fb')], everyday = ['free_speech', 'assisted_dying', 'drug_laws', 'immigration', 'war', 'giving', 'guns', 'affirmative'];
+  check(tiles.length === ATLAS.debates.length && new Set(ids).size === ids.length && ATLAS.debates.every(d => ids.includes(d.id)) && everyday.every(id => ids.includes(id)),
+    'map: every debate has one tile, the eight everyday debates too: ' + tiles.length);
+  check(same(blocks.map(b => b.querySelector('h2.fh').textContent), ATLAS.fields) &&
+    blocks.every(b => [...b.querySelectorAll('a.tile')].every(a => ATLAS.debates.find(d => d.id === a.dataset.debate).field === b.querySelector('h2').textContent)) &&
+    blocks.every(b => b.getAttribute('aria-labelledby') === b.querySelector('h2').id), 'map: a block per field, under its name, in the fields\' order');
+  check(tiles.every(a => a.getAttribute('href') === '#/debate/' + a.dataset.debate && a.getAttribute('onclick') === `app.openDebate('${a.dataset.debate}'); return false` &&
+    a.querySelector('.tname').textContent === ATLAS.debates.find(d => d.id === a.dataset.debate).title), 'map: each tile is a link that opens its debate, named by its title');
+  const fin = tiles.filter(a => a.classList.contains('done'));
+  check(fin.length === 1 && fin[0].dataset.debate === fw.id && fin[0].textContent === fw.title + ', finished✓' && fin[0].querySelector('.tick').getAttribute('aria-hidden') === 'true' &&
+    !dom.querySelector(`a.tile[data-debate="${ATLAS.debates[1].id}"]`).classList.contains('done'), 'map: a finished debate is marked (✓ hidden, «, finished» said); a started one is not');
+  check(dom.querySelector('.back')?.textContent === '← Search' && dom.querySelector('h1')?.textContent === 'Map' && dom.querySelectorAll('button').length === 1 &&
+    !/legend|zoom|Lab\b|Start here/i.test(dom.textContent), 'map: «← Search», the h1 «Map», no other control, no legend, zoom, Lab or «Start here»');
+  check(pageName({ path: '#/map' }) === 'Map', 'map: a debate opened from the map names it in its back link'); }
+
 // Round 41, in the frame: word popovers (open, close, one at a time, keyboard, no answer, no shift, inside the
 // viewport at 390px, both themes); the nuance row at 1000 and 390px; the Party button after a finished debate.
 function round41FrameTests() {
@@ -6813,11 +6839,107 @@ function round44FrameTests() {
   w.app.home();
 }
 
+// Map as an optional view (2026-12-01), in the frame: home's «Map» link (quiet, as the fields) opens the board under
+// «← Search»; tiles static in field blocks that do not overlap, 4.5:1 or more in both themes (finished too); a tile
+// opens its debate («← Map» back to the map, the focus on that tile); Back and «← Search» work; 390px: three tiles
+// in a row, 44px or more, nothing sideways. The cold load of #/map: mapCold.
+function mapFrameTests() {
+  const win = appFrame.contentWindow, doc = win.document, w = win.eval('({ app, route, ui })'), keep = { ...win.localStorage };
+  const env = { win, doc, w, tiles: () => [...doc.querySelectorAll('#panel a.tile')] };
+  w.route.reset();
+  fw.claims.forEach(c => w.route.set(c, 0.9));
+  w.route.save();
+  w.app.home();
+  mapHome(env);
+  mapBoard(env);
+  mapOpen(env);
+  mapPhone(env);
+  Object.keys(win.localStorage).forEach(k => delete win.localStorage[k]);
+  Object.assign(win.localStorage, keep);
+  w.route.load();
+  w.app.home();
+}
+
+// Home: «Map» is the last of the field links, in their colour (not the accent); home holds nothing more than before.
+function mapHome({ win, doc, w }) {
+  const links = [...doc.querySelectorAll('#home a')], map = links.at(-1), cs = el => win.getComputedStyle(el);
+  check(map?.textContent === 'Map' && map.closest('#fieldLinks') && cs(map).color === cs(links[0]).color && cs(map).color !== cs(doc.body).getPropertyValue('--accent') &&
+    cs(map).textDecorationLine === 'none' && links.length === ATLAS.fields.length + 1,
+    'map: home: one quiet «Map» link with the fields, nothing else added: ' + links.map(a => a.textContent).slice(-2));
+  map.click();
+  check(w.app.path === '#/map' && doc.querySelector('#panel h1')?.textContent === 'Map' && doc.activeElement === doc.querySelector('#panel h1') && !doc.body.classList.contains('home') &&
+    doc.querySelector('#panel .back')?.textContent === '← Search' && doc.title === 'Map · A White Whale', 'map: «Map» opens the map under «← Search»');
+}
+
+// The board at 1000px: every tile shows, in its block, none overlapping; text 4.5:1 or more on every tint and on a
+// finished tile, field names too, in both themes; tiles are links in the Tab order; no tooltip or legend.
+function mapBoard({ win, doc, tiles }) {
+  const ts = tiles(), boxes = ts.map(a => a.getBoundingClientRect()), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  const overlaps = boxes.filter((a, i) => boxes.some((b, j) => j > i && hit(a, b))).length, fbs = [...doc.querySelectorAll('#panel .fb')].map(b => b.getBoundingClientRect());
+  check(ts.length === ATLAS.debates.length && ts.every(a => a.checkVisibility() && a.tabIndex === 0) && !overlaps && !fbs.some((a, i) => fbs.some((b, j) => j > i && hit(a, b))) &&
+    doc.documentElement.scrollWidth <= win.innerWidth, 'map: 1000px: every tile shows and takes a Tab stop; no tile or block overlaps: ' + overlaps);
+  const done = ts.find(a => a.dataset.debate === fw.id), plain = ts.find(a => a.dataset.debate !== fw.id), ratios = [];
+  check(done.classList.contains('done') && win.getComputedStyle(done).backgroundColor !== win.getComputedStyle(plain).backgroundColor && win.getComputedStyle(done.querySelector('.tick')).display !== 'none',
+    'map: a finished debate\'s tile looks different (filled, ✓)');
+  for (const light of [true, false]) {
+    doc.body.classList.toggle('light', light);
+    doc.body.classList.toggle('dark', !light);
+    const on = el => contrastOf(rgbaOf(win.getComputedStyle(el).color), rgbaOf(win.getComputedStyle(el.closest('.tile') || doc.body).backgroundColor));
+    ratios.push(...[...doc.querySelectorAll('#panel .fb')].map(b => on(b.querySelector('.tile'))), on(done), on(done.querySelector('.tick')), ...[...doc.querySelectorAll('#panel h2.fh')].map(on));
+  }
+  win.showTheme();
+  check(Math.min(...ratios) >= 4.5, 'map: tile and field names 4.5:1 or more in both themes, finished tiles too: ' + Math.min(...ratios).toFixed(1));
+}
+
+// A tile opens its debate; its back link reads «← Map» and returns to the map with the focus on that tile; Back
+// (popstate) from a debate shows the map again; «← Search» goes home with the focus in the search.
+function mapOpen({ win, doc, w, tiles }) {
+  const mapUrl = win.location.href, id = 'immigration';
+  tiles().find(a => a.dataset.debate === id).click();
+  check(w.app.path === '#/debate/' + id && doc.querySelector('#panel h1').textContent === debateOf(id).title && doc.querySelector('#panel .back')?.textContent === '← Map',
+    'map: a tile opens its debate, whose back link reads «← Map»: ' + doc.querySelector('#panel .back')?.textContent);
+  doc.querySelector('#panel .back').click();
+  check(w.app.path === '#/map' && doc.activeElement?.dataset?.debate === id, 'map: «← Map» returns to the map, the focus on the tile: ' + doc.activeElement?.textContent);
+  tiles().find(a => a.dataset.debate === 'guns').click();
+  win.history.replaceState(null, '', mapUrl);
+  win.dispatchEvent(new win.PopStateEvent('popstate'));
+  check(w.app.path === '#/map' && tiles().length === ATLAS.debates.length && doc.activeElement?.dataset?.debate === 'guns', 'map: Back from a debate shows the map again');
+  doc.querySelector('#panel .back').click();
+  check(w.app.path === '#/home' && doc.body.classList.contains('home') && doc.activeElement === doc.getElementById('searchBox'), 'map: «← Search» returns home, the focus in the search');
+}
+
+// 390px: the blocks at full width, three tiles in a row, each 44px or more each way; nothing sideways.
+function mapPhone({ win, doc, w, tiles }) {
+  appFrame.style.width = '390px';
+  void appFrame.offsetWidth;
+  w.app.openMap();
+  const boxes = tiles().map(a => a.getBoundingClientRect()), row = boxes.filter(b => Math.abs(b.top - boxes[0].top) < 1).length;
+  check(row === 3 && boxes.every(b => b.height >= 44 && b.width >= 44 && b.left >= 0 && b.right <= 390) && doc.documentElement.scrollWidth <= 390 && doc.getElementById('panel').scrollWidth <= 390,
+    'map: 390px: three tiles in a row, 44px or more, nothing sideways: ' + [row, Math.min(...boxes.map(b => b.height))]);
+  appFrame.style.width = '1000px';
+  void appFrame.offsetWidth;
+}
+
+// A cold load of #/map shows the map (not home). Runs after round33Reload (a frame reload at the end of the
+// chain never loads under --dump-dom).
+function mapCold() {
+  const win = appFrame.contentWindow;
+  win.history.replaceState(null, '', win.location.href.split('#')[0] + '#/map');
+  const again = new Promise(res => { appFrame.onload = res; });
+  win.location.reload();
+  return again.then(() => {
+    const w2 = appFrame.contentWindow, doc2 = w2.document;
+    check(doc2.querySelector('#panel h1')?.textContent === 'Map' && doc2.querySelectorAll('#panel a.tile').length === ATLAS.debates.length && !doc2.body.classList.contains('home') &&
+      w2.location.hash === '#/map', 'map: a cold load of #/map shows the map: ' + doc2.querySelector('#panel h1')?.textContent);
+    w2.eval('app.home()');
+  });
+}
+
 const report = () => { // Eponyms live in a term's source: searching the eponym finds the idea name.
 { const hit = termPicks('Frankfurt cases').join('');
   check(hit.includes('hidden-controller cases') && hit.includes('also known as'), 'eponym search finds idea name'); }
 document.getElementById('out').textContent = fails.length ? 'FAIL\n' + fails.join('\n') : 'ok'; };
-capRun.then(() => frameLoaded).then(frameTests).then(altTextOrder).then(round29Reload).then(contestFrameTests).then(round33Reload).then(groupFrameTests).then(round39FrameTests).then(round40FrameTests).then(round41FrameTests).then(round42FrameTests).then(round43FrameTests).then(round44FrameTests).catch(e => fails.push('frame tests: ' + e.stack)).then(() => {
+capRun.then(() => frameLoaded).then(frameTests).then(altTextOrder).then(round29Reload).then(contestFrameTests).then(round33Reload).then(mapCold).then(groupFrameTests).then(round39FrameTests).then(round40FrameTests).then(round41FrameTests).then(round42FrameTests).then(round43FrameTests).then(round44FrameTests).then(mapFrameTests).catch(e => fails.push('frame tests: ' + e.stack)).then(() => {
   Object.keys(localStorage).forEach(k => delete localStorage[k]);
   Object.assign(localStorage, keepStorage);
   appFrame.remove();
