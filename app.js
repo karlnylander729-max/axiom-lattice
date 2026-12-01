@@ -15,7 +15,8 @@ const STUB_DEBATE = new URLSearchParams(location.search).get('d') || '';
 const ROUTES = {
   home: () => app.home(),
   field: f => ATLAS.fields.includes(f) ? app.openField(f) : app.openIncomplete(),
-  map: () => app.openMap(),
+  atlas: () => app.openMap(),
+  map: () => app.openMap(),  // the older address of #/atlas, kept for a published link
   debate: id => byId[id] ? app.openDebate(id) : app.openIncomplete(),
   overview: id => byId[id] ? app.openOverview(id) : app.openIncomplete(),
   essay: id => byId[id] ? app.openEssayBrief(id) : app.openIncomplete(),
@@ -47,7 +48,7 @@ const ROUTES = {
 const nav = { ready: false, popping: false };
 
 // The pages a debate or its overview can be opened from, so its back button returns there.
-const FROM_PAGES = ['home', 'map', 'field', 'hub', 'overview', 'term', 'shared', 'debate'];
+const FROM_PAGES = ['home', 'atlas', 'field', 'hub', 'overview', 'term', 'shared', 'debate'];
 const pageKind = path => path.slice(2).split('/')[0];
 
 // The browser tab's title for the page shown (round 35): "Free will · A White Whale"; its h1's
@@ -176,11 +177,11 @@ const app = {
     app.show(fieldView(ATLAS, route, f), () => app.openField(f), '#/field/' + encodeURIComponent(f));
   },
 
-  // The map (panel.js mapView). Back from a debate opened on it, the focus goes to that debate's tile.
+  // The atlas (panel.js mapView). Back from a debate opened on it, the focus goes to that debate's tile.
   openMap() {
     const last = ui.debate?.id;
     Object.assign(ui, { debate: null, question: null, selected: null });
-    app.show(mapView(ATLAS, route), () => app.openMap(), '#/map');
+    app.show(mapView(ATLAS, route), () => app.openMap(), '#/atlas');
     if (last) panel.querySelector(`.tile[data-debate="${last}"]`)?.focus();
   },
 

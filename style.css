@@ -589,13 +589,11 @@ body.home #home { display: block; flex: none; width: 100%; max-width: 1000px; ma
 #searchResults > .pick:focus-visible { outline-offset: -2px; }
 #searchResults > .muted { padding: 8px 20px; font-size: 14px; }
 #searchResults .pick-q { display: block; color: var(--muted); font-size: 13px; }  /* a debate's question under its title */
-/* While the matches show, they take the place of the fields and Continue. */
+/* While the matches show, they take the place of «Atlas» and Continue. */
 #home:has(#searchResults:not([hidden])) :is(.field-links, .home-more) { display: none; }
 .field-links ul { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; list-style: none; margin: 20px 0 0; padding: 0; font-size: 14px; line-height: 2; }
 #fieldLinks a { color: var(--muted); font-size: inherit; text-decoration: none; }
 #fieldLinks a:hover { color: var(--ink); text-decoration: underline; }
-.field-links .sep { margin: 0 8px; color: var(--muted); }
-.field-links .sep:has(+ .map-link) { visibility: hidden; margin-inline: 12px; }  /* «Map» a little apart from the fields, no dot */
 .home-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 24px; margin-top: 16px; }
 .home-note:empty { display: none; }
 .home-note .quiet-row { justify-content: center; margin: 0; }
@@ -612,8 +610,7 @@ body.home .site-note { display: block; margin: auto 0 0; padding: 32px 16px 12px
   body.home #home { padding-top: max(32px, calc(22vh - 26px)); }
   #panel { padding: 16px 20px 24px; overflow-x: hidden; overflow-wrap: anywhere; }
   body.home #panel { padding: 8px 20px 0; }
-  .field-links ul { line-height: 1.6; column-gap: 18px; }
-  .field-links .sep { display: none; }  /* the links wrap: no dot left at a line's end */
+  .field-links ul { line-height: 1.6; }
   #fieldLinks a { display: inline-block; padding: 6px 0; }
 }
 
@@ -699,7 +696,7 @@ body .step.lean-even::before { background: linear-gradient(to top, transparent 4
 body .step.lean-against::before { background: linear-gradient(to top, #8e8ea2 50%, transparent 50%); border-color: #8e8ea2; }
 body.light .step.lean-even::before { background: linear-gradient(to top, transparent 40%, #1d3fa8 40%, #1d3fa8 60%, transparent 60%); }
 body.light .step.lean-against::before { background: linear-gradient(to top, #55556a 50%, transparent 50%); border-color: #55556a; }
-/* ---- Map (#/map, panel.js mapView): one static tile per debate, in a block per field under its name ----
+/* ---- Atlas (#/atlas, panel.js mapView): one static tile per debate, in a block per field under its name ----
    No zoom, no legend. Each field has its own tint; a finished debate is filled (the accent) with a ✓. Desktop: the blocks
    flow down columns of 300px or more across the full width (3 at 1280px, 4 at 1920px); phones (700px or less): one
    column, three tiles in a row. */
