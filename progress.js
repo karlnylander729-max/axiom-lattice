@@ -128,7 +128,7 @@ function continueBlock(r) {
 
 // The bar's quiet line on home (index.html #barNote): Continue and a stored comparison for a returning
 // visitor; else one line on what the site does.
-const barNote = r => continueBlock(r) || '<p class="intro">Answer short claims. See where they lead.</p>';
+const barNote = r => continueBlock(r) || '';
 
 // After a reload: "Compare with <name>" for the comparison stored in this browser; '' when there is
 // none, or while it is open (the Comparison block of the home page shows it then).
