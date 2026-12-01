@@ -134,7 +134,7 @@ function versionDiff(q, p) {
 // The positions part: the counts, each named view once (briefPosition), then a count of the unnamed variants.
 function briefPositions(d) {
   const groups = nameGroups(d.positions), n = d.positions.filter(p => !p.named).length;
-  const rest = n ? [`The atlas also finds ${countText(n, 'unnamed variant', 'unnamed variants')}. The overview lists them.`, ''] : [];
+  const rest = n ? [`There are also ${countText(n, 'unnamed variant', 'unnamed variants')}. The overview lists them.`, ''] : [];
   return ['## Positions', '', `${sentenceCase(positionCount(d.positions))}.`, '',
     ...(groups.length ? groups.flatMap(g => briefPosition(g.p, g.versions)) : ['This debate names no position.', '']), ...rest];
 }
@@ -232,7 +232,7 @@ Object.assign(app, {
   // The page it is opened from (a debate, its result page, an overview, …) is its back button's target.
   openEssayBrief(id) {
     const d = byId[id], path = '#/essay/' + id;
-    if (path !== app.path && FROM_PAGES.includes(pageKind(app.path))) app.from[path] = { path: app.path, query: pageKind(app.path) === 'home' ? app.query : '' };
+    if (path !== app.path && FROM_PAGES.includes(pageKind(app.path))) app.from[path] = { path: app.path };
     Object.assign(ui, { debate: d, question: null, clash: null, selected: null });
     map.focusOn(homeClaims(d), [id]);
     app.show(essayBriefView(d, route), () => app.openEssayBrief(id), path);

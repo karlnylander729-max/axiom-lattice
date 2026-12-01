@@ -106,7 +106,7 @@ class Concepts {
     if (this.atom(id)?.def) return 'A basic concept defined by a definition takes its logic from the definition, not from link statements.';
     const res = this.tree(l.tokens);
     if (res.error) return res.error;
-    if (res.fol) return 'A link statement joins atlas statements only, without base notions.';
+    if (res.fol) return 'A link statement joins only statements used on the site, without base notions.';
     const atoms = atomsIn(res.tree);
     if (!atoms.includes(id)) return 'The link statement must use the concept itself.';
     if (atoms.every(a => a === id)) return 'The link statement must use another statement too.';

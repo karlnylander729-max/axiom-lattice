@@ -19,7 +19,6 @@ const PRE = (() => {
 <link rel="stylesheet" href="style.css">
 </head><body>
 <script>document.body.className = PRE.classes;</script>
-<section id="map" aria-label="Map of the debates"></section>
 <div id="tools"><button id="viewMenu" type="button" class="tool" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()"><span aria-hidden="true">☰</span> Menu<span class="menu-dot" hidden></span></button>
 <div id="viewItems" class="popover" hidden><button type="button" class="quiet" onclick="menuItem('hubs')">Big questions</button>
 <button type="button" class="quiet" onclick="menuItem('view')">My view</button>
@@ -30,7 +29,11 @@ const PRE = (() => {
 <label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
 <button id="projectorToggle" type="button" class="quiet" aria-pressed="false" onclick="toggleProjector()">Projector mode</button>
 <button id="mapItem" type="button" class="quiet" aria-pressed="true" onclick="toggleMap()">Show the map</button></div>
+<div id="barNote" class="bar-note"></div>
+<div id="search" class="bar-search" role="search"><input id="searchBox" type="search" class="bar-input" placeholder="What's the argument about?" aria-label="Search debates and claims" enterkeyhint="search" aria-controls="searchResults" aria-expanded="false" autocomplete="off" oninput="searchInput(this)" onkeydown="searchKey(event)">
+<div id="searchResults" class="popover results" hidden></div></div>
 <button id="mapToggle" type="button" class="tool" aria-pressed="true" onclick="toggleMap()">Map</button></div>
+<section id="map" aria-label="Map of the debates"></section>
 <main id="panel" aria-label="A White Whale"><p id="loading" role="status">Loading A White Whale…</p></main>
 <script>if (PRE.title) document.getElementById('loading').textContent = `Loading «${PRE.title.slice(0, 80)}»…`;</script>
 <div id="announce" class="sr-only" aria-live="polite"></div>

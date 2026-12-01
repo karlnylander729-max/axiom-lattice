@@ -8,6 +8,7 @@ map.el.addEventListener('click', e => {
   if (head) return app.openField(head.dataset.field);
   if (!t) return;
   const id = t.dataset.debate;
+  clearTimeout(hoverWait);
   showTip(null);
   rove(t);
   if (overlaySplit(id)) return app.openDifference(id);  // a split tile of a party overlay (party.js)
@@ -58,11 +59,15 @@ function menuItem(name) {
   MENU_ACTIONS[name]();
 }
 
-// Escape closes an open menu and puts the focus on its button; a click outside a menu closes it.
+// Escape closes an open menu and puts the focus on its button (and does nothing else: a11y.js
+// onEscape would close the panel); a click outside a menu closes it.
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const b = closeMenus();
-  if (b) { b.focus(); e.preventDefault(); }
+  if (!b) return;
+  b.focus();
+  e.preventDefault();
+  e.stopImmediatePropagation();
 });
 document.addEventListener('click', e => e.target.closest?.('.popover, [aria-controls]') || closeMenus());
 
@@ -98,14 +103,27 @@ function hideTipSoon() {
 
 // Hover is for a mouse or a pen (touch opens on a tap). The first tooltip waits 300 ms, so a pointer
 // crossing the board does not flash them; once one shows, the next follows at once.
-let hoverWait = 0;
+// Round 39: when the board lays out again (map.laidAt: the panel slid in or out), another tile can
+// come under a pointer that did not move. No tooltip then until the pointer moves to a new place.
+let hoverWait = 0, movedAt = 0, pointerAt = '';
 const tipFor = t => showTip(byId[t.dataset.debate], t.getBoundingClientRect());
-map.el.addEventListener('pointerover', e => {
-  const t = e.target.closest?.('.tile');
-  if (!t || e.pointerType === 'touch') return;
+const stillSinceLayout = () => map.laidAt > movedAt;
+function hoverTile(t) {
   clearTimeout(hoverWait);
   clearTimeout(tipHide);
-  hoverWait = setTimeout(tipFor, mapTip.hidden ? 300 : 0, t);
+  hoverWait = setTimeout(() => stillSinceLayout() || tipFor(t), mapTip.hidden ? 300 : 0);
+}
+map.el.addEventListener('pointerover', e => {
+  const t = e.target.closest?.('.tile');
+  if (t && e.pointerType !== 'touch' && !stillSinceLayout()) hoverTile(t);
+});
+// A move to a new place ends the wait; a tile under the pointer then gets its tooltip.
+document.addEventListener('pointermove', e => {
+  const at = e.clientX + ' ' + e.clientY, was = stillSinceLayout(), t = e.target.closest?.('#map .tile');
+  if (at === pointerAt) return;
+  pointerAt = at;
+  movedAt = performance.now();
+  if (was && t && e.pointerType !== 'touch') hoverTile(t);
 });
 map.el.addEventListener('pointerout', e => {
   const t = e.target.closest?.('.tile');
@@ -116,8 +134,10 @@ map.el.addEventListener('pointerout', e => {
 mapTip.addEventListener('pointerleave', hideTipSoon);
 
 // Keyboard focus on a tile or on a debate chip: the tooltip at the tile, when the board shows.
+// Not when the focus comes back from the closed panel (returnTo).
+let quietFocus = false;
 document.addEventListener('focusin', e => {
-  if (mapTip.contains(e.target)) return;
+  if (quietFocus || mapTip.contains(e.target)) return;
   const id = e.target.dataset?.debate, t = map.tiles[id], chip = t && e.target !== t;
   map.spot(chip ? id : null);
   if (!t || !t.offsetParent) return showTip(null);
@@ -131,7 +151,69 @@ document.addEventListener('focusout', e => {
   showTip(null);
 });
 
+// Focus on a control of the board or the bar from script (the panel closed): no tooltip, no jump;
+// a tile takes the board's Tab stop.
+function returnTo(el) {
+  if (el.classList.contains('tile')) rove(el);
+  quietFocus = true;
+  el.focus({ preventScroll: true });
+  quietFocus = false;
+}
+
 window.onresize = () => { showMap(); map.resize(); fitThreadTables(); };
+
+// ---- One surface at a time: home is the board; every other page slides the panel in ----
+
+// Home or a page (app.show): body.home (style.css: on home the board takes the full width and the
+// panel slides away; a page slides it in from the right). The board lays out for its new width.
+// The bar's quiet line (Continue, or what the site does) shows on home only.
+function showHome(home) {
+  document.getElementById('barNote').innerHTML = home ? barNote(route) : '';
+  if (home === document.body.classList.contains('home')) return;
+  document.body.classList.toggle('home', home);
+  map.resize();
+  map.refocus();
+}
+
+// ---- The search in the bar: debates, terms, positions, claims and base notions (panel.js homeResults) ----
+// The matches drop down under the field as it is typed in (round 39: not on focus, so one Escape from
+// a match closes them: the focus goes back to the field). ↓ goes into them, ↑ ↓ move between them,
+// Enter opens the first; Escape closes them (the menus' rule above). A match opens its page in the
+// panel and empties the field.
+// On a phone's home (style.css) the field is large under Menu and the matches sit in the flow under it,
+// above the board. Debates rank by everyday phrasings too (panel.js searchDebates, argMatch).
+
+const searchList = document.getElementById('searchResults');
+
+function searchInput(box) {
+  const q = box.value;
+  searchList.innerHTML = homeResults(ATLAS, q, route);
+  searchList.hidden = !q.trim();
+  box.setAttribute('aria-expanded', String(!searchList.hidden));
+  announceMatches('searchResults');
+}
+
+// The keys in the field: ↓ to the first match, Enter opens it.
+function searchKey(e) {
+  const first = searchList.hidden ? null : searchList.querySelector('.pick');
+  if (!first || (e.key !== 'ArrowDown' && e.key !== 'Enter')) return;
+  e.preventDefault();
+  if (e.key === 'Enter') first.click(); else first.focus();
+}
+
+// ↑ ↓ between the matches (↑ from the first: back to the field); a match chosen closes the list.
+searchList.addEventListener('keydown', e => {
+  const picks = [...searchList.querySelectorAll('.pick')], i = picks.indexOf(e.target);
+  if (i < 0 || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+  e.preventDefault();
+  const step = e.key === 'ArrowDown' ? 1 : -1;
+  (picks[i + step] || (step < 0 ? document.getElementById('searchBox') : null))?.focus();
+});
+searchList.addEventListener('click', e => {
+  if (!e.target.closest('.pick')) return;
+  closeMenus();
+  document.getElementById('searchBox').value = '';
+});
 
 // ---- The theme: the system's (prefers-color-scheme) unless chosen in the View menu ----
 // The choice is remembered in this browser (atlasTheme: 'light', 'dark', or '' for the system's).
@@ -159,11 +241,12 @@ function toggleMap() {
   showMap();
 }
 
-// Shows or hides the map: as the Map button chose; before any choice, hidden on a phone
-// (700px wide or less) on a debate's pages: its claims, its clashes and its result page.
+// Shows or hides the map: home always shows it (home is the board); else as the Map button chose;
+// before any choice, hidden on a phone (700px wide or less) on a debate's pages: its claims, its
+// clashes and its result page.
 function showMap() {
   const asking = (!!(ui.debate && ui.question) || pageKind(app.path) === 'debate') && matchMedia('(max-width: 700px)').matches;
-  const hidden = mapChoice === null ? asking : !mapChoice;
+  const hidden = document.body.classList.contains('home') ? false : mapChoice === null ? asking : !mapChoice;  // home is the board
   document.getElementById('mapToggle').setAttribute('aria-pressed', String(!hidden));  // index.html may set nomap before the scripts (round 34)
   document.getElementById('mapItem').setAttribute('aria-pressed', String(!hidden));
   if (hidden === document.body.classList.contains('nomap')) return;

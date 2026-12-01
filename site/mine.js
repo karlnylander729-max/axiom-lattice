@@ -39,7 +39,7 @@ function atomItem(a) {
   const def = a.def && concepts.def(a.def);
   const links = def ? `<div class="muted">Its logic comes from the definition «${esc(def.name)}». It takes no link statements.</div>`
     : a.links.length ? teleBlock(linkRows(a))
-    : '<div class="muted">No link statements yet. Without them the engine cannot connect it to the atlas.</div>';
+    : '<div class="muted">No link statements yet. Without them the engine cannot connect it to the other statements.</div>';
   const add = def ? '' : `<button onclick="app.newLink('${a.id}')" ${itemLabel('Add link statement', a.text)}>Add link statement</button>`;
   return `<div class="def">${teleBlock(`<div class="claim">${segsHTML(segments(a.text))}</div>`)}${links}${definedByRow(a)}
     <div class="btns wrap">${add}
@@ -58,12 +58,12 @@ function mineView(c) {
   const none = '<div class="muted">None yet.</div>';
   return `${back('Lab', 'app.openLab()')}<h1 class="k">My concepts</h1>
     <div class="muted">New terms and statements for the engine. They stay in this browser and travel in shared links.
-      The public atlas does not change.</div>
+      The site's debates do not change.</div>
     ${section('Definitions', c.defs.map(defItem).join('') || none)}
-    <div class="muted">A definition gives a name to a statement built from the atlas.</div>
+    <div class="muted">A definition gives a name to a statement built from existing statements.</div>
     <div class="btns"><button onclick="app.newDef()">New definition</button></div>
     ${section('Basic concepts', c.atoms.map(atomItem).join('') || none)}
-    <div class="muted">A basic concept is a new statement in atlas words. Link statements connect it to the atlas.
+    <div class="muted">A basic concept is a new statement in the site's words. Link statements connect it to the existing statements.
       Or a definition without free variables defines it: its logic then comes from that definition.</div>
     <div class="btns"><button onclick="app.newAtom()">New basic concept</button></div>
     ${section('My postulates', c.posts.map(postItem).join('') || none)}
@@ -94,7 +94,7 @@ const contestNote = e => e.contest ? `<div class="alert soft contest-note">Defin
 function defView(e) {
   const out = e.contest ? back('Back to the claim', 'app.cancelEdit()') : back('My concepts', 'app.openMine()');
   return `${out}<h1 class="k">${e.id ? 'Edit' : 'New'} definition</h1>${contestNote(e)}
-    <div class="muted">A name for a statement built from the atlas. Example: «hard determinism» :=
+    <div class="muted">A name for a statement built from existing statements. Example: «hard determinism» :=
       «determinism is true» and not «we could have done otherwise». Other definitions can be used too.
       Base notions work as well. A free variable stays free: «free will» := x is free and x wills … .</div>
     <input class="search" placeholder="Name of the new term" aria-label="Name of the new term" value="${esc(e.name)}" oninput="app.edit.name = this.value">
@@ -109,16 +109,16 @@ function defView(e) {
 function vocabBlock(text) {
   if (!text.trim()) return '<div class="muted">No text yet.</div>';
   const { banned, uncovered } = vocabCheck(text, defNames(concepts));
-  const ban = banned.map(([w, c]) => row('✕', 'r', `The atlas does not use «${esc(w)}». Write «${esc(c)}».`)).join('');
-  const unk = uncovered.length ? row('?', 'r', `Not in the vocabulary: ${uncovered.map(esc).join(', ')}. Rephrase with atlas words.`) : '';
+  const ban = banned.map(([w, c]) => row('✕', 'r', `The site does not use «${esc(w)}». Write «${esc(c)}».`)).join('');
+  const unk = uncovered.length ? row('?', 'r', `Not in the vocabulary: ${uncovered.map(esc).join(', ')}. Rephrase with the site's words.`) : '';
   const ok = ban || unk ? '' : row('✓', 'a', 'Every word is in the vocabulary.');
   return ban + unk + ok + teleBlock(`<div class="claim">${segsHTML(segments(text))}</div>`);
 }
 
 function atomView(e) {
   return `${back('My concepts', 'app.openMine()')}<h1 class="k">${e.id ? 'Edit' : 'New'} basic concept</h1>
-    <div class="muted">A short statement in atlas words: its terms, base words, grammar words and names.
-      The names of the definitions in My concepts count as atlas words too.
+    <div class="muted">A short statement in the site's words: its terms, base words, grammar words and names.
+      The names of the definitions in My concepts count as the site's words too.
       Underlined words open their definitions.</div>
     <textarea class="text" maxlength="${TEXT_MAX}" aria-label="Text of the basic concept" oninput="app.checkText(this.value)">${esc(e.text)}</textarea>
     <div id="vocabCheck">${vocabBlock(e.text)}</div>${errorLine(e)}${saveButtons('app.saveAtom()')}`;
@@ -127,7 +127,7 @@ function atomView(e) {
 function linkView(e) {
   const text = esc(concepts.text(e.atom));
   return `${back('My concepts', 'app.openMine()')}<h1 class="k">Link statement</h1>
-    <div class="muted">A link statement connects «${text}» to the atlas. The engine uses it as a premise,
+    <div class="muted">A link statement connects «${text}» to the existing statements. The engine uses it as a premise,
       at the credence set here.</div>
     <div class="btns"><button onclick="app.addAtom('${e.atom}')">+ ${text}</button></div>
     ${builderCore(e.tokens, undefined, false)}

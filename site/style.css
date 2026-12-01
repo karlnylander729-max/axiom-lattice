@@ -23,7 +23,7 @@ h1.clash-head { font-weight: 700; }
 body { margin: 0; background: #0e0e12; color: #dcdce6; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
        display: flex; height: 100vh; overflow: hidden; }
 #map { flex: 1; height: 100vh; min-width: 0; display: block; position: relative; overflow-y: auto; overscroll-behavior: contain; }
-#panel { width: 390px; background: #15151c; border-left: 1px solid #2c2c3a; overflow-y: auto; padding: 20px; }
+#panel { width: var(--pw, 390px); background: #15151c; border-left: 1px solid #2c2c3a; overflow-y: auto; padding: 20px; }
 /* The type scale (clean design): 12, 14 (body), 16 and 20 px; .k labels and headings in it too.
    Sections: 24px above each heading, 8px below. */
 .k { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #8e8ea2; margin: 24px 0 8px; }
@@ -146,21 +146,10 @@ details.more > summary { margin: 2px 0; }
 .tally span { display: block; height: 100%; }
 .tally .a { background: #3fae88; } .tally .a2 { background: #8fdcbf; } .tally .u { background: #74748a; }
 .tally .r2 { background: #f0a8b2; } .tally .r { background: #b04a5a; }
-/* The bar over the map (less is more): Menu at the left; on phones Map at the right on a debate's
-   pages. A bar of its own above the panel when the map is hidden, in projector mode and on phones. */
-#tools { position: absolute; top: 8px; left: 8px; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 410px); }
+/* The top bar's buttons (the layout of the bar: «One surface» at the end of this file). */
 #tools button.tool { min-height: 40px; padding: 0 12px; font-size: 14px; border: 0; border-radius: 10px; background: rgba(28, 28, 38, .9); color: var(--ink); }
 #tools button.tool:hover { text-decoration: underline; }
 #mapToggle { display: none; }
-body.nomap #map, body.projector #map, body.projector #mapItem { display: none; }
-body.nomap, body.projector { flex-direction: column; }
-body.nomap #tools, body.projector #tools { position: static; order: -1; max-width: none; padding: 8px 8px 0; }
-body.nomap #panel, body.projector #panel { width: 100%; flex: 1; min-height: 0; border-left: none; }
-/* Calculemus, the builder and My concepts (body.wide, input.js showWide): a wider panel on wide screens. */
-@media (min-width: 1200px) {
-  body.wide:not(.nomap):not(.projector) #panel { width: 45%; }
-  body.wide:not(.nomap):not(.projector) #tools { max-width: calc(55% - 20px); }
-}
 /* A claim's formula and the definitions of its statements, under «Precise wording». */
 .formula code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
 .formula .def { margin: 6px 0; }
@@ -217,13 +206,8 @@ body.light .tok.atom { background: #e3e8f7; color: #14307f; }
 body.light .tok.op { color: #1d3fa8; }
 body.light .tally { background: #e2e2ea; }
 
-/* Phones: the panel takes the full width and scrolls; the map is a strip at the top. */
+/* Phones: the panel's controls (the layout: «One surface» at the end of this file). */
 @media (max-width: 700px) {
-  body { flex-direction: column; height: 100dvh; }
-  #map { flex: none; width: 100%; height: 40vh; border-bottom: 1px solid var(--line); }
-  body.nomap #map { display: none; }
-  #panel { width: 100%; flex: 1; min-height: 0; border-left: none; padding: 16px 20px 24px; overflow-x: hidden; overflow-wrap: anywhere; }
-  #tools { position: static; order: -1; max-width: none; padding: 6px 8px; }
   .btns { flex-wrap: wrap; }
   .chip, select, input.search { min-height: 40px; }
   button.primary { width: 100%; }
@@ -278,7 +262,7 @@ body.light table.dense th, body.light table.dense td { border-bottom-color: #dcd
 
 @media print {
   #map, #tools, .btns, .k .chip, .undo, .shift { display: none !important; }
-  body, #panel { display: block; width: auto; height: auto; overflow: visible; background: #fff; color: #000; border: none; }
+  body, #panel { display: block; position: static; transform: none; width: auto; height: auto; overflow: visible; background: #fff; color: #000; border: none; }
   #panel * { color: #000 !important; background: none !important; }
   pre.brief { color: #000; font-size: 11pt; }
   .brief, .present { font-size: 11pt; }
@@ -344,7 +328,7 @@ button.secondary { font-size: 12px; padding: 4px 10px; border-color: #30303f; co
 .share-row input.search { flex: 1 1 140px; width: auto; margin: 0; }
 details.debate-q > summary.oneline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A readable line length when the map is hidden or in projector mode. */
-body.nomap #panel, body.projector #panel { padding-inline: max(20px, calc((100% - 75ch) / 2)); }
+body.nomap:not(.home) #panel, body.projector:not(.home) #panel { padding-inline: max(20px, calc((100% - 75ch) / 2)); }
 /* The tooltip of a debate on the map (input.js showTip): its name and question. */
 #maptip { position: fixed; z-index: 20; max-width: 280px; padding: 6px 9px; border-radius: 6px; pointer-events: none;
   background: #1c1c26; border: 1px solid #42425a; color: #e8e8f0; font-size: 12px; line-height: 1.35; }
@@ -356,11 +340,6 @@ body.light #maptip { background: #ffffff; border-color: #8e8ea4; color: #111118;
 /* The comparison's headline, and its mechanics in a closed fold. */
 .headline { margin: 6px 0 8px; }
 details.worked-out { margin: 10px 0; }
-/* Round 29: the panel takes at least half the width below 1100px (laptops at 125%, tablets). */
-@media (min-width: 701px) and (max-width: 1100px) {
-  #panel { width: 50%; }
-  #tools { max-width: calc(50% - 20px); }
-}
 /* If-claim part answers (panel.js partsBlock). */
 .if-parts { margin: 4px 0; }
 .contest { margin: 6px 0; }
@@ -430,17 +409,15 @@ body.light .badge.new { color: #1d3fa8; border-color: #1d3fa8; }
 body.light #overlayLegend .sw.friend { border-color: #8f62cf; }
 #overlayLegend .ov-x { display: none; }
 /* Phones (round 38: the legend took a second row of the tools): the short form «○ «Ben» ■ agree ■
-   split ✕», floating at the bottom of the map strip (the strip starts under the tools, 28vh tall). */
+   split ✕», floating at the bottom of the map (style.css «One surface»). */
 @media (max-width: 700px) {
-  #tools { position: relative; top: 0; left: 0; }
-  #overlayLegend { position: absolute; left: 8px; top: calc(100% + 40vh - 6px); transform: translateY(-100%); z-index: 2; }
   #overlayLegend .ov-word { display: none; }
   #overlayLegend .ov-x { display: inline; }
 }
 .sw.agree { background: #5fd3a8; } .sw.split { background: #ff5a6e; }
 body.light .sw.agree { background: #2a8a6a; } body.light .sw.split { background: #c22d45; }
 body.light #overlayLegend { background: #f1f1f6; border-color: #8e8ea4; color: #111118; }
-body.nomap #overlayLegend, body.projector #overlayLegend { display: none; }
+body.nomap:not(.home) #overlayLegend, body.projector:not(.home) #overlayLegend { display: none; }
 dialog.sheet { width: min(460px, calc(100% - 24px)); max-height: 85vh; overflow-y: auto; padding: 16px 18px; border-radius: 10px;
   background: #15151c; color: #dcdce6; border: 1px solid #3a3a4e; }
 dialog.sheet::backdrop { background: rgba(0, 0, 0, .45); }
@@ -542,10 +519,9 @@ button.qcard { display: flex; align-items: center; justify-content: space-betwee
 button.qcard:not(.reveal)::after { content: "›"; color: var(--muted); font-size: 18px; }
 button.qcard .badge { border: 0; margin-left: auto; color: var(--muted); }
 button.qcard.reveal { color: var(--muted); font-size: 14px; justify-content: flex-start; }
-/* Home: Continue as one quiet line; the fields as a plain list. A field page: each debate's name over its question. */
+/* Continue as one quiet line (the top bar). A field page: each debate's name over its question. */
 button.quiet.continue { color: var(--ink); font-size: 16px; min-height: 40px; }
 button.quiet.continue::after { content: " ›"; color: var(--muted); }
-ul.qlist.fields { margin-top: 16px; }
 h1.field-title { font-size: 20px; }
 ul.field-debates { list-style: none; margin: 16px 0 0; padding: 0; }
 ul.field-debates > li { border-bottom: 1px solid var(--line); padding: 12px 0; }
@@ -584,15 +560,20 @@ table.split-grid td.me { color: var(--accent); }
 table.split-grid td.friend { color: var(--friend); }
 table.split-grid th.me, table.split-grid th.friend { text-align: center; font-weight: 600; font-size: 12px; }
 table.split-grid tr.main th[scope="row"] { font-weight: 700; box-shadow: inset 2px 0 0 var(--clash); padding-left: 8px; }
-table.split-grid tr.lands-row th, table.split-grid td.lands { font-size: 12px; color: var(--muted); text-align: left; white-space: normal; }
+/* Round 39: where each view lands, a short list under the grid (one line per view). */
+.lands-list { margin: 6px 0 10px; font-size: 13px; color: var(--muted); }
+.lands-list .k { margin: 0 0 2px; }
+.lands-list ul { list-style: none; margin: 0; padding: 0; }
+.lands-list li { margin: 1px 0; }
+.lands-list b.me { color: var(--accent); }
+.lands-list b.friend { color: var(--friend); }
+.grid-fold { margin: 8px 0; }
 table.thread-table td:is(.acc, .rej) { background: none !important; box-shadow: none !important; }
 /* A grid too wide for its box takes the card layout (thread.js fitThreadTables): each row its claim, then
    «Name: ●» items; the cells lose their narrow table width there. */
 .thread-wrap.cards table.split-grid td, .thread-wrap.cards table.split-grid td.mark { width: auto; padding: 0; text-align: left; }
-.thread-wrap.cards table.split-grid td.lands::before { content: attr(data-who) ": "; }
 @media (max-width: 480px) {
   table.split-grid td, table.split-grid td.mark { width: auto; padding: 0; text-align: left; }
-  table.split-grid td.lands::before { content: attr(data-who) ": "; }
 }
 h2.grid-head { font-family: inherit; font-size: 20px; font-weight: 600; margin: 8px 0 12px; }
 h1.differ-head { font-size: 20px; margin: 8px 0 4px; }
@@ -610,6 +591,8 @@ button.close-x { min-width: 44px; min-height: 44px; padding: 0; border: 0; font-
 .sheet-foot { margin: 20px 0 8px; }
 .sheet-foot button.primary { width: 100%; }
 .sheet-foot .send-note { display: block; margin-top: 8px; }
+.send-now .sheet-foot { margin-bottom: 12px; }
+.send-now .answer-first { width: 100%; }  /* Send now (primary), then Answer first (secondary) */
 ul.party-list { gap: 0; }
 .party-member { border-top: 0; padding: 4px 0; }
 button.member-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; border: 0; border-left: 2px solid transparent; border-radius: 0; padding: 0 8px; text-align: left; font-size: 16px; }
@@ -633,10 +616,8 @@ body.light #tools button.tool { background: #f1f1f6; color: #111118; }
 .link-incomplete, .party-joined { font-size: 14px; margin: 0 0 12px; }
 .thread-head { margin: 0 0 8px; }
 @media (max-width: 700px) {
-  body:not(.home) #mapToggle { display: inline-flex; align-items: center; margin-left: auto; }
-  #tools { flex-wrap: nowrap; }
+  body:not(.home) #mapToggle { display: inline-flex; align-items: center; }
   body #mapItem { display: none; }
-  #overlayLegend { position: absolute; left: 8px; top: calc(100% + 40vh - 6px); transform: translateY(-100%); z-index: 2; }
 }
 /* ---- The board (map.js): one tile per debate, nine field blocks; static (no zoom, no pan) ----
    Tile text is 4.5:1 or more on every state (fog, opened, shared, lit, faded) in both themes. */
@@ -697,3 +678,73 @@ body.light .ft6 { --tint: #e0d9f5; --fog: #f0ecfa; } body.light .ft7 { --tint: #
 /* The map legend's tiles (panel.js mapLegend). */
 .sw-tile { display: inline-block; width: 26px; height: 16px; border-radius: 4px; vertical-align: middle; }
 .sw-tile.mark { display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--accent); }
+
+/* ---- One surface at a time (input.js showHome) ----
+   Home: the board at full width under a slim top bar (Menu, Continue, the search); the panel is closed.
+   Every other page: the panel slides in from the right (--pw wide); the board lays out again in the
+   width left. Phones (700px or less): the bar on top; home is the board; a page is the panel. */
+body { --pw: 390px; --bar: 56px; }
+@media (min-width: 701px) and (max-width: 1100px) { body { --pw: 50%; } }  /* round 29: laptops at 125%, tablets */
+@media (min-width: 1200px) { body.wide { --pw: 45%; } }  /* Calculemus, the builder, My concepts (input.js showWide) */
+#tools { position: absolute; top: 0; left: 0; right: 0; z-index: 3; height: var(--bar); display: flex; align-items: center; gap: 12px;
+  padding: 0 16px; background: var(--board-bg); }
+#viewItems { top: calc(var(--bar) - 6px); left: 16px; }
+#tools button.tool { flex: none; white-space: nowrap; }
+.bar-note { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; }
+.bar-note .quiet-row { margin: 0; min-width: 0; flex-wrap: nowrap; }
+.bar-note button.quiet, .bar-note p.intro { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bar-note button.quiet.continue { font-size: 14px; }
+.bar-note p.intro { margin: 0; font-size: 14px; color: var(--muted); }
+.bar-search { position: relative; flex: 0 1 320px; min-width: 160px; margin-left: auto; }
+.bar-input { width: 100%; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+  color: var(--ink); font: inherit; font-size: 14px; }
+.bar-input::placeholder { color: var(--muted); }
+.bar-input:focus-visible { outline-offset: 0; }
+#searchResults { top: 46px; right: 0; width: max(100%, 380px); max-width: calc(100vw - 32px); max-height: min(60vh, 480px); overflow-y: auto; }
+#searchResults > .pick { min-height: 40px; padding: 8px 16px; line-height: 1.35; border-radius: 0; }
+#searchResults > .pick:focus-visible { outline-offset: -2px; }
+#searchResults > .muted { padding: 8px 16px; font-size: 14px; }
+#searchResults .pick-q { display: block; color: var(--muted); font-size: 13px; }  /* a debate's question under its title */
+/* Home: the panel is closed, out at the right; with a passing note it is a small card (its ✕ closes it). */
+body.home #panel:not(:has(> :not(h1.site, .close-x))) { position: fixed; top: 0; right: 0; bottom: 0; width: var(--pw); transform: translateX(100%); }
+body.home #panel:not(:has(> :not(h1.site, .close-x))) > .close-x { display: none; }
+body.home #panel:has(> :not(h1.site, .close-x)) { position: fixed; top: auto; bottom: 16px; right: 16px; left: auto; width: min(380px, calc(100% - 32px));
+  max-height: 50vh; padding: 16px 52px 12px 20px; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px rgba(0, 0, 0, .18); z-index: 4; }
+body.home #panel > .close-x { position: absolute; top: 4px; right: 4px; }
+@media (min-width: 701px) {
+  #panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 4; transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
+  body:not(.home) #panel { box-shadow: -10px 0 30px rgba(0, 0, 0, .10); }
+  body:not(.home) #map { margin-right: var(--pw); }
+  body:not(.home) #tools { right: var(--pw); }
+}
+@media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
+/* A page with the map hidden (Menu → Show the map) or in projector mode: the panel alone under the bar. */
+body:not(.home):is(.nomap, .projector) { flex-direction: column; }
+body:not(.home):is(.nomap, .projector) #map { display: none; }
+body:not(.home):is(.nomap, .projector) #tools { position: relative; order: -1; flex: none; right: auto; }
+body:not(.home):is(.nomap, .projector) #panel { position: static; width: 100%; flex: 1; min-height: 0; border-left: none; transform: none; box-shadow: none; }
+body.projector #mapItem, body.home #mapItem { display: none; }
+@media (max-width: 700px) {
+  body { flex-direction: column; height: 100dvh; --pw: 100%; }
+  #tools { position: relative; order: -1; height: auto; min-height: var(--bar); flex-wrap: wrap; gap: 0 8px; padding: 8px; }
+  .bar-search { flex: 1 1 140px; min-width: 0; margin-left: 0; }
+  .bar-note { order: 5; flex: 1 1 100%; padding: 2px 4px 0; }
+  .bar-note:empty { display: none; }
+  .bar-note p.intro { white-space: normal; }
+  .bar-search { position: static; }
+  #searchResults { top: 52px; left: 8px; right: 8px; width: auto; max-width: none; }
+  #map { flex: none; width: 100%; height: 40vh; border-bottom: 1px solid var(--line); }
+  body.home #map { flex: 1; height: auto; min-height: 0; border-bottom: 0; }
+  body.nomap:not(.home) #map { display: none; }
+  #panel { width: 100%; flex: 1; min-height: 0; border-left: none; padding: 16px 20px 24px; overflow-x: hidden; overflow-wrap: anywhere; }
+  body.home #panel:has(> :not(h1.site, .close-x)) { left: 16px; right: 16px; width: auto; }
+  #overlayLegend { position: absolute; left: 8px; top: calc(100% + 40vh - 6px); transform: translateY(-100%); z-index: 2; }
+  body.home #overlayLegend { position: fixed; top: auto; bottom: 12px; transform: none; }
+  /* Argument search: home is search first. Menu and Continue, then one large field with its matches under it
+     (in the flow), then the board. */
+  body.home .bar-note { order: 1; flex: 1 1 0; padding: 0 4px; }
+  body.home .bar-search { order: 2; flex: 1 1 100%; margin-top: 8px; }
+  body.home .bar-input { height: 52px; padding: 0 16px; border-radius: 12px; font-size: 18px; }
+  body.home #searchResults { position: static; margin-top: 8px; box-shadow: none; max-height: 45vh; }
+}
+

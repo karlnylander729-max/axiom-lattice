@@ -553,12 +553,12 @@ function homeResults(atlas, q, r = null) {
     .sort((a, b) => b[1] - a[1]).slice(0, n).map(([x]) => x);
   const pick = (call, html) => `<button class="pick" onclick="${call}" type="button">${html}</button>`;
   const debates = searchDebates(atlas, q)
-    .map(d => pick(`app.openDebate('${d.id}')`, `<b>${esc(d.title)}</b>${r ? progressBadge(r, d) : ''}<span class="muted"> · debate</span>`));
+    .map(d => pick(`app.openDebate('${d.id}')`, `<b>${esc(d.title)}</b>${r ? progressBadge(r, d) : ''}<span class="muted"> · debate</span><span class="pick-q">${esc(d.question)}</span>`));
   const claims = searchClaims(atlas, q)
     .map(c => pick(`app.showClaim('${c}')`, `${esc(claimText(c))}<span class="muted"> · claim</span>`));
   const notions = top(Object.keys(FOL.preds), n => `${n} ${FOL.preds[n][3].join(' ')} ${FOL.preds[n][1]}`, 5)
     .map(n => pick(`app.openNotions('${esc(n)}')`, `${esc(notionHitText(FOL.preds[n]))}<span class="muted"> · base notion</span>`));
-  return [...debates, ...termPicks(q), ...positionPicks(q), ...claims, ...notions].join('') || '<div class="muted">Nothing in the atlas matches.</div>';
+  return [...debates, ...termPicks(q), ...positionPicks(q), ...claims, ...notions].join('') || '<div class="muted">No matches.</div>';
 }
 
 // Search score of a text for the home search: 1000 for the whole phrase, else the number of
@@ -595,25 +595,92 @@ function pairScore(q) {
   return text => { const t = text.toLowerCase(); return res.filter(re => re.test(t)).length; };
 }
 
-// A debate's title, question and keywords (a `keywords` field, a string or a list, when the export has one).
-const debateHead = d => `${d.title} ${d.question} ${[].concat(d.keywords || []).join(' ')}`;
+// A debate's title, question, keywords (a `keywords` field, a string or a list, when the export has one)
+// and everyday phrasings (phrasings.py).
+const debateHead = d => `${d.title} ${d.question} ${[].concat(d.keywords || [], d.phrasings || []).join(' ')}`;
 
-// The debates that match q, at most 5: titles with the whole query first, then the title, question
-// and keywords (100 per word, the phrase above all) once they hold at least half the query words,
-// plus 150 per pair of query words found together anywhere in the debate (pairScore); else only the
-// number of query words the whole debate holds. When some debate scores 100 or more, a debate must hold
-// every query word to stay: «kill one to save five» shows the ethics debates, not Time travel for its
-// one «kill». When q names a debate, debates whose title and question match only some words drop out.
+// The debates that match q, at most 5: titles with the whole query first, then the debates whose head
+// (title, question, keywords, phrasings: argMatch) holds at least half the query words: 100 per word,
+// 300 for the closest single line, 400 when a line holds the query (or the query a line); plus 150 per
+// pair of query words found together anywhere in the debate (pairScore); else only the number of query
+// words the whole debate holds. When some debate scores 100 or more, a debate must hold every query word
+// to stay: «kill one to save five» shows the ethics debates, not Time travel for its one «kill». When q
+// names a debate, debates whose title and question match only some words drop out.
 function searchDebates(atlas, q) {
   const score = wordScore(q), pairs = pairScore(q), phrase = q.trim().toLowerCase(), full = score.full;
-  const rank = d => {
-    const head = score(debateHead(d)), all = `${debateHead(d)} ${debateWords(atlas, d)}`;
+  const query = argLine(q), ixs = atlas.debates.map(argIndex), known = new Set(ixs.flatMap(ix => [...ix.stems]));
+  const rank = (d, i) => {
     if (d.title.toLowerCase().includes(phrase)) return 1e6;
-    return (head >= full / 2 ? 100 * head : 0) + 150 * pairs(all) + Math.min(score(head >= full / 2 ? debateWords(atlas, d) : all), full);
+    const m = argMatch(ixs[i], query, known), all = `${debateHead(d)} ${debateWords(atlas, d)}`;
+    const head = m.hits >= query.words.length / 2 ? 100 * m.hits + 300 * m.sim + (m.phrase ? 400 : 0) : 0;
+    return head + 150 * pairs(all) + Math.min(score(head ? debateWords(atlas, d) : all), full);
   };
-  const ranked = atlas.debates.map(d => [d, rank(d)]), top = Math.max(0, ...ranked.map(([, k]) => k));
+  const ranked = atlas.debates.map((d, i) => [d, rank(d, i)]), top = Math.max(0, ...ranked.map(([, k]) => k));
   const min = namesDebate(atlas, q) ? 100 * full : top >= 100 ? full : 1;
   return ranked.filter(([, k]) => k >= min).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([d]) => d);
+}
+
+// ---- Argument search: a query in everyday words finds its debate ----
+
+// The words of a text: lower case, no accents, no apostrophes («isn't» → «isnt», «Gödel» → «godel»).
+const argWords = t => t.toLowerCase().normalize('NFD').replace(/[\p{M}'’]/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+// Casual words that say nothing about the topic (beyond STOP_WORDS): negations and fillers.
+const ARG_FILLER = new Set(['isnt', 'arent', 'dont', 'doesnt', 'cant', 'cannot', 'wont', 'didnt', 'aint', 'wasnt', 'no',
+  'just', 'really', 'actually', 'even', 'me', 'us', 'them', 'im', 'ok']);
+function argContent(words) {
+  const content = words.filter(w => !STOP_WORDS.has(w) && !ARG_FILLER.has(w));
+  return content.length ? content : words;
+}
+
+// A light stem: common endings off, twice, keeping 3 letters («machines», «machine» → «machin»).
+const ARG_ENDS = ['ations', 'ation', 'ings', 'ing', 'ness', 'ies', 'ied', 'es', 'ed', 'ly', 's', 'e', 'y'];
+function argStem(w) {
+  for (let i = 0; i < 2; i++) {
+    const end = ARG_ENDS.find(x => w.endsWith(x) && w.length - x.length >= 3);
+    if (end) w = w.slice(0, -end.length);
+  }
+  return w;
+}
+
+// Whether a and b differ by at most one letter: one added, dropped, changed, or two neighbours swapped.
+function oneEdit(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (a[i] === b[i]) i++;
+  if (a.length !== b.length) return (a.length < b.length ? a.slice(i) === b.slice(i + 1) : a.slice(i + 1) === b.slice(i));
+  return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+// A text to match: its words joined (text), its topic words (words) and their stems.
+function argLine(t) {
+  const all = argWords(t), words = argContent(all);
+  return { text: all.join(' '), words, stems: new Set(words.map(argStem)) };
+}
+
+// Debate d's lines (title, question, keywords, phrasings) and all their words and stems.
+function argIndex(d) {
+  const lines = [d.title, d.question, ...[].concat(d.keywords || [], d.phrasings || [])].map(argLine);
+  return { lines, words: [...new Set(lines.flatMap(l => l.words))], stems: new Set(lines.flatMap(l => [...l.stems])) };
+}
+
+// How well query word w matches ix (an index or a line): 1 for the same stem, 0.8 when w starts a word
+// (while typing), 0.6 for a typo: w has 5 letters or more, no debate has its stem, and a word is one edit away.
+function argHit(w, ix, known) {
+  if (ix.stems.has(argStem(w))) return 1;
+  if (w.length >= 3 && ix.words.some(x => x.startsWith(w))) return 0.8;
+  return w.length >= 5 && !known.has(argStem(w)) && ix.words.some(x => oneEdit(w, x)) ? 0.6 : 0;
+}
+
+// The match of query q with a debate's index ix: hits (the sum of argHit), sim (the best line: its hits
+// over the larger word count of the query and the line), phrase (a line holds the whole query, or the
+// query holds a line of two words or more).
+function argMatch(ix, q, known) {
+  const hits = l => q.words.reduce((n, w) => n + argHit(w, l, known), 0);
+  const sim = Math.max(...ix.lines.map(l => hits(l) / Math.max(1, q.words.length, l.stems.size)));
+  const phrase = ix.lines.some(l => ` ${l.text}`.includes(` ${q.text}`) || l.stems.size > 1 && ` ${q.text} `.includes(` ${l.text} `));
+  return { hits: hits(ix), sim, phrase };
 }
 
 // The claims that match q, at most 8: the whole phrase first, then most words. When q names a
@@ -671,27 +738,12 @@ const comparisonBlock = () => ui.other ? section('Comparison', `<div class="btns
   <button class="acc" onclick="app.compare()">Compare with ${esc(inSentence(otherName()))}</button>
   <button onclick="app.endCompare()">End comparison</button></div>`) : '';
 
-// The home page: the title, one line, Continue for a returning visitor (one quiet line), the search,
-// then the nine fields as the entry points (fieldCards). The big questions, My view, Party, Class view,
-// the map legend and the Lab are in the Menu (index.html).
-function homeView(atlas, route) {
-  return `<h1 class="site sr-only">${SITE_TITLE}</h1>${undoBlock()}${comparisonBlock()}
-    <p class="intro">Answer short claims. See where they lead, and where they clash.</p>
-    ${continueBlock(route)}
-    <input class="search" placeholder="Search" aria-label="Search debates, terms, positions, claims and base notions"
-      value="${esc(app.query || '')}" oninput="app.query = this.value; document.getElementById('homeResults').innerHTML = homeResults(ATLAS, this.value, route); announceMatches('homeResults')">
-    <div id="homeResults">${homeResults(atlas, app.query || '', route)}</div>
-    <ul class="qlist fields" aria-label="Fields">${fieldCards(atlas, route)}</ul>`;
-}
-
-// A row per field: its name, and a quiet "2/12" at the right once some of its debates have answers.
-function fieldCards(atlas, route) {
-  const card = f => {
-    const ds = atlas.debates.filter(d => d.field === f), n = ds.filter(d => debateProgress(route, d).n).length;
-    const mark = n ? ` <span class="badge"><span aria-hidden="true">${n}/${ds.length}</span><span class="sr-only">, ${n} of ${ds.length} debates with answers</span></span>` : '';
-    return `<li><button type="button" class="qcard field-card" onclick="app.openField('${esc(f)}')"><span>${esc(f)}</span>${mark}</button></li>`;
-  };
-  return atlas.fields.map(card).join('');
+// The home page is the board (map.js) under the top bar (index.html: Menu, Continue, the search). The
+// panel holds only the sr-only title and passing notes (Undo, an open comparison; app.js and party.js put
+// a changed position, a joined party or a cut-off link above it). With a note, the panel shows as a
+// small card with a ✕; without one, it stays closed (style.css). The field headers open the field pages.
+function homeView() {
+  return `<h1 class="site sr-only">${SITE_TITLE}</h1>${closeX('app.closeNotes()')}${undoBlock()}${comparisonBlock()}`;
 }
 
 // What the tiles of the map mean (Menu → Map legend, a sheet). Matches map.js tileClass and the
@@ -712,11 +764,10 @@ function mapLegend() {
     <h3 class="k">The dots above a claim</h3>${stepLegend()}</div>`;
 }
 
-// The name of a page a debate was opened from ({path, query}, app.js app.from): «Search results»,
-// the site's name (home), a big question, the shared view («Ria's view»), the title of an overview's debate, a field or a term.
-function pageName({ path, query }) {
+// The name of a page a debate was opened from ({path}, app.js app.from): the site's name (home), a big question, the shared view («Ria's view»), the title of an overview's debate, a field or a term.
+function pageName({ path }) {
   const [name, arg] = path.slice(2).split('/').map(decodeURIComponent);
-  if (name === 'home') return query ? 'Search results' : SITE_TITLE;
+  if (name === 'home') return SITE_TITLE;
   if (name === 'hub') return HUBS.find(h => h[0] === arg)[1];
   if (name === 'hubs') return 'Big questions';
   if (name === 'shared') return ui.otherName ? `${ui.otherName}'s view` : 'The shared view';
@@ -1015,7 +1066,8 @@ const debateLede = d => `${proseBlock(d.question, 'q lede')}<div class="quiet-ro
 function questionView(atlas, route, d, c) {
   const i = claimOrder(d).indexOf(c), extra = ownExtra(route, d), comp = route.compatible(d, extra), call = p => `app.answer(${p})`;
   const more = partsBlock(d, c) + contestBlock(route, d, c);
-  return `${noticeBlock(atlas, route)}${pageHead(debateBack(d, '#/debate/' + d.id), sendSheet(route, d) + debateMenu(d, c))}
+  const send = sendSheet(route, d);  // argument search: Send on every question page again (Send now before answers)
+  return `${noticeBlock(atlas, route)}${pageHead(debateBack(d, '#/debate/' + d.id), send + debateMenu(d, c))}
     ${threadHeader(route, d)}<h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>
     ${i === 0 ? debateLede(d) : ''}${claimStepper(route, d, c)}
     ${askedClaim(c)}${capAlert(atlas, route, c)}

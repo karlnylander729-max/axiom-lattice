@@ -4,7 +4,8 @@ Contents: claims (axioms), debates (clusters with their positions),
 every conflict in the joint map (within and across debates), atom texts, atom notes
 (dictionary.atom_notes: strength notes, possible cases, "we"),
 term definitions, the word lists for the site's vocabulary check,
-subfields, the reasons for and against each claim (reasons/; a claim
+subfields, each debate's everyday phrasings (phrasings.py, for the site's search),
+the reasons for and against each claim (reasons/; a claim
 without reasons is absent), the plain sentence of each claim and the plain
 line of each position (plain/; absent when not written yet), the seminar
 questions per debate (seminar.py, if present), and the
@@ -77,6 +78,7 @@ import vocabulary
 from depth import AXIOM_KIND
 from reasons import REASONS
 from plain import PLAIN, POSITIONS
+from phrasings import PHRASINGS
 from dictionary import ATOMS, TERMS, WE_NOTE, atom_notes
 from engine import atoms as fo
 from engine.english import english as fo_english
@@ -256,6 +258,7 @@ def debate(mod):
     return {"id": mod.__name__, "title": TITLES[mod.__name__],
             "field": FIELD[mod.__name__], "atoms": list(mod.ATOMS), "claims": ids,
             "question": EXPLANATIONS[mod.__name__][0], "summary": EXPLANATIONS[mod.__name__][1],
+            "phrasings": list(PHRASINGS[mod.__name__]),
             "positions": add_suffixes([pos[i] for i in order if first[tuple(pos[i]["drop"])] == i]),
             **({"links": links} if links else {})}
 

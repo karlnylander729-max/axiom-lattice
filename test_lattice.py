@@ -261,7 +261,8 @@ def test_site_first_paint():
     page = (Path(__file__).parent / "site" / "index.html").read_text()
     head = page[:page.index("</head>")]
     assert head.index("const PRE =") < head.index('<link rel="stylesheet" href="style.css">'), "the script comes before the stylesheet"
-    assert page.index("<body>\n<script>document.body.className = PRE.classes;</script>\n<section id=\"map\"") > 0
+    assert page.index("<body>\n<script>document.body.className = PRE.classes;</script>\n<div id=\"tools\">") > 0
+    assert page.index('<div id="tools">') < page.index('<section id="map"') < page.index('<main id="panel"'), "the bar first: the Tab order follows the screen"
     assert page.index("PRE.title") < page.index('<script src="data.js">')
     assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'light'") == {"light"}
     assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'") == {"dark"}
@@ -270,6 +271,23 @@ def test_site_first_paint():
     assert body_classes(page, "390,800", "localStorage.atlasTheme = 'dark'", "#/debate/freewill") == {"dark", "nomap"}
     assert body_classes(page, "390,800", "localStorage.atlasTheme = 'dark'") == {"dark"}
     assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'", "#/debate/freewill") == {"dark"}
+
+
+def test_site_one_surface():
+    """One surface at a time: the top bar holds Menu, the quiet Continue line and the search; the panel
+    slides by a short transform transition that reduced motion turns off; no UI text names the site
+    «the atlas» (content in data.js may still speak of «the atlas's reading»)."""
+    site = Path(__file__).parent / "site"
+    page, css = (site / "index.html").read_text(), (site / "style.css").read_text()
+    bar = page[page.index('<div id="tools">'):page.index('<main id="panel"')]
+    assert bar.index('id="viewMenu"') < bar.index('id="barNote"') < bar.index('role="search"') < bar.index('id="mapToggle"')
+    assert 'aria-label="Search debates and claims"' in bar and 'placeholder="What\'s the argument about?"' in bar
+    assert re.search(r"@media \(min-width: 701px\) \{\n  #panel \{[^}]*transition: transform \.24s", css)
+    assert "@media (prefers-reduced-motion: reduce) { #panel { transition: none; } }" in css
+    ui = [f for f in site.glob("*.js") if f.name != "data.js"] + [site / "index.html"]
+    named = [(f.name, m.group(0)) for f in ui for m in re.finditer(r"[^\n]*\b[Tt]he atlas\b[^\n]*", f.read_text())
+             if not m.group(0).lstrip().startswith("//")]
+    assert not named, named[:5]
 
 
 def test_formula_checked_proofs():
@@ -2049,6 +2067,28 @@ def test_public_name_no_github():
         html = page.read_text()
         assert '<meta property="og:site_name" content="A White Whale">' in html, f"{page}: og:site_name"
         assert "A White Whale" in html.split("<title>")[1].split("</title>")[0], f"{page}: title"
+
+
+# Argument search and Send now (2026-12-01).
+def test_everyday_phrasings():
+    """Every debate has 8 to 15 everyday phrasings (phrasings.py): short, plain, lower case, unique
+    within the debate (case-insensitive) and never in two debates; export.py writes them per debate."""
+    import joint
+    from phrasings import PHRASINGS
+    ids = [m.__name__ for m in joint.CLUSTERS]
+    assert sorted(PHRASINGS) == sorted(ids), set(PHRASINGS) ^ set(ids)
+    seen = {}
+    for d, lines in PHRASINGS.items():
+        assert 8 <= len(lines) <= 15, (d, len(lines))
+        keys = [" ".join(x.lower().split()) for x in lines]
+        assert len(set(keys)) == len(keys), (d, [k for k in keys if keys.count(k) > 1])
+        for x, k in zip(lines, keys):
+            assert x == x.strip() and x == x.lower() and len(x) <= 60 and re.fullmatch(r"[a-z0-9' ]+", x), (d, x)
+            assert seen.setdefault(k, d) == d, f"{x!r} in {seen[k]} and {d}"
+    import json
+    import export
+    debates = json.loads(export.OUT.read_text()[len("const ATLAS = "):-2])["debates"]
+    assert all(x["phrasings"] == list(PHRASINGS[x["id"]]) for x in debates)
 
 
 if __name__ == "__main__":

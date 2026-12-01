@@ -115,14 +115,20 @@ function fitCountText(r, d, comp) {
 
 // Continue for a returning visitor (one quiet line): the unfinished debate opened last; else the next
 // debate after the one opened last (nextDebate, the rule of the result page). Nothing before a debate
-// was opened. Then a comparison stored in this browser (comparisonRow). Finished debates show as lamps
-// on the map and in My view.
+// was opened. «Continue: X» for a debate opened before, «Next: X» for one never opened (round 39: it
+// can have answers through shared claims). Then a comparison stored in this browser (comparisonRow).
+// Finished debates show as lamps on the map and in My view.
 function continueBlock(r) {
   const played = debateSplit(r).played;
   const x = played.find(d => !debateFinished(r, d)) || (played[0] && nextDebate(ATLAS, r, played[0]));
-  const go = x ? `<div class="quiet-row"><button type="button" class="quiet continue" onclick="app.openDebate('${x.id}')">Continue: ${esc(x.title)}${progressBadge(r, x)}</button></div>` : '';
+  const word = x && Object.hasOwn(loadOpened(), x.id) ? 'Continue' : 'Next';
+  const go = x ? `<div class="quiet-row"><button type="button" class="quiet continue" onclick="app.openDebate('${x.id}')">${word}: ${esc(x.title)}${progressBadge(r, x)}</button></div>` : '';
   return go + comparisonRow();
 }
+
+// The bar's quiet line on home (index.html #barNote): Continue and a stored comparison for a returning
+// visitor; else one line on what the site does.
+const barNote = r => continueBlock(r) || '<p class="intro">Answer short claims. See where they lead.</p>';
 
 // After a reload: "Compare with <name>" for the comparison stored in this browser; '' when there is
 // none, or while it is open (the Comparison block of the home page shows it then).

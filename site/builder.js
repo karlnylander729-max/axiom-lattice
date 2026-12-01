@@ -87,7 +87,7 @@ function atomResults(q, skip, fol) {
   const list = first ? [...notions, ...defs, ...own, ...found.map(atom)]
     : [...defs, ...own, ...found.filter(exact).map(atom), ...notions, ...found.filter(x => !exact(x)).map(atom)];
   const terms = [...termPicks(q), ...positionPicks(q)];  // these open their pages (terms.js)
-  return [...list.slice(0, 18), ...terms].join('') || '<div class="muted">Nothing in the atlas matches.</div>';
+  return [...list.slice(0, 18), ...terms].join('') || '<div class="muted">No matches.</div>';
 }
 
 // Buttons for the first empty slot: variables, and (except for a quantifier) constants.
@@ -116,8 +116,8 @@ function builderCore(tokens, skip, fol = true) {
   return `<div class="toks">${tokenChips(tokens)}</div>${slotPicker(tokens)}
     <div class="btns wrap">${ops}${more}<button onclick="app.popToken()" aria-label="Delete last word">⌫</button><button onclick="app.clearTokens()">Clear</button></div>
     ${fol ? typedBlock() : ''}
-    <input class="search" id="atomSearch" placeholder="Search the atlas for a statement${fol ? ' or a base notion' : ''}…"
-      aria-label="Search the atlas for a statement${fol ? ' or a base notion' : ''}" oninput="app.searchAtoms(this.value, ${fol})">
+    <input class="search" id="atomSearch" placeholder="Search for a statement${fol ? ' or a base notion' : ''}…"
+      aria-label="Search for a statement${fol ? ' or a base notion' : ''}" oninput="app.searchAtoms(this.value, ${fol})">
     <div id="atomResults"></div>
     ${section('Reads as', preview)}${scopeNoteRows(tokens, res.free)}`;
 }
@@ -145,7 +145,7 @@ function builderView(tokens, useRoute, saved) {
   const res = tokensToTree(tokens), ok = res.tree && !res.free?.length, links = concepts.premises().length;
   const list = saved.map((s, i) => `<button class="pick" onclick="app.loadStatement(${i})">${esc(s.text)}</button>`).join('');
   return `${back('Lab', 'app.openLab()')}<h1 class="k">Build a statement</h1>
-    <div class="muted">Join statements from the atlas with if/then, and, or, not. Example: ${BUILDER_EXAMPLE}.
+    <div class="muted">Join the site's statements with if/then, and, or, not. Example: ${BUILDER_EXAMPLE}.
       Base notions build statements from below. Example: every x (if x is free, then x wills …). Search for a word such as «free» or «will».</div>
     ${!tokens.length && app.lastTokens?.length ? `<div class="btns"><button onclick="app.continueLast()">Continue the last statement</button></div>` : ''}
     ${builderCore(tokens)}${freeNote(res)}${debateNotionsFold()}
@@ -273,7 +273,7 @@ function checkNames(f) {
   if (f[0] === 'forall' || f[0] === 'exists') return checkNames(f[2]);
   if (f[0] !== 'pred' && f[0] !== 'eq') return f.slice(1).forEach(checkNames);
   const terms = f[0] === 'eq' ? [f[1], f[2]] : f[2], bad = terms.find(x => x[0] === 'fn' || (x[0] === 'const' && !FOL.consts.includes(x[1])));
-  if (bad) throw new Error(`Unknown word «${bad[1]}»: a place takes a variable (x, y, …) or a name of the atlas.`);
+  if (bad) throw new Error(`Unknown word «${bad[1]}»: a place takes a variable (x, y, …) or a name the site uses.`);
   if (f[0] === 'eq' || (!f[2].length && Object.hasOwn(ATLAS.atoms, f[1]))) return;
   const p = FOL.preds[f[1]];
   if (!p) throw new Error(`Unknown word «${f[1]}». Search for a base notion to find its name.`);
@@ -394,6 +394,6 @@ function wordTokens(text) {
 function unreadText(words, i) {
   const known = new Set([...templates().flatMap(t => t.words), ...TEXT_OPS.flatMap(([ws]) => ws), ...Object.keys(TEXT_QUANTS)]);
   const rest = words.slice(i), bad = rest.find(w => !isSlot(w) && ![...known].some(x => sameWord(w, x)));
-  if (bad) return `Unknown word «${bad}». Search for a base notion to find the words the atlas uses.`;
+  if (bad) return `Unknown word «${bad}». Search for a base notion to find the words the site uses.`;
   return `No base notion reads «${rest.slice(0, 6).join(' ')}». Search for a base notion to see how it reads.`;
 }

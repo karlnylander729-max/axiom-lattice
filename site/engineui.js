@@ -24,7 +24,7 @@ function analysisView(an, items, shown, job) {
     const atomText = r => `${r.value ? '' : 'Not: '}${atomHTML(r.atom)}`;
     body += section('Follows', atoms.map(r => add(atomText(r), r)).join('') +
       entailed.map(r => add(claimLine(r.claim), r)).join('') || '<div class="muted">Nothing beyond the statement itself.</div>');
-    body += section('Rules out', excluded.map(r => add(claimLine(r.claim), r)).join('') || '<div class="muted">No atlas claim.</div>');
+    body += section('Rules out', excluded.map(r => add(claimLine(r.claim), r)).join('') || '<div class="muted">No claim of the debates.</div>');
     body += section(DEFAULT_TITLE, byDefault.length ? `<div class="muted">${DEFAULT_NOTE}</div>` +
       byDefault.map(r => add(`${claimLine(r.claim)}<div class="muted">The condition that fails: ${english(ATLAS, r.target[1])}</div>`, r)).join('') : '');
   }
@@ -226,12 +226,12 @@ function effectSections(fx, state) {
   const maybe = `<div class="muted">No counterexample with up to ${thingsText(MAX_THINGS)}, and the statement is needed for that. No proof found: not proved.</div>`;
   const level = state?.sub ? 3 : 2, group = (title, list, pre = '') => section(title, list.length ? pre + effectRows(list) : '', level);
   const none = !fx.follows.length && !fx.rulesOut.length && !fx.byDefault.length
-    ? '<div class="muted">No atlas claim found that it settles.</div>' + (state?.an ? noConnectionHTML(state.an, state.name) : '') : '';
+    ? '<div class="muted">No claim of the debates found that it settles.</div>' + (state?.an ? noConnectionHTML(state.an, state.name) : '') : '';
   const cut = fx.checked < fx.total ? (fx.stopped ? ' before the stop' : ' before the time limit') : '';
   return group('Follows (proved)', proved(fx.follows)) + group('Rules out (proved)', proved(fx.rulesOut)) +
     section(DEFAULT_TITLE, fx.byDefault.length ? `<div class="muted">${DEFAULT_NOTE}</div>${defaultRows(fx.byDefault)}` : '', level) +
     group('May follow (not proved)', bounded(fx.follows), maybe) + group('May rule out (not proved)', bounded(fx.rulesOut), maybe) + none +
-    `<div class="muted">Checked ${fx.checked} of ${fx.total} atlas claims that share its statements or base notions${cut}.
+    `<div class="muted">Checked ${fx.checked} of ${fx.total} debate claims that share its statements or base notions${cut}.
       ${fx.unsettled ? `For ${fx.unsettled} of them, no result found needs the statement.` : ''}</div>`;
 }
 
@@ -341,9 +341,9 @@ function statementProofs(state) {
   return [state.cons, state.route, state.valid, ...fx.follows, ...fx.rulesOut, ...fx.byDefault].filter(x => x?.proof).map(x => x.proof);
 }
 
-// The progress line while the steps run: "Checked 12 of 73 atlas claims …".
+// The progress line while the steps run: "Checked 12 of 73 debate claims …".
 function progressText(state) {
-  if (state.now === 'foEffects' && state.fx) return `Checked ${state.fx.checked} of ${state.fx.total} atlas claims …`;
+  if (state.now === 'foEffects' && state.fx) return `Checked ${state.fx.checked} of ${state.fx.total} debate claims …`;
   if (state.now?.startsWith('foDef-')) {
     const m = state.matrix[state.now.slice('foDef-'.length)];
     return `Compared ${m.rows.length + m.skipped} of ${m.total} ${m.vs ? 'relations' : 'definitions of contested concepts'} …`;
@@ -351,12 +351,12 @@ function progressText(state) {
   return 'Checking consistency and truth by logic …';
 }
 
-// "Stopped at the time limit: 12 of 73 atlas claims checked." (state as in progressText).
+// "Stopped at the time limit: 12 of 73 debate claims checked." (state as in progressText).
 function capText(state) {
   const m = state.now?.startsWith('foDef-') && state.matrix[state.now.slice('foDef-'.length)];
   if (m) return `Stopped at the time limit: ${m.rows.length + m.skipped} of ${m.total} definitions checked.`;
-  if (state.fx) return `Stopped at the time limit: ${state.fx.checked} of ${state.fx.total} atlas claims checked.`;
-  return 'Stopped at the time limit: 0 atlas claims checked.';
+  if (state.fx) return `Stopped at the time limit: ${state.fx.checked} of ${state.fx.total} debate claims checked.`;
+  return 'Stopped at the time limit: 0 debate claims checked.';
 }
 
 // The progress line once a run ends: empty, or why it ended early.
@@ -469,7 +469,7 @@ function usedDefBlock(id) {
 function defConnectView(id, st) {
   const d = concepts.def(id);
   const of = st.of === 'we' ? `What follows if ${esc(fillTemplate(defReading(d), ['we']).replace(/\b(we|us)\b/, '«$1»'))}`
-    : st.of === 'something' ? `What follows if ${esc(fillTemplate(defReading(d), ['something']))}` : `What «${esc(d.name)}» settles in the atlas`;
+    : st.of === 'something' ? `What follows if ${esc(fillTemplate(defReading(d), ['something']))}` : `What «${esc(d.name)}» settles in the debates`;
   const settles = st.error ? `<div class="muted">${esc(st.error)}</div>` : '<div id="foEffects"></div>';
   return `${back('My concepts', 'app.openMine()')}<h1 class="k">Compare with contested concepts</h1>
     ${teleBlock(`<div class="claim"><b>${esc(d.name)}</b> := ${english(ATLAS, concepts.tree(d.tokens).shown)}</div>`)}

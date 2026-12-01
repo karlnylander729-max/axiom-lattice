@@ -179,7 +179,7 @@ function readingList(k) {
   const refs = w.concepts.flatMap(use => FOL.concepts[use].map((_, i) => ({ use, i })));
   const own = ref?.def !== undefined ? [ref] : [];
   const drop = ref ? `<button type="button" onclick="app.chooseReading(-1)">Leave «${esc(w.word)}» undefined again</button>` : '';
-  return `<div class="muted">Competing definitions of «${esc(w.word)}» in the atlas. None is privileged.</div>
+  return `<div class="muted">Competing definitions of «${esc(w.word)}» on the site. None is privileged.</div>
     <div class="reading-list">${[...refs, ...own].map(x => refButton(k, x, ref)).join('')}
     <button type="button" class="pick own" onclick="app.contestOwn()">Define your own</button></div>
     <div class="btns wrap">${drop}${ui.contestUndo ? '<button type="button" onclick="app.undoReading()">Undo</button>' : ''}</div>`;
@@ -270,7 +270,7 @@ function contestBlock(route, d, c) {
   if (!ks.length) return contestPointer(d, c);
   const open = ui.contest?.c === c, k = open && ks.includes(ui.contest.k) ? ui.contest.k : ks.length === 1 ? ks[0] : null;
   const words = ks.length > 1 ? `<div class="btns wrap">${ks.map(x => `<button type="button" aria-pressed="${x === k}" onclick="app.pickWord(${x})">«${esc(CONTESTED_WORDS[x].word)}»</button>`).join('')}</div>` : '';
-  const intro = `${ks.length > 1 ? 'These words have' : `«${esc(CONTESTED_WORDS[ks[0]].word)}» has`} competing definitions in the atlas.
+  const intro = `${ks.length > 1 ? 'These words have' : `«${esc(CONTESTED_WORDS[ks[0]].word)}» has`} competing definitions on the site.
     A definition picked here applies to this view: every analysis and comparison uses it.`;
   return `<div class="contest" data-d="${d.id}" data-c="${c}"><button type="button" class="contest-open" aria-expanded="${open}" onclick="app.toggleContest(this)" ${about('Disagree with a word?', c)}>Disagree with a word?</button>${readingNow(ks)}
     <div class="contest-box"${open ? '' : ' hidden'}><div class="muted">${intro}</div>${words}
