@@ -103,7 +103,7 @@ route.load();
 loadSavedConcepts();
 myStatements = loadOwn(concepts);
 showProjector();
-document.getElementById('fieldLinks').innerHTML = fieldLinks(ATLAS);
+document.getElementById('fieldLinks').innerHTML = fieldLinks();
 app.home();
 const shared = parseShared(location.hash), thread = parseThread(location.hash), invite = parseParty(location.hash), group = parseGroup(location.hash);
 if (group) app.openGroup(group);
