@@ -281,7 +281,7 @@ def test_site_one_surface():
     page, css = (site / "index.html").read_text(), (site / "style.css").read_text()
     bar = page[page.index('<div id="tools">'):page.index('<main id="panel"')]
     assert bar.index('id="viewMenu"') < bar.index('id="barNote"') < bar.index('role="search"') < bar.index('id="mapToggle"')
-    assert 'aria-label="Search debates and claims"' in bar and 'placeholder="What\'s the argument about?"' in bar
+    assert 'aria-label="Search debates and claims"' in bar and 'placeholder="Search"' in bar
     assert re.search(r"@media \(min-width: 701px\) \{\n  #panel \{[^}]*transition: transform \.24s", css)
     assert "@media (prefers-reduced-motion: reduce) { #panel { transition: none; } }" in css
     ui = [f for f in site.glob("*.js") if f.name != "data.js"] + [site / "index.html"]
