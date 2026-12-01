@@ -149,7 +149,7 @@ function standsBlock(v) {
 }
 
 function viewPanel(v) {
-  return `${back(SITE_TITLE, 'app.home()')}<h1 class="k">My view${contradictionBadge(viewContradictions(v))}</h1>${undoBlock()}
+  return `${back(HOME_NAME, 'app.home()')}<h1 class="k">My view${contradictionBadge(viewContradictions(v))}</h1>${undoBlock()}
     <div class="muted">A view: the answers so far, own statements and My concepts. It stays in this browser and travels in shared links.</div>
     ${section('Where this view stands', standsBlock(v))}
     ${section('Name', `<input class="search" maxlength="${NAME_MAX}" placeholder="A name for this view (optional)" aria-label="Name of this view"
@@ -159,7 +159,6 @@ function viewPanel(v) {
     <div class="btns"><button class="acc" onclick="app.present()">Present this view</button><button onclick="app.share()">Share this view</button></div>
     ${section('Answers', answerRows(v.route))}
     ${section('Own statements', ownRows(v.own))}
-    <div class="muted">Own statements come from «Build a statement» in the ${pageLink('#/lab', 'app.openLab()', 'Lab')}.</div>
     ${section('Concepts', conceptLine(v.concepts))}
     ${section('Coherence', coherenceRows(viewCoherence(v)))}
     ${changesBlock()}${comparedBlock()}${manageBlock()}`;
@@ -235,8 +234,7 @@ Object.assign(app, {
   openView() {
     app.ownEdit = null;
     myStatements = checkedOwn(concepts, myStatements);
-    Object.assign(ui, { debate: null, question: null, selected: null, marks: null });
-    map.focusOn([], ATLAS.debates.filter(d => debateProgress(route, d).n).map(d => d.id));
+    Object.assign(ui, { debate: null, question: null, selected: null });
     app.show(viewPanel(myView()), () => app.openView(), '#/view');
   },
 

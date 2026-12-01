@@ -66,10 +66,11 @@ function entailingCore(target, pool, fixed = []) {
   return unsatCore(use.map(x => x.key), k => byKey.get(k).tree, [notTree(target), ...keep.map(x => x.tree)]).map(k => byKey.get(k));
 }
 
-// What side's answer on c needs: c (accepted), its negation (material rejection), or null (none to argue).
+// What side's answer on c needs: c (accepted), its rejected side (Route.signed: a negation, or for a
+// doubted link «if A, then not C»), or null (none to argue).
 function sideTarget(r, c) {
   if (r.accepted.has(c)) return parse(ATLAS.claims[c].formula);
-  return r.rejected.has(c) && !r.asPrinciple(c) ? notTree(parse(ATLAS.claims[c].formula)) : null;
+  return r.rejected.has(c) && !r.asPrinciple(c) ? r.signed({ c, neg: true }) : null;
 }
 
 // The premises side would need the other view to grant: its own parts, not held by both,

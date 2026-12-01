@@ -1,11 +1,8 @@
-// Controller: connects the route, the map and the panel.
+// Controller: connects the route and the panel.
 const panel = document.getElementById('panel');
 const route = new Route(ATLAS);  // loaded in input.js, once every script is in (load needs sat.js, engine.js)
-const ui = { debate: null, question: null, clash: null, selected: null, other: null, crux: null, marks: null,
-             openField: f => app.openField(f), openDebate: id => app.openDebate(id), countOwn: !!localStorage.atlasCountOwn };
-const map = new AtlasMap(document.getElementById('map'), ATLAS, route, ui);
+const ui = { debate: null, question: null, clash: null, selected: null, other: null, countOwn: !!localStorage.atlasCountOwn };
 const byId = Object.fromEntries(ATLAS.debates.map(d => [d.id, d]));
-const homeClaims = d => d.claims.filter(c => ATLAS.claims[c].home === d.id);
 
 // Page routes: the hash of each page (#/home, #/debate/freewill, …) and what opens it again.
 // Back and Forward (popstate) and a loaded link with such a hash open the page by its route.
@@ -40,7 +37,8 @@ const ROUTES = {
   brief: () => ui.other || restoreComparison() ? app.printBrief() : app.home(),
   present: () => app.present(),
   'present-shared': () => ui.other ? app.presentShared() : app.home(),
-  differ: id => byId[id] && overlayMember() ? app.openDifference(id) : app.openIncomplete(),
+  differ: id => byId[id] && differMember() ? app.openDifference(id) : app.openIncomplete(),
+  projector: arg => { setProjector(arg !== 'off'); app.home(); },  // input.js; no button (address only)
 };
 
 // nav.ready: the first page is up (input.js); before that, pages do not change the address.
@@ -59,6 +57,14 @@ function pageTitle() {
   return name && name !== SITE_TITLE ? `${name} · ${SITE_TITLE}` : SITE_TITLE;
 }
 
+// Opens the page of route path (#/name/arg…, ROUTES); false when the path has no route.
+function openRoute(path) {
+  const [name, ...args] = path.slice(2).split('/').map(decodeURIComponent);
+  if (!path.startsWith('#/') || !Object.hasOwn(ROUTES, name)) return false;
+  ROUTES[name](...args);
+  return true;
+}
+
 const app = {
   view: () => app.home(),
   path: '',
@@ -70,6 +76,7 @@ const app = {
   // shown again keeps the focus on the same control when it is still there.
   // A permalink's concepts (engineui.js openPermalink) hold for its own page only.
   show(html, view, path) {
+    if (ui.pending?.open && app.leaveClash() && app.showAgain(view, path)) return;
     app.job?.stop();  // a page's searches in progress (engineui.js runSteps)
     app.job = null;
     if (ui.ownConcepts && !app.keepLinked) {
@@ -77,48 +84,37 @@ const app = {
       ui.ownConcepts = null;
     }
     const same = !path || path === app.path, key = same && focusKey(document.activeElement);
-    const wasHome = !app.path || app.path === '#/home', from = document.activeElement;
+    const wasHome = !app.path || app.path === '#/home';
     if (path && path !== '#/claim/' + ui.asked) ui.asked = null;  // the claim card left (app.aboutClaim)
     panel.innerHTML = onceNotes(app.shiftBlock() + html);
-    showHome((path || app.path) === '#/home');  // input.js: the panel slides in or away
+    showHome((path || app.path) === '#/home');  // input.js: home's search, or a page
     panel.scrollTop = 0;
     if (view) app.view = view;
     if (path) app.go(path);
-    showMap();
-    map.render();
     showWide(app.path);
     fitThreadTables();
     showParty();
     document.title = pageTitle();
     const el = findByKey(key);
     el?.focus();
-    if (!el || document.activeElement !== el) app.placeFocus(wasHome, from);  // gone, or hidden (closed More options)
+    if (!el || document.activeElement !== el) app.placeFocus(wasHome);  // gone, or hidden (closed More options)
   },
 
-  // The focus on a new page: its h1 when the panel shows; the control that opened the panel is kept
-  // (app.opener). Home: back on the board (app.returnFocus) when the panel just closed.
-  placeFocus(wasHome, from) {
-    if (app.path !== '#/home') {
-      if (wasHome) app.opener = from;
-      return focusHeading();
-    }
-    if (!wasHome) app.returnFocus();
+  // The page about to show, made again (an answer was undone after its HTML was made): by its view,
+  // else by its route. false when it has neither.
+  showAgain(view, path) {
+    if (!view) return !!path && openRoute(path);
+    view();
+    return true;
   },
 
-  // The panel closed: the focus goes to the tile of the debate that was open, else to the header of
-  // the field that was open, else to what opened the panel (a menu item: its menu's button), else Menu.
-  returnFocus() {
-    const { debate, field } = app.last || {}, tile = map.tiles[debate];
-    const head = field && map.el.querySelector(`.fh-btn[data-field="${CSS.escape(field)}"]`);
-    const box = app.opener?.closest?.('.popover'), opener = box ? document.querySelector(`[aria-controls="${box.id}"]`) : app.opener;
-    const shown = opener?.isConnected && opener.offsetParent && opener;
-    returnTo(tile || head || shown || document.getElementById('viewMenu'));
-  },
-
-  // ✕ on home's card: the passing notes go, and the card with them (the focus goes to Menu).
-  closeNotes() {
-    panel.querySelectorAll(':scope > :not(h1.site, .close-x)').forEach(el => el.remove());
-    returnTo(document.getElementById('viewMenu'));
+  // The focus on a new page: its h1. Back home from a page: the search field; on a touch screen
+  // home's h1 (round 40: a focused field opens the phone's keyboard).
+  placeFocus(wasHome) {
+    if (app.path !== '#/home') return focusHeading();
+    if (wasHome) return;
+    if (touchScreen()) focusHeading();
+    else document.getElementById('searchBox').focus({ preventScroll: true });
   },
 
   // Before a debate or overview page (path) opens: when the page shown now is a hub, the search,
@@ -139,9 +135,8 @@ const app = {
   openPath(hash) {
     nav.popping = true;
     try {
-      const [name, ...args] = hash.slice(2).split('/').map(decodeURIComponent);
-      if (hash.startsWith('#/') && Object.hasOwn(ROUTES, name)) ROUTES[name](...args);
-      else if (parseGroup(hash)) app.openGroup(parseGroup(hash));
+      if (openRoute(hash)) return;
+      if (parseGroup(hash)) app.openGroup(parseGroup(hash));
       else if (parseParty(hash)) app.openInvite(parseParty(hash));
       else if (parseThread(hash)) app.openThread(parseThread(hash));
       else if (parseShared(hash).route) app.loadShared(parseShared(hash));
@@ -163,26 +158,20 @@ const app = {
     announce(text);
   },
 
-  // Home: the board at full width (the panel slides away); the focus goes back to the board.
+  // Home: the search (input.js showHome); back from a page, the focus goes to the search field.
   home() {
     app.ownEdit = null;
-    app.last = { debate: ui.debate?.id, field: pageKind(app.path) === 'field' ? decodeURIComponent(app.path.slice(8)) : null };
-    Object.assign(ui, { debate: null, question: null, clash: null, selected: null, marks: null });
-    map.focusOn([]);  // the whole board: no highlight, scrolled to the top
+    Object.assign(ui, { debate: null, question: null, clash: null, selected: null });
     app.show(homeView(), () => app.home(), '#/home');
   },
 
   // The back button of a debate or overview page (path): the page it was opened from.
   returnFrom(path) {
-    const from = app.from[path];
-    if (pageKind(from.path) === 'home') return app.home();
-    const [name, ...args] = from.path.slice(2).split('/').map(decodeURIComponent);
-    ROUTES[name](...args);
+    openRoute(app.from[path].path);
   },
 
   openField(f) {
     Object.assign(ui, { debate: null, question: null, selected: null });
-    map.focusField(f);  // the field's block: highlighted, in view
     app.show(fieldView(ATLAS, route, f), () => app.openField(f), '#/field/' + encodeURIComponent(f));
   },
 
@@ -190,7 +179,6 @@ const app = {
     app.enter('#/debate/' + id);
     markOpened(id);
     Object.assign(ui, { debate: byId[id], clash: null, selected: null });
-    map.focusOn(homeClaims(byId[id]), [id]);
     app.next();
     refreshGroup(id);  // groups.js: a live group's people may have changed
   },
@@ -217,7 +205,7 @@ const app = {
       (ui.notice ? SOUND.clash : route.p[c] >= 0.5 ? SOUND.accept : SOUND.reject)();
       app.next();
       app.announceStep();
-      if (app.path === path && p !== 0.9 && p !== DROP) app.focusMore();  // an answer from More options
+      if (app.path === path && p === 0.1) app.focusMore();  // «Believe it is false in this case» (More options)
     });
     ui.pending.answering = true;  // changes in other debates wait for the result page
     app.change(c, p);
@@ -225,9 +213,11 @@ const app = {
 
   // After an answer from More options, the next claim's page has its choices closed again, so the
   // focus (on the h1 then) goes to the new claim's «More options…»: near the answer, the claim in view.
+  // The nuance row's answers keep the focus on the same button of the next claim (app.show findByKey).
+  // A claim without More options (round 41: only the rarer extras are there): its Reject.
   focusMore() {
     if (!ui.question || document.activeElement !== panel.querySelector('h1')) return;
-    panel.querySelector('.quiet-row button[aria-controls^="more-"]')?.focus();
+    (panel.querySelector('.quiet-row button[aria-controls^="more-"]') || panel.querySelector('.answer-pair button.rej'))?.focus();
   },
 
   // «More about this claim» on a debate's question page: the claim card, whose answers then go on
@@ -325,17 +315,16 @@ const app = {
   setCredence(c, p) {
     route.set(c, p);
     route.save();
-    const q = route.p[c];
-    map.ripple(c, q > 0.5 ? COLORS.gold : q < 0.5 ? COLORS.red : COLORS.dim);
   },
 
   // also: the clash follows a change made to resolve another one (or the same, if not yet resolved).
   incoherent(k, also) {
     const key = [...k.ids].sort().join(), state = !also ? '' : key === ui.pending.last ? 'still' : 'also';
-    ui.pending.last = key;
+    Object.assign(ui.pending, { last: key, open: false });
     ui.clash = k.ids;
     SOUND.clash();
     app.show(incoherentView(ATLAS, route, k, state));
+    ui.pending.open = true;  // any other page now leaves the clash (app.show: leaveClash)
     document.getElementById('alert').textContent = '';
     alertText(`${clashHead(route, k, state)} ${plain(clashChain(ATLAS, k, route).replace(/<\/li>/g, '. ')).replace(/\s+/g, ' ').trim()}`);
   },
@@ -345,19 +334,43 @@ const app = {
     app.change(c, p, true);
   },
 
-  // Undoes every change since the answer that led to the clash.
-  undoAnswer() {
-    const { changes, back } = ui.pending;
-    for (const [c, p, adjusted] of changes.reverse()) {
+  // Restores every change since the answer that led to the clash; the clash closes. Returns the changes.
+  dropPending() {
+    const { changes } = ui.pending;
+    for (const [c, p, adjusted] of [...changes].reverse()) {
       route.restore(c, p);
       if (adjusted) route.adjusted.add(c);
     }
     route.recompute();
     route.save();
     Object.assign(ui, { pending: null, clash: null, notice: null });
+    return changes;
+  },
+
+  // Undoes every change since the answer that led to the clash.
+  undoAnswer() {
+    const { back } = ui.pending, changes = app.dropPending();
     back();
     const step = pageKind(app.path) === 'debate' && ui.question && panel.querySelector('.stepper [aria-current]') ? ' ' + app.claimStep() : '';
     app.clashClosed(changes.length ? `Last answer undone.${step}` : 'Nothing changed.');
+  },
+
+  // The clash page left without a choice (Back, Escape, a link; round 40: the clashing answer stayed
+  // and showed later as open contradictions): the answer that led to it is undone. Whether any was.
+  leaveClash() {
+    const n = app.dropPending().length;
+    document.getElementById('alert').textContent = '';
+    if (n) toast('Last answer undone.');
+    return n > 0;
+  },
+
+  // A contradiction badge (view.js contradictionBadge): the clash screen of its contradiction (key: its
+  // answers, «accept:C,reject:D»), to give one up; back or away, nothing changes. Own statements: My view.
+  openContradiction(key) {
+    if (!key) return app.openView();
+    const items = key.split(',').map(x => ({ c: x.slice(x.indexOf(':') + 1), neg: x.startsWith('reject:') })), again = app.view;
+    app.begin(items[0].c, 'Back', () => again(), () => again());
+    app.incoherent(route.conflict(items), false);
   },
 
   // From the claim card's buttons (go) and range input. Opened from a debate's question page
@@ -385,7 +398,6 @@ const app = {
   // The result page; changes held back for other debates show on it once.
   finish() {
     SOUND.done();
-    map.focusOn(homeClaims(ui.debate), [ui.debate.id]);
     app.show(resultView(ATLAS, route, ui.debate), () => app.show(resultView(ATLAS, route, ui.debate)), '#/debate/' + ui.debate.id);
     ui.laterShifts = null;
   },

@@ -490,15 +490,6 @@ function* defConnectSteps(state, id) {
   yield* effectPart(state);
 }
 
-function marksFor(items) {
-  const marks = {};
-  for (const it of items) {
-    if (it.claim) marks[it.claim] = it.kind === 'excluded' ? COLORS.red : COLORS.gold;
-    it.support.filter(id => Object.hasOwn(ATLAS.claims, id)).forEach(id => { marks[id] = marks[id] || COLORS.blue; });
-  }
-  return marks;
-}
-
 const SAVED = () => JSON.parse(localStorage.atlasStatements || '[]');
 
 Object.assign(app, {
@@ -510,9 +501,8 @@ Object.assign(app, {
   openBuilder() {
     app.edit = null;
     if (app.analyzed) Object.assign(app, { lastTokens: app.tokens, tokens: [], analyzed: false });
-    Object.assign(ui, { debate: null, question: null, selected: null, marks: null });
+    Object.assign(ui, { debate: null, question: null, selected: null });
     app.show(builderView(app.tokens, app.useRoute, SAVED()), () => app.openBuilder(), '#/build');
-    focusRelated(app.tokens);
   },
 
   continueLast() {
@@ -590,8 +580,6 @@ Object.assign(app, {
     app.items = [];
     app.lastAnalysis = [job, view];
     app.show(analysisView(app.analysis, app.items, shown, job), view, analysisPath(job));
-    ui.marks = marksFor(app.items);
-    map.focusOn(Object.keys(ui.marks));
     SOUND.accept();
   },
 
@@ -642,8 +630,6 @@ Object.assign(app, {
     job.code = analysisCode(job.tokens, an.base, job.route);
     app.lastAnalysis = [job, view];
     app.show(folAnalysisView(an, shown, defs, job), view, analysisPath(job));
-    ui.marks = Object.fromEntries(an.base.filter(c => Object.hasOwn(ATLAS.claims, c)).map(c => [c, COLORS.blue]));
-    map.focusOn(Object.keys(ui.marks));
     SOUND.accept();
     const state = { an, shown, matrix: {} };
     app.runSteps(state, folSteps(state, defs), ['foPost'], ANALYSIS_CAP_MS);
@@ -690,7 +676,7 @@ Object.assign(app, {
   // The back button names the page this one was opened from: the site's name for the home page, else its heading.
   openPostulates() {
     const h1 = document.querySelector('#panel h1');
-    if (app.path !== '#/postulates') app.postulatesFrom = app.path === '#/home' ? SITE_TITLE : h1?.firstChild?.textContent.trim() || 'Back';
+    if (app.path !== '#/postulates') app.postulatesFrom = app.path === '#/home' ? HOME_NAME : h1?.firstChild?.textContent.trim() || 'Back';
     app.show(postulatesView(app.postulatesFrom), null, '#/postulates');
   },
 

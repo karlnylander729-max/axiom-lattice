@@ -17,9 +17,12 @@ function debateProgress(r, d) {
 // "3 of 5 answered", or "complete".
 const debateProgressText = ({ n, m }) => n === m ? 'complete' : `${n} of ${m} answered`;
 
-// The one rule of a finished debate (result page, stepper, debate lists, map): route r decided every
+// The one rule of a finished debate (result page, stepper, debate lists): route r decided every
 // claim debate d asks, shared claims too (debateProgress; an undecided answer counts as decided).
 const debateFinished = (r, d) => d.claims.every(c => r.decided(c));
+
+// Whether route r has an answer on any claim of debate d (also claims shared with other debates).
+const hasAnyAnswer = (r, d) => d.claims.some(c => r.decided(c));
 
 // After a debate's name in a list (field and hub pages, search, chips, Continue): finished, a ✓
 // (screen readers: "finished"); started, a quiet "3 of 7"; no answers, nothing.
@@ -117,7 +120,7 @@ function fitCountText(r, d, comp) {
 // debate after the one opened last (nextDebate, the rule of the result page). Nothing before a debate
 // was opened. «Continue: X» for a debate opened before, «Next: X» for one never opened (round 39: it
 // can have answers through shared claims). Then a comparison stored in this browser (comparisonRow).
-// Finished debates show as lamps on the map and in My view.
+// Finished debates show a ✓ in the debate lists and in My view.
 function continueBlock(r) {
   const played = debateSplit(r).played;
   const x = played.find(d => !debateFinished(r, d)) || (played[0] && nextDebate(ATLAS, r, played[0]));
@@ -126,9 +129,10 @@ function continueBlock(r) {
   return go + comparisonRow();
 }
 
-// The bar's quiet line on home (index.html #barNote): Continue and a stored comparison for a returning
-// visitor; else one line on what the site does.
-const barNote = r => continueBlock(r) || '';
+// Home's quiet line under the fields (index.html #homeNote): Continue and a stored comparison for a
+// returning visitor. A first visit gets nothing here by design: home has no intro line (the search
+// says what to do).
+const homeNote = r => continueBlock(r);
 
 // After a reload: "Compare with <name>" for the comparison stored in this browser; '' when there is
 // none, or while it is open (the Comparison block of the home page shows it then).
@@ -218,7 +222,7 @@ const orText = items => items.length > 1 ? `${items.slice(0, -1).join(', ')} or 
 // named positions differ on more answers, or on none. Versions of one name with the same answer: once.
 function landingChanges(r, d) {
   const near = nearestPositions(r, d);
-  const list = near[0]?.p.named && near[0].diff.length === 1 ? near.map(x => ({ c: x.diff[0], p: x.p })) : [];
+  const list = near[0]?.p.named && near[0].diff.length === 1 && !near[0].denies.length ? near.filter(x => x.diff.length === 1).map(x => ({ c: x.diff[0], p: x.p })) : [];
   return list.filter((x, i) => list.findIndex(y => y.c === x.c && y.p.name === x.p.name) === i);
 }
 

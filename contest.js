@@ -103,7 +103,7 @@ function withReading(w, ref) {
 // This view's answers in debate d as premises (rejected claims negated), lifted; claim skip left out.
 function answerPremises(route, d, skip) {
   return d.claims.filter(c => c !== skip && route.decided(c) && route.p[c] !== 0.5).map(c => ({
-    f: folLift(route.p[c] > 0.5 ? route.trees[c] : notTree(route.trees[c])), origin: { kind: 'own', label: claimText(c) } }));
+    f: folLift(route.signed({ c, neg: route.p[c] < 0.5 })), origin: { kind: 'own', label: claimText(c) } }));
 }
 
 // Do the other answers in d, with this view's postulates (readings included), prove tree t?

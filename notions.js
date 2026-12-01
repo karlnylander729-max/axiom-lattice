@@ -69,9 +69,9 @@ function contestedView() {
 }
 
 // The Lab: the tools for building statements and concepts, off the main path (answer, compare,
-// share, map). A small link at the foot of the home page and «Define your own» lead here.
+// share). Packaged until people want it: no link or button leads here; the address #/lab does.
 function labView() {
-  return `${back(SITE_TITLE, 'app.home()')}<h1 class="k">Lab</h1>
+  return `${back(HOME_NAME, 'app.home()')}<h1 class="k">Lab</h1>
     <div class="muted">Tools for building statements and concepts. A debate also offers «Disagree with a word?» on claims whose words have competing definitions.</div>
     ${section('Build a statement', `<div class="btns"><button onclick="app.openBuilder()">Build a statement</button></div>
       <div class="muted">Join basic statements into a new one, and see what follows. Proofs where the site finds them, small-example checks otherwise.</div>`)}

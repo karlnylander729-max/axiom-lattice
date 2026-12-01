@@ -222,11 +222,18 @@ function unnamedLabel(p) {
 }
 
 // The names of entries ps: the name, else the label; two entries with the same label get a short
-// fixed tag from their hash, «Blue otter (k3f)», so a label never stands for two people.
+// fixed tag from their hash, «Blue otter (k3f)», so a label never stands for two people. Round 43: two
+// people with the same name (or one named «You», the own column's name) get a number from the second on,
+// «Jo», «Jo 2», in the entries' order, so every place that names them (grid, lists, lines) tells them apart.
 function entryNames(ps) {
-  const labels = ps.map(p => p.name || unnamedLabel(p));
+  const labels = ps.map(p => p.name || unnamedLabel(p)), seen = new Map([[ME.toLowerCase(), 1]]);
   const twin = (l, i) => labels.indexOf(l) !== labels.lastIndexOf(l) && !ps[i].name;
-  return labels.map((l, i) => twin(l, i) ? `${l} (${labelHash(labelKey(ps[i])).toString(36).slice(0, 3)})` : l);
+  const numbered = l => {
+    const n = (seen.get(l.toLowerCase()) || 0) + 1;
+    seen.set(l.toLowerCase(), n);
+    return n > 1 ? `${l} ${n}` : l;
+  };
+  return labels.map((l, i) => twin(l, i) ? `${l} (${labelHash(labelKey(ps[i])).toString(36).slice(0, 3)})` : numbered(l));
 }
 
 // The label others see for this view when it has no name.
@@ -273,11 +280,12 @@ const sendButton = (d, label = 'Send', fn = 'send', cls = '') => `<button class=
 // the primary «Copy link» (sendRow; «Share link» where the share sheet opens). The sheet is part of the
 // page: its controls exist before it opens. Round 39: one Send UI: the header's Send (questionView)
 // and the result page's open the same sheet, titled as the result page's primary (sendTitle).
-// Without answers here, the sheet offers «Send now» and «Answer first» (sendNowRow).
+// Without answers here, the sheet offers «Send now» and «Answer first» (sendNowRow). Opening the sheet
+// sends nothing (round 40: it made a group on the server); the focus goes to its primary.
 function sendSheet(r, d, label = 'Send', cls = '') {
   const id = 'send-' + d.id, row = debateCode(r, d) ? sendRow(r, d, canShare() ? 'Share link' : 'Copy link') : sendNowRow(d);
-  return `<button type="button" class="send-open${cls ? ' ' + cls : ''}" aria-haspopup="dialog" onclick="document.getElementById('${id}').showModal(); app.prepareGroup('${d.id}')">${label}</button>
-    <dialog class="sheet send-sheet" id="${id}" aria-labelledby="${id}-h"><div class="party-head"><h2 class="name" id="${id}-h">${sendTitle(r, d)}</h2>
+  return `<button type="button" class="send-open${cls ? ' ' + cls : ''}" aria-haspopup="dialog" onclick="app.openSend('${id}')">${esc(label)}</button>
+    <dialog class="sheet send-sheet" id="${id}" aria-labelledby="${id}-h"><div class="party-head"><h2 class="name" id="${id}-h">${esc(sendTitle(r, d))}</h2>
     ${closeX("this.closest('dialog').close()")}</div>${row}</dialog>`;
 }
 
@@ -292,10 +300,10 @@ const sendNowRow = d => `<div class="share-row send-now"><div class="muted send-
 // The result page's Send: to a friend, or back to the group of a thread (threadPayoff; a live group
 // has its own action). Without answers in d, always to a friend.
 const SEND_FRIEND = 'Send to a friend';
-const sendTitle = (r, d) => debateCode(r, d) && !currentGroup(d.id) && threadOthers(d.id).length ? SEND_BACK : SEND_FRIEND;
+const sendTitle = (r, d) => debateCode(r, d) && !currentGroup(d.id) && threadOthers(d.id).length ? sendBack(d)[0] : SEND_FRIEND;
 
 // Whether Send opens the system's share sheet: a touch screen (pointer: coarse) whose browser has one.
-const canShare = () => !!navigator.share && matchMedia('(pointer: coarse)').matches;
+const canShare = () => !!navigator.share && touchScreen();
 
 // ---- The landing header and the payoff ----
 
@@ -349,9 +357,11 @@ const mixedLines = (ws, xs) => ws.map(w => `<div class="muted reading-mixed">${e
 // this. Answer to compare." The line opens their answers in place (closed at first: seeing them first
 // would bias the answers), with a line per word they read differently (round 37).
 // A live group (groups.js) gives its people instead: "«Ana» and 2 others answered this. …".
+// Round 42: a group with no one in it yet (sent before answering: Send now) says what the link is for.
+const GROUP_EMPTY = 'Answer to compare with the group.';
 function threadHeader(r, d) {
   const g = currentGroup(d.id), others = g ? groupOthers(g) : threadOthers(d.id);
-  if (!others.length) return '';
+  if (!others.length) return g && !inGroup(g) ? `<div class="thread-head muted group-empty">${GROUP_EMPTY}</div>` : '';
   const ws = mixedWords(d, others), who = g ? groupPeopleText(others) : peopleText(others);
   const dots = others.slice(0, 4).map(() => '<span class="who-dot" aria-hidden="true"></span>').join('');
   return `<div class="thread-head">${revealButton('their-answers', `${dots}${esc(who)} answered this. Answer to compare.`)}${newLine(others)}
@@ -389,9 +399,10 @@ function agreeMost(d, views) {
   return best ? `${viewWho(best.a)} and ${inSentence(viewWho(best.b))} agree most (${best.same} of ${countText(best.n, 'decided claim', 'decided claims')}).` : '';
 }
 
-// A view of a thread in a sentence: this browser's own row is always "This view" (round 36: after
-// naming it read as another person), others by their name in quotes.
-const viewWho = x => x.mine ? 'This view' : quoted(x.name);
+// A view of a thread in a sentence: this browser's own row is always «You» (round 36: after naming it
+// read as another person; round 43: «You», not «This view»), others by their name in quotes.
+const ME = 'You';
+const viewWho = x => x.mine ? ME : quoted(x.name);
 
 // The name field of this view (answers r) and a Send button (label): the name goes with the answers. Under
 // it, the label others see without a name (round 32), and a note when the view holds a
@@ -406,22 +417,49 @@ const nameField = () => `<label for="shareName">Name (optional)</label>
   <div class="muted own-label" id="ownLabel">${esc(ownLabelText())}</div>`;
 
 // Next to Send when this view's answers in the debate contain a contradiction (round 36).
-const SEND_CONTRA = '<div class="muted send-contra">This view contains a contradiction; the link carries it.</div>';
+const SEND_CONTRA = `<div class="muted send-contra">This view's answers contain a contradiction; the link carries it.</div>`;
 
 // Under the name field: the label others see without a name; with one, the name (round 34).
 const ownLabelText = () => myViewName ? `Others see this view as ${quoted(myViewName)}.` : `Without a name, others see this view as ${quoted(myLabel())}.`;
 
 // The comparison grid (thread payoff, difference view): a row per claim (its short handle) that some
-// view answered, a column per view {name, route, mine}; cells are marks (● accepts, ○ rejects, ◌ undecided,
-// · no answer; their names say the words). This view's column in the accent, the others in the friend
-// colour. The main split (main) is bold with a red rule. Under the table: where each view lands (landsList).
-function splitGrid(d, views, main = null, mixed = new Set()) {
-  const claims = d.claims.filter(c => views.some(x => x.route.decided(c)));
+// view answered, a column per view {name, route, mine}; cells are marks (filled accepts, ring rejects, dotted
+// ring undecided, dash no answer; their names say the words). Names are neutral; each view's marks have its
+// own tone (toned). The main split (main) is bold with a red rule. Under the table: where each view lands
+// (landsList). Each claim row opens in place (gridRow).
+let gridSeq = 0;
+function splitGrid(d, all, main = null, mixed = new Set()) {
+  const views = toned(all), claims = gridClaims(d, views), g = { views, main, mixed, id: 'grid' + ++gridSeq };
   const head = views.map(x => `<th scope="col" class="${x.mine ? 'me' : 'friend'}">${esc(x.name)}${x.isNew ? NEW_BADGE : ''}</th>`).join('');
-  const rowOf = c => `<tr${c === main ? ' class="main"' : ''}><th scope="row">${esc(capital(claimHandle(c)))}${mixed.has(c) ? MIXED_BADGE : ''}</th>${views.map(x => markCell(x, c)).join('')}</tr>`;
   return `<div class="thread-wrap"><table class="dense thread-table split-grid"><caption class="sr-only">How each view answered the claims</caption>
     <thead><tr><th scope="col" class="claim-col"><span class="sr-only">Claim</span></th>${head}</tr></thead>
-    <tbody>${claims.map(rowOf).join('')}</tbody></table></div>${landsList(d, views)}`;
+    <tbody>${claims.map(c => gridRow(g, c)).join('')}</tbody></table></div>${landsList(d, views)}`;
+}
+
+// A row of grid g ({views, main, mixed, id}) for claim c: its short handle is a button (44px high; a
+// click anywhere on the row does the same) that opens a row under it in place (round 40): the full
+// claim, each view's answer in words, a line when it is the main split and «Why accept or reject?».
+function gridRow(g, c) {
+  const id = `${g.id}-${c}`, open = `<button type="button" class="row-open" aria-expanded="false" aria-controls="${id}" onclick="gridToggle(this)">${esc(capital(claimHandle(c)))}</button>`;
+  return `<tr class="grid-row${c === g.main ? ' main' : ''}${rowSame(g.views, c) ? ' same' : ''}" onclick="if (!event.target.closest('button')) this.querySelector('.row-open').click()">
+    <th scope="row">${open}${g.mixed.has(c) ? MIXED_BADGE : ''}</th>${g.views.map(x => markCell(x, c)).join('')}</tr>
+    <tr class="row-detail" id="${id}" hidden><td colspan="${g.views.length + 1}">${gridDetail(g, c)}</td></tr>`;
+}
+
+// The open row of claim c: the full claim, each view's answer in words (stateText), the main split's
+// line and the reasons (panel.js whyBox) behind a quiet «Why accept or reject?».
+function gridDetail(g, c) {
+  const word = x => x.route.decided(c) ? stateText(x.route, c) : 'no answer', why = whyBox(c), wid = `${g.id}-why-${c}`;
+  const answers = g.views.map(x => `<li><b class="${x.mine ? 'me' : 'friend'}">${esc(x.name)}</b>: ${esc(word(x))}</li>`).join('');
+  const split = c === g.main ? '<div class="muted small grid-main">The main split: the views divide most on this claim.</div>' : '';
+  const reasons = why ? `<div class="quiet-row">${revealButton(wid, 'Why accept or reject?')}</div><div class="nuance why" id="${wid}" hidden>${why}</div>` : '';
+  return `<div class="grid-claim">${esc(capital(claimText(c)))}</div><ul class="grid-answers">${answers}</ul>${split}${reasons}`;
+}
+
+// A grid row's button: its row opens or closes; another open row of the grid closes (one at a time).
+function gridToggle(button) {
+  button.closest('tbody').querySelectorAll('button.row-open[aria-expanded="true"]').forEach(b => b === button || toggleNuance(b));
+  toggleNuance(button);
 }
 
 // Where each view lands, a short list under the grid: one line per view (round 39: as the grid's last row,
@@ -441,12 +479,39 @@ function shortLanding(r, d) {
   return named ? quoted(positionHead(nearestPositions(r, d)[0].p)) : 'No named position';
 }
 
-// One cell of the grid: the mark of view x on claim c, its words for screen readers and the hover note.
-const MARKS = { accepts: '●', rejects: '○', undecided: '◌', 'no answer': '·' };
-function markCell(x, c) {
-  const word = stanceWord(x.route, c), cls = `${x.mine ? 'me' : 'friend'}${word === 'accepts' ? ' acc' : word === 'rejects' ? ' rej' : ''}`;
-  return `<td class="answer mark ${cls}" data-who="${esc(x.name)}" title="${esc(`${x.name}: ${word}`)}"><span aria-hidden="true">${MARKS[word]}</span><span class="sr-only">${word}</span></td>`;
+// The tone of each view's marks (round 43: every other person was the same purple): this view the accent, the
+// first two others a colour each (style.css .t1, .t2: they and the accent stay apart for colour-blind eyes too), the
+// rest the ink. The names say who is who; the tone only helps the eye follow one person down the rows.
+const TONES = ['t1', 't2'];
+function toned(views) {
+  const others = views.filter(x => !x.mine);
+  return views.map(x => ({ ...x, tone: x.mine ? 'me' : TONES[others.indexOf(x)] || 'friend' }));
 }
+
+// The answer of route r to claim c in the grid (round 42: «Lean towards» showed as a firm accept): stanceWord,
+// or «leans towards» / «leans against» for an answer between 20% and 80% (stepState 'leaning').
+function markWord(r, c) {
+  const word = stanceWord(r, c);
+  if (word !== 'accepts' && word !== 'rejects' || stepState(r, c) !== 'leaning') return word;
+  return word === 'accepts' ? 'leans towards' : 'leans against';
+}
+
+// One cell of the grid: the mark of view x on claim c, its words for screen readers and the hover note. Fill is
+// the side (a dot towards, a ring against), size the strength (a lean: small), a dotted ring undecided, a dash no
+// answer. Round 43: the marks are drawn by CSS (span.mk) in one box size, so they sit on one line and the people
+// line up down the rows (the glyphs came from fallback fonts: ◌ sat low, · was hard to see).
+const MARK_CLASS = { accepts: ' acc', 'leans towards': ' acc lean', undecided: ' und', 'leans against': ' rej lean', rejects: ' rej', 'no answer': ' none' };
+function markCell(x, c) {
+  const word = markWord(x.route, c), cls = `${x.tone || (x.mine ? 'me' : 'friend')}${MARK_CLASS[word]}`;
+  return `<td class="answer mark ${cls}" data-who="${esc(x.name)}" title="${esc(`${x.name}: ${word}`)}"><span class="mk" aria-hidden="true"></span><span class="sr-only">${word}</span></td>`;
+}
+
+// The claims of d in a grid of views: those some view answered.
+const gridClaims = (d, views) => d.claims.filter(c => views.some(x => x.route.decided(c)));
+
+// Whether the views that answered claim c all give the same answer in the grid (markWord): its row is quiet
+// (round 42: rows of agreement looked like rows of difference).
+const rowSame = (views, c) => new Set(views.filter(x => x.route.decided(c)).map(x => markWord(x.route, c))).size <= 1;
 
 // The claim the views split on most: two views, their main split (mainSplit); more, the claim of d
 // whose accepts and rejects are the most even. null when no claim divides them.
@@ -458,67 +523,80 @@ function groupSplit(d, views) {
   return split.reduce((a, c) => even(c) > even(a) ? c : a);
 }
 
-// The one headline of a comparison: "«Ana» and this view differ on 3 of 5." (two views; the claims
-// both decided); with more, "The views split most on «A»."; or "The views agree on every claim here."
+// The one headline of a comparison: "«Ana» and you differ on 3 of 5." (two views; the claims
+// both decided); with more, "The views split on 3 of 6." (round 42: it named the main split by a handle cut
+// off with «…»; the grid marks it); or "The views agree on every claim here."
 function gridHeadline(d, views, main) {
   if (main === null) return 'The views agree on every claim here.';
-  if (views.length > 2) return `The views split most on ${quoted(claimHandle(main))}.`;
+  if (views.length > 2) return `The views split on ${splitClaims(d, views).length} of ${gridClaims(d, views).length}.`;
   const [a, b] = views, n = bothDecided(d, a.route, b.route).length, split = disagreements(a.route, b.route).filter(c => d.claims.includes(c)).length;
-  return `${capital(inSentence(viewWho(b)))} and this view differ on ${split} of ${n}.`;
+  return `${capital(inSentence(viewWho(b)))} and you differ on ${split} of ${n}.`;
 }
 
 // The primary Send of a thread's result page, and the muted line under it (the group does not see
 // answers until they are sent back).
 const SEND_BACK = 'Send these answers back to the group', SEND_BACK_NOTE = 'The group sees these answers only once they are sent back.';
 
-// The result page's lead when others in a thread answered d: the one-line headline, right under it
-// SEND_BACK (the primary) with its note (round 39: the action before the grid), then the grid and
-// Explore nearby debates. Word readings and the pair that agrees most: small, under the grid. '' without
-// a thread. A live group (groups.js): everyone in it, and its own action (groupAction: «Add my answers
-// to the group»); also a group this browser sent before answering (Send now), with no one in it yet.
-function threadPayoff(r, d) {
-  const g = currentGroup(d.id), others = g ? groupOthers(g) : threadOthers(d.id);
-  if (!others.length) return g?.shared && !inGroup(g) ? `<div class="thread-payoff"><div class="lead-action">${groupAction(d, g)}</div></div>` : '';
-  if (!g) markThreadSeen(d.id);
-  const views = [{ name: 'This view', route: r, mine: true, rd: readingCode(d) }, ...others], main = groupSplit(d, views), most = agreeMost(d, views);
-  const grid = splitGrid(d, views, main, mixedClaims(d, mixedWords(d, views)));
-  return `<div class="thread-payoff"><h2 class="headline grid-head">${prose(gridHeadline(d, views, main))}</h2>
-    <div class="lead-action">${g ? groupAction(d, g) : `${sendSheet(r, d, SEND_BACK, 'primary')}<div class="muted send-back">${SEND_BACK_NOTE}</div>`}</div>
-    ${newLine(others)}${phoneFold(grid, d, views)}${threadReadings(d, others)}${most ? `<div class="agree-most muted small">${esc(most)}</div>` : ''}
-    <div class="btns"><button onclick="app.exploreNearby('${d.id}')">Explore nearby debates</button></div></div>`;
+// The send-back label and note of debate d (round 42: one other person by name; a party invite's sender read
+// as «the group»).
+function sendBack(d) {
+  const o = threadOthers(d.id), who = o.length === 1 && quoted(o[0].name);
+  return who ? [`Send these answers back to ${who}`, `${who} sees these answers only once they are sent back.`] : [SEND_BACK, SEND_BACK_NOTE];
 }
 
-// On a phone, a grid of more than GRID_FOLD claims waits in a fold (round 39: it pushed everything
-// else far down); the fold fits the table when it opens.
+// The result page's lead when others in a thread answered d: the one-line headline, right under it
+// SEND_BACK (the primary) with its note (round 39: the action before the grid), then the grid and the
+// related debates (panel.js relatedBlock). Word readings and the pair that agrees most: small, under the
+// grid. '' without a thread. A live group (groups.js): everyone in it, and its own action (groupAction:
+// «Add my answers to the group»). Round 40: also a group with no one else in it while this view is not
+// in it (a group link opened before anyone added answers; a group sent before answering: Send now).
+function threadPayoff(r, d) {
+  const g = currentGroup(d.id), others = g ? groupOthers(g) : threadOthers(d.id);
+  if (!others.length) return g && !inGroup(g) ? `<div class="thread-payoff"><div class="lead-action">${groupAction(d, g)}</div></div>` : '';
+  if (!g) markThreadSeen(d.id);
+  const views = [{ name: ME, route: r, mine: true, rd: readingCode(d) }, ...others], main = groupSplit(d, views), most = agreeMost(d, views);
+  const grid = splitGrid(d, views, main, mixedClaims(d, mixedWords(d, views)));
+  return `<div class="thread-payoff"><h2 class="headline grid-head">${prose(gridHeadline(d, views, main))}</h2>
+    <div class="lead-action">${g ? groupAction(d, g) : `${sendSheet(r, d, sendBack(d)[0], 'primary')}<div class="muted send-back">${esc(sendBack(d)[1])}</div>`}</div>
+    ${newLine(others)}${phoneFold(grid, d, views)}${threadReadings(d, others)}${most ? `<div class="agree-most muted small">${esc(most)}</div>` : ''}
+    ${relatedBlock(ATLAS, d, r)}</div>`;
+}
+
+// Phones: 700px wide or less.
+const PHONE = matchMedia('(max-width: 700px)');
+
+// On a phone, a grid of more than GRID_FOLD claims shows only the rows where the views differ (rowSame), with
+// «Show all N claims» under the table (round 39 folded the whole grid away; round 42: the differences are the
+// point, so they show at once).
 const GRID_FOLD = 6;
 function phoneFold(grid, d, views) {
-  const n = d.claims.filter(c => views.some(x => x.route.decided(c))).length;
-  if (!PHONE.matches || n <= GRID_FOLD) return grid;
-  return `<details class="fold grid-fold" ontoggle="fitThreadTables(this)"><summary class="muted">The comparison (${n} claims)</summary>${grid}</details>`;
+  const claims = gridClaims(d, views);
+  if (!PHONE.matches || claims.length <= GRID_FOLD || !claims.some(c => rowSame(views, c))) return grid;
+  const all = `<button type="button" class="quiet grid-all" onclick="gridAll(this)">Show all ${claims.length} claims</button>`;
+  return `<div class="grid-only">${grid.replace('</table></div>', '</table></div>' + all)}</div>`;
+}
+
+// «Show all N claims»: the rows of agreement show too; the button goes and the focus moves to the first of them.
+function gridAll(button) {
+  const box = button.closest('.grid-only');
+  box.classList.remove('grid-only');
+  button.remove();
+  fitThreadTables(box);
+  box.querySelector('tr.grid-row.same button.row-open')?.focus();
 }
 
 // Thread tables that do not fit their box switch to the card layout of phones (round 34: 7 people
 // on a 1280px laptop were cut off with no cue); one that still does not fit gets an edge fade.
-// Tables in a closed fold have no size: the fold fits them when it opens.
+// Tables in a closed fold have no size: the fold fits them when it opens. Round 43: a screen of 480px or
+// less (where style.css stacks every dense table) always takes the cards, so the grid's card rules hold there.
+const NARROW = matchMedia('(max-width: 480px)');
 function fitThreadTables(root = panel) {
   for (const wrap of root.querySelectorAll('.thread-wrap')) {
     const over = () => wrap.scrollWidth > wrap.clientWidth + 1;
     wrap.classList.remove('cards', 'scrolls');
-    if (over()) wrap.classList.add('cards');
+    if (NARROW.matches || over()) wrap.classList.add('cards');
     if (over()) wrap.classList.add('scrolls');
   }
-}
-
-// The steps between two debates on the hex map.
-const hexSteps = (a, b) => (Math.abs(a.hq - b.hq) + Math.abs(a.hr - b.hr) + Math.abs(a.hq + a.hr - b.hq - b.hr)) / 2;
-
-// The debates Explore nearby shows for d: Next and the related debates; with fewer than 3 related,
-// debates of d's field within 2 hexes fill up to 3 (round 32): unanswered (by route r) first, then the nearest.
-function nearbyDebates(r, d) {
-  const next = nextDebate(ATLAS, r, d), related = relatedDebates(ATLAS, d).map(x => x.d), done = new Set(homeAnswered(r));
-  const fill = ATLAS.debates.filter(x => x !== d && x !== next && x.field === d.field && !related.includes(x) && hexSteps(d, x) <= 2)
-    .sort((a, b) => done.has(a) - done.has(b) || hexSteps(d, a) - hexSteps(d, b) || a.id.localeCompare(b.id));
-  return [...new Set([next, ...related, ...fill.slice(0, Math.max(0, 3 - related.length))].filter(Boolean))];
 }
 
 Object.assign(app, {
@@ -539,10 +617,23 @@ Object.assign(app, {
   },
 
   // The share sheet on touch screens (pointer: coarse) where the browser has one; else (or when
-  // sharing fails) a copy of the link, with the note after the button.
+  // sharing fails: a browser refuses it after a wait for the server) a copy of the link, with the note
+  // after the button. Shared: the Send sheet closes (round 40) and «Sent.» is said; a plain link sent
+  // because the group could not be reached says so once (round 42: the sheet closed without a word).
   shareLink(d, link, note, said = SENT_NOTE) {
     if (!canShare()) return app.copySend(link, note, said);
-    navigator.share({ title: d.question, url: link }).catch(e => e.name === 'AbortError' || app.copySend(link, note, said));
+    return navigator.share({ title: d.question, url: link }).then(() => {
+      note.closest('dialog')?.close();
+      if (said === PLAIN_NOTE) toast(PLAIN_SENT);
+      else announce('Sent.');
+    }, e => e.name === 'AbortError' || app.copySend(link, note, said));
+  },
+
+  // Opens the Send sheet with this id, the focus on its primary (round 40: it was on ✕).
+  openSend(id) {
+    const sheet = document.getElementById(id);
+    sheet.showModal();
+    sheet.querySelector('button.primary')?.focus();
   },
 
   // «Answer first» in the Send sheet: the sheet closes and the focus goes to the claim on the page (on
@@ -576,20 +667,5 @@ Object.assign(app, {
     if (!t.cut) return;
     panel.insertAdjacentHTML('afterbegin', `<div class="alert soft link-incomplete">${esc(CUT_NOTE)}</div>`);
     announce(CUT_NOTE);
-  },
-
-  // The map shows (also on phones), flies to the nearby debates (nearbyDebates) and makes them glow
-  // (map.glow); the focus goes to the Next button.
-  exploreNearby(id) {
-    const d = debateOf(id), next = nextDebate(ATLAS, route, d), near = nearbyDebates(route, d);
-    mapChoice = true;  // as if the Map button was pressed: phones hide the map on a debate's pages
-    showMap();
-    map.focusOn(near.flatMap(homeClaims), near.map(x => x.id));
-    map.glow(near.map(x => x.id));
-    const target = panel.querySelector('.next-debate button') || panel.querySelector('.chips.related button'), box = target?.closest('.nuance[hidden]');
-    if (box) toggleNuance(panel.querySelector(`[aria-controls="${box.id}"]`));  // under «This view's result»: open it
-    target?.focus();
-    target?.scrollIntoView({ block: 'center' });
-    announce(`The map shows ${countText(near.length, 'nearby debate', 'nearby debates')}.${next ? ` Next: ${next.title}.` : ''}`);
   },
 });

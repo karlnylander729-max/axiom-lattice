@@ -6,7 +6,7 @@ const nameA = () => myViewName || 'This view';
 const otherName = () => ui.otherLabel || 'The shared view';
 
 // A side's name inside a sentence: the default names start in lower case.
-const inSentence = n => /^(This view|The shared view|The position «|The unnamed variant )/.test(n) ? n[0].toLowerCase() + n.slice(1) : n;
+const inSentence = n => /^(You$|This view|The shared view|The position «|The unnamed variant )/.test(n) ? n[0].toLowerCase() + n.slice(1) : n;
 
 // One side's stance on a claim in the fold and the brief, exact: "This view: rejected as a principle".
 const stance = (side, r, c) => `${side}: ${r.decided(c) ? exactWord(r, c) : 'no answer'}`;
@@ -146,7 +146,8 @@ function leadLine(res, deepIdx) {
 function topCrux(res) {
   const g = res.groups.find(x => deep(res, x));
   if (!g) return null;
-  const roles = cruxRoles(res, g), roots = g.filter(c => roles[c].role === 'root' || roles[c].role === 'together');
+  const roles = cruxRoles(res, g), root = c => roles[c].role === 'root' || roles[c].role === 'together' && !roles[c].with.some(x => roles[x].role === 'follows');
+  const roots = g.some(root) ? g.filter(root) : g.filter(c => ['root', 'together'].includes(roles[c].role));
   return { g, roles, roots, together: roots.some(c => roles[c].role === 'together') };
 }
 
@@ -154,16 +155,18 @@ function topCrux(res) {
 const sharedCount = res => Object.keys(res.a.p).filter(c => res.b.decided(c)).length;
 
 // Where the top crux starts, and how its other claims relate: "The disagreement starts at «X».
-// The rest follows from it."
-function startText(top, others) {
+// The rest follows from it." Round 44: only claims that share a clash with a root (sharesClash) follow
+// from it or are tied to it; the others are counted with the other groups as standing apart.
+function startText(res, top, groups) {
   const handles = listText(top.roots.map(c => quoted(claimShort(c))), top.roots.length), many = top.roots.length > 1;
   const start = `starts at ${handles}${top.together ? ', which stand or fall together' : ''}.`;
-  const rest = top.g.filter(c => !top.roots.includes(c)), it = many ? 'them' : 'it';
+  const others = top.g.filter(c => !top.roots.includes(c)), it = many ? 'them' : 'it';
+  const rest = others.filter(c => top.roots.some(x => sharesClash(res, c, x))), apartOf = others.length - rest.length + groups;
   const follows = rest.some(c => top.roles[c].role === 'follows'), linked = rest.some(c => top.roles[c].role === 'linked');
   const tail = !rest.length ? '' : follows && linked ? ` The rest follows from ${it} or is tied to ${it}.`
     : follows ? ` The rest follows from ${it}.` : ` The rest is tied to ${it}.`;
-  const apart = others ? ` ${countText(others, 'other disagreement stands', 'other disagreements stand')} apart from it.` : '';
-  return `The ${others ? 'main ' : ''}disagreement ${start}${tail}${apart}`;
+  const apart = apartOf ? ` ${countText(apartOf, 'other disagreement stands', 'other disagreements stand')} apart from it.` : '';
+  return `The ${apartOf ? 'main ' : ''}disagreement ${start}${tail}${apart}`;
 }
 
 // The headline of the comparison, in plain words: how many shared claims the views disagree on,
@@ -174,7 +177,7 @@ function headline(res) {
   if (!n) return `${who} agree on ${m === 1 ? 'the 1 shared claim' : `all ${m} shared claims`}.`;
   const lead = `${who} disagree on ${n} of ${countText(m, 'shared claim', 'shared claims')}.`, top = topCrux(res);
   if (!top) return `${lead} ${n === 1 ? 'No other answer forces it.' : 'Each stands alone: no answer forces another.'}`;
-  return `${lead} ${startText(top, res.groups.length - 1)}`;
+  return `${lead} ${startText(res, top, res.groups.length - 1)}`;
 }
 
 // The smallest clash behind the top crux, in one sentence (inside the fold): the smallest atlas
@@ -270,14 +273,6 @@ function questionClaims(res) {
 const questionLine = (res, c) => `<div class="def">${esc(`${nameA()}: ${quoted(claimText(c))} — ${answerWord(res.a, c)}. ${otherName()}: ${answerWord(res.b, c)}.`)}</div>`;
 const questionLines = res => questionClaims(res).map(c => questionLine(res, c)).join('');
 
-// What the map shows in a comparison (map.js lampState: split and friend).
-function compareLegend() {
-  const tile = cls => `<span class="sw-tile ft0 ${cls}" aria-hidden="true"></span>`;
-  const item = (d, text) => `<span class="key">${d} ${esc(text)}</span>`;
-  return `<div class="legend compare-legend muted">Map: ${item(tile('split'), 'a debate where the two views split')}
-    ${item(tile('friend'), `a debate ${inSentence(otherName())} answered`)}</div>`;
-}
-
 // How the comparison was worked out, in a closed fold: the name of the method, the counts, the roles
 // of the claims (roots, follows, linked), the smallest clash, the cruxes and the direct disagreements.
 function workedOutFold(calc, deepIdx) {
@@ -295,9 +290,9 @@ function workedOutFold(calc, deepIdx) {
 // then the mechanics in a closed fold; then the concepts, the shared ground, the positions and the summaries.
 function compareView(a, b, calc = calculemus(a, b)) {
   const res = calc.res, deepIdx = res.groups.map((g, i) => i).filter(i => deep(res, res.groups[i]));
-  return `${back(SITE_TITLE, 'app.home()')}
+  return `${back(HOME_NAME, 'app.home()')}
     <h1 class="name">Where the two views differ</h1>
-    <div class="q headline">${esc(headline(res))}</div>${compareLegend()}
+    <div class="q headline">${esc(headline(res))}</div>
     ${contradictionLine(a, nameA())}${contradictionLine(b, otherName())}${denseTable(res)}
     ${workedOutFold(calc, deepIdx)}
     ${conceptDiffSection(calc)}
@@ -379,7 +374,7 @@ function incomingView(other, mine) {
   const compare = overlap ? '<button class="acc big" onclick="app.compare()">Compare now</button>'
     : `<button class="acc big" disabled aria-describedby="noOverlap">Compare now</button>`;
   const why = overlap ? '' : `<div id="noOverlap" class="muted">Compare opens once ${esc(inSentence(nameA()))} answers a claim that ${esc(who)} answered.</div>`;
-  return `${back(SITE_TITLE, 'app.home()')}<h1 class="k">Shared view</h1>
+  return `${back(HOME_NAME, 'app.home()')}<h1 class="k">Shared view</h1>
     <div class="q">A view was shared. Answer the same debates, then compare.</div>
     <div class="muted">Two views: ${esc(inSentence(nameA()))} (the answers in this browser) and ${esc(who)} (the answers from the link).
       ${esc(sharedContents(other, them))}</div>
@@ -391,7 +386,7 @@ function incomingView(other, mine) {
 }
 
 function shareView(link) {
-  return `${back(SITE_TITLE, 'app.home()')}<h1 class="k">Share this view</h1>
+  return `${back(HOME_NAME, 'app.home()')}<h1 class="k">Share this view</h1>
     <div class="muted">Send this link. Whoever opens it can answer the same debates, then compare. The link carries the answers,
       the own statements, My concepts and the view's name.</div>
     <textarea id="shareLink" class="link" readonly aria-label="Share link" onclick="this.select()">${esc(link)}</textarea>
@@ -565,8 +560,6 @@ Object.assign(app, {
     Object.assign(ui, { debate: null, question: null, selected: null });
     if (ui.otherShared) rememberCompared(ui.otherName, ui.otherHash);
     storeComparison();
-    ui.crux = new Set(disagreements(route, ui.other));
-    map.focusOn([...ui.crux]);
     ui.calc = calculemus(myView(), otherView());
     app.show(compareView(myView(), otherView(), ui.calc), () => app.compare(), '#/compare');
   },
@@ -595,7 +588,7 @@ Object.assign(app, {
   },
 
   endCompare() {
-    Object.assign(ui, { other: null, otherConcepts: null, otherOwn: null, crux: null, calc: null, otherShared: false, otherPosition: null });
+    Object.assign(ui, { other: null, otherConcepts: null, otherOwn: null, calc: null, otherShared: false, otherPosition: null });
     delete localStorage.atlasComparing;
     history.replaceState(null, '', location.href.split('#')[0]);
     app.home();

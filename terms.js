@@ -13,6 +13,32 @@ function prose(text) {
   return `<span class="tb"><span class="tt">${segsHTML(segs)}</span><span class="tx"></span></span>`;
 }
 
+// ---- The question page's claim (round 41) ----
+
+// The plain sentence of claim c as segments: its glossary terms, and each disputed base word that its
+// precise wording links (the claim's segs: a word the debates turn on), the first time only.
+function askSegs(c) {
+  const disputed = ATLAS.claims[c].segs.filter(s => typeof s !== 'string' && s[1] === 'word' && ATLAS.words[s[2]]?.loaded);
+  const linked = new Set();
+  let segs = termSegments(ATLAS.plain[c]);
+  for (const [shown, , key] of disputed) {
+    const next = linked.has(key) ? segs : linkFirst(segs, shown, key);
+    if (next !== segs) linked.add(key);
+    segs = next;
+  }
+  return segs;
+}
+
+// Segments with the first whole-word use of shown (any case) in a plain string made a base-word link
+// to key; the same array when no plain string has it.
+function linkFirst(segs, shown, key) {
+  const re = new RegExp(`(?<![\\p{L}'-])${shown.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}'-])`, 'iu');
+  const i = segs.findIndex(s => typeof s === 'string' && re.test(s));
+  if (i < 0) return segs;
+  const s = segs[i], m = s.match(re), cut = [s.slice(0, m.index), [m[0], 'word', key], s.slice(m.index + m[0].length)].filter(x => x !== '');
+  return [...segs.slice(0, i), ...cut, ...segs.slice(i + 1)];
+}
+
 // A paragraph of prose in a div of class cls.
 const proseBlock = (text, cls) => `<div class="${cls}">${prose(text)}</div>`;
 
@@ -183,15 +209,7 @@ function positionPicks(q, n = 5) {
   const seen = new Set(), per = {}, named = x => x.p.named ? 0 : 1;
   const fresh = x => !seen.has(x.p.name) && (per[x.d.id] = (per[x.d.id] || 0) + 1) <= 2 && seen.add(x.p.name);
   return hits.sort((a, b) => named(a) - named(b)).filter(fresh).slice(0, n)
-    .map(({ d, p }) => `<button type="button" class="pick" onclick="app.openOverview('${d.id}')">${esc(p.name)}<span class="muted"> · position in ${esc(d.title)}</span></button>`);
-}
-
-// A base notion [arity, template, …] as a search hit, without raw variables (round 37: "x is
-// personal"): "being personal", "having a body"; else its words with «…» for the slots ("… accepts …").
-function notionHitText([n, template]) {
-  const one = n === 1 && template.match(/^\{0\} (is|has) (.+)$/);
-  if (one) return `${one[1] === 'is' ? 'being' : 'having'} ${one[2]}`;
-  return fillTemplate(template, Array(n).fill('…'));
+    .map(({ d, p }) => `<button type="button" class="pick" onclick="app.openOverview('${d.id}')">${esc(capital(p.name))}<span class="muted"> · position in ${esc(d.title)}</span></button>`);
 }
 
 Object.assign(app, {

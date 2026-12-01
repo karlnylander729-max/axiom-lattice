@@ -197,8 +197,8 @@ function hubView(atlas, route, key) {
     ${section('Debates', ownNameFirst(key, q, hubDebates(atlas, ids)).map(item).join(''))}`;
 }
 
-// The big questions (Menu → Big questions): one row each, with its progress (panel.js questionCards).
-const hubsView = (atlas, route) => `${back(SITE_TITLE, 'app.home()')}<h1 class="name">Big questions</h1>
+// The big questions (#/hubs, by address only): one row each, with its progress (panel.js questionCards).
+const hubsView = (atlas, route) => `${back(HOME_NAME, 'app.home()')}<h1 class="name">Big questions</h1>
   <ul class="qlist" aria-label="Big questions">${questionCards(atlas, route)}</ul>`;
 
 // The debates of hub key (question q) with the debate named by the hub first (round 37: «Free will»
@@ -211,13 +211,11 @@ function ownNameFirst(key, q, ds) {
 Object.assign(app, {
   openHubs() {
     Object.assign(ui, { debate: null, question: null, clash: null, selected: null });
-    map.focusOn([]);
     app.show(hubsView(ATLAS, route), () => app.openHubs(), '#/hubs');
   },
 
   openHub(key) {
     Object.assign(ui, { debate: null, question: null, clash: null, selected: null });
-    map.focusOn([]);
     app.show(hubView(ATLAS, route, key), () => app.openHub(key), '#/hub/' + key);
   },
 
@@ -225,7 +223,6 @@ Object.assign(app, {
     const d = byId[id];
     app.enter('#/overview/' + id);
     Object.assign(ui, { debate: d, question: null, clash: null, selected: null });
-    map.focusOn(homeClaims(d), [id]);
     app.show(overviewView(ATLAS, route, d), () => app.openOverview(id), '#/overview/' + id);
   },
 
@@ -234,7 +231,6 @@ Object.assign(app, {
     const d = byId[id], path = '#/essay/' + id;
     if (path !== app.path && FROM_PAGES.includes(pageKind(app.path))) app.from[path] = { path: app.path };
     Object.assign(ui, { debate: d, question: null, clash: null, selected: null });
-    map.focusOn(homeClaims(d), [id]);
     app.show(essayBriefView(d, route), () => app.openEssayBrief(id), path);
   },
 

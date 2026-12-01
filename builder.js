@@ -203,29 +203,6 @@ function debateFitRows(list) {
     ${fails.slice(0, 3).map(fail).join('')}${moreFold(fails.slice(3), fail)}</div>`).join('');
 }
 
-// ---- The map beside the builder and My concepts ----
-
-// The atlas claims that tokens touch: claims with their atoms, or with atoms whose definitions
-// use their base notions. Definitions from My concepts count by their own tokens.
-function relatedClaims(tokens, seen = new Set()) {
-  const atoms = new Set(tokens.filter(t => t.atom !== undefined).map(t => t.atom));
-  tokens.filter(t => t.pred !== undefined).forEach(t => (notionUses()[t.pred]?.atoms ?? []).forEach(a => atoms.add(a)));
-  const defs = tokens.filter(t => t.def !== undefined && !seen.has(t.def) && seen.add(t.def)).map(t => concepts.def(t.def)).filter(Boolean);
-  const inDefs = relatedDefs(defs, seen);
-  return Object.keys(ATLAS.claims).filter(c => inDefs.has(c) || atomsIn(parse(ATLAS.claims[c].formula)).some(a => atoms.has(a)));
-}
-
-const relatedDefs = (defs, seen) => new Set(defs.flatMap(d => relatedClaims(d.tokens, seen)));
-
-// Centres the map on the claims that tokens touch, when they change and there are any.
-let relatedKey = '';
-function focusRelated(tokens) {
-  const claims = relatedClaims(tokens), key = claims.join();
-  if (key === relatedKey) return;
-  relatedKey = key;
-  if (claims.length) map.focusOn(claims);
-}
-
 // ---- What each debate is stated with ----
 
 // For each debate, the base notions its statements are built from, most used first. A visitor's

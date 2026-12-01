@@ -12,13 +12,15 @@
 // answer code of the debate, the readings, a version (seconds since 2026-01-01, as threadVersion)
 // and a per-browser key (localStorage.atlasGroupKey), sent only to the server.
 // This browser keeps the groups it met: localStorage.atlasGroups = {group id: {debate, owner,
-// people, at, shared}}. owner: the token of a group made here; people: as last fetched; at: when the group
-// became its debate's current group (0: put aside by a thread link); shared: its link went out from here.
+// people, at}}. owner: the token of a group made here; people: as last fetched; at: when the group
+// became its debate's current group (0: put aside by a thread link).
 
 const GROUP_API = 'https://whale-groups.awhitewhale.workers.dev';
 const GROUP_TIMEOUT = 6000;
 const GROUP_PRIVACY = 'Answers and the name are stored with this group link. Anyone with the link can see them.';
-const PLAIN_NOTE = 'Shared as a plain link. Paste it into a chat.';
+const PLAIN_NOTE = 'Copied as a plain link: the group could not be reached.';
+const PLAIN_SENT = 'Sent as a plain link: the group could not be reached.';
+const GROUP_ALONE = 'Added. The comparison shows here once others add theirs.';
 const GROUP_FAIL = 'The group could not be reached. Try again later.';
 const GROUP_MISSED = 'Copied. These answers did not reach the group. Press Send again.';
 const GROUP_GONE = 'This group no longer exists.';
@@ -84,14 +86,6 @@ function storeGroup(g, extra = {}) {
 // A time for «at» later than every stored one (two groups opened in one millisecond stay in order).
 const nextAt = () => Math.max(Date.now(), ...Object.values(loadGroups()).map(g => (g?.at || 0) + 1));
 
-// Group id's link went out from this browser (Send): its result page offers «Add my answers to the
-// group» even while no one else is in it.
-function markShared(id) {
-  const gs = loadGroups();
-  if (gs[id]) gs[id].shared = true;
-  saveGroups(gs);
-}
-
 function removeGroup(id) {
   const gs = loadGroups();
   delete gs[id];
@@ -137,12 +131,6 @@ function groupOthers(g) {
   return others.map((p, i) => ({ name: names[i], route: decodeRoute(p.code), isNew: false, rd: p.rd || '' }));
 }
 
-// The others on debate id's pages: its current group's, else its thread's.
-const debateOthers = id => currentGroup(id) ? groupOthers(currentGroup(id)) : threadOthers(id);
-
-// The debates of all stored groups (map.js friendDebates).
-const groupDebates = () => Object.values(loadGroups()).map(g => g?.debate).filter(Boolean);
-
 // "«Ana»", "«Ana» and «Ben»", "«Ana» and 2 others".
 const groupPeopleText = xs => xs.length > 2 ? `${quoted(xs[0].name)} and ${xs.length - 1} others` : peopleText(xs);
 
@@ -156,27 +144,42 @@ const parseGroup = hash => hash.match(/^#g=([a-z0-9]{10})$/)?.[1] || null;
 // group starts without this view's answers.
 const sendsToGroup = d => groupsLive() && (!!currentGroup(d.id) || !threadOthers(d.id).length);
 
-// Debate d's current group, made on the server when there is none yet. Resolves to the group, or
-// null when the server cannot be reached. One request at a time per debate.
+// Debate d's current group, made on the server when there is none yet (round 40: only on a Send
+// press, not when the sheet opens). Resolves to the group, or null when the server cannot be
+// reached. One request at a time per debate. A new group redraws the page's ⋯ items («Delete this group»).
 const groupStarts = {};
 function startGroup(d) {
   if (currentGroup(d.id)) return Promise.resolve(currentGroup(d.id));
   return groupStarts[d.id] ||= createGroup(d.id).then(res => {
     delete groupStarts[d.id];
     if (res.status === 201 && res.data?.id) storeGroup({ id: res.data.id, debate: d.id, people: [] }, { owner: res.data.owner, at: nextAt() });
+    redrawMenu(d);
     return currentGroup(d.id);
   });
 }
 
+// The ⋯ items of debate d on the page, made again (overview.js debateMenu) while the menu is closed.
+function redrawMenu(d) {
+  const old = panel.querySelector('#dm-' + d.id), t = document.createElement('template');
+  if (!old) return;
+  t.innerHTML = debateMenu(d, panel.querySelector('.claim.ask') ? ui.question : null);  // a question page names its claim
+  old.replaceWith(t.content.querySelector('.popover'));
+}
+
 // The group's part of the result page (thread.js threadPayoff): before this view is in group g,
-// the primary «Add my answers to the group», then the name field and the privacy line right under it
-// (round 39); after, quiet «Update my answers» and «Copy the group link».
+// the name field (in a box), then the primary «Add my answers to the group» and the privacy line
+// (round 40: the name before the button that sends it); after, quiet «Update my answers» and
+// «Copy the group link». Round 42: «Update my answers» opens the name field and «Update» in place, so a
+// person in the group can change the name others see.
 function groupAction(d, g) {
-  const note = '<span class="muted send-note"></span>';
-  if (inGroup(g)) return `<div class="quiet-row group-row"><button type="button" class="quiet group-update" onclick="app.addToGroup('${d.id}', this)">Update my answers</button>
-    <button type="button" class="quiet group-copy" onclick="app.copyGroupLink('${d.id}', this)">Copy the group link</button>${note}</div>`;
-  return `<button type="button" class="primary group-add" onclick="app.addToGroup('${d.id}', this)">Add my answers to the group</button>${note}
-    <div class="share-row">${nameField()}</div><div class="muted small group-privacy">${GROUP_PRIVACY}</div>`;
+  const note = '<span class="muted send-note"></span>', box = 'group-edit-' + d.id;
+  if (inGroup(g)) return `<div class="quiet-row group-row">${revealButton(box, 'Update my answers')}
+    <button type="button" class="quiet group-copy" onclick="app.copyGroupLink('${d.id}', this)">Copy the group link</button>${note}</div>
+    <div class="nuance group-edit" id="${box}" hidden><div class="share-row group-name">${nameField()}</div>
+    <button type="button" class="primary group-update" onclick="app.addToGroup('${d.id}', this)">Update</button>${note}</div>`;
+  return `<div class="share-row group-name">${nameField()}</div>
+    <button type="button" class="primary group-add" onclick="app.addToGroup('${d.id}', this)">Add my answers to the group</button>${note}
+    <div class="muted small group-privacy">${GROUP_PRIVACY}</div>`;
 }
 
 // The ⋯ items of debate d with a current group (overview.js debateMenu; item: its button maker).
@@ -186,10 +189,34 @@ function groupMenuItems(d, item) {
   return (inGroup(g) ? item(`app.leaveGroup('${g.id}')`, 'Remove my answers from this group') : '') + (g.owner ? item(`app.endGroup('${g.id}')`, 'Delete this group') : '');
 }
 
+// Round 43: while a new group is made (up to GROUP_TIMEOUT when the server cannot be reached; on a phone the
+// plain link came after 6 s of nothing) the button reads «Sending…» and is busy (not disabled: the focus stays on
+// it; sendGroup ignores a second press meanwhile). Resolves to what promise p gives, the button as before.
+function whileSending(button, p) {
+  const label = button.textContent;
+  button.textContent = 'Sending…';
+  button.setAttribute('aria-busy', 'true');
+  return p.finally(() => {
+    button.textContent = label;
+    button.removeAttribute('aria-busy');
+  });
+}
+
 // The note after a button says text (and the screen reader too).
 function sayNote(note, text) {
   note.textContent = text;
   announce(text);
+}
+
+// After Add or Update (round 40: said only to screen readers before): text in the group row's note,
+// else (alone in the group: the result keeps «Send to a friend») in a note after the result's primary.
+// said: the words for the screen reader.
+function groupDone(text, said) {
+  const row = panel.querySelector('.group-row .send-note'), lead = panel.querySelector('.payoff .lead-action, .thread-payoff .lead-action');
+  if (!row) lead?.insertAdjacentHTML('beforeend', '<span class="muted send-note group-done"></span>');
+  const note = row || panel.querySelector('.group-done');
+  if (note) note.textContent = text;
+  announce(said);
 }
 
 // Shows the page again without a new history entry (the address keeps a group link).
@@ -207,29 +234,24 @@ function refreshGroup(id) {
     if (res.status === 404) removeGroup(g.id);
     else if (res.status === 200 && JSON.stringify(res.data.people) !== JSON.stringify(g.people)) storeGroup(res.data);
     else return;
-    if (ui.debate?.id === id && pageKind(app.path) === 'debate') redraw();
+    if (ui.debate?.id === id && pageKind(app.path) === 'debate' && !ui.pending?.open) redraw();  // not over a clash page (it would undo the answer)
   });
 }
 
 Object.assign(app, {
-  // Send on debate id opens its sheet: the group is made now, so the press shares at once (phones
-  // open a share sheet only straight after a tap).
-  prepareGroup(id) {
-    const d = debateOf(id);
-    if (sendsToGroup(d)) startGroup(d);
-  },
-
   // Send through debate d's group. A known group: its link at once, then this view's answers go up.
-  // Else the group is made and the answers go up first; when that fails, the thread link (#t=). No
-  // answers in d (Send now): the group's link alone. A group whose link went out is marked shared.
+  // Else the group is made on this press (round 40: not when the sheet opens) and the answers go up
+  // first; when that fails, the thread link (#t=). No answers in d (Send now): the group's link alone.
+  // A phone that refuses the share sheet after the wait gets a copy (thread.js shareLink).
   sendGroup(d, button) {
     const note = button.nextElementSibling, me = groupEntry(route, d), g = currentGroup(d.id);
-    const share = x => { markShared(x.id); app.shareLink(d, groupLink(d.id, x.id), note); };
+    const share = x => app.shareLink(d, groupLink(d.id, x.id), note);
     if (g) {
       share(g);
       return me ? app.putMine(g.id, me).then(ok => ok || sayNote(note, GROUP_MISSED)) : Promise.resolve();
     }
-    return startGroup(d).then(x => x && (me ? app.putMine(x.id, me).then(ok => ok && x) : x))
+    if (button.getAttribute('aria-busy')) return Promise.resolve();  // a second press while sending
+    return whileSending(button, startGroup(d).then(x => x && (me ? app.putMine(x.id, me).then(ok => ok && x) : x)))
       .then(x => x ? share(x) : app.sendThread(d, button, sendPeople(route, d), PLAIN_NOTE));
   },
 
@@ -249,7 +271,8 @@ Object.assign(app, {
     return app.putMine(g.id, me).then(ok => {
       if (!ok) return sayNote(note, GROUP_FAIL);
       redraw();
-      announce(was ? 'Answers updated.' : 'Answers added to the group.');
+      const alone = !groupOthers(currentGroup(id) || g).length;  // round 42: say what comes next
+      groupDone(was ? 'Updated.' : alone ? GROUP_ALONE : 'Added.', was ? 'Answers updated.' : 'Answers added to the group.');
     });
   },
 

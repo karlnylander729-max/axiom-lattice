@@ -136,11 +136,18 @@ function upstream(nodes, by) {
   return up;
 }
 
+// Whether claims c and x are linked between the two views (round 44): an atlas conflict holds both,
+// and each of its claims is accepted by at least one view. A forcing chain that only passes through
+// a third claim is no link (free speech: MISUSE is not tied to MARKETPLACE through BANHATE).
+const sharesClash = (res, c, x) => (CONFLICTS_OF[c] || [])
+  .some(k => k.includes(x) && k.every(y => res.a.accepted.has(y) || res.b.accepted.has(y)));
+
 // The role of each claim of crux g: {c: {role, from, with, to}}. Forcing is read as a graph,
 // and claims that force one another (a cycle) stand or fall together, so no "follows from"
 // runs in a circle. linked: a principle its rejecter drops with no answer forcing it; it is
 // a root only when every claim of the crux is one. root: no other claim forces it (with: the
-// claims it stands or falls with, role 'together'). follows: other claims force it (from).
+// claims it stands or falls with, role 'together'). follows: other claims force it (from: the direct
+// forcers, else the claims above it that share a clash with it; none: 'together' or 'root').
 function cruxRoles(res, g) {
   const by = Object.fromEntries(g.map(c => [c, forcedBy(res, g, c)]));
   const weak = c => !by[c].length && (res.a.rejected.has(c) ? res.a : res.b).dropped(c);
@@ -149,8 +156,9 @@ function cruxRoles(res, g) {
   for (const c of rest) {
     const peers = rest.filter(x => x !== c && up[c].has(x) && up[x].has(c));
     const above = [...up[c]].filter(x => x !== c && !peers.includes(x)), direct = above.filter(x => by[c].includes(x));
-    const role = above.length ? 'follows' : peers.length ? 'together' : 'root';
-    out[c] = { role, from: direct.length ? direct : above, with: peers };
+    const from = direct.length ? direct : above.filter(x => sharesClash(res, c, x));
+    const role = from.length ? 'follows' : peers.length ? 'together' : 'root';
+    out[c] = { role, from, with: peers };
   }
   for (const c of linked) out[c] = { role: 'linked', to: g.filter(x => by[x].includes(c)) };
   return out;

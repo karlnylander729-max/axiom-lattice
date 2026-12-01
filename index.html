@@ -4,38 +4,25 @@
 <link rel="icon" href="data:,">
 <script>
 // Round 34: what the first paint needs, before the stylesheet and the scripts (a slow phone saw the
-// wrong theme, dark tool buttons and an empty map strip for seconds). The theme as input.js showTheme
-// chooses it (projector mode: light; else the View menu's choice; else the system's); nomap on a phone
-// when the address opens a debate (as input.js showMap); the debate's title of a stub page (?loading=).
+// wrong theme for seconds). The theme as input.js showTheme chooses it (projector mode: light; else
+// the system's); home or a page (input.js showHome); the debate's title of a stub page (?loading=).
 const PRE = (() => {
-  let theme = '', projector = '';
-  try { theme = localStorage.atlasTheme || ''; projector = localStorage.atlasProjector || ''; } catch (e) {}
-  const light = projector || theme === 'light' || (theme !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
-  const title = new URLSearchParams(location.search).get('loading'), debate = title !== null || /^#(t=|\/debate\/|debate=)/.test(location.hash);
-  const nomap = !projector && debate && matchMedia('(max-width: 700px)').matches;
-  return { classes: (light ? 'light' : 'dark') + (nomap ? ' nomap' : ''), title };
+  let projector = '';
+  try { projector = localStorage.atlasProjector || ''; } catch (e) {}
+  const light = projector || matchMedia('(prefers-color-scheme: light)').matches;
+  const title = new URLSearchParams(location.search).get('loading'), home = title === null && /^(#\/home)?$/.test(location.hash);
+  return { classes: (light ? 'light' : 'dark') + (home ? ' home' : ''), title };
 })();
 </script>
 <link rel="stylesheet" href="style.css">
 </head><body>
 <script>document.body.className = PRE.classes;</script>
-<div id="tools"><button id="viewMenu" type="button" class="tool" aria-expanded="false" aria-controls="viewItems" onclick="toggleViewMenu()"><span aria-hidden="true">☰</span> Menu<span class="menu-dot" hidden></span></button>
-<div id="viewItems" class="popover" hidden><button type="button" class="quiet" onclick="menuItem('hubs')">Big questions</button>
-<button type="button" class="quiet" onclick="menuItem('view')">My view</button>
-<button type="button" class="quiet" id="partyBtn" onclick="menuItem('party')">Party</button>
-<button type="button" class="quiet" onclick="menuItem('legend')">Map legend</button>
-<button type="button" class="quiet" onclick="menuItem('class')">Class view &amp; lesson plan</button>
-<button type="button" class="quiet" onclick="menuItem('lab')">Lab</button><hr>
-<label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-<button id="projectorToggle" type="button" class="quiet" aria-pressed="false" onclick="toggleProjector()">Projector mode</button>
-<button id="mapItem" type="button" class="quiet" aria-pressed="true" onclick="toggleMap()">Show the map</button>
-<p class="menu-note">Visits are counted without cookies or personal data (Cloudflare Web Analytics).</p></div>
-<div id="barNote" class="bar-note"></div>
-<div id="search" class="bar-search" role="search"><input id="searchBox" type="search" class="bar-input" placeholder="Search" aria-label="Search debates and claims" enterkeyhint="search" aria-controls="searchResults" aria-expanded="false" autocomplete="off" oninput="searchInput(this)" onkeydown="searchKey(event)">
+<div id="home"><div id="search" class="home-search" role="search"><input id="searchBox" type="search" class="search-input" placeholder="Search" aria-label="Search debates and claims" enterkeyhint="search" aria-controls="searchResults" aria-expanded="false" autocomplete="off" oninput="searchInput(this)" onkeydown="searchKey(event)">
 <div id="searchResults" class="popover results" hidden></div></div>
-<button id="mapToggle" type="button" class="tool" aria-pressed="true" onclick="toggleMap()">Map</button></div>
-<section id="map" aria-label="Map of the debates"></section>
+<nav id="fieldLinks" class="field-links" aria-label="Fields"></nav>
+<div class="home-more"><div id="homeNote" class="home-note"></div><button id="partyBtn" type="button" class="quiet party-btn" hidden onclick="app.openParty()">Party</button></div></div>
 <main id="panel" aria-label="A White Whale"><p id="loading" role="status">Loading A White Whale…</p></main>
+<p class="site-note">Visits are counted without cookies or personal data (Cloudflare Web Analytics).</p>
 <script>if (PRE.title) document.getElementById('loading').textContent = `Loading «${PRE.title.slice(0, 80)}»…`;</script>
 <div id="announce" class="sr-only" aria-live="polite"></div>
 <div id="alert" class="sr-only" role="alert"></div>
@@ -46,7 +33,6 @@ const PRE = (() => {
 <script src="fol.js"></script>
 <script src="concepts.js"></script>
 <script src="sound.js"></script>
-<script src="map.js"></script>
 <script src="panel.js"></script>
 <script src="telescope.js"></script>
 <script src="result.js"></script>

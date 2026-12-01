@@ -227,7 +227,21 @@ class Route {
 
   doubtOf(x) { return x.neg ? percent(this.p[x.c]) : 100 - percent(this.p[x.c]); }
 
-  signed(x) { return x.neg ? ['not', this.trees[x.c]] : this.trees[x.c]; }
+  // A doubted link (round 44): an if-claim «if A, then C» answered above 10% and below 50%, not as a
+  // principle (Lean against). Its side is «if A, then not C»: the link likely fails. It does not say
+  // that A holds, as the material «A and not C» did (a lean against OWNBODY while undecided on
+  // self-ownership was a clash). Both readings of «if» entail this side at the same credence, so every
+  // clash it finds is real. 10% or less (Believe it is false in this case) stays material.
+  doubtedLink(c) {
+    const p = percent(this.p[c]);
+    return this.trees[c][0] === 'imp' && !this.dropped(c) && p > 10 && p < 50;
+  }
+
+  signed(x) {
+    const t = this.trees[x.c];
+    if (!x.neg) return t;
+    return this.doubtedLink(x.c) ? ['imp', t[1], t[2][0] === 'not' ? t[2][1] : ['not', t[2]]] : ['not', t];
+  }
 
   // A conflict {items, ids, doubts}; atlas: the atlas conflict it comes from, if any.
   conflict(items, atlas = null) {

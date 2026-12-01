@@ -59,45 +59,60 @@ function answerVerb(route, c) {
   return p > 0.8 ? 'accepts' : p > 0.5 ? 'leans towards' : p === 0.5 ? 'is undecided on' : p >= 0.2 ? 'leans against' : 'rejects';
 }
 
-// The one matching rule between a view and a position p of d: {p, diff, also, open}.
-// diff: the answers that differ: the view accepts a claim p gives up, or says that a claim p keeps
-// is false (a material rejection: it asserts the opposite of what p holds). also: the claims p
-// keeps that the view rejects as principles (Reject on a non-literal claim, Route.asPrinciple):
-// they assert nothing, so the view is p minus them, and accepting them again gives p back. open:
-// claims p keeps that the view leaves undecided. Positions are maximal consistent sets, so a view
-// that also drops an unforced principle is p "and also rejects …", not a different position.
+// The one matching rule between a view and a position p of d: {p, diff, denies, also, open}.
+// diff: the answers that differ: the view accepts a claim p gives up, or says that a claim p keeps is
+// false (a material rejection). also: the claims p keeps that the view rejects as principles (Reject
+// on a non-literal claim, Route.asPrinciple): they assert nothing, so the view is p minus them. open:
+// claims p keeps that the view leaves undecided. Positions are maximal consistent sets, so a view that
+// also drops an unforced principle is p "and also rejects …", not a different position.
+// Round 44: a view that accepts nothing p gives up and denies at most 2 claims p keeps (it rejects
+// more than its accepted claims force: the meritocrat who also rejects QUALBASES read «No listed
+// position fits») has those denials in also and in denies, not in diff. A denial still keeps the view
+// from a match (round 20): its head is «Closest to», its tail «…, which the position holds».
 function positionDiff(route, d, p) {
   const keeps = d.claims.filter(c => !p.drop.includes(c)), firm = c => route.decided(c) && route.p[c] !== 0.5;
   const accepts = d.claims.filter(c => firm(c) && route.accepted.has(c) && p.drop.includes(c));
   const denies = keeps.filter(c => route.rejected.has(c) && !route.asPrinciple(c));
   const also = keeps.filter(c => route.rejected.has(c) && route.asPrinciple(c));
-  return { p, diff: [...accepts, ...denies], also, open: keeps.filter(c => route.p[c] === 0.5) };
+  const extra = !accepts.length && denies.length <= MAX_DENIES, open = keeps.filter(c => route.p[c] === 0.5);
+  return extra ? { p, diff: [], denies, also: [...also, ...denies], open } : { p, diff: [...accepts, ...denies], denies: [], also, open };
 }
 
+// At most this many denials make a view near a position (closestPosition: at most 2 answers differ).
+const MAX_DENIES = 2;
+
+// The answers that differ from x's position in all: the answers in diff and the near denials.
+const offCount = x => x.diff.length + x.denies.length;
+
 // The named positions of d nearest to the answers (all positions when none is named), by the
-// matching rule (positionDiff): fewest answers that differ, then fewest extra rejections and open
-// claims. On a tie, positions that give up what the view rejects come first, then shorter drop
-// sets. [{p, diff, also, open, fits, matches, sameAlso}], at most 3; on a match (no answer differs),
+// matching rule (positionDiff): fewest answers that differ (offCount), then fewest other extra
+// rejections and open claims. On a tie, positions that give up what the view rejects come first, then
+// shorter drop sets. [{p, diff, also, open, fits, matches, sameAlso}], at most 3; on a match (no answer differs),
 // matches: the positions that match as closely (a view with few answers fits several), fits: their
 // number, sameAlso: whether they all leave the view the same extra rejections.
 function nearestPositions(route, d) {
-  const kept = x => x.diff.filter(c => route.rejected.has(c)).length, more = x => x.also.length + x.open.length;
+  const kept = x => x.denies.length + x.diff.filter(c => route.rejected.has(c)).length, more = x => x.also.length + x.open.length;
+  const rest = x => more(x) - x.denies.length;
   const named = d.positions.filter(p => p.named), pool = named.length ? named : d.positions;
   const list = pool.map(p => positionDiff(route, d, p))
-    .sort((x, y) => x.diff.length - y.diff.length || more(x) - more(y) || kept(x) - kept(y) || x.p.drop.length - y.p.drop.length);
-  const fit = list.filter(x => !x.diff.length && more(x) === more(list[0])), matches = fit.map(x => x.p);
+    .sort((x, y) => offCount(x) - offCount(y) || rest(x) - rest(y) || kept(x) - kept(y) || x.p.drop.length - y.p.drop.length);
+  const fit = list.filter(x => !x.diff.length && offCount(x) === offCount(list[0]) && more(x) === more(list[0])), matches = fit.map(x => x.p);
   const sameAlso = fit.every(x => x.also.join() === fit[0].also.join());
-  return list.filter(x => x.diff.length === list[0].diff.length).slice(0, 3).map(x => ({ ...x, fits: matches.length, matches, sameAlso }));
+  return list.filter(x => offCount(x) === offCount(list[0])).slice(0, 3).map(x => ({ ...x, fits: matches.length, matches, sameAlso }));
 }
 
 // The note shown once per page where a nearest named position or an unnamed one stands for a view.
 const UNNAMED_NOTE = 'Named positions are only the views that have a common name; an unnamed position can be just as reasonable.';
 const unnamedNote = show => show ? `<div class="muted small unnamed-note">${UNNAMED_NOTE}</div>` : '';
 
-// On a debate's own pages the unnamed note gives way to this one: there offNamed means that no
-// position at all (named or not) fits the answers.
-const NONE_FIT_NOTE = 'No listed position fits these answers; the list of positions is not complete.';
-const debateNote = (r, d) => offNamed(r, d) ? `<div class="muted small unnamed-note">${NONE_FIT_NOTE}</div>` : '';
+// On a debate's own pages the unnamed note gives way to this one when no position at all (named or not)
+// keeps every accepted claim (round 44: before, any view off the named positions read it, also one that
+// only rejects more than a position needs; the positions are every maximal consistent set, so the list
+// is complete). A view off the named positions that some position covers gets no note here: the
+// no-match sentence and the closest positions say how it differs.
+const NONE_FIT_NOTE = 'No listed position fits these answers: no position keeps all the accepted claims.';
+const noneKeeps = (r, d) => !d.positions.some(p => !p.drop.some(c => r.accepted.has(c)));
+const debateNote = (r, d) => offNamed(r, d) && noneKeeps(r, d) ? `<div class="muted small unnamed-note">${NONE_FIT_NOTE}</div>` : '';
 
 // True when route r has answers in d but holds no named position there, no positions stay open, and
 // no named position matches (the view is unnamed, or only "closest"): the page then shows a nearest
@@ -112,7 +127,7 @@ function offNamed(r, d) {
 // {p, diff} or null (the view is far from every named position).
 function closestPosition(route, d) {
   const list = nearestPositions(route, d);
-  return list[0] && (list[0].diff.length <= 2 || list.length === 1) ? list[0] : null;
+  return list[0] && (offCount(list[0]) <= 2 || list.length === 1) ? list[0] : null;
 }
 
 // "(1 answer differs)", "(2 answers differ)"; '' when none does.
@@ -141,11 +156,16 @@ function matchHead(x) {
 
 // After a "Closest to" head with no answer that differs: "the same answers, except this view also
 // rejects «A»" (the short handle, claimHandle: the full claim is in the fold; past two claims, their
-// number; several equal matches with other extras: none is named); '' otherwise.
+// number; several equal matches with other extras: none is named); '' otherwise. Round 44: when the view
+// says a kept claim is false (denies), not "the same answers" but "this view also rejects «A», which the
+// position holds" (round 20: a denial is no form of the position).
 function matchTail(x) {
   if (x.diff.length || !x.also.length) return '';
-  const what = x.fits > 1 && !x.sameAlso ? 'more claims than they do' : x.also.length > 2 ? countText(x.also.length, 'more claim', 'more claims') : x.also.map(c => quoted(claimHandle(c))).join(' and ');
-  return `the same answers, except this view also rejects ${what}`;
+  const several = x.fits > 1 && !x.sameAlso, n = x.also.length;
+  const what = n > 2 ? countText(n, 'more claim', 'more claims') : x.also.map(c => quoted(claimHandle(c))).join(' and ');
+  if (!x.denies.length) return `the same answers, except this view also rejects ${several ? 'more claims than they do' : what}`;
+  const holds = x.fits > 1 ? 'they hold' : 'the position holds';
+  return several ? `this view also rejects claims that ${holds}` : `this view also rejects ${what}, which ${holds}`;
 }
 
 // The one landing sentence against x: the head, then the tail after a colon. Its extra open claims
@@ -208,13 +228,25 @@ const nearestRows = (route, d) => nearestPositions(route, d).map(x => row('◇',
 function closestHTML(route, x) {
   const plainLine = x.p.plain ? `<div class="pos-plain">${prose(x.p.plain)}</div>` : '', tail = matchTail(x);
   const why = c => row('◇', 'muted', `This view ${answerVerb(route, c)} ${claimMention(c)}. The position ${x.p.drop.includes(c) ? 'gives it up' : 'holds it'}.`);
-  const whyAlso = c => row('◇', 'muted', `This view does not accept ${prose(quoted(claimText(c)))}. The position holds it.`);
-  const also = x.diff.length || x.fits > 1 && !x.sameAlso ? '' : x.also.map(whyAlso).join('');
+  const whyAlso = c => row('◇', 'muted', `This view ${answerVerb(route, c)} ${prose(quoted(claimText(c)))}. The position holds it.`);
+  const also = x.fits > 1 && !x.sameAlso ? severalAlso(route, x) : x.also.map(whyAlso).join('');
   const inner = `${tail ? `<div class="match-tail">${prose(capital(tail))}.</div>` : ''}${x.fits > 1 ? '' : versionTag(x.p)}${extrasHTML(x)}${x.diff.map(why).join('')}${also}`;
   const n = x.diff.length + x.also.length + x.open.length, label = n ? countText(n, 'difference from this position', 'differences from this position') : 'About this match';
   const more = inner.trim() ? `<div class="quiet-row">${revealButton('landing-diff', label)}</div><div class="nuance landing-diff" id="landing-diff" hidden>${inner}</div>` : '';
-  return `<div class="name closest">${prose(matchHead(x))}</div>${plainLine}${more}`;
+  return `<div class="name closest">${prose(x.diff.length ? closestHead(x) : matchHead(x))}</div>${plainLine}${more}`;
 }
+
+// Several equal matches whose extra rejections differ (round 44: the fold said nothing then): each claim
+// that this view rejects and some of them hold, with «They hold it.» or «Some of them hold it.».
+function severalAlso(route, x) {
+  const d = ATLAS.debates.find(e => e.positions.includes(x.p)), sets = x.matches.map(p => positionDiff(route, d, p).also);
+  const all = [...new Set(sets.flat())], held = c => sets.every(a => a.includes(c)) ? 'They hold it.' : 'Some of them hold it.';
+  return all.map(c => row('◇', 'muted', `This view ${answerVerb(route, c)} ${prose(quoted(claimText(c)))}. ${held(c)}`)).join('');
+}
+
+// Round 43: the result page's headline names the position only; the fold under it counts every difference
+// («(2 key answers differ; 3 more rejected)» above «6 differences from this position» gave two counts).
+const closestHead = x => `Closest to ${quoted(positionHead(x.p))}`;
 
 // Accepted claims of d, most confident first; rejected claims, most firmly rejected first.
 const byConfidence = (route, list) => [...list].sort((x, y) => Math.abs(route.p[y] - 0.5) - Math.abs(route.p[x] - 0.5));
@@ -443,20 +475,7 @@ function resultHTML(atlas, route, d) {
   const thread = threadPayoff(route, d), lead = resultLead(atlas, route, d, !thread);
   const own = `<div class="quiet-row">${revealButton('own-result', "This view's result")}</div><div class="nuance own-result" id="own-result" hidden>${lead}</div>`;
   return `${pageHead(debateBack(d, '#/debate/' + d.id), debateMenu(d))}<h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>
-    ${thread ? thread + own : lead}${stripesNote(route, d)}`;
-}
-
-// Round 39: the striped tiles of the board, explained once: on the first result page of this browser
-// while some tile is striped (map.js lampState 'shared': answers in a debate never opened). It stays
-// on that debate's result page for this visit; localStorage.atlasStripesSeen keeps it from showing again.
-let stripesFor = null;
-function stripesNote(r, d) {
-  const opened = loadOpened(), striped = () => ATLAS.debates.some(x => !Object.hasOwn(opened, x.id) && hasAnyAnswer(r, x));
-  if (!localStorage.atlasStripesSeen && striped()) {
-    localStorage.atlasStripesSeen = '1';
-    stripesFor = d.id;
-  }
-  return stripesFor === d.id ? '<div class="muted small stripes-note">Striped tiles share claims already answered.</div>' : '';
+    ${thread ? thread + own : lead}`;
 }
 
 // Position changes in other debates, held back while this debate was answered (progress.js afterChange).

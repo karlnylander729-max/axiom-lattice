@@ -1,5 +1,8 @@
 // Accessibility helpers: the two live regions, focus after a page change, and the Escape key.
-// The panel carries all the information; the map is hidden from screen readers (index.html).
+// The panel carries all the information.
+
+// Whether the main pointer is a finger (a touch screen): Send's share sheet, no keyboard opened by a focus.
+const touchScreen = () => matchMedia('(pointer: coarse)').matches;
 
 // Says text in the polite live region (#announce). The same text twice is still said again.
 function announce(text) {
@@ -70,7 +73,7 @@ function escapeTarget(el) {
 }
 
 // Escape closes what holds the focus (escapeTarget) and puts the focus on its control; with nothing
-// to close there, it closes the panel: home (app.home puts the focus back on the board). Not from a
+// to close there, it leaves the page: home (app.home puts the focus in the search). Not from a
 // sheet or a text field (Escape keeps its own meaning there), and not when a menu took it (input.js).
 function onEscape(e) {
   if (e.key !== 'Escape' || e.defaultPrevented) return;

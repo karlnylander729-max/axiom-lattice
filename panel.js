@@ -2,15 +2,17 @@
 // Voice: neutral. The panel reports the state of the atlas, never "you".
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-// The site's public name: the home page's h1, tab titles, back links to home, share titles, citations.
+// The site's public name: the home page's h1, tab titles, share titles, citations.
 const SITE_TITLE = 'A White Whale';
+// The name of home in back links («← Search»): home is the search.
+const HOME_NAME = 'Search';
 
 // A section: its title as a heading (h2; h3 inside another section), then its body.
 const section = (title, body, level = 2) => body ? `<h${level} class="k">${title}</h${level}>${body}` : '';
 // The list marks ● ○ ◇ ◆ · only decorate (the headings say what a list holds): hidden from screen readers.
 const row = (mark, cls, html) => `<div class="row"><span class="m ${cls}"${mark && '●○◇◆·'.includes(mark) ? ' aria-hidden="true"' : ''}>${mark}</span><span>${html}</span></div>`;
 const chip = (label, call) => `<button type="button" class="chip" onclick="${call}">${esc(label)}</button>`;
-// The back link: quiet text at the top left ("← A White Whale").
+// The back link: quiet text at the top left ("← Search").
 const back = (label, call) => `<div class="backrow"><button type="button" class="quiet back" onclick="${call}">← ${esc(label)}</button></div>`;
 // The head of a debate page: the back link at the left; at the right, its tools (Send, the ⋯ menu).
 const pageHead = (backHTML, tools) => `<div class="pagehead">${backHTML}<div class="head-tools">${tools}</div></div>`;
@@ -38,13 +40,17 @@ function toggleMenu(b) {
   if (open) box.querySelector('button, select')?.focus();
 }
 
-// Closes every open popover menu; returns the button of the last one closed (or null).
+// Closes every open popover menu and word definition; returns the button of the last one closed (or null).
 function closeMenus() {
   let last = null;
   for (const b of document.querySelectorAll('[aria-controls][aria-expanded="true"]')) {
     const box = document.getElementById(b.getAttribute('aria-controls'));
     if (!box?.classList.contains('popover')) continue;
     box.hidden = true;
+    if (box.classList.contains('word-pop')) {  // a word's definition (telescope.js wordPop) goes
+      box.remove();
+      b.removeAttribute('aria-describedby');
+    }
     b.setAttribute('aria-expanded', 'false');
     last = b;
   }
@@ -54,7 +60,7 @@ function closeMenus() {
 // The ✕ of a sheet.
 const closeX = call => `<button type="button" class="icon close-x" onclick="${call}" aria-label="Close">✕</button>`;
 
-// A sheet (a dialog; from the bottom on phones) with a title and html: the map legend, questions for discussion.
+// A sheet (a dialog; from the bottom on phones) with a title and html: questions for discussion.
 function openSheet(title, html) {
   let el = document.getElementById('infoSheet');
   if (!el) {
@@ -112,8 +118,8 @@ const preciseListFold = (cs, name) => details(cs.filter(c => ATLAS.plain?.[c]).m
   ${teleBlock(segsHTML(ATLAS.claims[c].segs))}${formulaBlock(c)}</div>`).join(''), 'Precise wording', `Precise wording: ${name}`);
 const claimLine = (c, after = '') => `${prose(claimText(c))}${after}${ATLAS.plain?.[c] ? preciseFold(c) : ''}`;
 
-// Answer buttons: Accept and Reject, and "More options" for the in-between
-// degrees. Credences stay behind the words (accept = 90%, reject = 10%).
+// Answer buttons: Accept and Reject, then the in-between degrees in a quiet row under them
+// (round 41: always shown). Credences stay behind the words (accept = 90%, reject = 10%).
 // Reject sends DROP: for a principle (not a literal), "does not accept it". Under
 // More options, a principle also gets "Believe it is false in this case" (10%, material).
 const LEVELS = [[0.9, 'Accept', 'acc'], [0.7, 'Lean towards', 'acc'], [0.5, 'Undecided', ''],
@@ -133,20 +139,24 @@ function answerPair(route, c, call) {
     <button class="rej" aria-pressed="${on('rejected')}" onclick="${call(`'${DROP}'`)}" ${about('Reject', c)}>Reject</button></div>`;
 }
 
-// What More options holds: the in-between steps as one segmented row, «Believe it is false in this
-// case» for a principle, then (question page: extra) the parts and the contest controls, then the note.
-function moreBox(route, c, call, extra = '') {
+// The nuance row (round 41: a visitor did not know the in-between answers existed behind More options):
+// «Lean towards · Undecided · Lean against» right under the pair, always shown, quiet and smaller. The
+// answer given shows pressed (round 42: accent text on a soft tint, quieter than the pair's fill). The dots
+// between the answers are drawn by CSS (a «·» glyph sat under the buttons' middle).
+function nuanceRow(route, c, call) {
   const on = p => route.decided(c) && !route.dropped(c) && route.p[c] === p;
-  const seg = NUANCES.map(([p, label, cls]) => `<button class="${cls}" aria-pressed="${on(p)}" onclick="${call(p)}" ${about(label, c)}>${label}</button>`).join('');
-  return `<div class="segmented">${seg}</div>${falseButton(call, c)}${extra}`;
+  const one = ([p, label]) => `<button type="button" class="quiet" aria-pressed="${on(p)}" onclick="${call(p)}" ${about(label, c)}>${label}</button>`;
+  return `<div class="nuance-row" role="group" aria-label="In between">${NUANCES.map(one).join('<span class="sep" aria-hidden="true"></span>')}</div>`;
 }
 
-// The quiet row under the pair: «More options» and «Why accept or reject?», each opening its box in
-// place. More options starts open when the answer given is one of its steps.
+// Under the pair: the nuance row, then one quiet row: «More options» (the rarer extras: «Believe it is
+// false in this case» for a principle, then, on the question page, the parts, «Disagree with a word?»
+// and the link note; none: no More options) and «Why accept or reject?», each opening its box in place.
 function answerMore(route, c, call, extra = '') {
-  const lean = route.decided(c) && stepState(route, c) === 'leaning', why = whyBox(c);
-  return `<div class="quiet-row">${revealButton('more-' + c, 'More options', lean)}${why ? revealButton('why-' + c, 'Why accept or reject?') : ''}</div>
-    <div class="nuance" id="more-${c}"${lean ? '' : ' hidden'}>${moreBox(route, c, call, extra)}</div>${why ? `<div class="nuance why" id="why-${c}" hidden>${why}</div>` : ''}`;
+  const more = falseButton(call, c) + extra, why = whyBox(c);
+  const row = (more ? revealButton('more-' + c, 'More options') : '') + (why ? revealButton('why-' + c, 'Why accept or reject?') : '');
+  return `${nuanceRow(route, c, call)}${row ? `<div class="quiet-row">${row}</div>` : ''}
+    ${more ? `<div class="nuance" id="more-${c}" hidden>${more}</div>` : ''}${why ? `<div class="nuance why" id="why-${c}" hidden>${why}</div>` : ''}`;
 }
 
 // A credence slider in 5% steps from min to 100, with its value shown after it.
@@ -544,21 +554,17 @@ function relatedBlock(atlas, d, route) {
     <div class="chips related">${list}</div>`);
 }
 
-// Home search: debates, glossary terms, positions, claims and base notions that match q
-// (searchScore, builder.js; termPicks and positionPicks, terms.js).
-// r: the route for the debates' progress badges.
+// Home search: debates, glossary terms, positions and claims that match q (termPicks and positionPicks,
+// terms.js). No base notions: they belong to the Lab, which no link opens. r: the route for the debates'
+// progress badges.
 function homeResults(atlas, q, r = null) {
   if (!q.trim()) return '';
-  const score = searchScore(q), top = (list, text, n) => list.map(x => [x, score(text(x))]).filter(([, k]) => k > 0)
-    .sort((a, b) => b[1] - a[1]).slice(0, n).map(([x]) => x);
   const pick = (call, html) => `<button class="pick" onclick="${call}" type="button">${html}</button>`;
   const debates = searchDebates(atlas, q)
     .map(d => pick(`app.openDebate('${d.id}')`, `<b>${esc(d.title)}</b>${r ? progressBadge(r, d) : ''}<span class="muted"> · debate</span><span class="pick-q">${esc(d.question)}</span>`));
   const claims = searchClaims(atlas, q)
     .map(c => pick(`app.showClaim('${c}')`, `${esc(claimText(c))}<span class="muted"> · claim</span>`));
-  const notions = top(Object.keys(FOL.preds), n => `${n} ${FOL.preds[n][3].join(' ')} ${FOL.preds[n][1]}`, 5)
-    .map(n => pick(`app.openNotions('${esc(n)}')`, `${esc(notionHitText(FOL.preds[n]))}<span class="muted"> · base notion</span>`));
-  return [...debates, ...termPicks(q), ...positionPicks(q), ...claims, ...notions].join('') || '<div class="muted">No matches.</div>';
+  return [...debates, ...termPicks(q), ...positionPicks(q), ...claims].join('') || '<div class="muted">No matches.</div>';
 }
 
 // Search score of a text for the home search: 1000 for the whole phrase, else the number of
@@ -605,18 +611,21 @@ const debateHead = d => `${d.title} ${d.question} ${[].concat(d.keywords || [], 
 // pair of query words found together anywhere in the debate (pairScore); else only the number of query
 // words the whole debate holds. When some debate scores 100 or more, a debate must hold every query word
 // to stay: «kill one to save five» shows the ethics debates, not Time travel for its one «kill». When q
-// names a debate, debates whose title and question match only some words drop out.
+// names a debate (a title holds it), the others stay only when their head holds every query word
+// (round 44: «free will» listed Capitalism and socialism for «the free market»).
 function searchDebates(atlas, q) {
   const score = wordScore(q), pairs = pairScore(q), phrase = q.trim().toLowerCase(), full = score.full;
   const query = argLine(q), ixs = atlas.debates.map(argIndex), known = new Set(ixs.flatMap(ix => [...ix.stems]));
+  const named = namesDebate(atlas, q), every = i => query.words.every(w => argHit(w, ixs[i], known) > 0);
   const rank = (d, i) => {
     if (d.title.toLowerCase().includes(phrase)) return 1e6;
+    if (named && !every(i)) return 0;
     const m = argMatch(ixs[i], query, known), all = `${debateHead(d)} ${debateWords(atlas, d)}`;
     const head = m.hits >= query.words.length / 2 ? 100 * m.hits + 300 * m.sim + (m.phrase ? 400 : 0) : 0;
     return head + 150 * pairs(all) + Math.min(score(head ? debateWords(atlas, d) : all), full);
   };
   const ranked = atlas.debates.map((d, i) => [d, rank(d, i)]), top = Math.max(0, ...ranked.map(([, k]) => k));
-  const min = namesDebate(atlas, q) ? 100 * full : top >= 100 ? full : 1;
+  const min = named ? 100 * full : top >= 100 ? full : 1;
   return ranked.filter(([, k]) => k >= min).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([d]) => d);
 }
 
@@ -692,8 +701,8 @@ function searchClaims(atlas, q) {
     .sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c]) => c);
 }
 
-// Big questions in everyday words: [key, question, debates]. Menu → Big questions lists them (overview.js
-// hubsView); each opens a hub page (hubView) with the debates that bear on the question.
+// Big questions in everyday words: [key, question, debates]. The page #/hubs lists them (overview.js
+// hubsView; no link leads there); each opens a hub page (hubView) with the debates that bear on the question.
 const HUBS = [
   ['freewill', 'Do we have free will?', ['freewill', 'moral_luck', 'punishment', 'ought_can', 'libet']],
   ['god', 'Does God exist?', ['theology', 'ontological', 'sufficient_reason', 'finetuning', 'moral_argument', 'wager']],
@@ -738,36 +747,23 @@ const comparisonBlock = () => ui.other ? section('Comparison', `<div class="btns
   <button class="acc" onclick="app.compare()">Compare with ${esc(inSentence(otherName()))}</button>
   <button onclick="app.endCompare()">End comparison</button></div>`) : '';
 
-// The home page is the board (map.js) under the top bar (index.html: Menu, Continue, the search). The
-// panel holds only the sr-only title and passing notes (Undo, an open comparison; app.js and party.js put
-// a changed position, a joined party or a cut-off link above it). With a note, the panel shows as a
-// small card with a ✕; without one, it stays closed (style.css). The field headers open the field pages.
+// The home page is the search (index.html #home: the field, the fields' links, Continue and Party; input.js
+// showHome). The panel holds only the sr-only title and passing notes (Undo, an open comparison; app.js and
+// party.js put a changed position, a joined party or a cut-off link above it).
 function homeView() {
-  return `<h1 class="site sr-only">${SITE_TITLE}</h1>${closeX('app.closeNotes()')}${undoBlock()}${comparisonBlock()}`;
+  return `<h1 class="site sr-only">${SITE_TITLE}</h1>${undoBlock()}${comparisonBlock()}`;
 }
 
-// What the tiles of the map mean (Menu → Map legend, a sheet). Matches map.js tileClass and the
-// board's styles; then the dots of the claim stepper.
-function mapLegend() {
-  const tile = cls => `<span class="sw-tile ft0 ${cls}" aria-hidden="true"></span>`;
-  const item = (d, text) => `<div class="row"><span class="m">${d}</span><span>${text}</span></div>`;
-  return `<div class="legend"><div class="muted">Each tile is a debate; each block is a field. A tile opens its debate; a field's name opens the field.</div>
-    ${item(tile('fog'), 'Pale tile: a debate not opened yet.')}
-    ${item(tile('opened'), 'Tinted tile: opened, no answers yet.')}
-    ${item(tile('shared'), 'Striped tile: not opened, with answers given in other debates (claims they share).')}
-    ${item(tile('lit'), 'Filled tile: opened and answered.')}
-    ${item('<span class="sw-tile mark" aria-hidden="true">✓</span>', 'A ✓ in the corner: every claim of the debate is answered (finished).')}
-    ${item(tile('current'), 'Outlined tile: the debate open now.')}
-    ${item(tile('friend'), 'Lavender outline: a debate the other view in a comparison or thread answered.')}
-    ${item(tile('split'), 'Crimson ring: after a comparison or in a party overlay, a debate where the two views split.')}
-    ${item(tile('agree'), 'Green ring: in a party overlay, a debate where both views agree.')}
-    <h3 class="k">The dots above a claim</h3>${stepLegend()}</div>`;
+// Home's one quiet line of the nine fields, each a link to its field page.
+function fieldLinks(atlas) {
+  const link = f => `<li>${pageLink('#/field/' + encodeURIComponent(f), `app.openField('${f}')`, esc(f))}</li>`;
+  return `<ul>${atlas.fields.map(link).join('<li class="sep" aria-hidden="true">·</li>')}</ul>`;
 }
 
-// The name of a page a debate was opened from ({path}, app.js app.from): the site's name (home), a big question, the shared view («Ria's view»), the title of an overview's debate, a field or a term.
+// The name of a page a debate was opened from ({path}, app.js app.from): «Search» (home), a big question, the shared view («Ria's view»), the title of an overview's debate, a field or a term.
 function pageName({ path }) {
   const [name, arg] = path.slice(2).split('/').map(decodeURIComponent);
-  if (name === 'home') return SITE_TITLE;
+  if (name === 'home') return HOME_NAME;
   if (name === 'hub') return HUBS.find(h => h[0] === arg)[1];
   if (name === 'hubs') return 'Big questions';
   if (name === 'shared') return ui.otherName ? `${ui.otherName}'s view` : 'The shared view';
@@ -785,7 +781,7 @@ function debateBack(d, path) {
 // A field's page: its name and its debates as a plain list, each name over its one-line question.
 function fieldView(atlas, route, f) {
   const item = d => `<li>${debateChip(route, d)}${proseBlock(d.question, 'hubq')}</li>`;
-  return `${back(SITE_TITLE, 'app.home()')}<h1 class="name field-title">${esc(f)}</h1>
+  return `${back(HOME_NAME, 'app.home()')}<h1 class="name field-title">${esc(f)}</h1>
     <ul class="field-debates">${atlas.debates.filter(d => d.field === f).map(item).join('')}</ul>`;
 }
 
@@ -991,7 +987,7 @@ function noticeBlock(atlas, route) {
   if (!k) return '';
   const items = k.items.map(x => '· ' + citeText(atlas, route, x)).join('<br>');
   return `<div class="alert soft"><b>As flat-out beliefs, these answers cannot all be right:</b><br>${items}
-    <div class="muted">The degrees of belief leave room for doubt, as in the lottery paradox. ${LOWER_NOTE} My view lists it as an open contradiction.
+    <div class="muted">The degrees of belief leave room for doubt, as in the lottery paradox. ${LOWER_NOTE}
     <details><summary>Why</summary>The chances that each answer is wrong add up to ${k.doubts}%. Coherence needs at least 100%.</details></div></div>`;
 }
 
@@ -1055,9 +1051,10 @@ function midwayCard(atlas, route, d) {
     <div class="muted">${countText(left, 'claim', 'claims')} left.</div></div>`;
 }
 
-// Claim c as the one thing on the question page: its plain sentence (else its precise wording with
-// its definition links), 20px. The precise wording is on the claim card (More about this claim).
-const askedClaim = c => ATLAS.plain?.[c] ? `<div class="claim ask plain">${prose(ATLAS.plain[c])}</div>` : teleBlock(segsHTML(ATLAS.claims[c].segs), 'claim ask');
+// Claim c as the one thing on the question page: its plain sentence with its terms and disputed words
+// as definition buttons (terms.js askSegs; else its precise wording with its definition links), 20px.
+// The precise wording is on the claim card (More about this claim).
+const askedClaim = c => ATLAS.plain?.[c] ? `<div class="claim ask plain">${segsHTML(askSegs(c))}</div>` : teleBlock(segsHTML(ATLAS.claims[c].segs), 'claim ask');
 
 // The first claim's lead: the debate's question, then «Background» that shows its summary in place.
 const debateLede = d => `${proseBlock(d.question, 'q lede')}<div class="quiet-row">${revealButton('bg-' + d.id, 'Background')}</div>
@@ -1117,27 +1114,31 @@ function stepState(route, c) {
 const OPEN_WORDS = { open: 'open', settled: 'open; the other answers make it true', 'ruled-out': 'open; the other answers rule it out' };
 const stepWords = (route, c, s) => route.decided(c) ? stateText(route, c) : OPEN_WORDS[s];
 
-// What the dots mean: in the map legend (Menu → Map legend), never on the page.
-const STEP_KEYS = [['accepted', 'Accepted: filled'], ['rejected', 'Rejected: dark, with a cross'], ['leaning', 'Leaning or undecided: half filled'],
-  ['open', 'Open: empty'], ['settled', 'Open, but the other answers make it true: dotted ring'],
-  ['ruled-out', 'Open, but the other answers rule it out: double ring'], ['open cur', 'The claim shown now: larger, with an outer ring']];
-const stepLegend = () => STEP_KEYS.map(([cls, text]) => `<div class="step-key"><span class="step ${cls}" aria-hidden="true"></span>${text}</div>`).join('');
+
+// Round 43: which in-between answer a leaning dot holds (all three drew the same half-filled dot): towards (the
+// lower half in the accent, as before), even (undecided: a bar across the middle) or against (the lower half grey).
+const leanClass = (route, c, s) => s !== 'leaning' ? '' : route.p[c] > 0.5 ? ' lean-for' : route.p[c] < 0.5 ? ' lean-against' : ' lean-even';
 
 // Dots only: a small dot per claim of debate d in claimOrder, no visible text. The row's name says
 // "Claim 2 of 5" (c: the claim shown; none on the result page); each dot names its claim and state.
-// ← and → on a dot step through the claims. A finished debate: a small ✓ after the dots. A claim
-// with an answer: «Next ›» at the right end.
+// ← and → on a dot step through the claims. The dots are one Tab stop (round 40: each was one): the
+// current dot, else the first; the arrows move between them. A finished debate: a small ✓ after the
+// dots. A claim with an answer: «Next ›» at the right end. Round 42: a debate of more than STEP_ROW claims
+// wraps on a phone into two even rows (--cols), so «Next ›» keeps one line beside them. Round 43: from 11 claims
+// (12 with ✓ and «Next ›» wrapped 11 + 1 at 390px).
+const STEP_ROW = 10;
 function claimStepper(route, d, c = null) {
-  const order = claimOrder(d), i = order.indexOf(c);
+  const order = claimOrder(d), i = order.indexOf(c), stop = i < 0 ? order[0] : c;
   const dot = (x, k) => {
     const s = stepState(route, x), cur = x === c;
-    return `<button type="button" class="step ${s}${cur ? ' cur' : ''}"${cur ? ' aria-current="step"' : ''} onclick="app.ask('${x}')"
+    return `<button type="button" class="step ${s}${leanClass(route, x, s)}${cur ? ' cur' : ''}"${cur ? ' aria-current="step"' : ''} tabindex="${x === stop ? 0 : -1}" onclick="app.ask('${x}')"
       title="${esc(claimText(x))}" aria-label="${esc(`Claim ${k + 1}: ${stepWords(route, x, s)}`)}"></button>`;
   };
   const name = c ? `Claim ${i + 1} of ${order.length}` : 'Claims of this debate';
   const next = c && route.decided(c) ? '<button type="button" class="quiet step-next" onclick="app.next()">Next ›</button>' : '';
   const done = debateFinished(route, d) ? `<span class="steps-done" role="img" aria-label="All ${order.length} claims answered">✓</span>` : '';
-  return `<nav class="stepper" aria-label="${name}"><div class="steps" onkeydown="stepKey(event)">${order.map(dot).join('')}</div>${done}${next}</nav>`;
+  const cols = order.length > STEP_ROW ? ` style="--cols: ${Math.ceil(order.length / 2)}"` : '';
+  return `<nav class="stepper" aria-label="${name}"><div class="steps"${cols} onkeydown="stepKey(event)">${order.map(dot).join('')}</div>${done}${next}</nav>`;
 }
 
 // ← and → on a dot of the stepper: the claim before or after it, and the focus on its dot.
@@ -1240,10 +1241,21 @@ function ifStepText(c, neg, ids) {
 function premiseStep(p, ids, last) {
   const label = p.id ? claimMention(p.id) : prose(quoted(p.text)), parts = ifStepText(p.id, p.neg, ids);
   const but = last ? 'But ' : '', kind = p.id ? '' : ` (${p.note})`, so = `so ${parts || 'it is false'}`;
+  if (p.neg && p.tree?.[0] === 'imp') return doubtStep(p, label, ids, last);
   if (p.hypo) return p.neg ? `Suppose ${label} is rejected, ${so}.` : `Suppose ${label} is accepted${parts}.`;
   if (p.neg) return `${but}${label}${kind} is rejected, ${so}.`;
   return last ? `But ${label}${kind} is accepted${parts}.` : `${label} (${p.id ? 'accepted' : p.note})${parts}.`;
 }
+
+// A doubted link (Route.doubtedLink) as a step: "«X» is doubted, so: if «A», then «C» is false."
+function doubtStep(p, label, ids, last) {
+  const t = p.tree, link = `if ${stepList([t[1]], ids)}, then ${stepList([t[2]], ids)}`;
+  return `${p.hypo ? 'Suppose ' : last ? 'But ' : ''}${label} is doubted, so: ${link}.`;
+}
+
+// Round 44: what leaning against an if-claim says, once on a clash that holds one (LINK_DOUBT_NOTE).
+const LINK_DOUBT_NOTE = 'Leaning against an if-claim doubts the link: if the first part holds, the last part more likely fails. It does not say that the first part holds.';
+const linkDoubtNote = (route, k) => k.items.some(x => x.neg && route.doubtedLink(x.c)) ? `<div class="muted link-doubt">${LINK_DOUBT_NOTE}</div>` : '';
 
 // The steps of a derivation as list items; the last one ends in the clash.
 function clashStepItems(premises, r, ids) {
@@ -1304,15 +1316,15 @@ const boundWhy = (route, c, by, neg) => clashWhyFold([...by.map(x => ({ tree: ro
 function shortfall(route, k) {
   const far = k.items.filter(x => route.p[x.c] === 0.5 || x.neg !== route.held(x.c).neg);
   if (far.length !== 1) return null;
-  const by = k.items.filter(x => x !== far[0]), x = { c: far[0].c, neg: !far[0].neg };
+  const by = k.items.filter(x => x !== far[0]).map(y => ({ ...y, link: y.neg && route.doubtedLink(y.c) })), x = { c: far[0].c, neg: !far[0].neg };
   return { x, by, floor: 100 - by.reduce((s, y) => s + route.doubtOf(y), 0), belief: 100 - route.doubtOf(x) };
 }
 
 // An answer in the visitor's terms: "«X» (rejected at 90%)": the belief in the side held.
 const heldText = (route, x) => `${quoted(claimText(x.c))} (${x.neg ? 'rejected' : 'accepted'} at ${100 - route.doubtOf(x)}%)`;
 
-// The held side as a phrase: "«C»", or "that «C» is false".
-const sideText = x => x.neg ? `that ${quoted(claimText(x.c))} is false` : quoted(claimText(x.c));
+// The held side as a phrase: "«C»", "that «C» is false", or for a doubted link "the doubt about «C»".
+const sideText = x => x.link ? `the doubt about ${quoted(claimText(x.c))}` : x.neg ? `that ${quoted(claimText(x.c))} is false` : quoted(claimText(x.c));
 
 // "The belief in «C» is 70%.", or "The belief that «C» is false is 70%."
 const beliefText = s => `The belief ${s.x.neg ? `that ${quoted(claimText(s.x.c))} is false` : `in ${quoted(claimText(s.x.c))}`} is ${s.belief}%.`;
@@ -1457,7 +1469,8 @@ function principleButton(route, k, x) {
 // c's home debate.
 const answeredIn = (atlas, c) => ui.debate?.claims.includes(c) ? ui.debate.id : atlas.claims[c].home;
 
-// The clash screen. One thing to do: give one answer up. A quiet «← Undo last answer» at the top;
+// The clash screen. One thing to do: give one answer up. A quiet «← Undo last answer» at the top («← Back»
+// when it opened from a contradiction badge, with no answer to undo);
 // the headline; then each answer as a card that gives it up (a logical clash), or the adjust choices
 // (degrees of belief that do not fit); «Why?» opens the steps (claims by their short handles, as the
 // cards show them in full) and the numbers. The debate of each answer shows only when they come from
@@ -1468,8 +1481,8 @@ function incoherentView(atlas, route, k, state = '') {
   const act = x => `${title(x.c)}<span class="btns wrap inline">${adjustButton(route, k, x)}</span>`;
   const body = credal ? `<div class="chain">${clashChain(atlas, k, route, act)}</div>` : clashCards(route, k, title);
   const why = (credal ? '' : clashWhyBlock(clashPremises(route, k), k.items.map(x => x.c))) + softerList(route, k, credal) + whyFold(atlas, route, k, credal);
-  return `${back('Undo last answer', 'app.undoAnswer()')}
-    <div class="alert"><h1 class="clash-head">${clashHead(route, k, state)}</h1>${body}
+  return `${back(ui.pending?.changes.length ? 'Undo last answer' : 'Back', 'app.undoAnswer()')}
+    <div class="alert"><h1 class="clash-head">${clashHead(route, k, state)}</h1>${body}${linkDoubtNote(route, k)}
     <div class="quiet-row">${revealButton('clash-why', 'Why?')}</div><div class="nuance" id="clash-why" hidden>${why}</div></div>`;
 }
 
@@ -1482,7 +1495,7 @@ function clashCards(route, k, title) {
     return `<button type="button" class="clash-card ${x.neg ? 'acc' : 'rej'}" onclick="app.resolve('${x.c}', ${to})" ${about(label, x.c)}>
       <span class="card-claim">${esc(capital(claimText(x.c)))}${tag}${title(x.c)}</span><span class="give">${label}</span></button>`;
   };
-  return `<div class="give-one">${k.items.length > 4 ? `These ${k.items.length} answers cannot all be true. Give one up:` : 'Give one up:'}</div>
+  return `<div class="give-one">Give one up:</div>
     <div class="clash-cards">${order.map(card).join('')}</div>`;
 }
 

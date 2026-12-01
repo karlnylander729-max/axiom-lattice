@@ -178,14 +178,12 @@ Object.assign(app, {
 
   openMine() {
     app.edit = null;
-    Object.assign(ui, { debate: null, question: null, selected: null, marks: null });
+    Object.assign(ui, { debate: null, question: null, selected: null });
     app.show(mineView(concepts), () => app.openMine(), '#/mine');
-    focusRelated([...concepts.defs, ...concepts.posts, ...concepts.atoms.flatMap(a => a.links)].flatMap(x => x.tokens));
   },
 
   openEdit() {
     app.show(EDIT_VIEWS[app.edit.kind](app.edit), () => app.openEdit(), '#/mine/edit');
-    focusRelated(app.edit.tokens ?? []);
   },
 
   // Replaces the stored concepts with c (pruned) and returns to the list.
