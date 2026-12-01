@@ -754,10 +754,25 @@ function homeView() {
   return `<h1 class="site sr-only">${SITE_TITLE}</h1>${undoBlock()}${comparisonBlock()}`;
 }
 
-// Home's one quiet line of the nine fields, each a link to its field page.
+// Home's one quiet line of the nine fields, each a link to its field page, then «Map» (the tile board, mapView).
 function fieldLinks(atlas) {
   const link = f => `<li>${pageLink('#/field/' + encodeURIComponent(f), `app.openField('${f}')`, esc(f))}</li>`;
-  return `<ul>${atlas.fields.map(link).join('<li class="sep" aria-hidden="true">·</li>')}</ul>`;
+  const map = `<li class="map-link">${pageLink('#/map', 'app.openMap()', 'Map')}</li>`;
+  return `<ul>${[...atlas.fields.map(link), map].join('<li class="sep" aria-hidden="true">·</li>')}</ul>`;
+}
+
+// The map (#/map): every debate as a static tile, in one block per field under the field's name (style.css
+// «Map»). A tile is a link that opens its debate; a finished debate (progress.js debateFinished) has a ✓.
+function mapView(atlas, route) {
+  const tile = d => {
+    const done = debateFinished(route, d) ? '<span class="sr-only">, finished</span><span class="tick" aria-hidden="true">✓</span>' : '';
+    return `<li><a class="tile${done ? ' done' : ''}" href="#/debate/${d.id}" data-debate="${d.id}" onclick="app.openDebate('${d.id}'); return false"><span class="tname">${esc(d.title)}</span>${done}</a></li>`;
+  };
+  const block = (f, i) => {
+    const ds = atlas.debates.filter(d => d.field === f);
+    return `<section class="fb ft${i}" aria-labelledby="fh${i}"><h2 class="fh" id="fh${i}">${esc(f)}</h2><ul class="tiles">${ds.map(tile).join('')}</ul></section>`;
+  };
+  return `${back(HOME_NAME, 'app.home()')}<h1 class="sr-only">Map</h1><div class="board">${atlas.fields.map(block).join('')}</div>`;
 }
 
 // The name of a page a debate was opened from ({path}, app.js app.from): «Search» (home), a big question, the shared view («Ria's view»), the title of an overview's debate, a field or a term.
@@ -766,6 +781,7 @@ function pageName({ path }) {
   if (name === 'home') return HOME_NAME;
   if (name === 'hub') return HUBS.find(h => h[0] === arg)[1];
   if (name === 'hubs') return 'Big questions';
+  if (name === 'map') return 'Map';
   if (name === 'shared') return ui.otherName ? `${ui.otherName}'s view` : 'The shared view';
   if (name === 'debate') return ATLAS.debates.find(d => d.id === arg).title;
   return name === 'overview' ? ATLAS.debates.find(d => d.id === arg).title : arg;
