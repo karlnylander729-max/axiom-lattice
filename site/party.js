@@ -60,13 +60,15 @@ function memberOf(g, name) {
   return { key: groupKey(g), name, entries: g, debates: [...new Set(g.map(([id]) => id))], code, rd: newestParts(list, 'rd', '_', '-'), route: decodeRoute(code) };
 }
 
-// The party: one member per person met in the stored threads (personGroups), this view left out
+// The party: one member per person met in the stored threads and live groups (groups.js; the same
+// browser id or name joins them, personGroups), this view left out
 // (isMine), in the order first met. Kept until the threads, the name or the browser id change.
 let partyCache = { key: null, list: [] };
 function partyMembers() {
-  const cacheKey = JSON.stringify([localStorage.atlasThreads || '', myViewName, localStorage.atlasThreadId || '']);
+  const cacheKey = JSON.stringify([localStorage.atlasThreads || '', localStorage.atlasGroups || '', myViewName, localStorage.atlasThreadId || '']);
   if (partyCache.key === cacheKey) return partyCache.list;
   const items = Object.keys(loadThreads()).filter(debateOf).flatMap(id => threadPeople(id).filter(p => !isMine(p)).map(p => [id, p]));
+  items.push(...Object.values(loadGroups()).flatMap(g => groupEntries(g).filter(p => !isMine(p)).map(p => [g.debate, p])));
   const groups = personGroups(items), names = entryNames(groups.map(groupFace));
   partyCache = { key: cacheKey, list: groups.map((g, i) => memberOf(g, names[i])) };
   return partyCache.list;
@@ -123,7 +125,7 @@ function overlayOf(atlas, r, m) {
 let overlayCache = { key: null, value: null };
 function overlayState(atlas, r) {
   if (!overlayKey()) return null;
-  const key = JSON.stringify([overlayKey(), localStorage.atlasThreads || '', localStorage.atlasOpened || '', myViewName, encodeRoute(r)]);
+  const key = JSON.stringify([overlayKey(), localStorage.atlasThreads || '', localStorage.atlasGroups || '', localStorage.atlasOpened || '', myViewName, encodeRoute(r)]);
   if (overlayCache.key !== key) {
     const m = overlayMember();
     overlayCache = { key, value: m && overlayOf(atlas, r, m) };
@@ -330,7 +332,7 @@ Object.assign(app, {
   invite(button) {
     const link = inviteLink(route), note = button.nextElementSibling;
     if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return app.copySend(link, note, INVITE_NOTE);
-    navigator.share({ title: 'Atlas of arguments', url: link }).catch(e => e.name === 'AbortError' || app.copySend(link, note, INVITE_NOTE));
+    navigator.share({ title: SITE_TITLE, url: link }).catch(e => e.name === 'AbortError' || app.copySend(link, note, INVITE_NOTE));
   },
 
   // An invite link: its people join the party; the first one who is not this view goes on the map.

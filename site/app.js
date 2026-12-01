@@ -9,8 +9,8 @@ const homeClaims = d => d.claims.filter(c => ATLAS.claims[c].home === d.id);
 
 // Page routes: the hash of each page (#/home, #/debate/freewill, …) and what opens it again.
 // Back and Forward (popstate) and a loaded link with such a hash open the page by its route.
-// A hash that means to open a debate, a claim, a thread, an invite or a shared view (app.openIncomplete when it does not resolve).
-const LINK_HASH = /^#(t=|party=|route=|debate=|claim=|\/(debate|overview|essay|claim|field|differ)\/)/;
+// A hash that means to open a debate, a claim, a group, a thread, an invite or a shared view (app.openIncomplete when it does not resolve).
+const LINK_HASH = /^#(g=|t=|party=|route=|debate=|claim=|\/(debate|overview|essay|claim|field|differ)\/)/;
 
 // The stub page's debate (?d=, round 36): a cut-off link still opens it. Read before input.js drops the query.
 const STUB_DEBATE = new URLSearchParams(location.search).get('d') || '';
@@ -51,9 +51,9 @@ const nav = { ready: false, popping: false };
 const FROM_PAGES = ['home', 'field', 'hub', 'overview', 'term', 'shared', 'debate'];
 const pageKind = path => path.slice(2).split('/')[0];
 
-// The browser tab's title for the page shown (round 35): "Free will · Atlas of arguments"; its h1's
-// own text (badges left out), a fixed word for some pages; the home page: "Atlas of arguments".
-const SITE_TITLE = 'Atlas of arguments', PAGE_TITLES = { compare: 'Comparison' };
+// The browser tab's title for the page shown (round 35): "Free will · A White Whale"; its h1's
+// own text (badges left out), a fixed word for some pages; the home page: SITE_TITLE (panel.js).
+const PAGE_TITLES = { compare: 'Comparison' };
 function pageTitle() {
   const h = panel.querySelector('h1'), name = PAGE_TITLES[pageKind(app.path)] || h?.firstChild?.textContent.trim();
   return name && name !== SITE_TITLE ? `${name} · ${SITE_TITLE}` : SITE_TITLE;
@@ -110,12 +110,13 @@ const app = {
     if (nav.ready && !nav.popping && path !== location.hash) history.pushState(null, '', location.href.split('#')[0] + path);
   },
 
-  // Opens the page of a hash: a route (#/…), a thread (#t=…), a shared view (#route=…) or a deep link; else the home page.
+  // Opens the page of a hash: a route (#/…), a group (#g=…), a thread (#t=…), a shared view (#route=…) or a deep link; else the home page.
   openPath(hash) {
     nav.popping = true;
     try {
       const [name, ...args] = hash.slice(2).split('/').map(decodeURIComponent);
       if (hash.startsWith('#/') && Object.hasOwn(ROUTES, name)) ROUTES[name](...args);
+      else if (parseGroup(hash)) app.openGroup(parseGroup(hash));
       else if (parseParty(hash)) app.openInvite(parseParty(hash));
       else if (parseThread(hash)) app.openThread(parseThread(hash));
       else if (parseShared(hash).route) app.loadShared(parseShared(hash));
@@ -166,6 +167,7 @@ const app = {
     Object.assign(ui, { debate: byId[id], clash: null, selected: null });
     map.focusOn(homeClaims(byId[id]), [id]);
     app.next();
+    refreshGroup(id);  // groups.js: a live group's people may have changed
   },
 
   next() {

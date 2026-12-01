@@ -207,7 +207,7 @@ def test_site_loading_line():
     site = Path(__file__).parent / "site"
     tmp_path = Path(tempfile.mkdtemp())
     index = (site / "index.html").read_text()
-    assert '<main id="panel" aria-label="Atlas of arguments"><p id="loading" role="status">Loading the atlas…</p></main>' in index
+    assert '<main id="panel" aria-label="A White Whale"><p id="loading" role="status">Loading A White Whale…</p></main>' in index
     (tmp_path / "index.html").write_text(re.sub(r'<script src="[\w.]+"></script>\n', "", index))
     (tmp_path / "d").mkdir()
     (tmp_path / "d" / "x.html").write_text(stubs.stub({"id": "x", "title": "Free will </script>", "question": "Q?", "summary": "S."}))
@@ -2026,11 +2026,30 @@ def test_party_stub_page():
     assert page.exists(), "missing site/d/party.html: run uv run export.py"
     html = page.read_text()
     assert html == stubs.party_stub(), "site/d/party.html is stale: run uv run export.py"
-    assert '<meta property="og:title" content="Join the party on the Atlas of arguments">' in html
+    assert '<meta property="og:title" content="Join the party on A White Whale">' in html
     assert f'<meta property="og:description" content="{stubs.PARTY_TEXT}">' in html
     assert '<meta name="twitter:card" content="summary">' in html
     assert '<link rel="canonical" href="party.html">' in html
     assert 'location.replace("../index.html" + location.search + location.hash);' in html
+
+
+# Rename to A White Whale (2026-11-30).
+def test_public_name_no_github():
+    """The site's public name is A White Whale: no file of site/ (test pages aside) holds "github"
+    or the old name, and every preview page (d/*.html) names the site in og:site_name and its title."""
+    site = Path(__file__).parent / "site"
+    for f in site.rglob("*"):
+        if f.is_file() and not f.name.startswith("test"):
+            text = f.read_text(errors="ignore")
+            assert "github" not in text.lower(), f"{f} names github"
+            assert "Atlas of arguments" not in text, f"{f} uses the old name"
+    pages = sorted((site / "d").glob("*.html"))
+    assert len(pages) > 100
+    for page in pages:
+        html = page.read_text()
+        assert '<meta property="og:site_name" content="A White Whale">' in html, f"{page}: og:site_name"
+        assert "A White Whale" in html.split("<title>")[1].split("</title>")[0], f"{page}: title"
+
 
 if __name__ == "__main__":
     for name, fn in list(globals().items()):

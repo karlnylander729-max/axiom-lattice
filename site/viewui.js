@@ -149,7 +149,7 @@ function standsBlock(v) {
 }
 
 function viewPanel(v) {
-  return `${back('Atlas', 'app.home()')}<h1 class="k">My view${contradictionBadge(viewContradictions(v))}</h1>${undoBlock()}
+  return `${back(SITE_TITLE, 'app.home()')}<h1 class="k">My view${contradictionBadge(viewContradictions(v))}</h1>${undoBlock()}
     <div class="muted">A view: the answers so far, own statements and My concepts. It stays in this browser and travels in shared links.</div>
     ${section('Where this view stands', standsBlock(v))}
     ${section('Name', `<input class="search" maxlength="${NAME_MAX}" placeholder="A name for this view (optional)" aria-label="Name of this view"

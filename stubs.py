@@ -2,7 +2,8 @@
 
 Send (site/thread.js) links to these pages. Each page carries the debate's question as
 og:title and its summary as og:description, then sends the browser on to the debate in the
-site at once: ../index.html with the link's hash (a thread, #t=...), else #/debate/<id>. The query
+site at once: ../index.html with the link's hash (a group, #g=..., or a thread, #t=...), else
+#/debate/<id>. The query
 ?loading=<title> lets the site's loading line name the debate (round 33); ?d=<id> lets the site
 open this debate when the link's hash is cut off (round 36).
 d/party.html is the same kind of page for invite links (party.js), without a debate.
@@ -12,6 +13,7 @@ from html import escape
 from pathlib import Path
 
 DIR = Path(__file__).parent / "site" / "d"
+SITE_NAME = "A White Whale"
 
 
 def target(debate_id):
@@ -26,11 +28,11 @@ def stub(d):
     title = json.dumps(d["title"]).replace("<", "\\u003c")
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>{q} · Atlas of arguments</title>
+<title>{q} · {SITE_NAME}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="{s}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Atlas of arguments">
+<meta property="og:site_name" content="{SITE_NAME}">
 <meta property="og:title" content="{q}">
 <meta property="og:description" content="{s}">
 <meta name="twitter:card" content="summary">
@@ -45,7 +47,7 @@ location.replace("../index.html?" + q + (location.hash.length > 1 ? location.has
 """
 
 
-PARTY_TITLE = "Join the party on the Atlas of arguments"
+PARTY_TITLE = f"Join the party on {SITE_NAME}"
 PARTY_TEXT = ("A friend sent their map of answers on the big questions of philosophy. "
               "Open it to see where your views agree and where they split.")
 
@@ -60,7 +62,7 @@ def party_stub():
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="{s}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Atlas of arguments">
+<meta property="og:site_name" content="{SITE_NAME}">
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{s}">
 <meta name="twitter:card" content="summary">

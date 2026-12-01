@@ -2,12 +2,15 @@
 // Voice: neutral. The panel reports the state of the atlas, never "you".
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+// The site's public name: the home page's h1, tab titles, back links to home, share titles, citations.
+const SITE_TITLE = 'A White Whale';
+
 // A section: its title as a heading (h2; h3 inside another section), then its body.
 const section = (title, body, level = 2) => body ? `<h${level} class="k">${title}</h${level}>${body}` : '';
 // The list marks ● ○ ◇ ◆ · only decorate (the headings say what a list holds): hidden from screen readers.
 const row = (mark, cls, html) => `<div class="row"><span class="m ${cls}"${mark && '●○◇◆·'.includes(mark) ? ' aria-hidden="true"' : ''}>${mark}</span><span>${html}</span></div>`;
 const chip = (label, call) => `<button type="button" class="chip" onclick="${call}">${esc(label)}</button>`;
-// The back link: quiet text at the top left ("← Atlas").
+// The back link: quiet text at the top left ("← A White Whale").
 const back = (label, call) => `<div class="backrow"><button type="button" class="quiet back" onclick="${call}">← ${esc(label)}</button></div>`;
 // The head of a debate page: the back link at the left; at the right, its tools (Send, the ⋯ menu).
 const pageHead = (backHTML, tools) => `<div class="pagehead">${backHTML}<div class="head-tools">${tools}</div></div>`;
@@ -73,7 +76,7 @@ const FORMULA_BLOCKS = new Map();
 function formulaBlock(c) {
   if (!FORMULA_BLOCKS.has(c)) {
     const f = ATLAS.claims[c].formula, atoms = [...new Set(atomsIn(parse(f)))];
-    FORMULA_BLOCKS.set(c, `<div class="formula small"><div class="muted">Atlas formula: <code>${esc(f)}</code></div>${atoms.map(atomDefRow).join('')}</div>`);
+    FORMULA_BLOCKS.set(c, `<div class="formula small"><div class="muted">Formula: <code>${esc(f)}</code></div>${atoms.map(atomDefRow).join('')}</div>`);
   }
   return FORMULA_BLOCKS.get(c);
 }
@@ -672,7 +675,7 @@ const comparisonBlock = () => ui.other ? section('Comparison', `<div class="btns
 // then the nine fields as the entry points (fieldCards). The big questions, My view, Party, Class view,
 // the map legend and the Lab are in the Menu (index.html).
 function homeView(atlas, route) {
-  return `<h1 class="site sr-only">Atlas of arguments</h1>${undoBlock()}${comparisonBlock()}
+  return `<h1 class="site sr-only">${SITE_TITLE}</h1>${undoBlock()}${comparisonBlock()}
     <p class="intro">Answer short claims. See where they lead, and where they clash.</p>
     ${continueBlock(route)}
     <input class="search" placeholder="Search" aria-label="Search debates, terms, positions, claims and base notions"
@@ -710,10 +713,10 @@ function mapLegend() {
 }
 
 // The name of a page a debate was opened from ({path, query}, app.js app.from): «Search results»,
-// «Atlas», a big question, the shared view («Ria's view»), the title of an overview's debate, a field or a term.
+// the site's name (home), a big question, the shared view («Ria's view»), the title of an overview's debate, a field or a term.
 function pageName({ path, query }) {
   const [name, arg] = path.slice(2).split('/').map(decodeURIComponent);
-  if (name === 'home') return query ? 'Search results' : 'Atlas';
+  if (name === 'home') return query ? 'Search results' : SITE_TITLE;
   if (name === 'hub') return HUBS.find(h => h[0] === arg)[1];
   if (name === 'hubs') return 'Big questions';
   if (name === 'shared') return ui.otherName ? `${ui.otherName}'s view` : 'The shared view';
@@ -731,7 +734,7 @@ function debateBack(d, path) {
 // A field's page: its name and its debates as a plain list, each name over its one-line question.
 function fieldView(atlas, route, f) {
   const item = d => `<li>${debateChip(route, d)}${proseBlock(d.question, 'hubq')}</li>`;
-  return `${back('Atlas', 'app.home()')}<h1 class="name field-title">${esc(f)}</h1>
+  return `${back(SITE_TITLE, 'app.home()')}<h1 class="name field-title">${esc(f)}</h1>
     <ul class="field-debates">${atlas.debates.filter(d => d.field === f).map(item).join('')}</ul>`;
 }
 

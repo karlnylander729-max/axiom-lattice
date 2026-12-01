@@ -289,11 +289,11 @@ class AtlasMap {
 // Whether route r has an answer on a claim of debate d's own (as progress.js homeAnswered).
 const hasAnswerIn = (atlas, r, d) => d.claims.some(c => atlas.claims[c].home === d.id && r.decided(c));
 
-// The debates where the other side of a comparison or a thread has answers.
+// The debates where the other side of a comparison, a thread or a live group (groups.js) has answers.
 function friendDebates(atlas, ui) {
   if (ui.other) return new Set(atlas.debates.filter(d => hasAnswerIn(atlas, ui.other, d)).map(d => d.id));
   if (typeof loadThreads !== 'function') return new Set();
-  return new Set(Object.keys(loadThreads()).filter(id => threadOthers(id).length));
+  return new Set([...Object.keys(loadThreads()), ...groupDebates()].filter(id => debateOthers(id).length));
 }
 
 // Whether route r has an answer on any claim of debate d (also claims shared with other debates).
