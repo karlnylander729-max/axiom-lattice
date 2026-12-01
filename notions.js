@@ -19,7 +19,7 @@ function notionItem(name) {
   const p = FOL.preds[name], u = notionUses()[name] ?? { atoms: [], concepts: [] };
   const names = [...new Set(u.concepts.map(([c]) => c))];
   const atoms = u.atoms.length ? `<details><summary class="muted">Statements built with it: ${u.atoms.length}</summary>
-    ${teleBlock(u.atoms.map(a => row('·', 'muted', atomHTML(a))).join(''))}</details>` : '<div class="muted">No atlas statement uses it yet.</div>';
+    ${teleBlock(u.atoms.map(a => row('·', 'muted', atomHTML(a))).join(''))}</details>` : '<div class="muted">No statement on the site uses it yet.</div>';
   const used = names.length ? `<div class="muted">Disputed ideas that use it:</div>
     <div class="chips">${names.map(c => chip(c, `app.openContested(${CONCEPT_NAMES.indexOf(c)})`)).join('')}</div>` : '';
   return `<div class="def"><b>${esc(slotForm(p[1]))}</b>${p[4] ? ' <span class="tag">disputed word</span>' : ''}
@@ -42,9 +42,9 @@ function notionResults(q) {
 function notionsView(q = '') {
   return `${back('Lab', 'app.openLab()')}<h1 class="k">Basic words (base notions)</h1>
     <div class="muted">${Object.keys(FOL.preds).length} base notions. Each is a property or relation with argument places (x, y, z).
-      The atlas does not define them further. ${Object.keys(FOL.defs).length} atlas statements are built from them.
+      The site does not define them further. ${Object.keys(FOL.defs).length} statements are built from them.
       A disputed word is a base notion whose meaning the debates turn on.</div>
-    <div class="muted">«x is free» is a base notion: the atlas leaves it undefined and fixes one everyday meaning. «Free will» is a contested concept: the debates give competing definitions of it, each built from base notions.</div>
+    <div class="muted">«x is free» is a base notion: the site leaves it undefined and fixes one everyday meaning. «Free will» is a contested concept: the debates give competing definitions of it, each built from base notions.</div>
     <input class="search" placeholder="Search base notions by word…" aria-label="Search base notions by word" value="${esc(q)}" oninput="app.searchNotions(this.value)">
     <div id="notionResults">${notionResults(q)}</div>`;
 }
@@ -63,7 +63,7 @@ function contestedView() {
     <div class="muted">Each concept has competing definitions over base notions. Each definition is a position.
       The builder offers them: search for the concept's name. On a claim built with a disputed word,
       «Disagree with a word?» applies one of them to this view.</div>
-    <div class="muted">«x is free» is a base notion: the atlas leaves it undefined and fixes one everyday meaning. «Free will» is a contested concept: the debates give competing definitions of it, each built from base notions.</div>
+    <div class="muted">«x is free» is a base notion: the site leaves it undefined and fixes one everyday meaning. «Free will» is a contested concept: the debates give competing definitions of it, each built from base notions.</div>
     <div class="chips">${CONCEPT_NAMES.map((c, k) => chip(c, `app.openContested(${k})`)).join('')}</div>
     ${CONCEPT_NAMES.map(contestedItem).join('')}`;
 }
@@ -81,7 +81,7 @@ function labView() {
     ${section('Basic words (base notions)', `<div class="btns"><button onclick="app.openNotions()">Basic words (base notions)</button>
       <button onclick="app.openContested()">Disputed ideas</button>
       <button onclick="app.openPostulates()">Rules of meaning</button></div>
-      <div class="muted">Base notions are the words the atlas leaves undefined, such as «x is free».
+      <div class="muted">Base notions are the words the site leaves undefined, such as «x is free».
         Basic statements are built from them. A disputed idea has competing definitions.
         Rules of meaning fix how base notions relate.</div>`)}`;
 }

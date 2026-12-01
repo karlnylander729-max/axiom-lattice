@@ -39,7 +39,7 @@ function answerRows(r) {
   const one = c => answerRow(r, c);
   const html = Object.entries(answerGroups(r)).map(([name, ids]) => section(name, ids.length &&
     `<div class="muted">${name === 'Rejected' ? rejectCount(r, ids) : countText(ids.length, 'claim', 'claims')}</div>${ids.slice(0, 10).map(one).join('')}${moreFold(ids.slice(10), one)}`, 3)).join('');
-  return html || '<div class="muted">None yet. Answer the debates of the atlas.</div>';
+  return html || '<div class="muted">None yet. Answer some debates.</div>';
 }
 
 function ownRows(list) {

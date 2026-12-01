@@ -270,13 +270,32 @@ const sendButton = (d, label = 'Send', fn = 'send', cls = '') => `<button class=
   aria-label="${esc(`${label}: ${d.title}`)}">${label}</button><span class="muted send-note"></span>`;
 
 // Send on a debate page: a button (label, cls: its tier) that opens a sheet with the optional name and
-// the primary «Copy link» (sendRow). The sheet is part of the page: its controls exist before it opens.
+// the primary «Copy link» (sendRow; «Share link» where the share sheet opens). The sheet is part of the
+// page: its controls exist before it opens. Round 39: one Send UI: the header's Send (questionView)
+// and the result page's open the same sheet, titled as the result page's primary (sendTitle).
+// Without answers here, the sheet offers «Send now» and «Answer first» (sendNowRow).
 function sendSheet(r, d, label = 'Send', cls = '') {
-  const id = 'send-' + d.id;
+  const id = 'send-' + d.id, row = debateCode(r, d) ? sendRow(r, d, canShare() ? 'Share link' : 'Copy link') : sendNowRow(d);
   return `<button type="button" class="send-open${cls ? ' ' + cls : ''}" aria-haspopup="dialog" onclick="document.getElementById('${id}').showModal(); app.prepareGroup('${d.id}')">${label}</button>
-    <dialog class="sheet send-sheet" id="${id}" aria-labelledby="${id}-h"><div class="party-head"><h2 class="name" id="${id}-h">${label}</h2>
-    ${closeX("this.closest('dialog').close()")}</div>${sendRow(r, d, 'Copy link')}</dialog>`;
+    <dialog class="sheet send-sheet" id="${id}" aria-labelledby="${id}-h"><div class="party-head"><h2 class="name" id="${id}-h">${sendTitle(r, d)}</h2>
+    ${closeX("this.closest('dialog').close()")}</div>${row}</dialog>`;
 }
+
+// The Send sheet before any answer in debate d (argument search, 2026-12-01: send in the middle of an
+// argument): the primary «Send now» shares the link at once (a group without this view's answers; its
+// result page later offers «Add my answers to the group»); «Answer first» closes the sheet and goes to the claim.
+const SEND_LATER = 'Answers can be added later.';
+const sendNowRow = d => `<div class="share-row send-now"><div class="muted send-later">${SEND_LATER}</div>
+  <div class="sheet-foot">${sendButton(d, 'Send now', 'send', 'primary')}</div>
+  <button type="button" class="answer-first" onclick="app.answerFirst('${d.id}', this)">Answer first</button></div>`;
+
+// The result page's Send: to a friend, or back to the group of a thread (threadPayoff; a live group
+// has its own action). Without answers in d, always to a friend.
+const SEND_FRIEND = 'Send to a friend';
+const sendTitle = (r, d) => debateCode(r, d) && !currentGroup(d.id) && threadOthers(d.id).length ? SEND_BACK : SEND_FRIEND;
+
+// Whether Send opens the system's share sheet: a touch screen (pointer: coarse) whose browser has one.
+const canShare = () => !!navigator.share && matchMedia('(pointer: coarse)').matches;
 
 // ---- The landing header and the payoff ----
 
@@ -379,7 +398,7 @@ const viewWho = x => x.mine ? 'This view' : quoted(x.name);
 // contradiction there (round 36).
 // With a live group, the privacy line (groups.js GROUP_PRIVACY).
 const sendRow = (r, d, label) => `<div class="share-row">${nameField()}${hasContradiction(r, d) ? SEND_CONTRA : ''}
-  ${sendsToGroup(r, d) ? `<div class="muted small group-privacy">${GROUP_PRIVACY}</div>` : ''}<div class="sheet-foot">${sendButton(d, label, 'send', 'primary')}</div></div>`;
+  ${sendsToGroup(d) ? `<div class="muted small group-privacy">${GROUP_PRIVACY}</div>` : ''}<div class="sheet-foot">${sendButton(d, label, 'send', 'primary')}</div></div>`;
 
 // The optional name and, under it, the label others see without one.
 const nameField = () => `<label for="shareName">Name (optional)</label>
@@ -395,15 +414,21 @@ const ownLabelText = () => myViewName ? `Others see this view as ${quoted(myView
 // The comparison grid (thread payoff, difference view): a row per claim (its short handle) that some
 // view answered, a column per view {name, route, mine}; cells are marks (● accepts, ○ rejects, ◌ undecided,
 // · no answer; their names say the words). This view's column in the accent, the others in the friend
-// colour. The main split (main) is bold with a red rule. The last row: where each view lands.
+// colour. The main split (main) is bold with a red rule. Under the table: where each view lands (landsList).
 function splitGrid(d, views, main = null, mixed = new Set()) {
   const claims = d.claims.filter(c => views.some(x => x.route.decided(c)));
   const head = views.map(x => `<th scope="col" class="${x.mine ? 'me' : 'friend'}">${esc(x.name)}${x.isNew ? NEW_BADGE : ''}</th>`).join('');
   const rowOf = c => `<tr${c === main ? ' class="main"' : ''}><th scope="row">${esc(capital(claimHandle(c)))}${mixed.has(c) ? MIXED_BADGE : ''}</th>${views.map(x => markCell(x, c)).join('')}</tr>`;
-  const lands = views.map(x => `<td class="lands" data-who="${esc(x.name)}">${esc(shortLanding(x.route, d))}</td>`).join('');
   return `<div class="thread-wrap"><table class="dense thread-table split-grid"><caption class="sr-only">How each view answered the claims</caption>
     <thead><tr><th scope="col" class="claim-col"><span class="sr-only">Claim</span></th>${head}</tr></thead>
-    <tbody>${claims.map(rowOf).join('')}<tr class="lands-row"><th scope="row">Closest to</th>${lands}</tr></tbody></table></div>`;
+    <tbody>${claims.map(rowOf).join('')}</tbody></table></div>${landsList(d, views)}`;
+}
+
+// Where each view lands, a short list under the grid: one line per view (round 39: as the grid's last row,
+// a landing in a narrow column wrapped one word per line).
+function landsList(d, views) {
+  const item = x => `<li data-who="${esc(x.name)}"><b class="${x.mine ? 'me' : 'friend'}">${esc(x.name)}</b> <span class="land">${esc(shortLanding(x.route, d))}</span></li>`;
+  return `<div class="lands-list"><div class="k" aria-hidden="true">Closest to</div><ul aria-label="Closest to">${views.map(item).join('')}</ul></div>`;
 }
 
 // Where route r lands in d in a few words, for the grid's last row: the position held or closest
@@ -446,20 +471,30 @@ function gridHeadline(d, views, main) {
 // answers until they are sent back).
 const SEND_BACK = 'Send these answers back to the group', SEND_BACK_NOTE = 'The group sees these answers only once they are sent back.';
 
-// The result page's lead when others in a thread answered d: the headline, the grid, SEND_BACK (the
-// primary) with its note, and Explore nearby debates. Word readings and the pair that agrees most:
-// small, under the grid. '' without a thread. A live group (groups.js): everyone in it, and its
-// own action (groupAction: «Add my answers to the group»).
+// The result page's lead when others in a thread answered d: the one-line headline, right under it
+// SEND_BACK (the primary) with its note (round 39: the action before the grid), then the grid and
+// Explore nearby debates. Word readings and the pair that agrees most: small, under the grid. '' without
+// a thread. A live group (groups.js): everyone in it, and its own action (groupAction: «Add my answers
+// to the group»); also a group this browser sent before answering (Send now), with no one in it yet.
 function threadPayoff(r, d) {
   const g = currentGroup(d.id), others = g ? groupOthers(g) : threadOthers(d.id);
-  if (!others.length) return '';
+  if (!others.length) return g?.shared && !inGroup(g) ? `<div class="thread-payoff"><div class="lead-action">${groupAction(d, g)}</div></div>` : '';
   if (!g) markThreadSeen(d.id);
   const views = [{ name: 'This view', route: r, mine: true, rd: readingCode(d) }, ...others], main = groupSplit(d, views), most = agreeMost(d, views);
   const grid = splitGrid(d, views, main, mixedClaims(d, mixedWords(d, views)));
-  return `<div class="thread-payoff"><h2 class="headline grid-head">${prose(gridHeadline(d, views, main))}</h2>${newLine(others)}${grid}
-    ${threadReadings(d, others)}${most ? `<div class="agree-most muted small">${esc(most)}</div>` : ''}
+  return `<div class="thread-payoff"><h2 class="headline grid-head">${prose(gridHeadline(d, views, main))}</h2>
     <div class="lead-action">${g ? groupAction(d, g) : `${sendSheet(r, d, SEND_BACK, 'primary')}<div class="muted send-back">${SEND_BACK_NOTE}</div>`}</div>
+    ${newLine(others)}${phoneFold(grid, d, views)}${threadReadings(d, others)}${most ? `<div class="agree-most muted small">${esc(most)}</div>` : ''}
     <div class="btns"><button onclick="app.exploreNearby('${d.id}')">Explore nearby debates</button></div></div>`;
+}
+
+// On a phone, a grid of more than GRID_FOLD claims waits in a fold (round 39: it pushed everything
+// else far down); the fold fits the table when it opens.
+const GRID_FOLD = 6;
+function phoneFold(grid, d, views) {
+  const n = d.claims.filter(c => views.some(x => x.route.decided(c))).length;
+  if (!PHONE.matches || n <= GRID_FOLD) return grid;
+  return `<details class="fold grid-fold" ontoggle="fitThreadTables(this)"><summary class="muted">The comparison (${n} claims)</summary>${grid}</details>`;
 }
 
 // Thread tables that do not fit their box switch to the card layout of phones (round 34: 7 people
@@ -492,7 +527,7 @@ Object.assign(app, {
   // sendComparison: two views only, always a thread link).
   send(id, button, people) {
     const d = debateOf(id);
-    if (!people && sendsToGroup(route, d)) return app.sendGroup(d, button);
+    if (!people && sendsToGroup(d)) return app.sendGroup(d, button);
     app.sendThread(d, button, people || sendPeople(route, d));
   },
 
@@ -506,8 +541,19 @@ Object.assign(app, {
   // The share sheet on touch screens (pointer: coarse) where the browser has one; else (or when
   // sharing fails) a copy of the link, with the note after the button.
   shareLink(d, link, note, said = SENT_NOTE) {
-    if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return app.copySend(link, note, said);
+    if (!canShare()) return app.copySend(link, note, said);
     navigator.share({ title: d.question, url: link }).catch(e => e.name === 'AbortError' || app.copySend(link, note, said));
+  },
+
+  // «Answer first» in the Send sheet: the sheet closes and the focus goes to the claim on the page (on
+  // another page: the debate's first open claim).
+  answerFirst(id, button) {
+    button.closest('dialog').close();
+    if (!panel.querySelector('.claim.ask')) app.openDebate(id);
+    const claim = panel.querySelector('.claim.ask');
+    claim?.setAttribute('tabindex', '-1');
+    claim?.focus();
+    claim?.scrollIntoView({ block: 'center' });
   },
 
   // Copies the link; if copying fails, the link in a field to select and copy.

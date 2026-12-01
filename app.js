@@ -62,14 +62,12 @@ function pageTitle() {
 const app = {
   view: () => app.home(),
   path: '',
-  // The search typed on the home page; where each debate and overview page was opened from:
-  // {route of the page: {path, query}} (panel.js debateBack).
-  query: '',
+  // Where each debate and overview page was opened from: {route of the page: {path}} (panel.js debateBack).
   from: {},
 
   // Shows a page. view: what shows it again (app.back); path: its route (ROUTES), pushed to the
-  // history when it is new. A new page puts the focus on its h1; the same page shown again
-  // keeps the focus on the same control when it is still there.
+  // history when it is new. A new page puts the focus on its h1 (app.placeFocus); the same page
+  // shown again keeps the focus on the same control when it is still there.
   // A permalink's concepts (engineui.js openPermalink) hold for its own page only.
   show(html, view, path) {
     app.job?.stop();  // a page's searches in progress (engineui.js runSteps)
@@ -79,9 +77,10 @@ const app = {
       ui.ownConcepts = null;
     }
     const same = !path || path === app.path, key = same && focusKey(document.activeElement);
+    const wasHome = !app.path || app.path === '#/home', from = document.activeElement;
     if (path && path !== '#/claim/' + ui.asked) ui.asked = null;  // the claim card left (app.aboutClaim)
     panel.innerHTML = onceNotes(app.shiftBlock() + html);
-    document.body.classList.toggle('home', (path || app.path) === '#/home');  // phones: no Map button on home (style.css)
+    showHome((path || app.path) === '#/home');  // input.js: the panel slides in or away
     panel.scrollTop = 0;
     if (view) app.view = view;
     if (path) app.go(path);
@@ -93,7 +92,33 @@ const app = {
     document.title = pageTitle();
     const el = findByKey(key);
     el?.focus();
-    if (!el || document.activeElement !== el) focusHeading();  // gone, or hidden (closed More options)
+    if (!el || document.activeElement !== el) app.placeFocus(wasHome, from);  // gone, or hidden (closed More options)
+  },
+
+  // The focus on a new page: its h1 when the panel shows; the control that opened the panel is kept
+  // (app.opener). Home: back on the board (app.returnFocus) when the panel just closed.
+  placeFocus(wasHome, from) {
+    if (app.path !== '#/home') {
+      if (wasHome) app.opener = from;
+      return focusHeading();
+    }
+    if (!wasHome) app.returnFocus();
+  },
+
+  // The panel closed: the focus goes to the tile of the debate that was open, else to the header of
+  // the field that was open, else to what opened the panel (a menu item: its menu's button), else Menu.
+  returnFocus() {
+    const { debate, field } = app.last || {}, tile = map.tiles[debate];
+    const head = field && map.el.querySelector(`.fh-btn[data-field="${CSS.escape(field)}"]`);
+    const box = app.opener?.closest?.('.popover'), opener = box ? document.querySelector(`[aria-controls="${box.id}"]`) : app.opener;
+    const shown = opener?.isConnected && opener.offsetParent && opener;
+    returnTo(tile || head || shown || document.getElementById('viewMenu'));
+  },
+
+  // ✕ on home's card: the passing notes go, and the card with them (the focus goes to Menu).
+  closeNotes() {
+    panel.querySelectorAll(':scope > :not(h1.site, .close-x)').forEach(el => el.remove());
+    returnTo(document.getElementById('viewMenu'));
   },
 
   // Before a debate or overview page (path) opens: when the page shown now is a hub, the search,
@@ -101,7 +126,7 @@ const app = {
   // A return to the page the current one was opened from keeps that page's own back target.
   enter(path) {
     if (path === app.path || !FROM_PAGES.includes(pageKind(app.path)) || app.from[app.path]?.path === path) return;
-    app.from[path] = { path: app.path, query: pageKind(app.path) === 'home' ? app.query : '' };
+    app.from[path] = { path: app.path };
   },
 
   // Records the route of the page shown; a new one becomes a history entry.
@@ -138,19 +163,19 @@ const app = {
     announce(text);
   },
 
-  // q: a search to show again (the back button of a page opened from the search).
-  home(q = '') {
+  // Home: the board at full width (the panel slides away); the focus goes back to the board.
+  home() {
     app.ownEdit = null;
-    app.query = q;
+    app.last = { debate: ui.debate?.id, field: pageKind(app.path) === 'field' ? decodeURIComponent(app.path.slice(8)) : null };
     Object.assign(ui, { debate: null, question: null, clash: null, selected: null, marks: null });
     map.focusOn([]);  // the whole board: no highlight, scrolled to the top
-    app.show(homeView(ATLAS, route), () => app.home(app.query), '#/home');
+    app.show(homeView(), () => app.home(), '#/home');
   },
 
   // The back button of a debate or overview page (path): the page it was opened from.
   returnFrom(path) {
     const from = app.from[path];
-    if (pageKind(from.path) === 'home') return app.home(from.query);
+    if (pageKind(from.path) === 'home') return app.home();
     const [name, ...args] = from.path.slice(2).split('/').map(decodeURIComponent);
     ROUTES[name](...args);
   },

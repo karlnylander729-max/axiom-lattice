@@ -131,7 +131,7 @@ const cruxClaims = (res, deepIdx) => deepIdx.flatMap(i => res.groups[i]);
 // The lead under the counts, in the same unit (claims): how many claims in cruxes are roots,
 // how many follow from them, and how many are only linked.
 function leadLine(res, deepIdx) {
-  if (!res.groups.length) return 'The two views do not split on any atlas claim.';
+  if (!res.groups.length) return 'The two views do not split on any claim of the debates.';
   if (!deepIdx.length) return 'Every disputed claim is a direct disagreement.';
   const roles = shownRoles(res, deepIdx), count = (...r) => roles.filter(x => r.includes(x.role)).length;
   const n = count('root', 'together'), f = count('follows'), l = count('linked'), all = roles.length;

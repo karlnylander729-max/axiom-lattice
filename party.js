@@ -331,7 +331,7 @@ Object.assign(app, {
   // Invite to party: the share sheet on touch screens, else a copy (as app.send).
   invite(button) {
     const link = inviteLink(route), note = button.nextElementSibling;
-    if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return app.copySend(link, note, INVITE_NOTE);
+    if (!canShare()) return app.copySend(link, note, INVITE_NOTE);
     navigator.share({ title: SITE_TITLE, url: link }).catch(e => e.name === 'AbortError' || app.copySend(link, note, INVITE_NOTE));
   },
 

@@ -145,7 +145,7 @@ function termView(r, t) {
   const rows = termDebates(t).map(d => `<div class="row">${debateChip(r, d)}
     ${pageLink(`#/overview/${d.id}`, `app.openOverview('${d.id}')`, 'Overview', ` aria-label="${esc('Overview: ' + d.title)}"`)}</div>`);
   return `${back('Back', 'app.back()')}<h1 class="name">${esc(t)}</h1>
-    <div class="muted">A term of the atlas. An underlined word opens its definition.</div>
+    <div class="muted">A term used in the debates. An underlined word opens its definition.</div>
     ${teleBlock(segsHTML(ATLAS.terms[t].segs), 'claim')}
     ${section(`Debates that use it: ${rows.length}`, rows.join('') || '<div class="muted">No debate uses it yet.</div>')}`;
 }

@@ -47,7 +47,7 @@ function atomBox(id) {
   const def = atomDefinition(id), head = `<b>${esc(ATLAS.atoms[id])}</b>`;
   if (!def) {
     const why = FOL.skipped[id] ? ` Reason: ${esc(FOL.skipped[id])}.` : '';
-    return `<div class="box base">${head}<div class="muted">Not yet built from base notions. The atlas keeps it as one whole statement.${why}</div></div>`;
+    return `<div class="box base">${head}<div class="muted">Not yet built from base notions. The site keeps it as one whole statement.${why}</div></div>`;
   }
   const shown = folShown(FOL.defs[id][0]);
   return teleBlock(`${head}<div class="muted">Built from base notions:</div>${shown.english}
@@ -66,7 +66,7 @@ function cleanReason(text) {
 
 function primBox(name) {
   const p = FOL.preds[name], f = FOL.funcs[name];
-  const note = p ? 'Base notion: the atlas does not define it further. The gloss only says which everyday meaning is intended.'
+  const note = p ? 'Base notion: the site does not define it further. The gloss only says which everyday meaning is intended.'
     + (p[4] ? ' Disputed word: the debates turn on its meaning.' : '') : 'Base function: it names one thing for its arguments.';
   return `<div class="box base"><b>${esc(slotForm((p || f)[1]))}</b>: ${esc(slotForm(cleanReason((p || f)[2])))}
     <div class="muted">${note}</div></div>`;
@@ -93,7 +93,7 @@ function teleBox(kind, key) {
   if (kind === 'term') return teleBlock(head + segsHTML(ATLAS.terms[key].segs), 'box');
   if (kind === 'name') return `<div class="box base">${head}${esc(ATLAS.names[key])}<div class="muted">Name.</div></div>`;
   const w = ATLAS.words[key];
-  const note = 'Base word: the atlas does not define it further. The note above only says which everyday meaning of the word is intended.' +
+  const note = 'Base word: the site does not define it further. The note above only says which everyday meaning of the word is intended.' +
     (w.loaded ? ' Disputed word: the debates turn on its meaning.' : '');
   return `<div class="box base">${head}${esc(w.gloss)}<div class="muted">${note}</div></div>`;
 }

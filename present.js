@@ -260,7 +260,7 @@ Object.assign(app, {
     try { v = viewFromFile(JSON.parse(text)); } catch (e) { v = null; }
     if (!v) {
       const box = document.getElementById('restoreError');
-      if (box) box.textContent = 'This file is not a saved view of the atlas. Nothing changed.';
+      if (box) box.textContent = 'This file is not a saved view from this site. Nothing changed.';
       return false;
     }
     return app.replaceView(v, 'The view from the file is now this browser\'s view.',

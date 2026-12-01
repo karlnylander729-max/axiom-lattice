@@ -195,6 +195,7 @@ class AtlasMap {
   // Puts the blocks where the layout p says (null: the CSS flow of phones), the board centred in the area.
   place(p, area) {
     this.layout = p;
+    this.laidAt = performance.now();  // input.js: no tooltip under a still pointer after a new layout
     const style = this.board.style;
     if (!p) {
       style.cssText = '';

@@ -91,12 +91,12 @@ function nearestPositions(route, d) {
 }
 
 // The note shown once per page where a nearest named position or an unnamed one stands for a view.
-const UNNAMED_NOTE = 'Named positions are only the views the atlas has names for; an unnamed position can be just as reasonable.';
+const UNNAMED_NOTE = 'Named positions are only the views that have a common name; an unnamed position can be just as reasonable.';
 const unnamedNote = show => show ? `<div class="muted small unnamed-note">${UNNAMED_NOTE}</div>` : '';
 
 // On a debate's own pages the unnamed note gives way to this one: there offNamed means that no
 // position at all (named or not) fits the answers.
-const NONE_FIT_NOTE = 'No position in the atlas fits these answers; the list of positions is not complete.';
+const NONE_FIT_NOTE = 'No listed position fits these answers; the list of positions is not complete.';
 const debateNote = (r, d) => offNamed(r, d) ? `<div class="muted small unnamed-note">${NONE_FIT_NOTE}</div>` : '';
 
 // True when route r has answers in d but holds no named position there, no positions stay open, and
@@ -359,7 +359,7 @@ function resultLead(atlas, route, d, send) {
 // The landing block of the result page (resultLead), without the stepper.
 function payoffCard(atlas, route, d, send = false) {
   const s = standing(route, d, ownExtra(route, d)), contra = contradictionBlock(debateContradictions(resultViewOf(route), d), nameA(), true);
-  const share = send ? `<div class="lead-action">${sendSheet(route, d, 'Send to a friend', 'primary')}</div>` : '';
+  const share = send ? `<div class="lead-action">${sendSheet(route, d, SEND_FRIEND, 'primary')}</div>` : '';
   return `<div class="payoff">${contra}${finishedLine(route, d)}${positionLead(atlas, route, d, s)}${share}${ui.other ? sharedButton() : ''}${nextBlock(atlas, route, d)}
     <div class="quiet-row">${revealButton('details-' + d.id, 'All answers and details')}</div>
     <div class="nuance result-details" id="details-${d.id}" hidden>${resultDetails(atlas, route, d, s)}</div></div>`;
@@ -443,7 +443,20 @@ function resultHTML(atlas, route, d) {
   const thread = threadPayoff(route, d), lead = resultLead(atlas, route, d, !thread);
   const own = `<div class="quiet-row">${revealButton('own-result', "This view's result")}</div><div class="nuance own-result" id="own-result" hidden>${lead}</div>`;
   return `${pageHead(debateBack(d, '#/debate/' + d.id), debateMenu(d))}<h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>
-    ${thread ? thread + own : lead}`;
+    ${thread ? thread + own : lead}${stripesNote(route, d)}`;
+}
+
+// Round 39: the striped tiles of the board, explained once: on the first result page of this browser
+// while some tile is striped (map.js lampState 'shared': answers in a debate never opened). It stays
+// on that debate's result page for this visit; localStorage.atlasStripesSeen keeps it from showing again.
+let stripesFor = null;
+function stripesNote(r, d) {
+  const opened = loadOpened(), striped = () => ATLAS.debates.some(x => !Object.hasOwn(opened, x.id) && hasAnyAnswer(r, x));
+  if (!localStorage.atlasStripesSeen && striped()) {
+    localStorage.atlasStripesSeen = '1';
+    stripesFor = d.id;
+  }
+  return stripesFor === d.id ? '<div class="muted small stripes-note">Striped tiles share claims already answered.</div>' : '';
 }
 
 // Position changes in other debates, held back while this debate was answered (progress.js afterChange).

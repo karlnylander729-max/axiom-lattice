@@ -69,12 +69,18 @@ function escapeTarget(el) {
   return summary ? [() => { fold.open = false; }, summary] : null;
 }
 
-// Escape closes what holds the focus (escapeTarget) and puts the focus on its control.
+// Escape closes what holds the focus (escapeTarget) and puts the focus on its control; with nothing
+// to close there, it closes the panel: home (app.home puts the focus back on the board). Not from a
+// sheet or a text field (Escape keeps its own meaning there), and not when a menu took it (input.js).
 function onEscape(e) {
-  if (e.key !== 'Escape' || !panel.contains(e.target)) return;
-  const target = escapeTarget(e.target);
-  if (!target) return;
-  target[0]();
-  target[1].focus();
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  const target = panel.contains(e.target) && escapeTarget(e.target);
+  if (target) {
+    target[0]();
+    target[1].focus();
+    return e.preventDefault();
+  }
+  if (app.path === '#/home' || e.target.closest?.('dialog, textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"])')) return;
   e.preventDefault();
+  app.home();
 }
