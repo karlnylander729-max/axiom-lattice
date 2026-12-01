@@ -28,7 +28,8 @@ const PRE = (() => {
 <button type="button" class="quiet" onclick="menuItem('lab')">Lab</button><hr>
 <label id="themeChoice">Theme <select id="themeSelect" onchange="setTheme(this.value)"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
 <button id="projectorToggle" type="button" class="quiet" aria-pressed="false" onclick="toggleProjector()">Projector mode</button>
-<button id="mapItem" type="button" class="quiet" aria-pressed="true" onclick="toggleMap()">Show the map</button></div>
+<button id="mapItem" type="button" class="quiet" aria-pressed="true" onclick="toggleMap()">Show the map</button>
+<p class="menu-note">Visits are counted without cookies or personal data (Cloudflare Web Analytics).</p></div>
 <div id="barNote" class="bar-note"></div>
 <div id="search" class="bar-search" role="search"><input id="searchBox" type="search" class="bar-input" placeholder="What's the argument about?" aria-label="Search debates and claims" enterkeyhint="search" aria-controls="searchResults" aria-expanded="false" autocomplete="off" oninput="searchInput(this)" onkeydown="searchKey(event)">
 <div id="searchResults" class="popover results" hidden></div></div>
@@ -75,4 +76,5 @@ const PRE = (() => {
 <script src="progress.js"></script>
 <script src="present.js"></script>
 <script src="input.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "2a7bfbf99ff345089c3f480f6a9cca32"}'></script><!-- End Cloudflare Web Analytics -->
 </body></html>
