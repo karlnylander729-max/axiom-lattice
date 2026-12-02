@@ -487,11 +487,11 @@ check(rejectLine(ATLAS, 'LEEWAY') === '' && claimView(ATLAS, fresh(), 'PAP').inc
 check(same(rejectParts(parse('¬(A ∧ B)')), [['atom', 'A'], ['atom', 'B']]), 'rejecting "not both" means both');
 check(same(rejectParts(parse('D ∧ Kp ∧ Kl → ¬L')), [['atom', 'D'], ['atom', 'Kp'], ['atom', 'Kl'], ['atom', 'L']]), 'rejecting the Consequence Argument');
 
-// Why fold: all members listed, and the percentage of a rejection explained.
+// Why fold: all members listed, the logic in words, no percentages (2026-12-02).
 r = fresh();
 r.answer('REASONSRESP', true); r.answer('SOURCERR', true); r.answer('SOURCE', false);
 const why = plain(whyFold(ATLAS, r, r.incoherent('SOURCE')));
-check(/«[^»]+» and «[^»]+» together entail «[^»]+»\./.test(why) && why.includes('leaves 90% for its negation'), 'why fold: ' + why);
+check(/«[^»]+» and «[^»]+» together entail «[^»]+»\./.test(why) && !why.includes('%'), 'why fold: ' + why);
 
 // Builder: a statement the view already entails, or already rules out.
 const rd = fresh();
@@ -589,7 +589,7 @@ check(iv.includes('These answers cannot all hold.') && iv.includes('Give one up:
   ivItems.includes(`${capital(claimText('SOURCE'))} (rejected)`) && ivDom.querySelector(`button.clash-card[aria-label="Accept instead: ${claimText('SOURCE')}"]`) &&
   !iv.includes('Accepted:') && !iv.includes('This view says'), 'clash: one card per answer, «Give one up:»: ' + JSON.stringify(ivItems));
 check(!iv.includes('Lower to') && !iv.includes('Raise to') && /<summary class="muted">Details<\/summary>/.test(incoherentView(ATLAS, r, ck)), 'clash: numbers behind Details');
-check(iv.indexOf('Rule of probability') > iv.indexOf('Details'), 'probability rule inside Details');
+check(!iv.includes('Rule of probability') && !iv.includes('%'), 'clash: no probability arithmetic, no percentages');
 r = fresh();
 five.forEach(c => r.answer(c, true));
 // More than 4 members: a compact list, one action per member.
@@ -1512,7 +1512,8 @@ check([...a11yDoms.builder.querySelectorAll('button')].some(b => b.textContent =
 const cmpDom = a11yDoms.compare, argue = [...cmpDom.querySelectorAll('summary')].filter(x => x.textContent === 'Argue from shared ground');
 check(argue.length && argue.every(x => x.getAttribute('aria-label')?.startsWith('Argue from shared ground: ')), 'argue fold names its claim');
 check([...cmpDom.querySelectorAll('textarea.note')].every(t => /^Notes (for crux \d+|on): ./.test(t.getAttribute('aria-label'))), 'crux notes name their crux');
-const slider0 = a11yDoms['unanswered claim card'].querySelector('input[type="range"]');
+check(!a11yDoms['unanswered claim card'].querySelector('input[type="range"]') && !a11yDoms['unanswered claim card'].textContent.includes('%'), 'the claim card: five answers in words, no range input, no percentage');
+const slider0 = a11yDom(slider(50, 0)).querySelector('input[type="range"]');  // the Lab's own statements keep it
 check(slider0.getAttribute('aria-label') === 'Credence' && slider0.getAttribute('aria-valuetext') === '50 percent', 'the credence slider: name and value text');
 slider0.value = 70;
 showPercent(slider0);
@@ -3099,29 +3100,32 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
 { const r3 = fresh(); r3.answer('COGNIT', 0.9); r3.answer('INTERNAL', 0.3);
   const box = flat(capAlert(ATLAS, r3, 'BELIEFNOMOTIVE'));
   // Round 24: leaning against INTERNAL makes the «then» part true, so no floor; the cap from the accepted «if» part stays.
-  check(box.includes('a belief in this claim above 80% would not fit them') && !box.includes('between') && !box.includes('entail this:') &&
-    box.includes('(leaning against 30%)') && box.startsWith('The other answers already make the «then» part true'), 'graded bound: ' + box);
-  check(flat(boundSentence({ cap: 80, floor: 70 })) === 'Given the other answers, a belief in this claim between 70% and 80% fits them. A belief outside that range would not fit them.',
-    'graded bound: one range sentence');
+  check(box.includes('Given the other answers, Accept would not fit. Lean towards or below would.') && !box.includes('%') && !box.includes('entail this:') &&
+    box.startsWith('The other answers already make the «then» part true'), 'graded bound: ' + box);
+  check(flat(boundSentence({ cap: 80, floor: 40 })) === 'Given the other answers, only Lean towards or Undecided fit.' &&
+    flat(boundSentence({ cap: 100, floor: 40 })) === 'Given the other answers, Lean against or Reject would not fit. Undecided or above would.' &&
+    flat(boundSentence({ cap: 20, floor: 0 })) === 'Given the other answers, only Reject fits.' && flat(boundSentence({ cap: 5, floor: 95 })) === 'None of the five answers fits the other answers.' &&
+    boundSentence({ cap: 100, floor: 0 }) === '', 'graded bound: the answers that fit, in answer words');
   const r4 = fresh(); r4.answer('COGNIT', 0.9); r4.answer('BELIEFNOMOTIVE', 0.9);
   const box4 = flat(capAlert(ATLAS, r4, 'INTERNAL'));
-  check(box4.startsWith(`Accepting this would clash with ${quoted(claimHandle('COGNIT'))} and ${quoted(claimHandle('BELIEFNOMOTIVE'))}.Why these cannot all hold`) && !box4.includes('%'),
+  check(box4.startsWith(`Given the other answers, only Reject fits.Lean against or above would clash with ${quoted(claimHandle('COGNIT'))} and ${quoted(claimHandle('BELIEFNOMOTIVE'))}.Why these cannot all hold`) && !box4.includes('%'),
     'round 18: Accept and Reject only: the clash in words, no percentages: ' + box4);
   const r5 = fresh(); r5.answer('COGNIT', 0.9); r5.answer('BELIEFNOMOTIVE', 0.7);
-  check(flat(capAlert(ATLAS, r5, 'INTERNAL')).includes('a belief in this claim above 40% would not fit them'), 'after a nuance: percentages: ' + flat(capAlert(ATLAS, r5, 'INTERNAL')));
+  check(flat(capAlert(ATLAS, r5, 'INTERNAL')).includes('Given the other answers, Undecided or above would not fit. Lean against or below would.') && !flat(capAlert(ATLAS, r5, 'INTERNAL')).includes('%'),
+    'after a lean: still answer words: ' + flat(capAlert(ATLAS, r5, 'INTERNAL')));
 // 4. Consistent answers, incoherent credences: the credence wording, the real states, adjust buttons.
   r4.answer('INTERNAL', 0.3);
   const k4 = r4.incoherent('INTERNAL'), v4 = flat(incoherentView(ATLAS, r4, k4));
   // Round 29: after word answers only, words on screen; the numbers wait under Details.
   const v4Chain = gDomOf(incoherentView(ATLAS, r4, k4)).querySelector('.chain').textContent;
   check(v4.includes('These degrees of belief do not fit together.') && v4.includes(`it follows that ${quoted(claimText('INTERNAL'))} is false. Reject it, or soften one of them.`) &&
-    v4.includes(`Leaning against: ${quoted(claimText('INTERNAL'))}`) && !v4Chain.includes('%') && v4.includes('Here: 100% − 10% − 10% = 80%.') && v4.includes('Change to: reject') && !/Change to \d/.test(v4) &&
+    v4.includes(`Leaning against: ${quoted(claimText('INTERNAL'))}`) && !v4.includes('%') && v4.includes('Change to: reject') && !/Change to \d/.test(v4) &&
     !v4.includes('add up to') && !v4.includes('not-«') &&
     !v4.includes('Accepted: ' + quoted(claimText('INTERNAL'))) && !v4.includes('cannot all be right') && !v4.includes('Pick one to give up'), 'credence clash: ' + v4);
   const r4n = fresh(); r4n.answer('COGNIT', 0.95); r4n.answer('BELIEFNOMOTIVE', 0.9); r4n.answer('INTERNAL', 0.3);
   const v4n = flat(incoherentView(ATLAS, r4n, r4n.incoherent('INTERNAL')));
-  check(v4n.includes(`together entail that ${quoted(claimText('INTERNAL'))} is false. So a belief in it below 85% does not fit. The belief in it is 70%.`) &&
-    v4n.includes(': leaning against 30%. Belief that it is false: 70%, doubt 30%.') && /Change to \d+% \(chance it is true\)/.test(v4n), 'credence clash with a number: the numbers on screen: ' + v4n);
+  check(!v4n.includes('%') && v4n.includes(`Leaning against: ${quoted(claimText('INTERNAL'))}`) && /Change to: (accept|lean towards|undecided|lean against|reject)/.test(v4n),
+    'credence clash after an old exact value (an old link): still answer words: ' + v4n);
   const mv = flat(conflictRow(viewCoherence({ route: r4, concepts: new Concepts(), own: [] }).conflicts[0]));
   check(mv.startsWith('These degrees of belief do not fit together.'), 'My view: credence clash wording: ' + mv); }
 
@@ -3279,10 +3283,9 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const wb = ATLAS.debates.find(d => d.id === 'wellbeing'), eW = fresh();
   wb.claims.forEach(c => eW.answer(c, 0.9));
   const eK = eW.incoherent(wb.claims[0]), eClash = incoherentView(ATLAS, eW, eK), eClashT = flat(eClash);
-  check(eK && (eClash.match(/class="give">Give up</g) || []).length === eK.items.length && eClash.includes('>Make this less certain<') &&
-    eClashT.includes(LOWER_NOTE), 'logical clash: Reject this next to Make this less certain: ' + eClashT.slice(0, 300));
-  const eLess = eClash.match(/app\.resolve\('(\w+)', (0\.\d+)\)/);
-  eW.set(eLess[1], +eLess[2]);
+  check(eK && (eClash.match(/class="give">Give up</g) || []).length === eK.items.length && !eClash.includes('Make this less certain') && !eClashT.includes('%'),
+    'logical clash: Give up on each; no softer answer when no lean keeps the side (seven accepts need one at 60): ' + eClashT.slice(0, 300));
+  eW.set(eK.items[0].c, 0.6);  // less certain by a value between the steps (an old link): the contradiction stays
   const eList = viewContradictions(V(eW)), eHead = contradictionHead('This view', 1), eItem = contradictionItem(eList[0]);
   check(!eW.incoherent() && eList.length === 1 && debateContradictions(V(eW), wb).length === 1, 'less certain: still one open contradiction');
   Object.assign(window, { route: eW });
@@ -3987,8 +3990,8 @@ function altTextOrder() {
 // 11. Clash after word answers: word options with the % in a title; numbers say what they are.
   const w4 = mk({ COGNIT: 0.9, BELIEFNOMOTIVE: 0.9, INTERNAL: 0.3 }), w4h = incoherentView(ATLAS, w4, w4.incoherent('INTERNAL'));
   const n4 = mk({ COGNIT: 0.95, BELIEFNOMOTIVE: 0.9, INTERNAL: 0.3 }), n4h = flat28(incoherentView(ATLAS, n4, n4.incoherent('INTERNAL')));
-  check(/>Change to: (accept|lean towards|undecided|lean against|reject)</.test(w4h) && /title="\d+%"/.test(w4h) && !/Change to \d/.test(flat28(w4h)) &&
-    /Change to \d+% \(chance it is true\)/.test(n4h), 'round 28: clash options in words after word answers');
+  check(/>Change to: (accept|lean towards|undecided|lean against|reject)</.test(w4h) && !w4h.includes('%') && !n4h.includes('%') && !/Change to \d/.test(flat28(w4h) + n4h),
+    'round 28: clash options in answer words, no percentages');
 // 12. Held by with one view: no view prefix; several views keep it. The unnamed note only off the named positions.
   check(heldByText([{ view: 'atheism', sources: 'Mackie 1955' }]) === 'Held by / see: Mackie 1955' &&
     heldByText([{ view: 'a', sources: 'X 1' }, { view: 'b', sources: 'Y 2' }]) === 'Held by / see — a: X 1 · b: Y 2', 'round 28: held by');
@@ -4045,7 +4048,7 @@ function altTextOrder() {
 // 7. A degrees-of-belief clash after word answers: no numbers on screen; with a number: numbers.
   const w7 = mk({ COGNIT: 0.9, BELIEFNOMOTIVE: 0.9, INTERNAL: 0.3 }), w7d = gDomOf(incoherentView(ATLAS, w7, w7.incoherent('INTERNAL')));
   check(!w7d.querySelector('.chain').textContent.includes('%') && /Reject it, or soften one of them\./.test(w7d.querySelector('.chain').textContent) &&
-    w7d.querySelector('details')?.textContent.includes('%') && wordAnswers(w7) && !wordAnswers(mk({ COGNIT: 0.95 })), 'round 29: word answers, words on screen, numbers in Details');
+    !w7d.textContent.includes('%'), 'round 29: answer words on screen and in Details');
 // 8. (Sharing round) The debate's tools: one Send, no separate link button.
   check(debateTools(fw).includes('>Send<') && !debateTools(fw).includes('Link to this debate') && !debateTools(fw, true, false).includes('>Send<'), 'debate tools: one Send');
 // 9. Essay brief: this view first; versions list only what differs; the back button returns to the source page.
@@ -4379,8 +4382,7 @@ function altTextOrder() {
     lead.endsWith(`${quoted(claimText('NOPERCEIVER'))} follows. Accept it, or soften one of them.`), 'no presupposition: plain lead: ' + lead);
   const first = dom?.querySelector('.alert button:not(.w)');
   check(first && first.textContent === 'Accept it' && first.getAttribute('onclick') === "app.resolve('NOPERCEIVER', 0.9)", 'no presupposition: Accept it first: ' + first?.outerHTML);
-  check(!chain.textContent.includes('%') && !chain.textContent.includes('almost certain') &&
-    dom.querySelector('.alert details').textContent.includes('100% − 10% − 10% = 80%.'), 'no presupposition: arithmetic only under Details');
+  check(!dom.textContent.includes('%') && !chain.textContent.includes('almost certain'), 'no presupposition: no arithmetic, no percentages');
   const said = plain(clashChain(ATLAS, k, r));
   check(said.includes('follows. Accept it, or soften one of them.') && !/>Accept it<\/button>/.test(clashChain(ATLAS, k, r)), 'no presupposition: alert text has the lead, no button: ' + said);
   // A claim that follows false: «Reject it» first.
@@ -5066,8 +5068,8 @@ ui.thread = 'freewill';
   check(ids.length <= 4 && ids[ids.length - 1].endsWith(`Steps ${ids.length - 1} and ${ids.length} cannot both hold.`), 'clash steps: a 3-answer clash in ≤ 4 steps: ' + ids.join(' | '));
   const why = view.querySelector('.clash-why');
   check(why && why.querySelector('h3')?.textContent === 'Why these cannot all hold' && why.querySelector('ol.clash-steps') && why.closest('#clash-why[hidden]') &&
-    view.querySelector('button[aria-controls="clash-why"]')?.textContent === 'Why?' && view.querySelector('details.fold')?.textContent.includes('Rule of probability'),
-    'clash steps (less is more): behind «Why?», an ordered list; the numbers stay in Details');
+    view.querySelector('button[aria-controls="clash-why"]')?.textContent === 'Why?' && !view.textContent.includes('Rule of probability') && !view.textContent.includes('%'),
+    'clash steps (less is more): behind «Why?», an ordered list; no numbers');
   // More than 6 steps: the rest in a fold «and N more steps», numbered on.
   const nine = ['CONSEQ', 'GUARANTEE', 'KEEPLAWS', 'KEEPPAST', 'LEEWAY', 'LUCK', 'NATURAL', 'NEEDSRC', 'RESP'].map(c => ({ id: c, neg: false, tree: parse(ATLAS.claims[c].formula) }));
   const long = gDomOf(clashStepsHTML(nine)), more = long.querySelector('details');
@@ -5191,6 +5193,100 @@ const linkFix = (() => {
 { const { rA } = linkFix, code = encodeRoute(rA), inv = parseInvite(`#party=1&p=Ana:${code.replace(/:/g, '%3A')}!aaaaaa!v00d000`);
   check(inv && inv.name === 'Ana' && same(Object.keys(decodeRoute(inv.route).p).sort(), Object.keys(rA.p).sort()) && inv.concepts === '' &&
     parseInvite('#party=1') === null && parseInvite('#route=x') === null && parseInvite('#party=1&p=An') === null, 'old invites: the sender\'s answers as a shared view'); }
+// 2026-12-02: answers are the five words. No page of the answering flow shows a «%» for them: the question page,
+// the claim card, the result, the comparison grid, a logical clash and a degrees-of-belief clash (text and titles).
+{ const r = fresh(), order = claimOrder(fw), lv = [0.9, 0.7, 0.5, 0.3, 0.1], keepR = window.route;
+  order.forEach((c, i) => r.set(c, lv[i % 5]));
+  const rc = fresh(); rc.answer('COGNIT', 0.9); rc.answer('BELIEFNOMOTIVE', 0.9); rc.answer('INTERNAL', 0.3);
+  const wb = ATLAS.debates.find(d => d.id === 'wellbeing'), rl = fresh();
+  wb.claims.forEach(c => rl.answer(c, 0.9));
+  Object.assign(window, { route: r });
+  const pages = { question: questionView(ATLAS, r, fw, order[0]), card: claimView(ATLAS, r, order[0]), result: resultView(ATLAS, r, fw),
+    comparison: splitGrid(fw, [{ name: 'You', route: r, mine: true }, { name: 'Ana', route: positionRoute(fw, fw.positions.find(p => p.named)) }]),
+    'credence clash': incoherentView(ATLAS, rc, rc.incoherent('INTERNAL')), 'logical clash': incoherentView(ATLAS, rl, rl.incoherent(wb.claims[0])),
+    bound: capAlert(ATLAS, rc, 'BELIEFNOMOTIVE') };
+  Object.assign(window, { route: keepR });
+  const bad = Object.entries(pages).filter(([, h]) => plain(h).includes('%') || /title="[^"]*\d%/.test(h)).map(([n]) => n);
+  check(!bad.length && rc.incoherent('INTERNAL') && rl.incoherent(wb.claims[0]), 'five answers: no «%» on the question, card, result, comparison, clash or bound: ' + bad); }
+
+// Answers join a link as they are given (2026-12-02): the shared line from the first question; quick answers on
+// the link go up in one request after GROUP_WAIT, before the debate is finished; a partial member shows «no answer
+// yet» and «(n of m answered)»; the sender's column is what the link holds; a change made elsewhere does not go up
+// by itself: «Your answers changed since you sent this.» and «Update this link»; after Remove, answers stay off.
+async function liveLinkFrameTests() {
+  const win = appFrame.contentWindow, doc = win.document, w = win.eval('({ app, route, ui })'), keep = { ...win.localStorage }, gid = 'grp0000077';
+  // The wait before an answer goes up runs on a stand-in clock (a real timer ends the headless run early): wait() fires
+  // what is pending, as the time passing would; clearTimeout drops a pending one (the debounce).
+  const pending = new Map(), realSet = win.setTimeout, realClear = win.clearTimeout;
+  let tick = 1e9;
+  win.setTimeout = (f, ms) => ms === win.eval('GROUP_WAIT') ? (pending.set(++tick, f), tick) : realSet(f, ms);
+  win.clearTimeout = id => pending.delete(id) || realClear(id);
+  const wait = () => { const fs = [...pending.values()]; pending.clear(); fs.forEach(f => f()); return Promise.resolve(); };
+  const srv = fakeGroupServer(win), syncDone = () => win.eval('groupSyncs')[gid];
+  const puts = () => srv.calls.filter(c => c.method === 'PUT' && c.path === `/g/${gid}/p`).length, mine = () => srv.gs[gid]?.people.find(p => p.pid === 'mmmmmm');
+  win.eval('groupsLive = () => true; confirm = () => true');
+  ['atlasGroups', 'atlasThreads'].forEach(k => delete win.localStorage[k]);
+  win.localStorage.atlasThreadId = 'mmmmmm';
+  w.app.setViewName('');
+  const pA = fw.positions.find(p => p.named), codeA = debateCode(positionRoute(fw, pA), fw), order = claimOrder(fw);
+  srv.gs[gid] = { debate: fw.id, owner: 'x'.repeat(24), people: [{ pid: 'aaaaaa', name: 'Ana', code: codeA, rd: '', v: 1000, key: 'a'.repeat(24) }] };
+  w.route.reset();
+  w.route.save();
+  w.app.home();
+  w.app.openPath('#g=' + gid);
+  await win.eval('groupLoads')[gid];
+  check(doc.querySelector('#panel .group-shared-q')?.textContent === win.eval('GROUP_SHARED'), 'live link: «Your answers are shared…» from the first question');
+// 1. Two quick answers: nothing at once, then one request with both, before the debate is finished.
+  w.app.ask(order[0]);
+  w.app.answer(0.5);
+  w.app.ask(order[1]);
+  w.app.answer(0.5);
+  check(puts() === 0, 'live link: no request at once after an answer (it waits for more)');
+  await wait();
+  await syncDone();
+  check(puts() === 1 && mine()?.code.split('.').length === 2 && !debateFinished(w.route, fw), 'live link: two quick answers join the link in one request, before the end: ' + mine()?.code);
+// 2. A partial member: «no answer yet» and «(2 of m answered)».
+  srv.gs[gid].people.push({ pid: 'bbbbbb', name: 'Ben', code: codeA.split('.').slice(0, 2).join('.'), rd: '', v: 1001, key: 'b'.repeat(24) });
+  fw.claims.forEach(c => w.route.set(c, pA.drop.includes(c) ? (isPrinciple(c) ? DROP : 0.1) : 0.9));
+  w.route.save();
+  win.eval('groupChanged()');
+  w.app.finish();
+  await syncDone();
+  const ben = [...doc.querySelectorAll('#panel .thread-payoff td[data-who="Ben"] .sr-only')].map(x => x.textContent);
+  check(ben.filter(t => t === 'no answer yet').length === ben.length - 2 && ben.length > 2 &&
+    /^\(2 of \d+ answered\)$/.test(doc.querySelector('#panel .lands-list li[data-who="Ben"] .part')?.textContent || ''), 'live link: a partial member: «no answer yet», «(2 of m answered)»: ' + ben);
+// 3. A change made elsewhere: not sent on opening; the column shows what the link holds; the line and «Update this link».
+  const c2 = fw.claims.find(c => w.route.p[c] === 0.9);
+  const youOn = c => doc.querySelector(`#panel .thread-payoff button.row-open[aria-controls$="-${c}"]`)?.closest('tr').querySelector('td[data-who="You"] .sr-only')?.textContent;
+  check(!doc.querySelector('#panel .group-stale'), 'live link: no «changed» line while the link holds this view\'s answers');
+  w.app.home();
+  w.route.set(c2, 0.5);
+  w.route.save();
+  const n = puts();
+  await w.app.openGroup(gid);
+  await wait();
+  check(puts() === n && youOn(c2) === 'accepts' && doc.querySelector('#panel .group-stale')?.textContent.includes(win.eval('GROUP_STALE')) &&
+    doc.querySelector('#panel .group-update')?.textContent === 'Update this link', 'live link: a change made elsewhere stays off the link; the You column shows what it holds: ' + youOn(c2));
+  doc.querySelector('#panel .group-update').click();
+  await syncDone();
+  check(puts() === n + 1 && sameCode(mine().code, debateCode(w.route, fw)) && youOn(c2) === 'undecided' && !doc.querySelector('#panel .group-stale'),
+    'live link: «Update this link» puts the answers now; the line goes');
+// 4. After «Remove my answers», a new answer on the link does not join it.
+  await w.app.leaveGroup(gid);
+  const n2 = puts();
+  w.app.ask(order[2]);
+  w.app.answer(0.5);
+  await wait();
+  check(puts() === n2 && !mine(), 'live link: after Remove my answers, new answers stay off the link');
+  Object.assign(win, { setTimeout: realSet, clearTimeout: realClear });
+  Object.keys(win.localStorage).forEach(k => delete win.localStorage[k]);
+  Object.assign(win.localStorage, keep);
+  win.eval('groupsLive = () => /^https?:$/.test(location.protocol)');
+  w.app.setViewName('');
+  w.route.load();
+  w.app.home();
+}
+
 // Live groups (2026-11-30; one link per Send 2026-12-02): unit checks. The group server is never called here
 // (groupsLive is false on a file page).
 { const keepGroups = localStorage.atlasGroups, keepThreads = localStorage.atlasThreads, keepId = localStorage.atlasThreadId, keepName = myViewName;
@@ -5241,11 +5337,11 @@ const linkFix = (() => {
   // The link's action: shared line, name field, copy, remove; delete only for the maker; after Remove: share again.
   localStorage.atlasGroups = JSON.stringify({ gggggggggg: { debate: 'freewill', people: g.people, owner: 'o'.repeat(24), myName: 'Kay' } });
   ui.group = 'gggggggggg';
-  const act = gDomOf(groupAction(fw, currentGroup('freewill')));
+  const act = gDomOf(groupAction(fw, currentGroup('freewill'), fresh()));
   check(act.textContent.includes(GROUP_SHARED) && act.querySelector('#groupName').value === 'Kay' && act.querySelector('.group-copy') && act.querySelector('.group-leave') &&
     act.querySelector('.group-end')?.textContent === 'Delete this link', 'groups: on the link: shared line, its own name, copy, remove, delete for the maker');
   localStorage.atlasGroups = JSON.stringify({ gggggggggg: { debate: 'freewill', people: g.people.filter(p => p.pid !== 'mmmmmm'), left: true } });
-  const left = gDomOf(groupAction(fw, currentGroup('freewill')));
+  const left = gDomOf(groupAction(fw, currentGroup('freewill'), fresh()));
   check(left.textContent.includes(GROUP_NOT_SHARED) && left.querySelector('.group-rejoin') && !left.querySelector('.group-end') && !left.querySelector('#groupName'),
     'groups: after Remove my answers: not shared, «Share my answers again», no delete for others');
   check(groupEntry(linkFix.rA, fw, { myName: 'Kay' }).name === 'Kay' && groupEntry(linkFix.rA, fw, null).name === '' && groupEntry(fresh(), fw, null) === null, 'groups: the name on a link is its own');
@@ -5409,18 +5505,17 @@ function cardAnswerTests(win, doc, width) {
   const c = w.ui.question;
   check(about() && !about().closest('.btns.wrap'), `card (${width}): «More about this claim» sits apart from the answer buttons`);
   about().click();
-  check(win.location.hash === '#/claim/' + c && w.ui.asked === c && !doc.querySelector('#panel .next-open') && doc.querySelector('#panel input[type=range]'),
-    `card (${width}): opened from the question page, not answered yet: no «Next open claim →»`);
+  check(win.location.hash === '#/claim/' + c && w.ui.asked === c && !doc.querySelector('#panel .next-open') && !doc.querySelector('#panel input[type=range]'),
+    `card (${width}): opened from the question page, not answered yet: no «Next open claim →», no range input`);
   namedButton(doc, 'Lean towards', c).click();
   check(w.route.p[c] === 0.7 && win.location.hash === '#/debate/' + fw.id && w.ui.question === firstOpen() && w.ui.question !== c && !w.ui.asked,
     `card (${width}): an in-between answer on the card goes on to the next open claim: ` + [w.route.p[c], win.location.hash, w.ui.question]);
   const c2 = w.ui.question;
+  w.route.set(c2, 0.7);
+  w.route.save();
   about().click();
-  const range = doc.querySelector('#panel input[type=range]');
-  range.value = 65;
-  range.dispatchEvent(new win.Event('change', { bubbles: true }));
-  check(w.route.p[c2] === 0.65 && win.location.hash === '#/claim/' + c2 && doc.querySelector('#panel .next-open')?.textContent === 'Next open claim →',
-    `card (${width}): the slider saves at once and stays; «Next open claim →» shows`);
+  check(win.location.hash === '#/claim/' + c2 && doc.querySelector('#panel .next-open')?.textContent === 'Next open claim →' && !doc.getElementById('panel').textContent.includes('%'),
+    `card (${width}): an answered claim's card: «Next open claim →» shows; no percentage`);
   doc.querySelector('#panel .next-open').click();
   check(win.location.hash === '#/debate/' + fw.id && w.ui.question === firstOpen() && w.ui.question !== c2, `card (${width}): «Next open claim →» goes on`);
   const c3 = w.ui.question;
@@ -5447,7 +5542,7 @@ function stepperFrameTests(win, doc) {
     b.getAttribute('aria-label').startsWith(`Claim ${k + 1}: `) && b.title === claimText(fwOrder[k])), 'stepper: one named dot per claim, in claim order, no visible text');
   check(cls('LEEWAY').contains('accepted') && cls('SOURCE').contains('leaning') && cls('RESP').contains('leaning') && cls('NATURAL').contains('rejected') &&
     cls('DETERM').contains('ruled-out'), 'stepper: accepted, leaning, undecided, rejected and ruled-out dots: ' + ['LEEWAY', 'SOURCE', 'RESP', 'NATURAL', 'DETERM'].map(c => cls(c).value));
-  check(name('NATURAL') === `Claim ${at('NATURAL') + 1}: rejected` && name('SOURCE') === `Claim ${at('SOURCE') + 1}: leaning towards 70%` &&
+  check(name('NATURAL') === `Claim ${at('NATURAL') + 1}: rejected` && name('SOURCE') === `Claim ${at('SOURCE') + 1}: leaning towards` &&
     name('RESP') === `Claim ${at('RESP') + 1}: undecided` && name('DETERM') === `Claim ${at('DETERM') + 1}: open; the other answers rule it out` &&
     name('LEEWAY') === 'Claim 1: accepted', 'stepper: dot names: ' + ['NATURAL', 'SOURCE', 'RESP', 'DETERM'].map(name));
   const cur = ds.filter(b => b.getAttribute('aria-current') === 'step');
@@ -5963,7 +6058,8 @@ function r40Grid({ win, doc, w }) {
   ui.group = 'grp0000042';
   check(gDomOf(threadHeader(fresh(), fw)).querySelector('.thread-head.group-empty')?.textContent === 'Answer to compare with the group.', 'round 42: a link with no one on it yet: «Answer to compare with the group.»');
   localStorage.atlasGroups = JSON.stringify({ grp0000042: { debate: fw.id, people: [{ pid: 'mmmmmm', name: '', code: codeA, rd: '', v: 1 }] } });
-  check(threadHeader(fresh(), fw) === '' && gDomOf(groupAction(fw, currentGroup(fw.id))).querySelector('#groupName'), 'round 42: on the link, its name field; no empty-link line');
+  check(!threadHeader(fresh(), fw).includes('group-empty') && gDomOf(threadHeader(fresh(), fw)).querySelector('.group-shared-q')?.textContent === GROUP_SHARED &&
+    gDomOf(groupAction(fw, currentGroup(fw.id), fresh())).querySelector('#groupName'), 'round 42: on the link, its name field; no empty-link line; the shared line on the questions');
   ui.group = keepUi;
   for (const [k, v] of [['atlasGroups', keepG], ['atlasThreads', keepT], ['atlasThreadId', keepId]]) if (v === undefined) delete localStorage[k]; else localStorage[k] = v;
   const mind = ATLAS.debates.find(d => d.id === 'mind'), small = ATLAS.debates.find(d => d.claims.length <= STEP_ROW), cols = d => gDomOf(claimStepper(fresh(), d, claimOrder(d)[0])).querySelector('.steps').style.getPropertyValue('--cols');
@@ -5988,7 +6084,7 @@ function r40Grid({ win, doc, w }) {
   const r = fresh(), [a, b, c3] = claimOrder(fw);
   [[a, 0.7], [b, 0.5], [c3, 0.3]].forEach(([c, p]) => r.set(c, p));
   const none = gDomOf(`<table><tr>${markCell({ name: 'Ria', route: r }, claimOrder(fw)[5])}</tr></table>`).querySelector('td');
-  check(none.matches('.none') && none.querySelector('.sr-only').textContent === 'no answer', 'round 43: no answer: class none (a dash), its words');
+  check(none.matches('.none') && none.querySelector('.sr-only').textContent === 'no answer yet' && none.title === 'Ria: no answer yet', 'round 43: no answer: class none (a dash), «no answer yet» in words');
   const dots = [...gDomOf(claimStepper(r, fw, a)).querySelectorAll('.step')].slice(0, 3).map(x => x.className.split(' ').filter(k => k.startsWith('lean-')).join());
   check(dots.join() === 'lean-for,lean-even,lean-against', 'round 43: the stepper tells the three in-between answers apart: ' + dots);
   const near = fresh();
@@ -7046,7 +7142,7 @@ const report = () => { // Eponyms live in a term's source: searching the eponym 
 { const hit = termPicks('Frankfurt cases').join('');
   check(hit.includes('hidden-controller cases') && hit.includes('also known as'), 'eponym search finds idea name'); }
 document.getElementById('out').textContent = fails.length ? 'FAIL\n' + fails.join('\n') : 'ok'; };
-capRun.then(() => frameLoaded).then(frameTests).then(altTextOrder).then(round29Reload).then(contestFrameTests).then(round33Reload).then(mapCold).then(r45Early).then(groupFrameTests).then(round39FrameTests).then(round40FrameTests).then(round41FrameTests).then(round42FrameTests).then(round43FrameTests).then(round44FrameTests).then(mapFrameTests).then(defFrameTests).then(round45FrameTests).then(securityFrameTests).then(round46FrameTests).catch(e => fails.push('frame tests: ' + e.stack)).then(() => {
+capRun.then(() => frameLoaded).then(frameTests).then(altTextOrder).then(round29Reload).then(contestFrameTests).then(round33Reload).then(mapCold).then(r45Early).then(groupFrameTests).then(liveLinkFrameTests).then(round39FrameTests).then(round40FrameTests).then(round41FrameTests).then(round42FrameTests).then(round43FrameTests).then(round44FrameTests).then(mapFrameTests).then(defFrameTests).then(round45FrameTests).then(securityFrameTests).then(round46FrameTests).catch(e => fails.push('frame tests: ' + e.stack)).then(() => {
   Object.keys(localStorage).forEach(k => delete localStorage[k]);
   Object.assign(localStorage, keepStorage);
   appFrame.remove();

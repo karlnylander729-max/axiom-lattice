@@ -5,8 +5,10 @@
 // never see each other. When the server cannot be reached, Send says so (no other kind of link).
 // A group shows only while its link is open (ui.group: a page of its debate, or a claim page); a
 // debate opened from home has no group. On the link's page: questions first (the others' answers
-// wait in a closed fold), then the comparison. This view's answers join the link when the debate
-// is finished there, and change on it only when an answer or the name changes while it is open.
+// wait in a closed fold), then the comparison. This view's answers join the link as they are given
+// there (2026-12-02: a friend who stopped at 5 of 7 shared nothing), and change on it only when an
+// answer or the name changes while it is open, or by «Update this link». Changes made elsewhere stay
+// off it: the link's page shows what it holds and says when this view's answers differ.
 // Per person the server keeps: the browser id (pid: thread.js myThreadId), the name on that link,
 // the answer code of the debate, the readings, a version (seconds since 2026-01-01, as threadVersion)
 // and a per-browser key (localStorage.atlasGroupKey), sent only to the server.
@@ -26,6 +28,8 @@ const GROUP_ALONE = 'No one else has answered on this link yet.';
 const GROUP_FAIL = 'The link could not be reached. Try again later.';
 const SEND_FAIL = 'The link could not be made: the server could not be reached. Try again later.';
 const GROUP_GONE = 'This link no longer exists.';
+const GROUP_STALE = 'Your answers changed since you sent this.';
+const GROUP_WAIT = 700;  // ms after the last answer before it goes up: quick taps send one request
 
 // Whether the group server can answer this page: it allows only the site's http(s) origins, so a
 // copy opened from a file (and the test frame) does not wait for it.
@@ -112,13 +116,31 @@ function keepLinkContext(path) {
   if (kind !== 'claim' && !(['debate', 'overview', 'essay'].includes(kind) && arg === d)) Object.assign(ui, { group: null, thread: null });
 }
 
-// After an answer changes: the open link takes the new answers (syncGroup) next time its result shows.
+// After an answer changes while a link is open (not left by «Remove my answers»): the link takes the
+// new answers GROUP_WAIT after the last change (syncGroup), so quick taps send one request.
+const groupWaits = {};
 function groupChanged() {
-  if (ui.group && inGroup(loadGroups()[ui.group])) markGroup(ui.group, { changed: true });
+  const gid = ui.group, g = gid && loadGroups()[gid];
+  if (!g || g.left) return;
+  markGroup(gid, { changed: true });
+  clearTimeout(groupWaits[gid]);
+  groupWaits[gid] = setTimeout(() => { delete groupWaits[gid]; syncGroup(gid); }, GROUP_WAIT);
 }
 
 // Whether this browser's answers are in group g.
 const inGroup = g => !!g?.people?.some(p => p.pid === myThreadId());
+
+// This browser's answer code as group g holds it ('' when it is not on it).
+const myLinkCode = g => String(g?.people?.find(p => p.pid === myThreadId())?.code || '');
+
+// The answers of route r to debate d as the open link g shows them to the others: what g holds of this
+// browser, else r (not on the link yet).
+const myLinkRoute = (g, d, r) => inGroup(g) ? decodeRoute(myLinkCode(g)) : r;
+
+// Whether route r's answers to d differ from what link g holds: changed elsewhere (a change made on the
+// link is on its way: changed). The order of a code's parts does not matter.
+const sameCode = (a, b) => a.split('.').sort().join('.') === b.split('.').sort().join('.');
+const linkStale = (g, d, r) => inGroup(g) && !g.changed && !sameCode(myLinkCode(g), debateCode(r, d));
 
 // The version of a server entry as thread entries hold it (six base-36 digits).
 const groupVersion = n => Number.isInteger(n) && n >= 0 ? n.toString(36).padStart(6, '0') : undefined;
@@ -150,12 +172,14 @@ const parseGroup = hash => hash.match(/^#g=([a-z0-9]{10})$/)?.[1] || null;
 // The link's part of the result page (thread.js threadPayoff): whether this view's answers are on it,
 // the name it shows there (only while they are), and what can be done: copy the link, remove the
 // answers (or share them again), and for the link's maker, delete it.
-function groupAction(d, g) {
+function groupAction(d, g, r) {
   const mine = inGroup(g), line = mine ? GROUP_SHARED : g.left ? GROUP_NOT_SHARED : GROUP_ADDING;
   const own = mine ? `<button type="button" class="quiet group-leave" onclick="app.leaveGroup('${g.id}')">Remove my answers</button>`
-    : g.left ? `<button type="button" class="quiet group-rejoin" onclick="app.rejoinGroup('${d.id}')">Share my answers again</button>` : '';
+    : g.left ? `<button type="button" class="quiet group-rejoin" onclick="app.rejoinGroup()">Share my answers again</button>` : '';
   const end = g.owner ? `<button type="button" class="quiet group-end" onclick="app.endGroup('${g.id}')">Delete this link</button>` : '';
-  return `<div class="group-box"><div class="muted group-shared">${line}</div>${mine ? groupNameField(g) : ''}
+  const stale = linkStale(g, d, r) ? `<div class="quiet-row group-stale"><span class="muted">${GROUP_STALE}</span>
+    <button type="button" class="quiet group-update" onclick="app.updateGroup('${g.id}')">Update this link</button></div>` : '';
+  return `<div class="group-box"><div class="muted group-shared">${line}</div>${stale}${mine ? groupNameField(g) : ''}
     <div class="quiet-row group-row"><button type="button" class="quiet group-copy" onclick="app.copyGroupLink('${d.id}', this)">Copy this link</button>${own}${end}<span class="muted send-note"></span></div></div>`;
 }
 
@@ -201,16 +225,19 @@ function refreshGroup(id) {
   });
 }
 
-// The answers of this view go up to debate d's open link when its result shows: the first time (not
-// after Remove my answers), or after a change made while the link was open. The page shows the result.
+// The answers of this view go up to link gid: the first time (not after Remove my answers), or after a
+// change made while the link was open. One request at a time; a change made while it was on its way
+// goes up after it. A result page on screen shows the link's new state.
 const groupSyncs = {};
-function syncGroup(d) {
-  const g = currentGroup(d.id), me = g && !g.left && (g.changed || !inGroup(g)) && groupEntry(route, d, g);
-  if (!me || !groupsLive() || groupSyncs[g.id]) return;
-  groupSyncs[g.id] = app.putMine(g.id, me).then(ok => {
-    delete groupSyncs[g.id];
-    if (ok) markGroup(g.id, { changed: false });
-    if (ui.debate?.id === d.id && pageKind(app.path) === 'debate' && !ui.pending?.open) redraw();
+function syncGroup(gid) {
+  const g = loadGroups()[gid], d = g && byId[g.debate], me = d && !g.left && (g.changed || !inGroup(g)) && groupEntry(route, d, g);
+  if (!me || !groupsLive() || groupSyncs[gid]) return;
+  return groupSyncs[gid] = app.putMine(gid, me).then(ok => {
+    delete groupSyncs[gid];
+    const now = groupEntry(route, d, loadGroups()[gid]), again = ok && now && (now.code !== me.code || now.name !== me.name);
+    if (ok) markGroup(gid, { changed: again });
+    if (again) return syncGroup(gid);
+    if (ui.group === gid && pageKind(app.path) === 'debate' && panel.querySelector('.thread-payoff') && !ui.pending?.open) redraw();
     if (!ok) toast(GROUP_FAIL);
   });
 }
@@ -249,7 +276,13 @@ Object.assign(app, {
   // «Your name on this link»: the name changes on this link only.
   renameInGroup(gid, name) {
     markGroup(gid, { myName: cleanName(name), changed: true });
-    syncGroup(byId[loadGroups()[gid].debate]);
+    syncGroup(gid);
+  },
+
+  // «Update this link»: this view's answers now (changed elsewhere) replace what the link holds.
+  updateGroup(gid) {
+    markGroup(gid, { changed: true });
+    syncGroup(gid);
   },
 
   // «Remove my answers» (the key proves the entry is this browser's); they stay off until «Share my answers again».
@@ -262,9 +295,9 @@ Object.assign(app, {
     });
   },
 
-  rejoinGroup(id) {
+  rejoinGroup() {
     markGroup(ui.group, { left: false });
-    syncGroup(byId[id]);
+    syncGroup(ui.group);
   },
 
   // «Delete this link» (its maker only: the owner token), for everyone on it.

@@ -184,7 +184,10 @@ function toggleNuance(button) {
 
 // A credence in words when it is one of the five steps, else as a percentage.
 const STEP_WORDS = { 90: 'accepted', 70: 'leaning towards', 50: 'undecided', 30: 'leaning against', 10: 'rejected' };
-const credText = p => STEP_WORDS[percent(p)] || pct(p);
+// The answer word of credence p (2026-12-02: answers are five words, never a percentage): its step, or for a
+// value between steps (an old link, an own statement) the nearest step.
+const STEP_KEYS = [90, 70, 50, 30, 10];
+const credText = p => STEP_WORDS[STEP_KEYS.reduce((a, v) => Math.abs(v - percent(p)) < Math.abs(a - percent(p)) ? v : a)];
 
 // An if-claim: a conditional. Only for these does a dropped principle read "rejected as a principle".
 const isIfClaim = c => parse(ATLAS.claims[c].formula)[0] === 'imp';
@@ -897,28 +900,20 @@ function compatibleRows(route, d, comp) {
   return `<div>No answers yet. All remain possible.</div>` + details(positionRows(comp, Infinity), 'Show all');
 }
 
-// The real state of the answer on claim c: "accepted", "leaning against 30%", "rejected as a principle".
-function stateText(route, c) {
-  const p = route.p[c], n = pct(p);
-  if (route.dropped(c)) return exactDropWord(c);
-  if (p === 0.5) return 'undecided';
-  if (p >= 0.9) return p === 0.9 ? 'accepted' : `accepted, ${n}`;
-  if (p <= 0.1) return p === 0.1 ? 'rejected' : `rejected, ${n}`;
-  return p > 0.5 ? `leaning towards ${n}` : `leaning against ${n}`;
-}
+// The state of the answer on claim c in words: "accepted", "leaning against", "rejected as a principle".
+const stateText = (route, c) => route.dropped(c) ? exactDropWord(c) : credText(route.p[c]);
 
 // One answer of a conflict or a bound, in words: "«claim» (accepted)", with its real state.
 function answerText(atlas, route, x) {
   return claimLine(x.c, ` <span class="muted">(${stateText(route, x.c)})</span>`);
 }
 
-// An answer cited as a reason, on the side it counts for: "Not: «claim» (leaning against 30%)"
+// An answer cited as a reason, on the side it counts for: "Not: «claim» (leaning against)"
 // when its negation does the work.
 const citeText = (atlas, route, x) => (x.neg ? 'Not: ' : '') + answerText(atlas, route, x);
 
-// Coherence bounds on an unanswered claim, shown when they bind: one sentence for the
-// bound (or the range), then the answers behind each side. The arithmetic sits in Details.
-// Before any nuance (only Accept and Reject so far), no percentages: plainBound. An idle if-claim
+// Coherence bounds on an unanswered claim, shown when they bind (boundBox): which of the five answers fit,
+// then the answers behind each side; never a percentage (2026-12-02). An idle if-claim
 // (Route.idleReason) gets a notice first, answered or not (information, never a clash). On debate d's question
 // page (d given) a rejected "if" part gets only the quiet optionalLine (round 45); the claim card keeps the note.
 const capAlert = (atlas, route, c, d = null) => (d && optionalLine(route, d, c) || idleNote(route, c)) + (route.decided(c) ? '' : boundBox(atlas, route, c));
@@ -956,52 +951,39 @@ function ruledOutNote(route, c) {
 const thenSettledNote = () => `<div class="def bound then-settled">The other answers already make the «then» part true, so this if-claim holds here in any case.
     The question is whether the link holds as a principle. No answer on it clashes with the other answers.</div>`;
 
-function boundBox(atlas, route, c) {
-  const b = route.bounds(c);
-  if (b.cap >= 100 && b.floor <= 0) return '';
-  if (!usesNuance(route)) return plainBound(atlas, route, c, b);
-  const given = xs => xs.map(x => '· ' + citeText(atlas, route, x)).join('<br>');
-  const why = (head, xs, neg) => xs ? `<div>${head}<br>${given(xs)}${boundWhy(route, c, xs, neg)}</div>` : '';
-  const vac = b.floor > 0 ? vacuousText(atlas, c, b.floorBy) : '';
-  const both = b.cap < 100 && b.floor > 0;
-  const capWhy = why(b.cap === 0 && !both ? 'The answers so far rule this out:' : `Above ${b.cap}%, it cannot be true together with these answers:`, b.capBy, false);
-  const floorWhy = vac ? `<div>${vac}</div>` : why(b.floor === 100 && !both ? 'The answers so far entail this:' : `Below ${b.floor}%, it does not fit these answers, which together entail it:`, b.floorBy, true);
-  return `<div class="def bound">${vac && !both ? '' : boundSentence(b)}${b.cap < 100 ? capWhy : ''}${b.floor > 0 ? floorWhy : ''}
-    ${details(`<div class="muted">${boundSums(route, b)}</div>`)}</div>`;
-}
+// The answers of the five (panel.js LEVELS) that fit bounds b ({cap, floor} in percents), top to bottom.
+const fitLevels = b => LEVELS.filter(([v]) => v * 100 <= b.cap && v * 100 >= b.floor);
 
-// Whether route r has an answer other than Accept (90%) or Reject (10%, or a dropped principle):
-// a step of More options, a credence, or an answer changed to resolve a clash.
-const usesNuance = r => Object.keys(r.p).some(c => !r.dropped(c) && r.p[c] !== 0.9 && r.p[c] !== 0.1);
+// Answer words joined with «or»: "Accept", "Accept or Lean towards", "Undecided, Lean against or Reject".
+const levelWords = xs => xs.length > 1 ? `${xs.slice(0, -1).map(x => x[1]).join(', ')} or ${xs.at(-1)[1]}` : xs.map(x => x[1]).join('');
 
-// The bounds without percentages, for answers given with Accept and Reject only: which of the two
-// would clash with the answers so far. Accept clashes when the cap is below 90%, Reject when the floor is above 10%.
-function plainBound(atlas, route, c, b) {
-  const answers = xs => listText(xs.map(x => `${x.neg ? 'the rejection of ' : ''}${prose(handleQuote(x.c))}`), xs.length);
-  const vac = b.floor > 0 ? vacuousText(atlas, c, b.floorBy) : '';
-  const acc = b.cap < 90 ? `<div>Accepting this would clash with ${answers(b.capBy)}.${boundWhy(route, c, b.capBy, false)}</div>` : '';
-  const rej = vac ? `<div>${vac}</div>` : b.floor > 10 ? `<div>Rejecting this would clash with ${answers(b.floorBy)}.${boundWhy(route, c, b.floorBy, true)}</div>` : '';
-  return acc || rej ? `<div class="def bound">${acc}${rej}</div>` : '';
-}
+// Answers past one side, in answer words: up to two by name, more as "Undecided or above" / "Lean towards or below".
+const sideWords = (xs, dir) => xs.length > 2 ? `${(dir === 'above' ? xs.at(-1) : xs[0])[1]} or ${dir}` : levelWords(xs);
 
-// The bound in one sentence: a range when both sides bind; none when the plain cases say it all.
+// The bound in one sentence of answer words: «Given the other answers, Accept would not fit. Lean towards or below
+// would.»; «… only Lean towards or Undecided fit.»; none fits: «None of the five answers fits the other answers.»
 function boundSentence(b) {
-  const lead = 'Given the other answers, a belief in this claim';
-  if (b.cap < 100 && b.floor > 0) {
-    return b.floor > b.cap ? `<div>No degree of belief in this claim fits the other answers: they ask for at least ${b.floor}% and at most ${b.cap}%.</div>`
-      : `<div>${lead} between ${b.floor}% and ${b.cap}% fits them. A belief outside that range would not fit them.</div>`;
-  }
-  if (b.cap > 0 && b.cap < 100) return `<div>${lead} above ${b.cap}% would not fit them.</div>`;
-  if (b.floor > 0 && b.floor < 100) return `<div>${lead} below ${b.floor}% would not fit them.</div>`;
-  return '';
+  const fit = fitLevels(b), lead = 'Given the other answers,';
+  if (fit.length === LEVELS.length) return '';
+  if (!fit.length) return '<div>None of the five answers fits the other answers.</div>';
+  if (fit.length === 1) return `<div>${lead} only ${fit[0][1]} fits.</div>`;
+  const above = LEVELS.filter(x => x[0] > fit[0][0]), below = LEVELS.filter(x => x[0] < fit.at(-1)[0]);
+  if (above.length && !below.length) return `<div>${lead} ${sideWords(above, 'above')} would not fit. ${fit[0][1]} or below would.</div>`;
+  if (below.length && !above.length) return `<div>${lead} ${sideWords(below, 'below')} would not fit. ${fit.at(-1)[1]} or above would.</div>`;
+  return `<div>${lead} only ${levelWords(fit)} fit.</div>`;
 }
 
-// The arithmetic of the bounds: the chances that each cited answer is wrong add up to the room left.
-function boundSums(route, b) {
-  const sum = xs => xs.length > 1 ? xs.map(x => route.doubtOf(x) + '%').join(' + ') + ' =' : '';
-  const cap = b.cap < 100 ? `<div>Upper bound: the chances that the cited answers are wrong (on the side cited) add up to ${sum(b.capBy)} ${b.cap}%. So at most ${b.cap}% for this claim.</div>` : '';
-  const floor = b.floor > 0 ? `<div>Lower bound: the chances that the cited answers are wrong (on the side cited) add up to ${sum(b.floorBy)} ${100 - b.floor}%. So at least ${b.floor}% for this claim.</div>` : '';
-  return cap + floor;
+// The bounds on claim c in answer words: the sentence, then for each side the answers that would clash and the
+// answers they clash with (the reasons in a fold); an if-claim made true by the answers says so instead.
+function boundBox(atlas, route, c) {
+  const b = route.bounds(c), fit = fitLevels(b);
+  if (fit.length === LEVELS.length) return '';
+  const answers = xs => listText(xs.map(x => `${x.neg ? 'the rejection of ' : ''}${prose(handleQuote(x.c))}`), xs.length);
+  const above = LEVELS.filter(([v]) => v * 100 > b.cap), below = LEVELS.filter(([v]) => v * 100 < b.floor);
+  const vac = b.floor > 0 ? vacuousText(atlas, c, b.floorBy) : '';
+  const capWhy = above.length ? `<div>${sideWords(above, 'above')} would clash with ${answers(b.capBy)}.${boundWhy(route, c, b.capBy, false)}</div>` : '';
+  const floorWhy = vac ? `<div>${vac}</div>` : below.length ? `<div>${sideWords(below, 'below')} would clash with ${answers(b.floorBy)}.${boundWhy(route, c, b.floorBy, true)}</div>` : '';
+  return `<div class="def bound">${vac && !above.length ? '' : boundSentence(b)}${capWhy}${floorWhy}</div>`;
 }
 
 // For an if-claim that holds only because the answers in `by` make its "if" part false (rejections)
@@ -1038,7 +1020,7 @@ function noticeBlock(atlas, route) {
   const items = k.items.map(x => '· ' + citeText(atlas, route, x)).join('<br>');
   return `<div class="alert soft"><b>As flat-out beliefs, these answers cannot all be right:</b><br>${items}
     <div class="muted">The degrees of belief leave room for doubt, as in the lottery paradox. ${LOWER_NOTE}
-    <details><summary>Why</summary>The chances that each answer is wrong add up to ${k.doubts}%. Coherence needs at least 100%.</details></div></div>`;
+    <details><summary>Why</summary>Each answer leaves a little room for doubt. Together, that room is enough for one of them to be wrong.</details></div></div>`;
 }
 
 // Simple claims first, then the conditionals that connect them. Round 45: an if-claim never comes before a
@@ -1404,28 +1386,10 @@ function shortfallText(route, s) {
     The belief in it is ${s.belief}%.`;
 }
 
-// Consistent answers whose degrees of belief do not fit: the doubts, plainly, and the rule.
-// With one answer too weak (shortfall), the numbers are the visitor's own: belief and doubt per answer.
-function credenceChain(route, k, act = null) {
-  const s = shortfall(route, k), acts = c => act ? act(k.items.find(y => y.c === c)) : '';
-  if (wordAnswers(route)) return wordsChain(route, k, s, act);
-  if (s) {
-    const item = x => `<li>${prose(quoted(claimText(x.c)))}: ${stateText(route, x.c)}. ${x.neg ? 'Belief that it is false:' : 'Belief:'} ${100 - route.doubtOf(x)}%, doubt ${route.doubtOf(x)}%.${acts(x.c)}</li>`;
-    return `<div>${prose(shortfallText(route, s))}</div><div>Pick what to adjust:</div>
-      <ul class="clash-list">${[...s.by, s.x].map(item).join('')}</ul>`;
-  }
-  const doubt = x => `Chance that it is ${x.neg ? 'true' : 'false'}: ${route.doubtOf(x)}%`;
-  const item = x => `<li>${prose(quoted(claimText(x.c)))}: ${stateText(route, x.c)}. ${doubt(x)}.${acts(x.c)}</li>`;
-  return `<div>${quoteItems(k.items, true)} cannot all be true. So the doubts in this group must add up to at least 100%.</div>
-    <div>Here they add up to ${k.doubts}%. Pick what to adjust:</div>
-    <ul class="clash-list">${k.items.map(item).join('')}</ul>`;
-}
+// Consistent answers whose degrees of belief do not fit, in answer words (wordsChain).
+const credenceChain = (route, k, act = null) => wordsChain(route, k, shortfall(route, k), act);
 
-// True when every answer of route is one of the five word steps (or a rejected principle): the
-// visitor chose no number, so a clash speaks in words and keeps the numbers in Details.
-const wordAnswers = route => Object.keys(route.p).every(c => route.dropped(c) || WORD_STEPS.some(([v]) => v === percent(route.p[c])));
-
-// A credence clash after word answers only: no percentages. With one answer too weak (shortfall s):
+// A credence clash in answer words, never percentages. With one answer too weak (shortfall s):
 // "Given «A» and that «B» is false, «C» follows. Accept it, or soften one of them.", then (act) «Accept it»
 // first (rejectIt for a claim that follows false); else the answers cannot all be true, so one of them
 // must be softer. Each answer by its word; act: the buttons of an answer.
@@ -1455,42 +1419,13 @@ const followButton = x => x.neg
   ? `<button class="rej" onclick="app.resolve('${x.c}', '${DROP}')" ${about('Reject it', x.c)}>Reject it</button>`
   : `<button class="acc" onclick="app.resolve('${x.c}', 0.9)" ${about('Accept it', x.c)}>Accept it</button>`;
 
-// For a rejected answer, what its percentage means: the credence left for its negation.
-function negNote(atlas, route, x) {
-  const p = percent(route.p[x.c]);
-  return `<div>${esc(quoted(claimText(x.c)))} is ${credText(route.p[x.c])} (${p}%): that leaves ${100 - p}% for its negation.
-    So the chance that this rejection is wrong is ${p}%.</div>`;
-}
-
-// The exact credences behind the "Make this less certain" buttons.
-function enoughNote(route, k) {
-  return k.items.filter(x => softer(route, k, x) !== null).map(x =>
-    `<div>Make this less certain: ${esc(quoted(claimText(x.c)))} goes to ${softer(route, k, x)}% (just enough).</div>`).join('');
-}
-
-// The Details fold: the logic, the probability rule, the numbers, the exact values of the
-// buttons, and (atlas conflicts) a shorter clash it rests on.
-// credal: the answers are consistent; only their degrees of belief clash.
+// The Details fold: the logic and (atlas conflicts) a shorter clash it rests on; no numbers (2026-12-02).
+// credal: the answers are consistent; only how sure they are clashes.
 function whyFold(atlas, route, k, credal = false) {
-  const s = credal && shortfall(route, k);
-  if (s) return details(`<div class="muted">${shortfallSums(route, s)}</div>`);
-  const parts = k.items.map(x => `${esc(quoted(claimText(x.c)))} ${route.doubtOf(x)}%`).join(' + ');
-  const say = credal ? 'The answers themselves can all be right. Their degrees of belief cannot: they leave too little room for doubt.'
-    : 'Taken together, these answers say each is very likely, yet they cannot all be true. At least one must be less likely.';
+  const say = credal ? 'The answers themselves can all be right. Together they are too sure: they leave too little room for one of them to be wrong.'
+    : 'Taken together, these answers say each is very likely, yet they cannot all be true. At least one must be less sure.';
   return details(`<div class="muted">${credal ? '' : `<div>${clashWhy(route, k)}</div>`}<div>${entailText(atlas, k)}</div>
-    <div>${say}</div>
-    <div>Rule of probability: when ${credal ? 'statements cannot all be true, the chances that each is false' : 'answers cannot all be right, the chances that each is wrong'} must add up to at least 100%.
-    For an accepted claim, that chance is 100% minus its credence. For a rejected claim, it is the credence itself.</div>
-    <div>Here: ${parts} = ${k.doubts}%.</div>${k.items.filter(x => x.neg).map(x => negNote(atlas, route, x)).join('')}
-    ${credal ? '' : enoughNote(route, k)}${baseNote(atlas, k)}</div>`);
-}
-
-// The arithmetic of a shortfall, in the visitor's terms: 100% minus the doubts of the answers that entail it.
-function shortfallSums(route, s) {
-  const doubts = s.by.map(y => `${route.doubtOf(y)}%`).join(' − ');
-  return `<div>Rule of probability: when answers entail a claim, the belief in the claim must be at least 100% minus the doubts of those answers.
-    The doubt in an answer is 100% minus the belief in it.</div>
-    <div>Here: 100% − ${doubts} = ${s.floor}%. ${esc(beliefText(s))}</div>`;
+    <div>${say}</div>${baseNote(atlas, k)}</div>`);
 }
 
 // For an atlas conflict that rests on a shorter one: the claims some of these entail.
@@ -1511,16 +1446,21 @@ const CREDENCE_HEADS = { '': 'These degrees of belief do not fit together.',
 // The title of conflict k in state (as in CLASH_HEADS).
 const clashHead = (route, k, state = '') => (credalOnly(route, k) ? CREDENCE_HEADS : CLASH_HEADS)[state];
 
-// For consistent answers that are too confident: the credence that just fits for answer x, as a
-// button. After word answers only (every answer a word step), the nearest word step that fits ("Change to:
-// lean against", the exact % in its title); else «Change to N% (chance it is true)». A note when x
-// alone cannot fix the group.
+// For consistent answers that are too sure: the nearest of the five answers that fits for answer x, as a
+// button ("Change to: lean against"). A note when no answer of x alone fixes the group.
 function adjustButton(route, k, x) {
   const now = percent(route.p[x.c]), gap = 100 - k.doubts, enough = x.neg ? now + gap : now - gap;
-  if (enough < 0 || enough > 100) return '<span class="muted">Changing this one alone is not enough.</span>';
-  const step = wordAnswers(route) ? wordStep(enough, x.neg) : null;
-  const label = step ? `Change to: ${step[1]}` : `Change to ${enough}% (chance it is true)`, to = step ? step[0] : enough;
-  return `<button onclick="app.resolve('${x.c}', ${to / 100})" title="${to}%" ${about(label, x.c)}>${label}</button>${principleButton(route, k, x)}`;
+  const step = enough < 0 || enough > 100 ? null : wordStep(enough, x.neg);
+  if (!step) return '<span class="muted">Changing this one alone is not enough.</span>';
+  const label = `Change to: ${step[1]}`;
+  return `<button onclick="app.resolve('${x.c}', ${step[0] / 100})" ${about(label, x.c)}>${label}</button>${principleButton(route, k, x)}`;
+}
+
+// The answer of the five on x's side (a lean keeps the side) that is just less sure enough for clash k
+// (softer), as [percent, words]; null when none is.
+function softerStep(route, k, x) {
+  const e = softer(route, k, x), step = e === null ? null : wordStep(e, x.neg);
+  return step && (x.neg ? step[0] < 50 : step[0] > 50) ? step : null;
 }
 
 // The word steps of the answer buttons: [percent, words].
@@ -1575,8 +1515,9 @@ function clashCards(route, k, title) {
 
 // Inside «Why?» of a logical clash: the answers that can also be made just less certain, each a button.
 function softerList(route, k, credal) {
-  const xs = credal ? [] : k.items.filter(x => softer(route, k, x) !== null);
+  const xs = credal ? [] : k.items.filter(x => softerStep(route, k, x));
   if (!xs.length) return '';
-  const one = x => `<div>${claimMention(x.c)} <button onclick="app.resolve('${x.c}', ${softer(route, k, x) / 100})" ${about('Make this less certain', x.c)}>Make this less certain</button></div>`;
+  const one = x => { const [v, word] = softerStep(route, k, x);
+    return `<div>${claimMention(x.c)} <button onclick="app.resolve('${x.c}', ${v / 100})" ${about('Change to: ' + word, x.c)}>Change to: ${word}</button></div>`; };
   return `<div class="softer"><div class="muted">Or keep it, less certain. ${LOWER_NOTE}</div>${xs.map(one).join('')}</div>`;
 }

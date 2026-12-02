@@ -493,20 +493,18 @@ function laterShiftsBlock() {
   return list.length ? `<div class="def later-shifts">${head}${fold}</div>` : '';
 }
 
-// Credence controls on the claim card: the five buttons and a range input in 5% steps.
-// Opened from a debate's question page (app.aboutClaim): the buttons go on to the next open claim;
-// the range input saves at once, and «Next open claim →» goes on (nextOpenRow).
+// Answer controls on the claim card: the five answers, in words (2026-12-02: no percentages, no range input).
+// Opened from a debate's question page (app.aboutClaim): the buttons go on to the next open claim, and
+// once answered «Next open claim →» goes on (nextOpenRow).
 function credenceBlock(route, c) {
-  const p = route.decided(c) ? percent(route.p[c]) : 50;
   const withdraw = linkButton(`app.withdraw('${c}')`, 'withdraw');
-  const status = route.decided(c) ? `Answered: ${route.dropped(c) ? answerWord(route, c) : `${credText(route.p[c])} (${p}%)${adjustedMark(route, c)}`} · ${withdraw}` : 'Not answered';
+  const status = route.decided(c) ? `Answered: ${answerWord(route, c)} · ${withdraw}` : 'Not answered';
   const call = q => `app.setExact('${c}', ${q}, true)`;
-  return `<div class="muted">${status}</div>${answerPair(route, c, call)}${answerMore(route, c, call)}
-    <div class="row">${slider(p, 0, `onchange="app.setExact('${c}', this.value / 100)"`)}</div>${nextOpenRow(route, c)}`;
+  return `<div class="muted">${status}</div>${answerPair(route, c, call)}${answerMore(route, c, call)}${nextOpenRow(route, c)}`;
 }
 
-// Under the range input of a claim card opened from a debate's question page: the way on once the
-// claim has an answer (the slider saves at once and stays). '' elsewhere.
+// Under the answers of a claim card opened from a debate's question page: the way on once the claim
+// has an answer. '' elsewhere.
 function nextOpenRow(route, c) {
   if (ui.asked !== c) return '';
   return route.decided(c) ? '<div class="btns"><button class="next-open" onclick="app.next()">Next open claim →</button></div>' : '';
