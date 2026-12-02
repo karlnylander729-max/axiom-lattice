@@ -63,7 +63,7 @@ function overviewClaim(route, c) {
 // gives up (named ones first), and the claims.
 function overviewView(atlas, route, d) {
   const done = d.claims.filter(c => route.decided(c)).length;
-  const go = done === d.claims.length ? 'See where this view lands' : done ? 'Continue answering' : 'Answer the claims';
+  const go = done === d.claims.length ? 'See where this view lands' : done ? 'Resume answering' : 'Answer the claims';
   return `${debateBack(d, '#/overview/' + d.id)}<h1 class="name">${esc(d.title)}</h1>
     <h2 class="k">Overview</h2>
     ${proseBlock(d.question, 'q')}${proseBlock(d.summary, 'muted')}

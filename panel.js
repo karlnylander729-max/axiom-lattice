@@ -771,9 +771,9 @@ function homeView() {
   return `<h1 class="site sr-only">${SITE_TITLE}</h1>${undoBlock()}${comparisonBlock()}`;
 }
 
-// Home's one quiet link under the search: «Atlas», the tile board of every debate (mapView).
+// Home's one link under the search: «Browse all N debates», the atlas: the tile board of every debate (mapView).
 function fieldLinks() {
-  return `<ul><li>${pageLink('#/atlas', 'app.openMap()', 'Atlas')}</li></ul>`;
+  return `<ul><li>${pageLink('#/atlas', 'app.openMap()', `Browse all ${ATLAS.debates.length} debates`)}</li></ul>`;
 }
 
 // The atlas (#/atlas, also the older #/map): every debate as a static tile, in one block per field under the field's name (style.css

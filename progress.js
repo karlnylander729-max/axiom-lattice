@@ -131,7 +131,7 @@ function fitCountText(r, d, comp) {
 function continueBlock(r) {
   const played = debateSplit(r).played;
   const x = played.find(d => !debateFinished(r, d)) || (played[0] && nextDebate(ATLAS, r, played[0]));
-  const word = x && Object.hasOwn(loadOpened(), x.id) ? 'Continue' : 'Next';
+  const word = x && Object.hasOwn(loadOpened(), x.id) ? 'Resume' : 'Next';
   const go = x ? `<div class="quiet-row"><button type="button" class="quiet continue" onclick="app.openDebate('${x.id}')">${word}: ${esc(x.title)}${progressBadge(r, x)}</button></div>` : '';
   return go + comparisonRow();
 }
