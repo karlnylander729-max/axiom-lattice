@@ -329,11 +329,12 @@ const mixedLines = (ws, xs) => ws.map(w => `<div class="muted reading-mixed">${e
 const GROUP_EMPTY = 'Answer to compare with the group.';
 function threadHeader(r, d) {
   const g = currentGroup(d.id), others = g ? groupOthers(g) : threadOthers(d.id);
-  if (!others.length) return g && !inGroup(g) ? `<div class="thread-head muted group-empty">${GROUP_EMPTY}</div>` : '';
+  const shared = g && !g.left ? `<div class="muted small group-shared-q">${GROUP_SHARED}</div>` : '';
+  if (!others.length) return g && !inGroup(g) ? `<div class="thread-head muted group-empty">${GROUP_EMPTY}</div>${shared}` : shared;
   const ws = mixedWords(d, others), who = g ? groupPeopleText(others) : peopleText(others);
   const dots = others.slice(0, 4).map(() => '<span class="who-dot" aria-hidden="true"></span>').join('');
   return `<div class="thread-head">${revealButton('their-answers', `${dots}${esc(who)} answered this. Answer to compare.`)}${newLine(others)}
-    <div class="nuance their-answers" id="their-answers" hidden>${mixedLines(ws, others)}${splitGrid(d, others, null, mixedClaims(d, ws))}</div></div>`;
+    <div class="nuance their-answers" id="their-answers" hidden>${mixedLines(ws, others)}${splitGrid(d, others, null, mixedClaims(d, ws))}</div></div>${shared}`;
 }
 
 // Whether route r accepts or rejects claim c (not undecided, not unanswered).
@@ -416,7 +417,7 @@ function gridRow(g, c) {
 // The open row of claim c: the full claim, each view's answer in words (stateText), the main split's
 // line and the reasons (panel.js whyBox) behind a quiet «Why accept or reject?».
 function gridDetail(g, c) {
-  const word = x => x.route.decided(c) ? stateText(x.route, c) : 'no answer', why = whyBox(c), wid = `${g.id}-why-${c}`;
+  const word = x => x.route.decided(c) ? stateText(x.route, c) : NO_ANSWER_YET, why = whyBox(c), wid = `${g.id}-why-${c}`;
   const answers = g.views.map(x => `<li><b class="${x.mine ? 'me' : 'friend'}">${esc(x.name)}</b>: ${esc(word(x))}</li>`).join('');
   const split = c === g.main ? '<div class="muted small grid-main">The main split: the views divide most on this claim.</div>'
     : rowMoot(g.views, c) ? `<div class="muted small grid-moot">${MOOT_NOTE}</div>` : '';
@@ -433,7 +434,8 @@ function gridToggle(button) {
 // Where each view lands, a short list under the grid: one line per view (round 39: as the grid's last row,
 // a landing in a narrow column wrapped one word per line).
 function landsList(d, views) {
-  const item = x => `<li data-who="${esc(x.name)}"><b class="${x.mine ? 'me' : 'friend'}">${esc(x.name)}</b> <span class="land">${esc(shortLanding(x.route, d))}</span></li>`;
+  const part = r => { const p = debateProgress(r, d); return p.n < p.m ? ` <span class="muted part">(${p.n} of ${p.m} answered)</span>` : ''; };
+  const item = x => `<li data-who="${esc(x.name)}"><b class="${x.mine ? 'me' : 'friend'}">${esc(x.name)}</b> <span class="land">${esc(shortLanding(x.route, d))}</span>${part(x.route)}</li>`;
   return `<div class="lands-list"><div class="k" aria-hidden="true">Closest to</div><ul aria-label="Closest to">${views.map(item).join('')}</ul></div>`;
 }
 
@@ -468,10 +470,12 @@ function markWord(r, c) {
 // the side (a dot towards, a ring against), size the strength (a lean: small), a dotted ring undecided, a dash no
 // answer. Round 43: the marks are drawn by CSS (span.mk) in one box size, so they sit on one line and the people
 // line up down the rows (the glyphs came from fallback fonts: ◌ sat low, · was hard to see).
+// A person on a link who has not answered a claim yet (answers join a link as they are given): «no answer yet».
 const MARK_CLASS = { accepts: ' acc', 'leans towards': ' acc lean', undecided: ' und', 'leans against': ' rej lean', rejects: ' rej', 'no answer': ' none' };
+const NO_ANSWER_YET = 'no answer yet';
 function markCell(x, c) {
-  const word = markWord(x.route, c), cls = `${x.tone || (x.mine ? 'me' : 'friend')}${MARK_CLASS[word]}`;
-  return `<td class="answer mark ${cls}" data-who="${esc(x.name)}" title="${esc(`${x.name}: ${word}`)}"><span class="mk" aria-hidden="true"></span><span class="sr-only">${word}</span></td>`;
+  const word = markWord(x.route, c), cls = `${x.tone || (x.mine ? 'me' : 'friend')}${MARK_CLASS[word]}`, said = word === 'no answer' ? NO_ANSWER_YET : word;
+  return `<td class="answer mark ${cls}" data-who="${esc(x.name)}" title="${esc(`${x.name}: ${said}`)}"><span class="mk" aria-hidden="true"></span><span class="sr-only">${said}</span></td>`;
 }
 
 // The claims of d in a grid of views: those some view answered.
@@ -517,12 +521,12 @@ function gridHeadline(d, views, main) {
 // group link with no one else on it: its action and GROUP_ALONE.
 function threadPayoff(r, d) {
   const g = currentGroup(d.id), others = g ? groupOthers(g) : threadOthers(d.id);
-  if (!others.length) return g ? `<div class="thread-payoff"><div class="lead-action">${groupAction(d, g)}<div class="muted group-alone">${GROUP_ALONE}</div></div></div>` : '';
+  if (!others.length) return g ? `<div class="thread-payoff"><div class="lead-action">${groupAction(d, g, r)}<div class="muted group-alone">${GROUP_ALONE}</div></div></div>` : '';
   if (!g) markThreadSeen(d.id);
-  const views = [{ name: ME, route: r, mine: true, rd: readingCode(d) }, ...others], main = groupSplit(d, views), most = agreeMost(d, views);
+  const views = [{ name: ME, route: myLinkRoute(g, d, r), mine: true, rd: readingCode(d) }, ...others], main = groupSplit(d, views), most = agreeMost(d, views);
   const grid = splitGrid(d, views, main, mixedClaims(d, mixedWords(d, views)));
   return `<div class="thread-payoff"><h2 class="headline grid-head">${prose(gridHeadline(d, views, main))}</h2>
-    ${g ? `<div class="lead-action">${groupAction(d, g)}</div>` : ''}
+    ${g ? `<div class="lead-action">${groupAction(d, g, r)}</div>` : ''}
     ${newLine(others)}${phoneFold(grid, d, views)}${threadReadings(d, others)}${most ? `<div class="agree-most muted small">${esc(most)}</div>` : ''}
     ${relatedBlock(ATLAS, d, r)}</div>`;
 }

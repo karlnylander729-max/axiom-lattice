@@ -387,9 +387,8 @@ const app = {
     app.incoherent(route.conflict(items), false);
   },
 
-  // From the claim card's buttons (go) and range input. Opened from a debate's question page
-  // (app.aboutClaim), a button answers as the question page does and goes on; the range input saves
-  // at once and stays (a drag or arrow keys), with «Next open claim →» under it (result.js credenceBlock).
+  // From the claim card's buttons (go). Opened from a debate's question page (app.aboutClaim), a
+  // button answers as the question page does and goes on; else the answer saves and the card stays.
   setExact(c, p, go = false) {
     if (go && ui.asked === c && ui.debate?.claims.includes(c)) {
       ui.question = c;
@@ -414,7 +413,7 @@ const app = {
     SOUND.done();
     app.show(resultView(ATLAS, route, ui.debate), () => app.show(resultView(ATLAS, route, ui.debate)), '#/debate/' + ui.debate.id);
     ui.laterShifts = null;
-    syncGroup(ui.debate);  // groups.js: this view's answers join the open link, or update it
+    if (currentGroup(ui.debate.id)) syncGroup(ui.group);  // groups.js: this view's answers join the open link, or update it
   },
 
   showClaim(c) {
