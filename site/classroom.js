@@ -16,7 +16,7 @@ function classLine(line) {
   const m = line.match(/[#&?]route=([^&\s]+)/), name = line.match(/[#&?]name=([^&\s]+)/);
   if (!m) return null;
   const before = line.slice(0, line.search(/\S*[#&?]route=/)).replace(/[\s:,;–-]+$/, '').trim();
-  return [{ name: before || (name ? cleanText(decodeURIComponent(name[1]), NAME_MAX) : ''), code: decodeURIComponent(m[1]) }];
+  return [{ name: before || (name ? cleanText(urlDecode(name[1]), NAME_MAX) : ''), code: urlDecode(m[1]) }];
 }
 
 // The entries of the pasted text, each person once: the answers of a later entry of the same person
@@ -47,7 +47,7 @@ function decodeClass(code) {
   try {
     const rows = fromB64url(code);
     return rows.filter(x => Array.isArray(x) && typeof x[0] === 'string')
-      .map(([c, name, rd]) => ({ name: String(name || ''), code: c, ...typeof rd === 'string' && rd ? { rd } : {} }));
+      .map(([c, name, rd]) => ({ name: cleanText(name || '', NAME_MAX), code: c, ...typeof rd === 'string' && rd ? { rd } : {} }));
   } catch (e) { return []; }
 }
 

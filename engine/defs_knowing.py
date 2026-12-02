@@ -480,7 +480,7 @@ CONCEPTS = {
          "and exists w. (world(w) and forall q. (part_of(q, s) -> holds_at(q, w))))"),
     ],
     "meaningful": [
-        ("verifiability: some experience bears on it, or its meaning alone settles it (analytic)", "s",
+        ("verifiability: some experience bears on it, or its meaning alone fixes it (analytic)", "s",
          "(exists e. (empirical(e) and (supports(e, s) or exists n. (opposite(n, s) and supports(e, n))))) "
          "or exists w m. (part_of(w, s) and means(w, m) and (grounds(m, s) or "
          "exists n. (opposite(n, s) and grounds(m, n))))"),

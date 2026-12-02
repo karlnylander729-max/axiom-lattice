@@ -641,7 +641,7 @@ CONCEPTS = {
         ("production: an actual sufficient condition", "c",
          f"exists e. (holds_at(c, {A}) and holds_at(e, {A}) and sufficient(c, e))"),
         ("necessary connection: necessitates its effect", "c", "exists e. necessitates(c, e)"),
-        ("lawful regularity: a law summarizes its link to the effect", "c",
+        ("lawful regularity: a law summarizes both it and its effect", "c",
          "exists e l. (law(l) and summarizes(l, c) and summarizes(l, e) and holds_at(c, "
          f"{A}) and holds_at(e, {A}))"),
     ],

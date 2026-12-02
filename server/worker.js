@@ -2,6 +2,10 @@
 // One group = one debate and the answers of everyone who joined through its link.
 // Stored per person: a random browser id, an optional name, the compact answer code,
 // optional word readings and a version. No emails, no accounts, no IP addresses.
+// Abuse limits (security review 2026-12-01): at most GROUPS_PER_DAY new groups in any 24 hours (then
+// POST answers 429 and the site sends a thread link instead); at most IP_WRITES writes per minute from
+// one address, counted in this isolate's memory only (never stored; a brake on one script, not a
+// guarantee); names lose control and direction characters; a debate id is never an Object.prototype key.
 //
 // API (JSON):
 //   POST   /g                      {debate}              -> {id, owner}
@@ -14,11 +18,14 @@
 //   CREATE TABLE groups (id TEXT PRIMARY KEY, debate TEXT NOT NULL, owner TEXT NOT NULL, created INTEGER NOT NULL);
 //   CREATE TABLE people (gid TEXT NOT NULL, pid TEXT NOT NULL, name TEXT, code TEXT NOT NULL, rd TEXT,
 //                        v INTEGER NOT NULL, key TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (gid, pid));
+//   CREATE INDEX IF NOT EXISTS groups_created ON groups (created);   -- the daily count reads only today's rows
 
 const ORIGINS = ['https://awhitewhale.com', 'https://www.awhitewhale.com', 'http://localhost:8811'];
-const MAX_PEOPLE = 40, MAX_BODY = 6000;
+const MAX_PEOPLE = 40, MAX_BODY = 6000, GROUPS_PER_DAY = 500, IP_WRITES = 60, DAY = 86400000;
 const ID_RE = /^[a-z0-9]{10}$/, PID_RE = /^[a-z0-9]{6,12}$/, KEY_RE = /^[a-z0-9]{16,40}$/;
-const DEBATE_RE = /^[a-z0-9_]{2,40}$/, CODE_RE = /^[A-Za-z0-9_:.+~-]{1,3000}$/, RD_RE = /^[A-Za-z0-9_.-]{0,400}$/;
+// A debate's answer code is about 300 characters today; 1500 leaves room and bounds a full group at ~70 KB.
+const DEBATE_RE = /^[a-z0-9_]{2,40}$/, CODE_RE = /^[A-Za-z0-9_:.+~-]{1,1500}$/, RD_RE = /^[A-Za-z0-9_.-]{0,400}$/;
+const NAME_STRIP = /[\u0000-\u001f\u007f-\u009f<>\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g;
 
 function cors(origin) {
   const ok = ORIGINS.includes(origin) ? origin : ORIGINS[0];
@@ -27,7 +34,17 @@ function cors(origin) {
 }
 
 function reply(body, status, origin) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
+  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...cors(origin) };
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+// Writes per client address in the last minute (this isolate's memory only; cleared when it grows large).
+const writes = new Map();
+function tooMany(ip, now) {
+  const recent = [...(writes.get(ip) || []).filter(t => now - t < 60000), now].slice(-IP_WRITES - 1);
+  if (writes.size > 5000) writes.clear();
+  writes.set(ip, recent);
+  return recent.length > IP_WRITES;
 }
 
 function randomId(n) {
@@ -36,6 +53,7 @@ function randomId(n) {
 }
 
 async function readJson(request) {
+  if (Number(request.headers.get('Content-Length')) > MAX_BODY) throw new Error('too large');
   const text = await request.text();
   if (text.length > MAX_BODY) throw new Error('too large');
   return text ? JSON.parse(text) : {};
@@ -50,18 +68,22 @@ async function groupOut(db, id) {
 }
 
 async function createGroup(db, body) {
-  if (!DEBATE_RE.test(body.debate || '')) return [{ error: 'bad debate' }, 400];
+  if (!DEBATE_RE.test(body.debate || '') || body.debate in Object.prototype) return [{ error: 'bad debate' }, 400];
+  const today = await db.prepare('SELECT COUNT(*) AS n FROM groups WHERE created > ?').bind(Date.now() - DAY).first();
+  if (today.n >= GROUPS_PER_DAY) return [{ error: 'busy' }, 429];
   const id = randomId(10), owner = randomId(24);
   await db.prepare('INSERT INTO groups (id, debate, owner, created) VALUES (?, ?, ?, ?)')
     .bind(id, body.debate, owner, Date.now()).run();
   return [{ id, owner }, 201];
 }
 
+// A name as plain text: no control, direction or angle-bracket characters, spaces collapsed, 40 at most.
+const cleanName = s => typeof s === 'string' ? s.replace(NAME_STRIP, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+
 function validPerson(p) {
-  const name = typeof p.name === 'string' ? p.name.trim().slice(0, 40) : '';
   const ok = PID_RE.test(p.pid || '') && CODE_RE.test(p.code || '') && RD_RE.test(p.rd || '')
-    && Number.isInteger(p.v) && p.v >= 0 && KEY_RE.test(p.key || '');
-  return ok ? { pid: p.pid, name: name.replace(/[<>]/g, ''), code: p.code, rd: p.rd || '', v: p.v, key: p.key } : null;
+    && Number.isInteger(p.v) && p.v >= 0 && p.v < 2 ** 31 && KEY_RE.test(p.key || '');
+  return ok ? { pid: p.pid, name: cleanName(p.name), code: p.code, rd: p.rd || '', v: p.v, key: p.key } : null;
 }
 
 async function putPerson(db, id, body) {
@@ -119,6 +141,9 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
+    if (request.method !== 'GET' && tooMany(request.headers.get('CF-Connecting-IP') || '', Date.now())) {
+      return reply({ error: 'too many' }, 429, origin);
+    }
     try {
       const [body, status] = await route(request, env.DB);
       return reply(body, status, origin);

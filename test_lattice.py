@@ -270,7 +270,7 @@ def test_site_first_paint():
     assert body_classes(page, "1280,800") == system | {"home"}
     assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'light'") & {"light", "dark"} == system
     assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'") & {"light", "dark"} == system
-    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'; localStorage.atlasProjector = '1'") == {"light", "home"}
+    assert body_classes(page, "1280,800", "localStorage.atlasTheme = 'dark'; sessionStorage.atlasProjector = '1'") == {"light", "home"}
     assert body_classes(page, "390,800", "", "#t=freewill&p=A:LEEWAY:9") == system
     assert body_classes(page, "390,800", "", "#/debate/freewill") == system
     assert body_classes(page, "390,800", "", "#/home") == system | {"home"}
@@ -2018,7 +2018,7 @@ def test_sweep_c4_fixes():
 # Sharing: one Send, thread links, landing, payoff, previews (2026-11-29).
 def test_debate_stub_pages():
     """Every debate has its preview page site/d/<id>.html, in step with data.js: og:title is the
-    question, og:description the summary, twitter:card summary, a canonical link, and an
+    question, og:description the summary (round 45: at most 200 characters), twitter:card summary, a canonical link, and an
     immediate redirect to ../index.html that keeps the link's hash (else #/debate/<id>)."""
     import json
     from html import escape
@@ -2031,13 +2031,59 @@ def test_debate_stub_pages():
         html = page.read_text()
         assert html == stubs.stub(d), f"{page} is stale: run uv run export.py"
         assert f'<meta property="og:title" content="{escape(d["question"])}">' in html
-        assert f'<meta property="og:description" content="{escape(d["summary"])}">' in html
+        short = stubs.preview_text(d["summary"])  # round 45: at most 200 characters, cut at a word with «…»
+        assert f'<meta property="og:description" content="{escape(short)}">' in html
+        assert len(short) <= 200 and (short == d["summary"] or short.endswith("…") and d["summary"].startswith(short[:-1])
+                                      and d["summary"][len(short) - 1] in " ,;:.—-"), (d["id"], short)
         assert '<meta name="twitter:card" content="summary">' in html
         assert f'<link rel="canonical" href="{d["id"]}.html">' in html
         assert (f'q.set("loading", {json.dumps(d["title"])}); q.set("d", "{d["id"]}");\nlocation.replace("../index.html?" + q + (location.hash.length > 1 ? '
                 f'location.hash : "#/debate/{d["id"]}"));') in html  # round 33: the title for the loading line
         assert stubs.target(d["id"]) == f"../index.html#/debate/{d['id']}"
 
+
+
+def test_round45_preview_text_home_tags_and_404():
+    """Round 45 (live crawl): previews cut at a word; home has plain description, og and twitter tags and no
+    inline search handlers (input.js starts them and searches what was typed while loading); site/404.html
+    says the page does not exist and links back to the search, with the site's style sheet and no script."""
+    import stubs
+    long = "Free will " * 40
+    cut = stubs.preview_text(long.strip())
+    assert len(cut) <= 200 and cut.endswith("will…") and stubs.preview_text("Short.") == "Short."
+    assert stubs.preview_text("a" * 195 + " bc, efgh ijkl") == "a" * 195 + " bc…"
+    site = Path(__file__).parent / "site"
+    page = (site / "index.html").read_text()
+    head = page[:page.index("</head>")]
+    text = "Answer short claims on a debate, send one link, and see exactly where your views differ."
+    for tag in (f'<meta name="description" content="{text}">', '<meta property="og:type" content="website">',
+                '<meta property="og:site_name" content="A White Whale">', '<meta property="og:title" content="A White Whale">',
+                f'<meta property="og:description" content="{text}">', '<meta property="og:url" content="https://awhitewhale.com/">',
+                '<meta name="twitter:card" content="summary">'):
+        assert tag in head, tag
+    assert "og:image" not in head and "oninput" not in page and "onkeydown" not in page
+    js = (site / "input.js").read_text()
+    assert "searchBox.addEventListener('input'" in js and "searchBox.addEventListener('keydown'" in js
+    assert js.index("nav.ready = true;") < js.index("if (searchBox.value.trim()")
+    assert "route.load();\nloadSavedConcepts();" in js and (site / "CNAME").read_text().strip() == "awhitewhale.com"
+    nf = (site / "404.html").read_text()
+    assert '<link rel="stylesheet" href="/style.css">' in nf and "<script" not in nf
+    assert '<h1 class="name">This page does not exist.</h1>' in nf and '<a class="quiet back" href="/">← Search</a>' in nf
+
+
+def test_round46_projector_for_the_visit_and_no_conflict_markers():
+    """Round 46 (security L5): projector mode lasts for the visit (sessionStorage), so a prank #/projector link
+    cannot leave a visitor in it; the first paint reads the same store; the old remembered setting is dropped.
+    No merge conflict markers are left in the notes or the site."""
+    site = Path(__file__).parent / "site"
+    page, js = (site / "index.html").read_text(), (site / "input.js").read_text()
+    assert "projector = sessionStorage.atlasProjector" in page and "localStorage.atlasProjector" not in page
+    assert "delete localStorage.atlasProjector;" in js and "sessionStorage.atlasProjector = on ? '1' : '';" in js
+    assert js.count("localStorage.atlasProjector") == 1 and "!!sessionStorage.atlasProjector || matchMedia" in js
+    assert 'http-equiv="Content-Security-Policy"' in page
+    files = [Path(__file__).parent / "NOTES.md"] + sorted(site.glob("*.js")) + sorted(site.glob("*.html")) + [site / "style.css"]
+    for f in files:
+        assert not re.search(r"^(<{7}|={7}|>{7})( |$)", f.read_text(), re.M), f
 
 
 def test_party_stub_page():
@@ -2094,6 +2140,47 @@ def test_everyday_phrasings():
     import export
     debates = json.loads(export.OUT.read_text()[len("const ATLAS = "):-2])["debates"]
     assert all(x["phrasings"] == list(PHRASINGS[x["id"]]) for x in debates)
+
+
+# Where definitions end (2026-12-01).
+OLD_CONCEPTS = [
+    "moral responsibility", "harm", "justice of a society", "desert of income", "consent to an act",
+    "well-being (what benefits a person)", "person (bearer of a right to life)", "woman", "man", "virtuous agent",
+    "free will", "person", "physical", "God", "cause", "conscious being", "property", "knowledge",
+    "justification", "truth", "meaningful", "a priori"]
+
+
+def test_word_readings():
+    """The word popover's readings: the concepts exist, keep their order (share links carry a concept's index,
+    so new ones come last), name their debates (one per reading, or None) and say only what their formulas
+    say; every contested word says what is debated, without banned words."""
+    import joint
+    import vocabulary as v
+    from engine import atoms as fo
+    from engine.logic import check, parse
+    from engine.primitives import PREDICATES
+    names = list(fo.CONCEPTS)
+    assert names[:len(OLD_CONCEPTS)] == OLD_CONCEPTS, names
+    assert names[len(OLD_CONCEPTS):] == ["morally right", "morally wrong", "what one ought to do", "law of nature"]
+    labels = {n: [label for label, _, _ in fo.CONCEPTS[n]] for n in names[len(OLD_CONCEPTS):]}
+    assert labels["morally right"] == [
+        "outcomes: no option open to the agent has a better outcome", "moral rules: it violates no moral rule",
+        "virtue: every virtuous agent who has the option chooses it", "divine command: God commands it"]
+    assert [x.split(":")[0] for x in labels["what one ought to do"]] == ["reasons first", "value first", "ought first"]
+    sig = {n: row[0] for n, row in PREDICATES.items()}
+    for n in labels:
+        for _, var, f in fo.CONCEPTS[n]:
+            assert check(parse(f), sig) == [f"free variable {var}"], (n, f, check(parse(f), sig))
+    clusters = {m.__name__ for m in joint.CLUSTERS}
+    for word, concepts in v.WORD_READINGS.items():
+        assert word in v.PRIMITIVES and all(c in fo.CONCEPTS for c in concepts), word
+    for c, ids in v.READING_DEBATES.items():
+        assert len(ids) == len(fo.CONCEPTS[c]) and all(i is None or i in clusters for i in ids), c
+    assert {c for cs in v.WORD_READINGS.values() for c in cs} == set(v.READING_DEBATES)
+    assert set(v.DEBATED) <= (v.LOADED | set(v.WORD_READINGS)) & set(v.PRIMITIVES)
+    texts = [x for ls in labels.values() for x in ls] + list(v.DEBATED.values()) + [v.DEBATED_DEFAULT]
+    texts += [label for cs in v.WORD_READINGS.values() for c in cs for label, _, _ in fo.CONCEPTS[c]]
+    assert not banned_hits(texts), banned_hits(texts)
 
 
 if __name__ == "__main__":

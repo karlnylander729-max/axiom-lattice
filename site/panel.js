@@ -612,14 +612,15 @@ const debateHead = d => `${d.title} ${d.question} ${[].concat(d.keywords || [], 
 // words the whole debate holds. When some debate scores 100 or more, a debate must hold every query word
 // to stay: «kill one to save five» shows the ethics debates, not Time travel for its one «kill». When q
 // names a debate (a title holds it), the others stay only when their head holds every query word
-// (round 44: «free will» listed Capitalism and socialism for «the free market»).
+// (round 44: «free will» listed Capitalism and socialism for «the free market»). Round 45: generic words alone
+// keep no debate (weakOnly).
 function searchDebates(atlas, q) {
   const score = wordScore(q), pairs = pairScore(q), phrase = q.trim().toLowerCase(), full = score.full;
   const query = argLine(q), ixs = atlas.debates.map(argIndex), known = new Set(ixs.flatMap(ix => [...ix.stems]));
-  const named = namesDebate(atlas, q), every = i => query.words.every(w => argHit(w, ixs[i], known) > 0);
+  const named = namesDebate(atlas, q), every = i => query.words.every(w => argHit(w, ixs[i], known) > 0), weak = weakOnly(atlas, query, ixs, known);
   const rank = (d, i) => {
     if (d.title.toLowerCase().includes(phrase)) return 1e6;
-    if (named && !every(i)) return 0;
+    if (named && !every(i) || weak(i)) return 0;
     const m = argMatch(ixs[i], query, known), all = `${debateHead(d)} ${debateWords(atlas, d)}`;
     const head = m.hits >= query.words.length / 2 ? 100 * m.hits + 300 * m.sim + (m.phrase ? 400 : 0) : 0;
     return head + 150 * pairs(all) + Math.min(score(head ? debateWords(atlas, d) : all), full);
@@ -627,6 +628,22 @@ function searchDebates(atlas, q) {
   const ranked = atlas.debates.map((d, i) => [d, rank(d, i)]), top = Math.max(0, ...ranked.map(([, k]) => k));
   const min = named ? 100 * full : top >= 100 ? full : 1;
   return ranked.filter(([, k]) => k >= min).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([d]) => d);
+}
+
+// Round 45: a query word in the heads of this many debates or more says little alone («change», «meaning», «wrong»).
+const GENERIC_HEADS = 10;
+
+// Which debates match a query of two topic words or more by one generic word alone (weak(i), debate i): all, when
+// the other words are in no debate at all («tariff change» listed Fatalism for «change»); else, when some debate's
+// head holds every query word, those whose head holds just one generic word («climate change»). A query of small
+// words only (argContent kept them) is left as it is.
+function weakOnly(atlas, query, ixs, known) {
+  const hit = (w, i) => argHit(w, ixs[i], known) > 0, generic = w => ixs.filter((ix, i) => hit(w, i)).length >= GENERIC_HEADS;
+  const nowhere = w => !atlas.debates.some((d, i) => hit(w, i) || wordScore(w)(debateWords(atlas, d)));
+  if (query.words.length < 2 || query.words.some(w => STOP_WORDS.has(w) || ARG_FILLER.has(w)) || query.words.every(generic)) return () => false;
+  if (query.words.every(w => nowhere(w) || generic(w))) return () => true;
+  const full = ixs.some((ix, i) => query.words.every(w => hit(w, i)));
+  return i => { const hits = query.words.filter(w => hit(w, i)); return full && hits.length === 1 && generic(hits[0]); };
 }
 
 // ---- Argument search: a query in everyday words finds its debate ----
@@ -896,8 +913,21 @@ const citeText = (atlas, route, x) => (x.neg ? 'Not: ' : '') + answerText(atlas,
 // Coherence bounds on an unanswered claim, shown when they bind: one sentence for the
 // bound (or the range), then the answers behind each side. The arithmetic sits in Details.
 // Before any nuance (only Accept and Reject so far), no percentages: plainBound. An idle if-claim
-// (Route.idleReason) gets a notice first, answered or not (information, never a clash).
-const capAlert = (atlas, route, c) => idleNote(route, c) + (route.decided(c) ? '' : boundBox(atlas, route, c));
+// (Route.idleReason) gets a notice first, answered or not (information, never a clash). On debate d's question
+// page (d given) a rejected "if" part gets only the quiet optionalLine (round 45); the claim card keeps the note.
+const capAlert = (atlas, route, c, d = null) => (d && optionalLine(route, d, c) || idleNote(route, c)) + (route.decided(c) ? '' : boundBox(atlas, route, c));
+
+// Round 45, the owner's words: «Optional: you rejected «X».» under an if-claim whose "if" part this view's
+// other answers rule out (Route.ifRuledOut). X: a rejected answer (a lean against too, as in idleReason) that
+// rules it out alone (a conjunct of a conjunctive "if" part), the first in d's order; else one of a smallest
+// set that does. '' when no rejection takes part (accepted claims alone: the full note, ruledOutNote).
+function optionalLine(route, d, c) {
+  if (!route.ifRuledOut(c)) return '';
+  const base = route.ifBase(c), ante = route.trees[c][1], order = claimOrder(d), at = x => order.indexOf(x.c) + 1 || Infinity;
+  const alone = base.filter(x => x.neg && !satisfiable([ante, route.signed(x)])).sort((x, y) => at(x) - at(y));
+  const x = alone[0] || quickCore(base, y => route.signed(y), [ante]).find(y => y.neg);
+  return x ? `<div class="optional-line muted small">Optional: you rejected ${esc(quoted(claimHandle(x.c)))}.</div>` : '';
+}
 
 // The notice on an idle if-claim: ruledOutNote when the other answers rule out its "if" part,
 // thenSettledNote when they make its "then" part true; else ''.
@@ -1005,10 +1035,28 @@ function noticeBlock(atlas, route) {
     <details><summary>Why</summary>The chances that each answer is wrong add up to ${k.doubts}%. Coherence needs at least 100%.</details></div></div>`;
 }
 
-// Simple claims first, then the conditionals that connect them.
+// Simple claims first, then the conditionals that connect them. Round 45: an if-claim never comes before a
+// claim of d whose answer alone can rule out its "if" part (settlesIf), so that answer is asked first; else the
+// order stays. Only the asking order: answers and links name claims by id. Kept per debate.
+const CLAIM_ORDERS = new Map();
 function claimOrder(d) {
-  const simple = c => /^¬?[A-Za-z]+$/.test(ATLAS.claims[c].formula);
-  return [...d.claims.filter(simple), ...d.claims.filter(c => !simple(c))];
+  if (CLAIM_ORDERS.has(d.id)) return CLAIM_ORDERS.get(d.id);
+  const simple = c => /^¬?[A-Za-z]+$/.test(ATLAS.claims[c].formula), left = [...d.claims.filter(simple), ...d.claims.filter(c => !simple(c))];
+  const before = new Map(left.map(c => [c, left.filter(x => settlesIf(x, c))])), out = [];
+  while (left.length) {
+    const i = left.findIndex(c => before.get(c).every(x => out.includes(x)));
+    out.push(left.splice(Math.max(i, 0), 1)[0]);  // a cycle (none in the data): the first left
+  }
+  CLAIM_ORDERS.set(d.id, out);
+  return out;
+}
+
+// Whether an answer on claim x alone can rule out the "if" part of if-claim c: accepting x, or rejecting x where a
+// rejection says x is false (no if-claim: Reject drops it, a lean against doubts the link; Route.signed).
+function settlesIf(x, c) {
+  const t = parse(ATLAS.claims[c].formula), u = parse(ATLAS.claims[x].formula);
+  if (x === c || t[0] !== 'imp') return false;
+  return !satisfiable([t[1], u]) || u[0] !== 'imp' && !satisfiable([t[1], ['not', u]]);
 }
 
 // The parts of a claim as letters A, B, C, and (in Details) how they combine:
@@ -1056,7 +1104,7 @@ function countOwnBlock(extra) {
 // After every 5 answers in debate d: where the view stands so far. Does not block answering.
 // The positions themselves are listed once, under «Compatible positions».
 function midwayCard(atlas, route, d) {
-  const n = d.claims.filter(c => route.decided(c)).length, left = d.claims.length - n;
+  const g = debateProgress(route, d), n = g.n, left = g.m - g.n;  // round 45: optional claims are not left
   if (!n || n % 5 || !left) return '';
   const s = standing(route, d), x = namedMatch(route, d);  // a match with extra rejections (round 35)
   const body = x ? `<div>${prose(matchText(x))}.</div>` : s.here ? `<div>Only ${prose('t' + positionPhrase(s.here).slice(1))} fits the answers so far.</div>`
@@ -1081,7 +1129,7 @@ function questionView(atlas, route, d, c) {
   return `${noticeBlock(atlas, route)}${pageHead(debateBack(d, '#/debate/' + d.id), send + debateMenu(d, c))}
     ${threadHeader(route, d)}<h1 class="name">${esc(d.title)}${contradictionBadge(debateContradictions(resultViewOf(route), d))}</h1>
     ${i === 0 ? debateLede(d) : ''}${claimStepper(route, d, c)}
-    ${askedClaim(c)}${capAlert(atlas, route, c)}
+    ${askedClaim(c)}${capAlert(atlas, route, c, d)}
     ${answerPair(route, c, call)}${answerMore(route, c, call, more + linkNote(atlas, d, c))}
     ${midwayCard(atlas, route, d)}${openPositions(route, d, comp, extra)}`;
 }
@@ -1137,7 +1185,7 @@ const leanClass = (route, c, s) => s !== 'leaning' ? '' : route.p[c] > 0.5 ? ' l
 // "Claim 2 of 5" (c: the claim shown; none on the result page); each dot names its claim and state.
 // ← and → on a dot step through the claims. The dots are one Tab stop (round 40: each was one): the
 // current dot, else the first; the arrows move between them. A finished debate: a small ✓ after the
-// dots. A claim with an answer: «Next ›» at the right end. Round 42: a debate of more than STEP_ROW claims
+// dots. A claim with an answer, or an optional one (round 45): «Next ›» at the right end. Round 42: a debate of more than STEP_ROW claims
 // wraps on a phone into two even rows (--cols), so «Next ›» keeps one line beside them. Round 43: from 11 claims
 // (12 with ✓ and «Next ›» wrapped 11 + 1 at 390px).
 const STEP_ROW = 10;
@@ -1149,8 +1197,8 @@ function claimStepper(route, d, c = null) {
       title="${esc(claimText(x))}" aria-label="${esc(`Claim ${k + 1}: ${stepWords(route, x, s)}`)}"></button>`;
   };
   const name = c ? `Claim ${i + 1} of ${order.length}` : 'Claims of this debate';
-  const next = c && route.decided(c) ? '<button type="button" class="quiet step-next" onclick="app.next()">Next ›</button>' : '';
-  const done = debateFinished(route, d) ? `<span class="steps-done" role="img" aria-label="All ${order.length} claims answered">✓</span>` : '';
+  const next = c && (route.decided(c) || optionalClaim(route, c)) ? '<button type="button" class="quiet step-next" onclick="app.next()">Next ›</button>' : '';
+  const done = debateFinished(route, d) ? `<span class="steps-done" role="img" aria-label="All ${debateProgress(route, d).m} claims answered">✓</span>` : '';
   const cols = order.length > STEP_ROW ? ` style="--cols: ${Math.ceil(order.length / 2)}"` : '';
   return `<nav class="stepper" aria-label="${name}"><div class="steps"${cols} onkeydown="stepKey(event)">${order.map(dot).join('')}</div>${done}${next}</nav>`;
 }
@@ -1382,13 +1430,19 @@ function wordsChain(route, k, s, act) {
   if (!s) return `<div>${quoteItems(k.items, true)} cannot all be true. The answers are too sure for that. Soften one of them.</div>
     <ul class="clash-list">${k.items.map(item).join('')}</ul>`;
   const first = act ? `<div class="btns">${followButton(s.x)}</div>` : '';
-  return `<div class="follows">${prose(followsText(s))} ${s.x.neg ? 'Reject' : 'Accept'} it, or soften one of them.</div>${first}
+  return `<div class="follows">${prose(followsText(route, s))} ${s.x.neg ? 'Reject' : 'Accept'} it, or soften one of them.</div>${first}
     <ul class="clash-list">${[...s.by, s.x].map(item).join('')}</ul>`;
 }
 
-// The entailment of a shortfall in one plain sentence: "Given «A» and that «B» is false, «C» follows."
-const followsText = s => `Given ${listText(s.by.map(sideText), s.by.length)}, ${s.x.neg
-  ? `it follows that ${quoted(claimText(s.x.c))} is false` : `${quoted(claimText(s.x.c))} follows`}.`;
+// The entailment of a shortfall in one plain sentence: "Given «A» and that «B» is false, «C» follows." Round 45: by
+// the strength of the premises: all firm (accepted, rejected, a dropped principle), «C» follows (or it follows that
+// «C» is false); with a lean among them, it follows that «C» is likely true (or likely false). The floor of a
+// shortfall is then still above 50%: the side that follows is the one held (or undecided), and its belief is short of it.
+function followsText(route, s) {
+  const firm = s.by.every(y => route.dropped(y.c) || route.p[y.c] >= 0.9 || route.p[y.c] <= 0.1), claim = quoted(claimText(s.x.c));
+  const said = firm ? (s.x.neg ? `it follows that ${claim} is false` : `${claim} follows`) : `it follows that ${claim} is likely ${s.x.neg ? 'false' : 'true'}`;
+  return `Given ${listText(s.by.map(sideText), s.by.length)}, ${said}.`;
+}
 
 // The first action of a shortfall: take the side that follows (x): «Accept it», or «Reject it».
 const followButton = x => x.neg

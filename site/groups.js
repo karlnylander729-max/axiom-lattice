@@ -76,8 +76,10 @@ function loadGroups() {
 const saveGroups = gs => { localStorage.atlasGroups = JSON.stringify(gs); };
 
 // Stores group g of the server ({id, debate, people}); extra: {owner} of a group made here, {at} to
-// make it its debate's current group.
+// make it its debate's current group. Security review (2026-12-01): only an id of the server's form
+// (it goes into the group link and the ⋯ items' handlers).
 function storeGroup(g, extra = {}) {
+  if (!/^[a-z0-9]{10}$/.test(g?.id)) return;
   const gs = loadGroups();
   gs[g.id] = { at: 0, ...gs[g.id], debate: g.debate, people: Array.isArray(g.people) ? g.people : [], ...extra };
   saveGroups(gs);

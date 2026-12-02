@@ -36,11 +36,11 @@ function decodeRoute(code) {
   else for (const entry of code.split('.')) {
     const m = entry.match(/^(.+):(\d+)(\+?)(a?)$/), d = entry.match(/^(.+):d(a?)$/);
     if (m) r.p[m[1]] = Math.min(1, (Number(m[2]) + (m[3] ? 0.5 : 0)) / 10);
-    if (d && d[1] in ATLAS.claims) r.setDrop(d[1]);
+    if (d && Object.hasOwn(ATLAS.claims, d[1])) r.setDrop(d[1]);
     if (m?.[4] || d?.[2]) r.adjusted.add((m || d)[1]);
   }
-  for (const c in r.p) if (!(c in ATLAS.claims)) delete r.p[c];
-  r.adjusted.forEach(c => { if (!(c in r.p)) r.adjusted.delete(c); });
+  for (const c in r.p) if (!Object.hasOwn(ATLAS.claims, c)) delete r.p[c];  // not «toString» (security review 2026-12-01)
+  r.adjusted.forEach(c => { if (!Object.hasOwn(r.p, c)) r.adjusted.delete(c); });
   r.recompute();
   return r;
 }
@@ -67,9 +67,16 @@ function forcers(r, c) {
   return out;
 }
 
+// Round 45: whether a difference on claim c counts among routes: not when c is an if-claim whose "if" part every
+// one of them rules out (Route.ifRuledOut; it was optional for each), so moot answers do not inflate a comparison.
+// The one rule of every comparison: disagreements (main split, cruxes, «… and you differ», the party), the grid's
+// counts and muted rows (thread.js), agree-most, the party's shared claims and Calculemus's shared count.
+const weighs = (routes, c) => routes.some(r => !r.ifRuledOut(c));
+
+// The claims one of routes a and b accepts and the other rejects, where the difference counts (weighs).
 function disagreements(a, b) {
   return [...a.accepted].filter(c => b.rejected.has(c))
-    .concat([...a.rejected].filter(c => b.accepted.has(c)));
+    .concat([...a.rejected].filter(c => b.accepted.has(c))).filter(c => weighs([a, b], c));
 }
 
 // Connected components of the link graph.

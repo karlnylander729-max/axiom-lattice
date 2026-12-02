@@ -45,7 +45,7 @@ const appFrame = document.createElement('iframe');
 const frameLoaded = new Promise(res => { appFrame.onload = res; });
 appFrame.style.cssText = 'width: 1000px; height: 700px';
 appFrame.srcdoc = `<link rel="stylesheet" href="style.css">
-  <div id="home"><div id="search" class="home-search" role="search"><input id="searchBox" type="search" class="search-input" placeholder="Search" aria-label="Search debates and claims" enterkeyhint="search" aria-controls="searchResults" aria-expanded="false" autocomplete="off" oninput="searchInput(this)" onkeydown="searchKey(event)">
+  <div id="home"><div id="search" class="home-search" role="search"><input id="searchBox" type="search" class="search-input" placeholder="Search" aria-label="Search debates and claims" enterkeyhint="search" aria-controls="searchResults" aria-expanded="false" autocomplete="off">
   <div id="searchResults" class="popover results" hidden></div></div>
   <nav id="fieldLinks" class="field-links" aria-label="Browse"></nav>
   <div class="home-more"><div id="homeNote" class="home-note"></div><button id="partyBtn" type="button" class="quiet party-btn" hidden onclick="app.openParty()">Party</button></div></div>
@@ -2800,21 +2800,21 @@ function backTests(win, doc, h1) {
   w.app.home();
 }
 
-// Item 3 (teacher round): projector mode enlarges the page's text (1.4 times), uses the light theme and is
-// remembered; by address only (#/projector, #/projector/off).
+// Item 3 (teacher round): projector mode enlarges the page's text (1.4 times), uses the light theme and lasts
+// for the visit (round 46: sessionStorage, not remembered for good); by address only (#/projector, #/projector/off).
 function projectorTests(win, doc) {
   const w = win.eval('({ app })'), panelEl = doc.getElementById('panel');
   w.app.openPath('#/projector');
-  check(w.app.path === '#/home' && doc.body.classList.contains('projector') && doc.body.classList.contains('light') && win.localStorage.atlasProjector === '1',
+  check(w.app.path === '#/home' && doc.body.classList.contains('projector') && doc.body.classList.contains('light') && win.sessionStorage.atlasProjector === '1',
     'frame: #/projector turns projector mode on (light theme) and shows home');
   w.app.openOverview(fw.id);
-  check(win.getComputedStyle(panelEl).zoom === '1.4' && panelEl.scrollWidth <= panelEl.clientWidth + 1 && doc.documentElement.scrollWidth <= win.innerWidth && win.localStorage.atlasProjector === '1',
+  check(win.getComputedStyle(panelEl).zoom === '1.4' && panelEl.scrollWidth <= panelEl.clientWidth + 1 && doc.documentElement.scrollWidth <= win.innerWidth && win.sessionStorage.atlasProjector === '1',
     'frame: projector mode: 1.4 times the text, nothing sideways: ' + [win.getComputedStyle(panelEl).zoom, panelEl.scrollWidth, panelEl.clientWidth]);
   doc.body.classList.remove('projector');
   win.showProjector();
-  check(doc.body.classList.contains('projector'), 'frame: projector mode is remembered');
+  check(doc.body.classList.contains('projector'), 'frame: projector mode lasts for the visit');
   w.app.openPath('#/projector/off');
-  check(!doc.body.classList.contains('projector') && !win.localStorage.atlasProjector, 'frame: #/projector/off turns projector mode off');
+  check(!doc.body.classList.contains('projector') && !win.sessionStorage.atlasProjector, 'frame: #/projector/off turns projector mode off');
   w.app.home();
 }
 
@@ -3172,8 +3172,9 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   check(sHow && !sHow.open && sBuilt && sHow.contains(sBuilt) && sCq.querySelector('.reject-line') && !questionView(ATLAS, fresh(), fw, 'CONSEQ').includes('How this claim is built') &&
     sCq.innerHTML.indexOf('How this claim is built') > sCq.innerHTML.indexOf('>Accept<'), 'claim card (less is more: moved from the question page): Built from folded, after the buttons');
   const sR = fresh(); sR.answer('DETERM', 0.1);
-  const sBox = gDomOf(questionView(ATLAS, sR, fw, 'CONSEQ')).querySelector('.bound');
-  check(sBox && !sBox.matches('.alert') && !gDomOf(questionView(ATLAS, sR, fw, 'CONSEQ')).querySelector('.alert'), 'question: the entail box is neutral');
+  // Round 45: on the question page the rejected «if» part gets only the quiet optional line; the claim card keeps the note.
+  const sBox = gDomOf(capAlert(ATLAS, sR, 'CONSEQ')).querySelector('.bound'), sAsk = gDomOf(questionView(ATLAS, sR, fw, 'CONSEQ'));
+  check(sBox && !sBox.matches('.alert') && !sAsk.querySelector('.alert') && !sAsk.querySelector('.bound') && sAsk.querySelector('.optional-line'), 'question: the entail box is neutral');
   check(ATLAS.terms['Consequence Argument'] && ATLAS.terms['Mind Argument'] && /data-term|class="w"/.test(prose(claimText('CONSEQ'))) &&
     termSegments(claimText('CONSEQ')).some(x => x[2] === 'Consequence Argument') && termSegments(claimText('LUCK')).some(x => x[2] === 'Mind Argument'),
     'argument names in claims are glossary terms');
@@ -3487,7 +3488,8 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
       dom.querySelector('.headline').compareDocumentPosition(dom.querySelector('table.dense')) & Node.DOCUMENT_POSITION_FOLLOWING,
       `headline, then the table, then the closed fold; no jargon outside (${i}): ` + (out.match(/.{0,60}(crux|calculemus|rejected as a principle|\(adjusted\)|\broot\b|\blinked\b).{0,40}/i) || [''])[0]);
   });
-  check(headline({ ...compareRoutes(anna, anna), a: anna, b: anna }) === `Anna and Ben agree on all ${Object.keys(anna.p).length} shared claims.`, 'headline: no disagreement');
+  // Round 45: the shared count leaves out if-claims whose «if» part both rule out (weighs).
+  check(headline({ ...compareRoutes(anna, anna), a: anna, b: anna }) === `Anna and Ben agree on all ${Object.keys(anna.p).filter(c => weighs([anna, anna], c)).length} shared claims.`, 'headline: no disagreement');
   const d1 = mk({ LEEWAY: true, HEDON: true }), d2 = mk({ LEEWAY: false, HEDON: true });
   check(headline({ ...compareRoutes(d1, d2), a: d1, b: d2 }) === 'Anna and Ben disagree on 1 of 2 shared claims. No other answer forces it.', 'headline: a direct disagreement: ' + headline({ ...compareRoutes(d1, d2), a: d1, b: d2 }));
   myViewName = ''; Object.assign(ui, { otherLabel: null });
@@ -3853,7 +3855,7 @@ function altTextOrder() {
   const chain = mk({ FOOTBRIDGE: true, CONSTRFB: true }), chainB = chain.bounds('CONSTRNOTAC');
   check(!chain.idleReason('CONSTRNOTAC') && chainB.floor === 80 && !flat(capAlert(ATLAS, chain, 'CONSTRNOTAC')).includes(THEN), 'round 24: an entailed if-claim with no settled part keeps its floor');
 // 2. Changes in other debates: wording by progress.
-  const ft = deb('finetuning'), n = ft.claims.length, mid = { d: ft, from: '', to: '«X»', done: 2 };
+  const ft = deb('finetuning'), n = ft.claims.length, mid = { d: ft, from: '', to: '«X»', done: 2, of: n };  // round 45: of, the claims asked
   check(shiftSentence(mid) === `«X» is the only named position still open in ${quoted(ft.title)} (2 of ${n} answered).` &&
     shiftSentence({ ...mid, done: n }) === `These answers now match «X» in ${quoted(ft.title)}.` &&
     shiftSentence({ ...mid, from: '«X»', to: '' }) === `«X» is no longer the only named position open in ${quoted(ft.title)} (2 of ${n} answered).` &&
@@ -4726,7 +4728,7 @@ function altTextOrder() {
   // Payoff: a line per person, the table of disputed claims, two buttons; one Send on the page.
   localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Alice', code: codeA }, { name: 'Ben', code: codeB }] });
   const res = gDomOf(resultView(ATLAS, rA, fw)), nSplit = disagreements(rA, rB).filter(c => fw.claims.includes(c)).length;
-  check(flat(res.querySelector('h2.grid-head')?.textContent) === (v3 => `The views split on ${splitClaims(fw, v3).length} of ${gridClaims(fw, v3).length}.`)([{ route: rA }, { route: rA }, { route: rB }]),
+  check(flat(res.querySelector('h2.grid-head')?.textContent) === (v3 => `The views split on ${splitClaims(fw, v3).length} of ${gridClaims(fw, v3).filter(c => counts(v3, c)).length}.`)([{ route: rA }, { route: rA }, { route: rB }]),
     'payoff: one headline: ' + flat(res.querySelector('h2.grid-head')?.textContent));
   const heads = [...res.querySelectorAll('.thread-table thead th')].map(x => x.textContent), dRows = res.querySelectorAll('.thread-table tbody tr.grid-row');
   check(nSplit && heads.join() === 'Claim,You,Alice,Ben' && dRows.length === fw.claims.filter(c => rA.decided(c) || rB.decided(c)).length &&
@@ -4797,11 +4799,12 @@ function altTextOrder() {
   localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: '', code: codeA, id: 'aaaaaa' }, { name: '', code: codeB, id: 'bbbbbb' }] });
   const pay = gDomOf(threadPayoff(rA, fw)), headline = flat(pay.querySelector('.grid-head').textContent);
   const views3 = [{ name: 'This view', route: rA, mine: true }, { name: L1, route: rA }, { name: L2, route: rB }], main3 = groupSplit(fw, views3);
-  check(main3 && headline === `The views split on ${splitClaims(fw, views3).length} of ${gridClaims(fw, views3).length}.` && pay.querySelector('tr.main th').textContent.startsWith(capital(claimHandle(main3)).slice(0, 20)),
+  check(main3 && headline === `The views split on ${splitClaims(fw, views3).length} of ${gridClaims(fw, views3).filter(c => counts(views3, c)).length}.` && pay.querySelector('tr.main th').textContent.startsWith(capital(claimHandle(main3)).slice(0, 20)),
     'less is more: one headline for three views, the main split row in bold: ' + headline);
   const lands = [...pay.querySelectorAll('.lands-list li .land')].map(x => flat(x.textContent));
   check(lands.length === 3 && lands[0] === quoted(positionHead(pA)) && lands[2] === quoted(positionHead(pB)), 'less is more: under the grid, a short list says where each view lands (round 39: was the last row): ' + lands.join(' | '));
-  check(flat(pay.querySelector('.agree-most').textContent) === `You and «${L1}» agree most (${fw.claims.length} of ${fw.claims.length} decided claims).`, 'round 31: the pair that agrees most: ' + flat(pay.querySelector('.agree-most')?.textContent));
+  const nAA = bothDecided(fw, rA, rA).length;  // round 45: without the if-claims whose «if» part both rule out
+  check(flat(pay.querySelector('.agree-most').textContent) === `You and «${L1}» agree most (${nAA} of ${nAA} decided claims).`, 'round 31: the pair that agrees most: ' + flat(pay.querySelector('.agree-most')?.textContent));
   const cells = [...pay.querySelectorAll('.thread-table td.answer')];
   check(cells.some(td => td.matches('.me.acc, .me.rej')) && cells.some(td => td.matches('.t1.acc, .t1.rej')) &&
     cells.filter(td => td.matches('.acc, .rej')).every(td => td.querySelector('span.mk[aria-hidden]') && td.classList.contains(td.querySelector('.sr-only').textContent === 'accepts' ? 'acc' : 'rej')) &&
@@ -4848,13 +4851,14 @@ function altTextOrder() {
 // 3. One base: claims both decided; undecided counted apart (person lines and agree most).
   const rU = positionRoute(fw, pA), und = fw.claims.slice(0, 3);
   und.forEach(c => rU.set(c, 0.5));
-  const sided = fw.claims.filter(c => (rU.accepted.has(c) || rU.rejected.has(c)) && (rB.accepted.has(c) || rB.rejected.has(c)));
+  const sided = fw.claims.filter(c => (rU.accepted.has(c) || rU.rejected.has(c)) && (rB.accepted.has(c) || rB.rejected.has(c)) && weighs([rU, rB], c));
   const split = disagreements(rU, rB).filter(c => fw.claims.includes(c)).length, uv = [{ name: 'This view', route: rU, mine: true }, { name: 'Ben', route: rB }];
   const line = gridHeadline(fw, uv, groupSplit(fw, uv));
   check(und.length === 3 && line === (split ? `«Ben» and you differ on ${split} of ${sided.length}.` : 'The views agree on every claim here.'),
     'round 32: the two-view headline counts the claims both decided: ' + line);
   const most = agreeMost(fw, [{ name: 'Me', route: rU }, { name: 'Ann', route: rA }, { name: 'Ben', route: rB }]);
-  check(most === `«Me» and «Ann» agree most (${fw.claims.length - 3} of ${fw.claims.length - 3} decided claims).`, 'round 32: agree most on the same base: ' + most);
+  const nUA = bothDecided(fw, rU, rA).length;
+  check(nUA < fw.claims.length - 3 && most === `«Me» and «Ann» agree most (${nUA} of ${nUA} decided claims).`, 'round 32: agree most on the same base (round 45: moot if-claims left out): ' + most);
   const rAllU = fresh();
   fw.claims.forEach(c => rAllU.set(c, 0.5));
   check(gridHeadline(fw, [{ name: 'This view', route: rAllU, mine: true }, { name: 'Ben', route: rB }], null) === 'The views agree on every claim here.', 'round 32: no claim both decided');
@@ -6196,8 +6200,8 @@ function r40Grid({ win, doc, w }) {
     'round 41: the asked claim links its terms and each disputed word once: ' + links);
   check(!gDomOf(askedClaim('LEEWAY')).querySelector('button.w[data-kind="word"]') && gDomOf(askedClaim('LEEWAY')).querySelector('button.w[data-kind="term"]'),
     'round 41: a disputed word its precise wording does not use stays plain («in fact»)');
-  check(popHTML('term', 'causally closed').includes('href="#/term/causally%20closed"') && !popHTML('word', 'physical').includes('href') &&
-    gDomOf(popHTML('word', 'physical')).textContent === 'physical: ' + ATLAS.words.physical.gloss, 'round 41: the popover: the word and its definition; «More» for a term only');
+  check(popHTML('term', 'causally closed').includes('href="#/term/causally%20closed"') && !gDomOf(popHTML('word', 'physical')).querySelector('.pop-more') &&
+    gDomOf(popHTML('word', 'physical')).querySelector('.pop-def').textContent === 'physical: ' + ATLAS.words.physical.gloss, 'round 41: the popover: the word and its definition; «More» for a term only');
   const qd = gDomOf(questionView(ATLAS, fresh(), fw, fwOrder[0])), row = qd.querySelector('.nuance-row');
   check(row && row.previousElementSibling?.matches('.answer-pair') && !row.closest('[hidden]') &&
     [...row.querySelectorAll('button')].map(b => b.textContent + '=' + b.getAttribute('onclick')).join() === 'Lean towards=app.answer(0.7),Undecided=app.answer(0.5),Lean against=app.answer(0.3)' &&
@@ -6361,6 +6365,98 @@ function r40Grid({ win, doc, w }) {
   check(dom.querySelector('.back')?.textContent === '← Search' && dom.querySelector('h1')?.textContent === 'Atlas' && dom.querySelectorAll('button').length === 1 &&
     !/legend|zoom|Lab\b|Start here/i.test(dom.textContent), 'atlas: «← Search», the h1 «Atlas», no other control, no legend, zoom, Lab or «Start here»');
   check(pageName({ path: '#/atlas' }) === 'Atlas', 'atlas: a debate opened from the atlas names it «Atlas» in its back link'); }
+
+// Where definitions end (2026-12-01), unit: a word popover says where the chain ends. A term's definition links
+// its own words (they walk on in the popover); a base word: «Not defined further: one of the site's starting
+// words.»; a contested word: why, and «Main readings ›» (closed) with one line per reading and its debate (one
+// «Argued in» link when the readings share it; none for a reading no debate argues). On the asked claim, a word
+// the visitor can read otherwise also offers «Choose your reading ›».
+{ const dom = (kind, key, o) => gDomOf(popHTML(kind, key, o)), txt = (d, sel) => [...d.querySelectorAll(sel)].map(x => x.textContent);
+  const base = dom('word', 'stable'), fact = dom('word', 'fact'), right = dom('word', 'right');
+  check(txt(base, '.pop-end').join() === "Not defined further: one of the site's starting words." && !base.querySelector('.pop-open') &&
+    txt(fact, '.pop-end').join() === 'Not defined further, because what it is is itself debated.' && !fact.querySelector('.pop-open'),
+    'definitions end: a starting word says so; a disputed word without readings says why: ' + txt(base, '.pop-end') + ' / ' + txt(fact, '.pop-end'));
+  const open = right.querySelector('.pop-open'), list = right.querySelector('.pop-readings');
+  check(txt(right, '.pop-def').join() === 'right: morally correct' && txt(right, '.pop-end').join() === 'Not defined further, because what makes an act right is itself debated.' &&
+    open?.textContent === 'Main readings ›' && open.getAttribute('aria-expanded') === 'false' && list?.hidden && open.parentElement.nextElementSibling === list,
+    'definitions end: «right» says why it is not defined further, its readings one tap away (closed): ' + right.textContent);
+  const lines = [...right.querySelectorAll('.pop-reading')], hrefs = lines.map(l => l.querySelector('a')?.getAttribute('href'));
+  check(lines.map(l => l.querySelector('b').textContent).join() === 'outcomes,moral rules,virtue,divine command' &&
+    lines[0].textContent.startsWith('outcomes: no option open to the agent has a better outcome') && lines[3].textContent.startsWith('divine command: God commands it') &&
+    hrefs.join() === '#/debate/ethics,#/debate/virtue,#/debate/virtue,#/debate/euthyphro' && lines[3].querySelector('a').getAttribute('aria-label') === 'Argued in «Morality and divine command»' &&
+    txt(right, '.pop-concept').join() === 'Readings of «morally right»:', 'definitions end: the readings of «right», each with the debate that argues it: ' + hrefs);
+  const free = dom('word', 'free'), freeLinks = [...free.querySelectorAll('.pop-readings a')];
+  check(free.querySelectorAll('.pop-reading:not(.pop-argued)').length === FOL.concepts['free will'].length && freeLinks.length === 1 &&
+    freeLinks[0].getAttribute('href') === '#/debate/freewill' && freeLinks[0].textContent === 'Argued in Free will ›' && free.querySelector('.pop-concept')?.textContent === 'Readings of «free will»:',
+    'definitions end: readings that share one debate end with one «Argued in» link: ' + freeLinks.map(a => a.textContent));
+  const truthLines = [...dom('word', 'truth').querySelectorAll('.pop-reading')], good = dom('word', 'good');
+  check(truthLines.length === 4 && truthLines.slice(0, 3).every(l => l.querySelector('a')) && !truthLines[3].querySelector('a') &&
+    txt(good, '.pop-concept').join() === 'Readings of «well-being (what benefits a person)»:' && good.querySelector('.pop-reading a').getAttribute('href') === '#/debate/hedonism',
+    'definitions end: a reading no debate argues has no link; «good» shows the readings of well-being');
+  const term = dom('term', 'virtuous'), inner = term.querySelector('.pop-def button.w');
+  check(inner?.dataset.kind === 'term' && inner.dataset.key === 'virtues' && inner.getAttribute('onclick') === 'tele(this, event)' && term.querySelector('.pop-more a') &&
+    !term.querySelector('.pop-end, .pop-back') && dom('term', 'virtues', { back: true }).querySelector('.pop-ctl:first-child .pop-back')?.textContent === '‹ back',
+    'definitions end: a term\'s definition links its own words; a word reached in the popover starts with «‹ back»');
+  const kMan = CONTESTED_WORDS.findIndex(w => w.word === 'man'), own = dom('word', 'man', { claim: 'SEXGENDER' }).querySelector('.pop-own');
+  check(own?.textContent === 'Choose your reading ›' && own.getAttribute('onclick') === `popOwn(${kMan}, event)` && own.closest('.pop-readings') &&
+    !dom('word', 'man').querySelector('.pop-own') && !dom('word', 'right', { claim: 'VIRTUERIGHT' }).querySelector('.pop-own'),
+    'definitions end: on the asked claim a word the visitor can read otherwise offers «Choose your reading ›»');
+  const contested = Object.entries(ATLAS.words).filter(([, w]) => w.loaded || w.readings), bad = contested.filter(([, w]) => !w.debated ||
+    (w.readings ?? []).some(n => !FOL.concepts[n] || FOL.concepts[n].some(d => d[4] !== null && !ATLAS.debates.some(x => x.id === d[4]))));
+  check(contested.length === 39 && !bad.length && Object.values(ATLAS.words).every(w => !w.debated === !(w.loaded || w.readings)),
+    'definitions end: every contested word says what is debated; every reading links an existing debate or none: ' + [contested.length, bad.map(x => x[0])]); }
+
+// Round 45, unit: an if-claim whose «if» part this view rejected is optional: one quiet line in the owner's words,
+// no count waits for it; it comes after the claims that can rule out its «if» part. A difference on it counts in
+// no comparison unless someone compared does not rule out the «if» part (crux.js weighs); «Closest to» ignores an
+// accepted one. Crawl fixes: a belief clash from leans says «likely»; search finds climate change, veganism, lying
+// and consciousness, and a generic word alone finds nothing.
+{ const mk = ans => { const r = fresh(); ans.forEach(([c, v]) => r.set(c, v)); return r; }, line = (r, c) => flat(optionalLine(r, fw, c));
+  const noResp = mk([['RESP', 0.1]]);
+  check(line(noResp, 'PAP') === `Optional: you rejected ${quoted(claimHandle('RESP'))}.` && optionalLine(noResp, fw, 'PAP').includes('class="optional-line muted small"'),
+    'round 45: the optional line in the owner\'s words: ' + line(noResp, 'PAP'));
+  check(line(mk([['RESP', 0.9]]), 'PAP') === '' && line(fresh(), 'PAP') === '' && line(mk([['RESP', 0.5]]), 'PAP') === '' && line(noResp, 'LEEWAY') === '',
+    'round 45: no line on a live if-claim (its «if» part accepted, open or undecided) or on a claim that is no if-claim');
+  check(line(mk([['DETERM', 0.3]]), 'CONSEQ') === `Optional: you rejected ${quoted(claimHandle('DETERM'))}.`, 'round 45: a lean against counts; one rejected conjunct of the «if» part is enough');
+  check(line(mk([['DETERM', 0.1], ['KEEPPAST', 0.1]]), 'CONSEQ') === `Optional: you rejected ${quoted(claimHandle('KEEPPAST'))}.`, 'round 45: several rejections: the first in the debate\'s order');
+  const rest = v => fw.claims.filter(c => !['PAP', 'NEEDSRC'].includes(c)).map(c => [c, c === 'RESP' ? v : 0.5]), g = debateProgress(noResp, fw);
+  check(optionalClaim(noResp, 'PAP') && optionalClaim(noResp, 'NEEDSRC') && !optionalClaim(noResp, 'CONSEQ') && !optionalClaim(mk([['RESP', 0.1], ['PAP', 0.9]]), 'PAP') &&
+    g.m === fw.claims.length - 2 && g.n === 1, 'round 45: unanswered if-claims with a rejected «if» part are optional and left out of the count: ' + JSON.stringify(g));
+  check(debateFinished(mk(rest(0.1)), fw) && !debateFinished(mk(rest(0.5)), fw) && finishedLine(mk(rest(0.1)), fw).includes(`${fw.claims.length - 2} claims answered, 2 optional skipped`),
+    'round 45: a debate is finished with only optional claims left; not when their «if» part is open');
+  const ka = ATLAS.debates.find(d => d.id === 'knowledge_analysis'), ko = claimOrder(ka);
+  const ordered = ATLAS.debates.every(d => { const o = claimOrder(d); return same([...o].sort(), [...d.claims].sort()) && o.every((c, i) => o.slice(i + 1).every(x => !settlesIf(x, c))); });
+  check(ordered && settlesIf('INFALLSKEP', 'GETTIERCASE') && ko.indexOf('INFALLSKEP') < ko.indexOf('GETTIERCASE') && ka.claims.indexOf('INFALLSKEP') > ka.claims.indexOf('GETTIERCASE') &&
+    claimOrder(fw).slice(0, 3).join() === 'LEEWAY,SOURCE,RESP', 'round 45: every debate asks a claim before an if-claim whose «if» part its answer alone can rule out; otherwise the order stays: ' + ko.join(' '));
+  const me = mk([['RESP', 0.1], ['PAP', DROP], ['LEEWAY', 0.1]]), ana = mk([['RESP', 0.1], ['PAP', 0.9], ['LEEWAY', 0.9]]), ben = mk([['RESP', 0.9], ['PAP', 0.9], ['LEEWAY', 0.9]]);
+  const two = [{ name: 'You', route: me, mine: true }, { name: 'Ana', route: ana }], grid = splitGrid(fw, two, groupSplit(fw, two));
+  check(!weighs([me, ana], 'PAP') && weighs([me, ben], 'PAP') && weighs([me, ana], 'LEEWAY') && same(disagreements(me, ana), ['LEEWAY']) && disagreements(me, ben).includes('PAP') &&
+    same(bothDecided(fw, me, ana), ['LEEWAY', 'RESP'].sort((x, y) => fw.claims.indexOf(x) - fw.claims.indexOf(y))), 'round 45: a difference on an if-claim whose «if» part both rule out does not count; with one who accepts it, it does');
+  check(gridHeadline(fw, two, groupSplit(fw, two)) === '«Ana» and you differ on 1 of 2.' && rowQuiet(two, 'PAP') && !rowSame(two, 'PAP') && !rowQuiet(two, 'LEEWAY') &&
+    /class="grid-row same moot"/.test(grid) && grid.includes(MOOT_NOTE) && (g2 => !rowMoot(g2, 'PAP') && rowQuiet(g2, 'PAP') && !splitGrid(fw, g2).includes(MOOT_NOTE))([two[1], { name: 'Bo', route: mk([['RESP', 0.1], ['PAP', 0.9]]) }]) && !groupSplit(fw, [two[0], { name: 'Ana', route: mk([['RESP', 0.1], ['PAP', 0.9], ['LEEWAY', 0.1]]) }]),
+    'round 45: two views: the headline counts only differences that count; the moot row is quiet, marked and says why: ' + gridHeadline(fw, two, groupSplit(fw, two)));
+  const three = [...two, { name: 'Cy', route: mk([['RESP', 0.1], ['PAP', 0.9], ['LEEWAY', 0.1]]) }], only = [two[0], { name: 'Di', route: mk([['RESP', 0.1], ['PAP', 0.9], ['LEEWAY', 0.1]]) }];
+  check(gridHeadline(fw, three, groupSplit(fw, three)) === 'The views split on 1 of 2.' && same(splitClaims(fw, three), ['LEEWAY']) && gridHeadline(fw, only, groupSplit(fw, only)) === AGREE_COUNTED &&
+    gridHeadline(fw, [two[0], { name: 'Ed', route: mk([['RESP', 0.1], ['LEEWAY', 0.1]]) }], null) === 'The views agree on every claim here.',
+    'round 45: three views: «The views split on 1 of 2.»; only moot differences: ' + AGREE_COUNTED);
+  check(same(sharedClaims(me, ana).sort(), ['LEEWAY', 'RESP']) && sharedCount({ a: me, b: ana }) === 2 && agreeMost(fw, three).endsWith('(2 of 2 decided claims).'),
+    'round 45: the party\'s shared claims, Calculemus\'s shared count and agree-most leave the moot claim out: ' + agreeMost(fw, three));
+  const pap = fw.positions.find(p => p.drop.includes('PAP')), acc = mk([['RESP', 0.1], ['PAP', 0.9]]);
+  check(pap && !positionDiff(acc, fw, pap).diff.includes('PAP') && positionDiff(mk([['RESP', 0.9], ['PAP', 0.9]]), fw, pap).diff.includes('PAP'),
+    'round 45: «Closest to» ignores an accepted if-claim whose «if» part this view rules out');
+  const clash = ans => { const r = mk(ans), k = r.incoherent('SOURCE'); return k && flat(wordsChain(r, k, shortfall(r, k), null)); };
+  const firm = clash([['REASONSRESP', 0.9], ['SOURCERR', 0.9], ['SOURCE', 0.5]]), likely = clash([['REASONSRESP', 0.7], ['SOURCERR', 0.9], ['SOURCE', 0.5]]),
+    against = clash([['REASONSRESP', 0.7], ['SOURCERR', 0.9], ['SOURCE', 0.3]]);
+  check(firm?.includes(`${quoted(claimText('SOURCE'))} follows.`) && !firm.includes('likely') && likely?.includes(`it follows that ${quoted(claimText('SOURCE'))} is likely true.`) &&
+    !likely.includes(`${quoted(claimText('SOURCE'))} follows.`), 'round 45: a belief clash words what follows by the strength of the premises: ' + [firm, likely, against].map(t => t?.slice(0, 220)).join(' | '));
+  const neg = (v => { const r = mk([['COGNIT', 0.9], ['BELIEFNOMOTIVE', v], ['INTERNAL', 0.5]]), k = r.incoherent('INTERNAL'); return k && flat(wordsChain(r, k, shortfall(r, k), null)); });
+  check(neg(0.7)?.includes(`it follows that ${quoted(claimText('INTERNAL'))} is likely false.`) && neg(0.9)?.includes(`it follows that ${quoted(claimText('INTERNAL'))} is false.`),
+    'round 45: «is likely false» after a lean, «is false» after firm answers: ' + neg(0.7)?.slice(0, 300));
+  const top = q => searchDebates(ATLAS, q).map(d => d.id);
+  check(same(top('climate change'), ['environment']) && top('veganism')[0] === 'animals' && top('is it ok to lie')[0] === 'particularism' && top('lying')[0] === 'particularism' &&
+    top('what is consciousness')[0] === 'hard_problem' && !top('tariff change').length && top('what should i do').includes('normative'),
+    'round 45: search: climate change, veganism, lying, consciousness; a generic word alone finds nothing: ' + JSON.stringify(['climate change', 'is it ok to lie', 'tariff change'].map(top)));
+}
 
 // Round 41, in the frame: word popovers (open, close, one at a time, keyboard, no answer, no shift, inside the
 // viewport at 390px, both themes); the nuance row at 1000 and 390px; the Party button after a finished debate.
@@ -6941,11 +7037,377 @@ function mapCold() {
   });
 }
 
+// Where definitions end (2026-12-01), in the frame: «right» on the asked claim (where it ends; Main readings open
+// in the popover; a reading opens its debate); a chain walked in the popover and back; one popover, nothing
+// moves, nothing answered, Escape closes; contrast in both themes; «Choose your reading ›»; 390px in the viewport.
+function defFrameTests() {
+  const win = appFrame.contentWindow, doc = win.document, w = win.eval('({ app, route, ui })'), keep = { ...win.localStorage };
+  const env = { win, doc, w };
+  defRight(env);
+  defWalk(env);
+  defThemes(env);
+  defOwn(env);
+  appFrame.style.width = '390px';
+  void appFrame.offsetWidth;
+  defPhone(env);
+  appFrame.style.width = '1000px';
+  void appFrame.offsetWidth;
+  Object.keys(win.localStorage).forEach(k => delete win.localStorage[k]);
+  Object.assign(win.localStorage, keep);
+  w.route.load();
+  w.app.home();
+}
+
+// Claim c of debate d asked (no answers); the button of its word key.
+function defAsk({ doc, w }, d, c, key) {
+  w.route.reset();
+  w.app.openDebate(d);
+  w.app.ask(c);
+  return [...doc.querySelectorAll('#panel .claim.ask button.w')].find(b => b.dataset.key === key);
+}
+
+// Where the claim and Accept are (a layout shift changes it).
+const defPlace = doc => ['#panel .claim.ask', '#panel .answer-pair button.acc'].map(q => { const r = doc.querySelector(q).getBoundingClientRect(); return [r.top, r.height, r.left].join(); }).join();
+
+// «right»: where it ends; «Main readings ›» opens the readings in the popover and closes them; nothing moves or is
+// answered; Escape closes it (the focus back on «right»); a reading's link opens the debate that argues it.
+function defRight({ win, doc, w }) {
+  const right = defAsk({ doc, w }, 'virtue', 'VIRTUERIGHT', 'right'), before = defPlace(doc);
+  right.click();
+  const pop = r41Pops(doc)[0], open = pop.querySelector('.pop-open'), list = pop.querySelector('.pop-readings');
+  check(r41Pops(doc).length === 1 && pop.querySelector('.pop-end').textContent === 'Not defined further, because what makes an act right is itself debated.' &&
+    open.checkVisibility() && !list.checkVisibility(), 'definitions end: «right» says where it ends; its readings start closed');
+  open.click();
+  const claim = doc.querySelector('#panel .claim.ask').getBoundingClientRect(), pr = pop.getBoundingClientRect(), wr = right.getBoundingClientRect();
+  check(open.getAttribute('aria-expanded') === 'true' && list.checkVisibility() && list.querySelectorAll('.pop-reading').length === 4 && r41Pops(doc).length === 1 &&
+    w.route.p.VIRTUERIGHT === undefined && defPlace(doc) === before && (pr.bottom <= claim.top + 1 || pr.top >= wr.bottom - 1) && pr.left >= 0,
+    'definitions end: «Main readings ›» opens them in the same popover, placed again; nothing moves or is answered: ' + [pr.top, pr.bottom, claim.top, wr.bottom]);
+  open.click();
+  const shut = !list.checkVisibility() && open.getAttribute('aria-expanded') === 'false' && r41Pops(doc).length === 1;
+  open.click();
+  r41Key(win, open, 'Escape');
+  check(shut && !r41Pops(doc).length && doc.activeElement === right && right.getAttribute('aria-expanded') === 'false', 'definitions end: Main readings close again; Escape closes the popover, the focus on the word');
+  right.click();
+  r41Pops(doc)[0].querySelector('.pop-open').click();
+  [...r41Pops(doc)[0].querySelectorAll('.pop-reading a')].find(a => a.getAttribute('href') === '#/debate/euthyphro').click();
+  check(w.app.path === '#/debate/euthyphro' && w.ui.debate?.id === 'euthyphro' && !r41Pops(doc).length, 'definitions end: a reading opens the debate that argues it: ' + w.app.path);
+}
+
+// «virtuous» → «virtues» → «stable» (a starting word) inside one popover, then back twice; the focus follows; one
+// popover throughout, nothing moves or is answered; Escape from inside closes it, the focus on «virtuous».
+function defWalk({ win, doc, w }) {
+  const word = defAsk({ doc, w }, 'virtue', 'VIRTUERIGHT', 'virtuous'), before = defPlace(doc), pop = () => r41Pops(doc)[0];
+  const head = () => pop()?.querySelector('.pop-def b')?.textContent, inner = key => [...pop().querySelectorAll('.pop-def button.w')].find(b => b.dataset.key === key);
+  word.click();
+  inner('virtues').click();
+  const step = [head(), doc.activeElement.textContent, r41Pops(doc).length].join();
+  inner('stable').click();
+  check(step === 'virtues,‹ back,1' && head() === 'stable' && pop().querySelector('.pop-end')?.textContent === BASE_END && r41Pops(doc).length === 1 &&
+    pop().previousElementSibling === word && word.getAttribute('aria-expanded') === 'true' && defPlace(doc) === before && w.route.p.VIRTUERIGHT === undefined,
+    'definitions end: a defined word inside the popover opens in its place, down to a starting word: ' + [step, head()]);
+  pop().querySelector('.pop-back').click();
+  const one = [head(), doc.activeElement.dataset.key].join();
+  pop().querySelector('.pop-back').click();
+  check(one === 'virtues,stable' && head() === 'virtuous' && !pop().querySelector('.pop-back') && doc.activeElement.dataset.key === 'virtues' && r41Pops(doc).length === 1,
+    'definitions end: «‹ back» returns step by step, the focus on the word just left: ' + [one, head()]);
+  inner('virtues').click();
+  r41Key(win, doc.activeElement, 'Escape');
+  check(!r41Pops(doc).length && doc.activeElement === word && w.app.path === '#/debate/virtue', 'definitions end: Escape inside a walked popover closes it, the focus on its word');
+}
+
+// The new lines read 4.5:1 or more on the popover in the light and the dark theme.
+function defThemes({ win, doc, w }) {
+  defAsk({ doc, w }, 'virtue', 'VIRTUERIGHT', 'right');
+  const word = key => [...doc.querySelectorAll('#panel .claim.ask button.w')].find(b => b.dataset.key === key), ratios = [];
+  const measure = qs => { const pop = r41Pops(doc)[0], bg = rgbaOf(win.getComputedStyle(pop).backgroundColor);
+    return qs.map(q => pop.querySelector(q)).map(el => el ? contrastOf(rgbaOf(win.getComputedStyle(el).color), bg) : 0); };
+  for (const light of [true, false]) {
+    doc.body.classList.toggle('light', light);
+    doc.body.classList.toggle('dark', !light);
+    word('right').click();
+    r41Pops(doc)[0].querySelector('.pop-open').click();
+    ratios.push(...measure(['.pop-end', '.pop-open', '.pop-concept', '.pop-reading', '.pop-reading a']));
+    word('virtuous').click();
+    r41Pops(doc)[0].querySelector('.pop-def button.w').click();
+    ratios.push(...measure(['.pop-back']));
+    doc.querySelector('#panel h1').click();
+  }
+  win.showTheme();
+  check(ratios.length === 12 && ratios.every(r => r >= 4.5), 'definitions end: the new lines read 4.5:1 or more in both themes: ' + ratios.map(r => r.toFixed(1)));
+}
+
+// «man» on SEXGENDER (also «woman»): «Choose your reading ›» opens «Disagree with a word?» on «man».
+function defOwn({ doc, w }) {
+  const man = defAsk({ doc, w }, 'gender', 'SEXGENDER', 'man'), k = CONTESTED_WORDS.findIndex(x => x.word === 'man');
+  man.click();
+  r41Pops(doc)[0].querySelector('.pop-open').click();
+  r41Pops(doc)[0].querySelector('.pop-own').click();
+  const box = doc.querySelector('#panel .contest-box'), pressed = [...doc.querySelectorAll('#panel .contest-box button[aria-pressed="true"]')].map(b => b.textContent);
+  check(!r41Pops(doc).length && w.ui.contest?.c === 'SEXGENDER' && w.ui.contest.k === k && box?.checkVisibility() && pressed.includes('«man»') &&
+    doc.activeElement === doc.querySelector('#panel .contest-open') && w.route.p.SEXGENDER === undefined,
+    'definitions end: «Choose your reading ›» opens «Disagree with a word?» on that word: ' + pressed);
+  w.ui.contest = null;
+}
+
+// 390px: «right» with its readings open stays inside the viewport; its controls are 44px tall.
+function defPhone({ doc, w }) {
+  const right = defAsk({ doc, w }, 'virtue', 'VIRTUERIGHT', 'right'), vw = doc.documentElement.clientWidth;
+  right.click();
+  r41Pops(doc)[0].querySelector('.pop-open').click();
+  const pop = r41Pops(doc)[0], r = pop.getBoundingClientRect(), tall = [...pop.querySelectorAll('.pop-ctl button')].map(b => b.getBoundingClientRect().height);
+  check(vw <= 400 && r.left >= 0 && r.right <= vw && tall.every(h => h >= 44) && pop.querySelector('.pop-readings').checkVisibility(),
+    'definitions end: at 390px the popover with its readings stays inside the viewport: ' + [r.left, r.right, vw, tall]);
+  doc.querySelector('#panel h1').click();
+}
+
+// Round 45, in the frame: an optional if-claim shows the quiet line under the claim (12px, muted, no box), «Next ›»
+// skips it with no answer, the debate finishes without it and does not ask it again; a live if-claim has no line.
+// A comparison's moot row is muted and says why; unknown term and hub links say they are incomplete; the Send
+// sheet's name field has a box. Text typed in the search before the scripts ran: r45Early, early in the chain (a frame
+// that loads at the end of the chain never loads under --dump-dom).
+function round45FrameTests() {
+  const win = appFrame.contentWindow, doc = win.document, w = win.eval('({ app, route, ui })'), keep = { ...win.localStorage };
+  const env = { win, doc, w, muted: () => rgbaOf(win.getComputedStyle(doc.body).getPropertyValue('--muted').trim()).slice(0, 3).join() };
+  r45Optional(env);
+  r45Grid(env);
+  r45Links(env);
+  r45Send(env);
+  Object.keys(win.localStorage).forEach(k => delete win.localStorage[k]);
+  Object.assign(win.localStorage, keep);
+  w.route.load();
+  w.app.home();
+}
+
+// Free will with RESP rejected and the rest undecided: PAP and NEEDSRC are optional, CONSEQ is live.
+function r45Optional({ win, doc, w, muted }) {
+  w.route.reset();
+  w.app.openDebate(fw.id);
+  for (let n = 0; n < 30 && w.ui.question && w.ui.question !== 'PAP' && !doc.querySelector('#panel .clash-head'); n++) w.app.answer(w.ui.question === 'RESP' ? 0.1 : 0.5);
+  const line = () => doc.querySelector('#panel .optional-line'), next = () => doc.querySelector('#panel .stepper .step-next'), st = line() && win.getComputedStyle(line());
+  check(w.ui.question === 'PAP' && line()?.textContent === `Optional: you rejected ${quoted(claimHandle('RESP'))}.` && line().checkVisibility() &&
+    line().previousElementSibling.classList.contains('ask') && st.fontSize === '12px' && rgbaOf(st.color).slice(0, 3).join() === muted() && st.borderLeftStyle === 'none' &&
+    !doc.querySelector('#panel .ruled-out') && next()?.checkVisibility(), 'round 45 (frame): the optional line under the claim, quiet, with «Next ›»: ' + [w.ui.question, line()?.textContent, st?.fontSize]);
+  next().click();
+  const second = w.ui.question === 'NEEDSRC' && !!line();
+  next().click();
+  check(second && w.ui.question === 'CONSEQ' && !line() && w.route.p.PAP === undefined && w.route.p.NEEDSRC === undefined && !next(),
+    'round 45 (frame): «Next ›» skips with no answer; a live if-claim has no line and no «Next ›» before an answer: ' + w.ui.question);
+  for (let n = 0; n < 30 && w.ui.question && !doc.querySelector('#panel .clash-head'); n++) w.app.answer(0.5);
+  const fin = doc.querySelector('#panel .finished-line')?.textContent.replace(/\s+/g, ' ');
+  w.app.openDebate(fw.id);
+  check(fin === `Finished ✓ · ${fw.claims.length - 2} claims answered, 2 optional skipped` && w.ui.question === null && !!doc.querySelector('#panel .finished-line'),
+    'round 45 (frame): finished without the optional claims; opened again, the result page: ' + fin);
+  w.route.reset();
+}
+
+// A thread with Ana: both reject RESP, so their split on PAP does not count; the row is quiet and says why.
+function r45Grid({ win, doc, w, muted }) {
+  const ana = fresh();
+  [['RESP', 0.1], ['PAP', 0.9], ['LEEWAY', 0.9]].forEach(([c, v]) => ana.set(c, v));
+  win.localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Ana', code: debateCode(ana, fw) }] });
+  w.route.reset();
+  [['RESP', 0.1], ['PAP', DROP], ['LEEWAY', 0.1]].forEach(([c, v]) => w.route.set(c, v));
+  w.app.openDebate(fw.id);
+  w.app.finish();
+  const row = c => doc.getElementById(doc.querySelector(`#panel .thread-payoff button.row-open[aria-controls$="-${c}"]`).getAttribute('aria-controls')).previousElementSibling;
+  const ink = r => rgbaOf(win.getComputedStyle(r.querySelector('th')).color).slice(0, 3).join(), head = doc.querySelector('#panel .grid-head')?.textContent;
+  check(head === '«Ana» and you differ on 1 of 2.' && row('PAP').classList.contains('moot') && ink(row('PAP')) === muted() && ink(row('LEEWAY')) !== muted() && row('LEEWAY').classList.contains('main'),
+    'round 45 (frame): the moot row is muted and not counted: ' + head);
+  row('PAP').querySelector('button.row-open').click();
+  check(row('PAP').nextElementSibling.querySelector('.grid-moot')?.textContent === MOOT_NOTE && row('PAP').nextElementSibling.querySelector('.grid-moot').checkVisibility(),
+    'round 45 (frame): the open moot row says why it does not count');
+  delete win.localStorage.atlasThreads;
+  w.route.reset();
+}
+
+// Unknown #/term/ and #/hub/ links show «This link is incomplete.» as a bad debate id does.
+function r45Links({ win, doc, w }) {
+  const said = hash => { w.app.openPath(hash); return doc.querySelector('#panel .link-incomplete')?.textContent; };
+  check(said('#/term/no-such-term') === 'This link is incomplete.' && said('#/hub/nohub') === 'This link is incomplete.' && said('#/debate/nodebate') === 'This link is incomplete.',
+    'round 45 (frame): unknown term and hub links say the link is incomplete');
+  w.app.home();
+}
+
+// The Send sheet's name field: a 1px box in the muted colour, as the group's name field.
+function r45Send({ win, doc, w, muted }) {
+  w.route.reset();
+  w.route.set('LEEWAY', 0.9);
+  w.app.openDebate(fw.id);
+  w.app.openSend('send-' + fw.id);
+  const box = doc.querySelector('#panel dialog.send-sheet[open] #shareName'), st = box && win.getComputedStyle(box);
+  check(st && ['Top', 'Right', 'Bottom', 'Left'].every(s => st[`border${s}Width`] === '1px' && st[`border${s}Style`] === 'solid' && rgbaOf(st[`border${s}Color`]).slice(0, 3).join() === muted()),
+    'round 45 (frame): the Send sheet\'s name field has a visible box: ' + (st && [st.borderTopWidth, st.borderLeftStyle, st.borderTopColor]));
+  doc.querySelector('#panel dialog.send-sheet[open]')?.close();
+  w.route.reset();
+}
+
+// Text typed in the search before the scripts ran (index.html has no inline handlers now) is searched once they are in:
+// the frame loads again with text in the field, then once more as it was (a new frame never loads under --dump-dom).
+function r45Early() {
+  const plain = appFrame.srcdoc, next = () => new Promise(res => { appFrame.onload = res; });
+  let loaded = next();
+  appFrame.srcdoc = plain.replace('autocomplete="off">', 'autocomplete="off" value="free will">');
+  return loaded.then(() => {
+    const d = appFrame.contentDocument, list = d.getElementById('searchResults');
+    check(plain.includes('autocomplete="off">') && !list.hidden && list.querySelector('.pick b')?.textContent === 'Free will' && d.getElementById('searchBox').getAttribute('aria-expanded') === 'true',
+      'round 45 (frame): text typed before the scripts loaded is searched once they are in: ' + list.textContent.slice(0, 80));
+    loaded = next();
+    appFrame.srcdoc = plain;
+    return loaded;
+  });
+}
+
+// Security review (2026-12-01), unit: link input that names Object.prototype keys, carries direction controls
+// or broken escapes; a group id not of the server's form.
+{ const r = decodeRoute('toString:9.constructor:9.__proto__:9.hasOwnProperty:d.valueOf:9a.LEEWAY:9a');
+  check(Object.keys(r.p).join() === 'LEEWAY' && [...r.adjusted].join() === 'LEEWAY' && !r.dropped('hasOwnProperty'),
+    'security: a route code keeps only claims of the atlas (no «toString», «constructor»): ' + Object.keys(r.p));
+  check(!wholeAnswer('LEEWAY:9.toString:9') && wholeAnswer('LEEWAY:9'), 'security: «toString:9» is no whole answer of a cut-off link');
+  check(deepLink('#claim=toString', ATLAS) === null && deepLink('#claim=LEEWAY', ATLAS)?.id === 'LEEWAY', 'security: #claim=toString is no claim');
+  check(cleanName('‮You‬') === 'You' && cleanText('a⁦b\u0085c‏d', 30) === 'a b c d', 'security: names lose direction controls and C1 controls');
+  const row = decodeClass(toB64url([['LEEWAY:9', '‮' + 'x'.repeat(5000) + '<b>']]))[0]?.name || '';
+  check(row.length <= NAME_MAX && !/[<‮]/.test(row), 'security: a class link\'s names are cleaned and capped: ' + row.length);
+  let pasted = null;
+  try { pasted = classLine('Ann https://x/#route=LEEWAY%3A9%E0%A4%A&name=%E0%A4%A'); } catch (e) { pasted = e.message; }
+  check(Array.isArray(pasted) && pasted[0].name === 'Ann', 'security: a pasted link with a broken escape does not throw: ' + pasted);
+  const before = localStorage.atlasGroups;
+  storeGroup({ id: "x');alert(1);//", debate: 'freewill', people: [] });
+  check(localStorage.atlasGroups === before, 'security: a group id not of the server\'s form is not stored'); }
+
+// Security review (2026-12-01), in the frame: crafted links (prototype keys, broken escapes, a link handler that
+// throws) land on the incomplete-link line and never throw; names from a thread link or the group server stay text.
+async function securityFrameTests() {
+  const win = appFrame.contentWindow, doc = win.document, w = win.eval('({ app, route, ui })'), keep = { ...win.localStorage };
+  const env = { win, doc, w, srv: fakeGroupServer(win), throws: f => { try { f(); return ''; } catch (e) { return e.message || 'error'; } } };
+  win.eval('groupsLive = () => true');
+  secLinks(env);
+  await secGroups(env);
+  secNames(env);
+  Object.keys(win.localStorage).forEach(k => delete win.localStorage[k]);
+  Object.assign(win.localStorage, keep);
+  w.route.load();
+  w.app.home();
+}
+
+// A debate id «__proto__» or «constructor» is no debate; a broken escape in a route or a permalink; a link
+// handler that throws (openPath and the first load: openFirst) shows home with the incomplete-link line.
+function secLinks({ win, doc, w, throws }) {
+  const incomplete = () => !!doc.querySelector('#panel .link-incomplete');
+  check(win.eval('byId.__proto__ === undefined && byId.constructor === undefined') && !throws(() => w.app.showGroup('constructor', true)) && w.app.path === '#/home',
+    'security: byId has no prototype: «constructor» opens home');
+  const route = throws(() => win.eval("openRoute('#/debate/%E0%A4%A')")), perma = throws(() => w.app.openDeepLink('#analyze=%E0%A4%A'));
+  check(!route && !perma, 'security: a broken escape in a route or a permalink does not throw: ' + [route, perma]);
+  const real = w.app.openThread, quiet = win.console.error, hash = '#t=freewill&p=a:LEEWAY:9!abcdef!v00abcd';
+  w.app.openThread = () => { throw new Error('crafted'); };
+  win.console.error = () => {};
+  w.app.home();
+  const path = throws(() => w.app.openPath(hash)) || incomplete();
+  w.app.home();
+  const first = throws(() => win.openFirst(hash)) || incomplete();
+  w.app.openThread = real;
+  win.console.error = quiet;
+  check(path === true && first === true, 'security: a link whose handler throws lands on the incomplete-link line (popstate, first load): ' + [path, first]);
+}
+
+// The group server names a debate «constructor»: no throw, home. Its people's names stay text: a quote does not
+// open an attribute, «‮You» shows as «You 2».
+async function secGroups({ doc, w, srv }) {
+  const pA = fw.positions.find(p => p.named), code = debateCode(positionRoute(fw, pA), fw), person = (pid, name) => ({ pid, name, code, rd: '', v: 1, key: pid.repeat(4) });
+  srv.gs.abcdefghij = { debate: 'constructor', owner: 'o'.repeat(24), people: [] };
+  let err = '';
+  await w.app.openGroup('abcdefghij').catch(e => { err = e.message; });
+  check(!err && w.app.path === '#/home', 'security: a group whose debate is «constructor» opens home: ' + err);
+  srv.gs.bcdefghijk = { debate: 'freewill', owner: 'o'.repeat(24), people: [person('aaaaaa', 'x" onmouseover="alert(1)'), person('bbbbbb', '‮You')] };
+  fw.claims.forEach(c => w.route.set(c, 0.9));
+  w.route.save();
+  await w.app.openGroup('bcdefghijk');
+  const heads = [...doc.querySelectorAll('#panel .split-grid thead th')].map(x => x.textContent);
+  check(heads.includes('x" onmouseover="alert(1)') && heads.includes('You 2') && !doc.querySelector('#panel [onmouseover]'),
+    'security: group names stay text (a quote opens no attribute; «‮You» shows as «You 2»): ' + heads);
+}
+
+// A thread link's names: a quote and an apostrophe stay text in the grid and the party sheet.
+function secNames({ win, doc, w }) {
+  const name = `x" onmouseover="alert(1)" y='`, pB = fw.positions.filter(p => p.named)[1], code = debateCode(positionRoute(fw, pB), fw);
+  ['atlasGroups', 'atlasThreads'].forEach(k => delete win.localStorage[k]);
+  w.app.openPath(`#t=freewill&p=${encodeURIComponent(name)}:${code}!cccccc!v00abcd`);
+  w.app.finish();
+  const heads = [...doc.querySelectorAll('#panel .split-grid thead th')].map(x => x.textContent);
+  win.localStorage.atlasParty = '1';
+  w.app.openParty();
+  const shown = doc.getElementById('partySheet').querySelector('.member-name')?.textContent;
+  w.app.closeParty();
+  check(heads.includes(name) && shown === `«${name}»` && !doc.querySelector('[onmouseover]'), 'security: thread names stay text in the grid and the party sheet: ' + [heads, shown]);
+}
+
+// Round 46 (pre-launch regression), in the frame: a tap on an answer or «Next ›» while a word's definition is
+// open only closes it; finished with optional claims left, the line counts them as skipped; projector mode
+// lasts for the visit only (security L5).
+function round46FrameTests() {
+  const win = appFrame.contentWindow, doc = win.document, w = win.eval('({ app, route, ui })'), keep = { ...win.localStorage };
+  const env = { win, doc, w };
+  r46PopTap(env);
+  r46Finish(env);
+  r46Projector(env);
+  Object.keys(win.localStorage).forEach(k => delete win.localStorage[k]);
+  Object.assign(win.localStorage, keep);
+  w.route.load();
+  w.app.home();
+}
+
+// A word's popover open on the asked claim: Accept, a nuance and «Next ›» only close it (LEEWAY rejected, asked again).
+function r46PopTap({ doc, w }) {
+  w.route.reset();
+  w.app.openDebate(fw.id);
+  w.app.answer(0.1);
+  w.app.ask('LEEWAY');
+  const before = JSON.stringify(w.route.p), pop = () => doc.querySelector('.word-pop');
+  const tap = sel => { doc.querySelector('#panel .claim.ask button.w').click(); const open = !!pop(); doc.querySelector(sel).click(); return open && !pop(); };
+  const closed = ['.answer-pair button.acc', '.nuance-row button', '#panel .stepper .step-next'].map(tap);
+  check(closed.every(Boolean) && w.ui.question === 'LEEWAY' && JSON.stringify(w.route.p) === before,
+    'round 46 (frame): a tap on Accept, a nuance or «Next ›» with a definition open only closes it: ' + [closed, w.ui.question]);
+  doc.querySelector('.answer-pair button.acc').click();
+  check(w.route.p.LEEWAY > 0.5, 'round 46 (frame): with no definition open, Accept answers: ' + w.route.p.LEEWAY);
+  w.route.reset();
+}
+
+// Free will with RESP rejected and the two optional claims skipped: «Finished ✓ · 14 claims answered, 2 optional
+// skipped»; with every claim answered, the plain «16 of 16».
+function r46Finish({ doc, w }) {
+  const fin = () => doc.querySelector('#panel .finished-line')?.textContent.replace(/\s+/g, ' ');
+  w.route.reset();
+  w.app.openDebate(fw.id);
+  for (let n = 0; n < 40 && w.ui.question && !doc.querySelector('#panel .clash-head'); n++) {
+    if (doc.querySelector('#panel .optional-line')) w.app.next();
+    else w.app.answer(w.ui.question === 'RESP' ? 0.1 : 0.5);
+  }
+  const skipped = fin(), dots = doc.querySelectorAll('#panel .stepper .step').length;
+  fw.claims.forEach(c => w.route.set(c, 0.5));
+  w.app.openDebate(fw.id);
+  check(skipped === `Finished ✓ · ${fw.claims.length - 2} claims answered, 2 optional skipped` && dots === fw.claims.length &&
+    fin() === `Finished ✓ · ${fw.claims.length} of ${fw.claims.length} claims answered`, 'round 46 (frame): the finished line counts optional claims as skipped: ' + [skipped, dots, fin()]);
+  w.route.reset();
+}
+
+// #/projector is for this visit: sessionStorage, never localStorage; a new visit (no session) is not in projector
+// mode, and an old remembered setting alone does nothing.
+function r46Projector({ win, doc, w }) {
+  const on = () => doc.body.classList.contains('projector');
+  w.app.openPath('#/projector');
+  const now = on() && win.sessionStorage.atlasProjector === '1' && win.localStorage.atlasProjector === undefined;
+  delete win.sessionStorage.atlasProjector;
+  win.localStorage.atlasProjector = '1';
+  win.showProjector();
+  check(now && !on(), 'round 46 (frame): projector mode lasts for the visit only; an old remembered setting does nothing: ' + [now, on()]);
+  delete win.localStorage.atlasProjector;
+  w.app.home();
+}
+
 const report = () => { // Eponyms live in a term's source: searching the eponym finds the idea name.
 { const hit = termPicks('Frankfurt cases').join('');
   check(hit.includes('hidden-controller cases') && hit.includes('also known as'), 'eponym search finds idea name'); }
 document.getElementById('out').textContent = fails.length ? 'FAIL\n' + fails.join('\n') : 'ok'; };
-capRun.then(() => frameLoaded).then(frameTests).then(altTextOrder).then(round29Reload).then(contestFrameTests).then(round33Reload).then(mapCold).then(groupFrameTests).then(round39FrameTests).then(round40FrameTests).then(round41FrameTests).then(round42FrameTests).then(round43FrameTests).then(round44FrameTests).then(mapFrameTests).catch(e => fails.push('frame tests: ' + e.stack)).then(() => {
+capRun.then(() => frameLoaded).then(frameTests).then(altTextOrder).then(round29Reload).then(contestFrameTests).then(round33Reload).then(mapCold).then(r45Early).then(groupFrameTests).then(round39FrameTests).then(round40FrameTests).then(round41FrameTests).then(round42FrameTests).then(round43FrameTests).then(round44FrameTests).then(mapFrameTests).then(defFrameTests).then(round45FrameTests).then(securityFrameTests).then(round46FrameTests).catch(e => fails.push('frame tests: ' + e.stack)).then(() => {
   Object.keys(localStorage).forEach(k => delete localStorage[k]);
   Object.assign(localStorage, keepStorage);
   appFrame.remove();

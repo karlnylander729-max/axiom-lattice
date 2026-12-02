@@ -14,7 +14,9 @@ const OWN_MIN = 0.55;
 const WHY_MAX = 300;   // the length cap of a rationale
 
 // A rationale or a view name as safe plain text: no control characters or angle brackets, capped.
-const cleanText = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+// Security review (2026-12-01): no direction controls either (a name with U+202E showed reversed text).
+const cleanText = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f<>\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g, ' ')
+  .replace(/\s+/g, ' ').trim().slice(0, max);
 
 // Why a statement cannot be part of a view, or null.
 function ownError(c, s) {

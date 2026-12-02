@@ -1,7 +1,7 @@
 """Write site/d/<id>.html: one small page per debate, for link previews in chat apps.
 
 Send (site/thread.js) links to these pages. Each page carries the debate's question as
-og:title and its summary as og:description, then sends the browser on to the debate in the
+og:title and its summary (at most 200 characters, cut at a word: preview_text) as og:description, then sends the browser on to the debate in the
 site at once: ../index.html with the link's hash (a group, #g=..., or a thread, #t=...), else
 #/debate/<id>. The query
 ?loading=<title> lets the site's loading line name the debate (round 33); ?d=<id> lets the site
@@ -21,9 +21,22 @@ def target(debate_id):
     return f"../index.html#/debate/{debate_id}"
 
 
+# Previews cut a long description (round 45: 112 summaries ran past 200 characters).
+PREVIEW_MAX = 200
+
+
+def preview_text(text, limit=PREVIEW_MAX):
+    """Text for a link preview: whole when it fits in limit characters, else cut at the last word
+    boundary that leaves room for «…» (trailing commas and the like dropped)."""
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0].rstrip(",;:.—-")
+    return cut + "…"
+
+
 def stub(d):
     """The HTML of debate d's stub page (d: a debate of the export)."""
-    q, s, url = escape(d["question"]), escape(d["summary"]), target(d["id"])
+    q, s, url = escape(d["question"]), escape(preview_text(d["summary"])), target(d["id"])
     # The title for the site's loading line (?loading=): a JS string that cannot end the script.
     title = json.dumps(d["title"]).replace("<", "\\u003c")
     return f"""<!DOCTYPE html>

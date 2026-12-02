@@ -1084,6 +1084,64 @@ LOADED = {
     "ought", "real", "survive", "survival", "gender", "race", "woman", "man", "value",
 }
 
+# Where a word's chain of definitions ends (the site's word popover, 2026-12-01). A contested word
+# (LOADED, or one with WORD_READINGS) says «Not defined further, because <DEBATED> is itself
+# debated.»; DEBATED_DEFAULT where no phrase fits better.
+DEBATED_DEFAULT = "what it is"
+DEBATED = {
+    "right": "what makes an act right", "wrong": "what makes an act wrong",
+    "good": "what makes a thing good", "bad": "what makes a thing bad",
+    "ought": "what grounds an ought", "free": "what makes an agent free",
+    "responsible": "what makes an agent morally responsible", "cause": "what makes a thing a cause",
+    "know": "what knowledge is", "knowledge": "what knowledge is", "justify": "what justifies a belief",
+    "truth": "what truth is", "meaning": "what gives words meaning", "person": "what a person is",
+    "woman": "what makes someone a woman", "man": "what makes someone a man",
+    "physical": "what makes a thing physical", "conscious": "which beings are conscious",
+    "justice": "what makes a society just", "harm": "what it is to harm someone",
+    "well-being": "what makes a life go well for the one who lives it",
+    "deserve": "what people deserve, and why,", "desert": "what people deserve, and why,",
+    "property": "what a property is", "law": "what a law of nature is",
+}
+
+# The competing definitions (engine CONCEPTS) a word's popover lists as its «Main readings».
+# «good» shows the readings of well-being (what is good for a person) rather than repeat them.
+WORD_READINGS = {
+    "free": ["free will"], "responsible": ["moral responsibility"], "harm": ["harm"],
+    "justice": ["justice of a society"],
+    "well-being": ["well-being (what benefits a person)"], "good": ["well-being (what benefits a person)"],
+    "person": ["person", "person (bearer of a right to life)"], "woman": ["woman"], "man": ["man"],
+    "physical": ["physical"], "cause": ["cause"], "conscious": ["conscious being"], "property": ["property"],
+    "know": ["knowledge"], "knowledge": ["knowledge"], "justify": ["justification"], "truth": ["truth"],
+    "meaning": ["meaningful"], "right": ["morally right"], "wrong": ["morally wrong"],
+    "ought": ["what one ought to do"], "law": ["law of nature"],
+}
+
+# The debate (a cluster module) that argues each reading of a concept, in CONCEPTS order; None
+# where no debate on the site argues that reading.
+READING_DEBATES = {
+    "free will": ["freewill"] * 5,
+    "moral responsibility": ["freewill"] * 4,
+    "harm": [None, None, None, "death"],
+    "justice of a society": ["justice", "veil", "justice", "veil", "justice"],
+    "well-being (what benefits a person)": ["hedonism", "wellbeing", "wellbeing", "wellbeing"],
+    "person": ["identity"] * 3,
+    "person (bearer of a right to life)": ["abortion"] * 3,
+    "woman": ["gender", "gender", "gender", "gender_categories"],
+    "man": ["gender", "gender", "gender", "gender_categories"],
+    "physical": ["interlevel"] * 3,
+    "cause": ["causation", "causation", "necessity", "laws"],
+    "conscious being": ["conscious_beings", "other_minds", None, "conscious_beings"],
+    "property": ["forms", "properties", "properties"],
+    "knowledge": ["knowledge_analysis"] * 7,
+    "justification": ["justification", "justification", "justification", "regress", "regress"],
+    "truth": ["truth_theories", "truth_theories", "truth_theories", None],
+    "meaningful": ["metaontology", "truth_theories", "rules", "saying_showing", None],
+    "morally right": ["ethics", "virtue", "virtue", "euthyphro"],
+    "morally wrong": ["ethics", "virtue", "virtue", "euthyphro"],
+    "what one ought to do": ["normative"] * 3,
+    "law of nature": ["laws", "laws"],
+}
+
 BANNED = {
     "claim": "statement",
     "want": "desire",

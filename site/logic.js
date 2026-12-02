@@ -111,6 +111,7 @@ class Route {
     this.drops = new Set();
     this.adjusted = new Set();  // answers set from a coherence prompt (app.resolve); cleared by any other change
     this.idle = new Set();
+    this.idleCache = new Map();
     this.recompute();
   }
 
@@ -187,6 +188,7 @@ class Route {
       if (!this.caps[c] || cap < this.caps[c].cap) this.caps[c] = { cap, k };
     }
     for (const c in this.caps) if (this.caps[c].cap <= 50) this.excluded[c] = this.caps[c].k;
+    this.idleCache = new Map();
   }
 
   // Why the if-claim c holds here whatever its answer, from the firm answers other than c (held
@@ -201,10 +203,19 @@ class Route {
     return satisfiable([['not', t[2]], ...base]) ? '' : 'then';
   }
 
+  // Round 45: whether the other answers rule out the "if" part of if-claim c (idleReason 'if'), cached until
+  // the next change. Unanswered, such a claim is optional (optionalClaim); in a comparison a difference on it
+  // counts only when someone compared does not rule out its "if" part (crux.js weighs).
+  ifRuledOut(c) {
+    if (!this.idleCache.has(c)) this.idleCache.set(c, this.idleReason(c) === 'if');
+    return this.idleCache.get(c);
+  }
+
   // The firm answers other than c linked to c, on their held sides: a consistent part built
   // without c, so c's own answer never pushes out the answers that settle it.
+  // A group without c shares its cached part with every other claim outside it (round 45: idle checks per claim).
   ifBase(c) {
-    return this.groupsOf(c).flatMap(g => this.groupPart(g, 100, true, c));
+    return this.groupsOf(c).flatMap(g => this.groupPart(g, 100, true, g.claims.includes(c) ? c : null));
   }
 
   // Answered idle if-claims (idleReason): the other answers rule out the "if" part or make the

@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>A White Whale</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://whale-groups.awhitewhale.workers.dev https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Answer short claims on a debate, send one link, and see exactly where your views differ.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="A White Whale">
+<meta property="og:title" content="A White Whale">
+<meta property="og:description" content="Answer short claims on a debate, send one link, and see exactly where your views differ.">
+<meta property="og:url" content="https://awhitewhale.com/">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="data:,">
 <script>
 // Round 34: what the first paint needs, before the stylesheet and the scripts (a slow phone saw the
@@ -8,7 +16,7 @@
 // the system's); home or a page (input.js showHome); the debate's title of a stub page (?loading=).
 const PRE = (() => {
   let projector = '';
-  try { projector = localStorage.atlasProjector || ''; } catch (e) {}
+  try { projector = sessionStorage.atlasProjector || ''; } catch (e) {}
   const light = projector || matchMedia('(prefers-color-scheme: light)').matches;
   const title = new URLSearchParams(location.search).get('loading'), home = title === null && /^(#\/home)?$/.test(location.hash);
   return { classes: (light ? 'light' : 'dark') + (home ? ' home' : ''), title };
@@ -17,7 +25,7 @@ const PRE = (() => {
 <link rel="stylesheet" href="style.css">
 </head><body>
 <script>document.body.className = PRE.classes;</script>
-<div id="home"><div id="search" class="home-search" role="search"><input id="searchBox" type="search" class="search-input" placeholder="Search" aria-label="Search debates and claims" enterkeyhint="search" aria-controls="searchResults" aria-expanded="false" autocomplete="off" oninput="searchInput(this)" onkeydown="searchKey(event)">
+<div id="home"><div id="search" class="home-search" role="search"><input id="searchBox" type="search" class="search-input" placeholder="Search" aria-label="Search debates and claims" enterkeyhint="search" aria-controls="searchResults" aria-expanded="false" autocomplete="off">
 <div id="searchResults" class="popover results" hidden></div></div>
 <nav id="fieldLinks" class="field-links" aria-label="Browse"></nav>
 <div class="home-more"><div id="homeNote" class="home-note"></div><button id="partyBtn" type="button" class="quiet party-btn" hidden onclick="app.openParty()">Party</button></div></div>

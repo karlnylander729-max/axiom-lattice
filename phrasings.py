@@ -212,7 +212,7 @@ PHRASINGS = {
     "particularism": (
         "there are no moral rules", "every situation is different", "ethics can't be reduced to rules",
         "moral principles", "lying is always wrong", "it depends on the situation",
-        "rules have exceptions", "moral particularism", "rules or case by case"),
+        "rules have exceptions", "moral particularism", "rules or case by case", "is it ok to lie"),
     "ought_can": (
         "ought implies can", "you can't be blamed for what you couldn't do", "is it fair to demand the impossible",
         "do you have a duty you can't fulfil", "nobody is obliged to do the impossible", "duty and ability",
@@ -237,7 +237,7 @@ PHRASINGS = {
         "is eating meat wrong", "meat is murder", "vegans are right", "animals don't have feelings",
         "go vegan", "eating animals is natural", "should we eat meat", "animals feel pain",
         "factory farming is cruel", "humans are at the top of the food chain", "vegetarianism",
-        "is it ok to eat animals", "vegetarian ethics"),
+        "is it ok to eat animals", "vegetarian ethics", "veganism"),
     "abortion": (
         "is abortion murder", "abortion is a woman's right", "my body my choice", "pro life vs pro choice",
         "life begins at conception", "is a fetus a person", "abortion should be legal",
@@ -249,7 +249,8 @@ PHRASINGS = {
     "environment": (
         "nature has value in itself", "nature only matters for us", "do trees have rights",
         "save the planet for its own sake", "is nature valuable without people", "environmental ethics",
-        "species extinction matters", "the environment only matters for humans", "should we protect wilderness"),
+        "species extinction matters", "the environment only matters for humans", "should we protect wilderness",
+        "does climate change matter beyond humans"),
     "communitarianism": (
         "community comes before the individual", "individualism is wrong", "can a state be neutral about the good life",
         "liberalism vs communitarianism", "we are shaped by our community", "the government shouldn't impose values",
@@ -420,7 +421,7 @@ PHRASINGS = {
         "the hard problem of consciousness", "why does anything feel like something",
         "science can't explain consciousness", "consciousness will be explained by science",
         "why are we conscious at all", "philosophical zombies", "what is it like to be a bat",
-        "the explanatory gap", "qualia"),
+        "the explanatory gap", "qualia", "what is consciousness"),
     "ontological": (
         "the ontological argument", "can you prove god exists by logic", "god is the greatest possible being",
         "god must exist by definition", "existence isn't a property", "proving god from an idea",

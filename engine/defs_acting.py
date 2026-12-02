@@ -474,7 +474,7 @@ CONCEPTS = {
          "exists x. engages(y, x) and exists z. cares(x, z) and about(y, z)"),
     ],
     "person (bearer of a right to life)": [
-        ("self-conscious reasoner: conscious, aware of itself, able to reason", "x",
+        ("self-conscious reasoner: conscious, has thoughts about itself, able to reason", "x",
          "conscious(x) and (exists t. thought(t) and instance(x, t) and about(t, x))"
          " and exists r. reasoning(r) and able(x, r)"),
         ("living human being", "x", "human(x) and alive(x)"),

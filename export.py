@@ -91,7 +91,7 @@ from twins import bases
 from render import english, parse
 from report import _people, split_label
 from subfields import FIELD, SUBFIELDS, TITLES
-from vocabulary import segments
+from vocabulary import READING_DEBATES, segments
 
 OUT = Path(__file__).parent / "site" / "data.js"
 # A shared claim's home is the first debate that uses it (joint.CLUSTERS order), except here:
@@ -291,8 +291,7 @@ def build():
             "conflictBases": bases([frozenset(k) for k in found], by_id),
             "atoms": ATOMS, "atomNotes": atom_notes(), "onceNotes": [WE_NOTE], "atomSegs": {a: segments(t) for a, t in ATOMS.items()},
             "terms": {t: {"def": e[0], "segs": segments(e[0], skip=t), "src": e[1]} for t, e in TERMS.items()},
-            "words": {w: {"gloss": g, "loaded": w in vocabulary.LOADED}
-                      for w, g in vocabulary.PRIMITIVES.items()},
+            "words": {w: word_entry(w, g) for w, g in vocabulary.PRIMITIVES.items()},
             "names": vocabulary.NAMES,
             "vocab": vocab(),
             "fields": list(SUBFIELDS),
@@ -369,7 +368,8 @@ def fol():
     """The first-order layer. preds: name -> [arity, template, gloss, words, loaded];
     funcs: name -> [arity, template, gloss]; defs: atom -> [formula, English];
     skipped: atom -> why it has no definition; concepts: name -> [[label, var,
-    formula, English]]; postulates: [[name, formula, English, reason]];
+    formula, English, debate]] (debate: the cluster that argues the reading, or None;
+    vocabulary.READING_DEBATES); postulates: [[name, formula, English, reason]];
     consts: the constants of the definitions, most used first; constLabels:
     constant -> short label, for every constant of definitions, concepts and
     postulates; kinds: the unary predicates that sort things (person, event,
@@ -389,10 +389,23 @@ def fol():
             "funcs": {n: list(row) for n, row in FUNCTIONS.items()},
             "defs": {a: [f, say(f)] for a, f in fo.DEFS.items()},
             "skipped": fo.SKIPPED,
-            "concepts": {n: [[label, v, f, say(f)] for label, v, f in ds] for n, ds in fo.CONCEPTS.items()},
+            "concepts": {n: [[label, v, f, say(f), READING_DEBATES.get(n, [None] * len(ds))[i]]
+                             for i, (label, v, f) in enumerate(ds)] for n, ds in fo.CONCEPTS.items()},
             "postulates": [[n, f, say(f), why] for n, f, why in fo.POSTULATES],
             "consts": sorted(uses, key=lambda c: (-uses[c], c)), "constLabels": CONSTANT_LABELS,
             "kinds": KINDS}
+
+
+def word_entry(word, gloss):
+    """A base word for the site: its gloss, whether it is loaded (disputed), and for a contested word
+    (loaded, or with readings) what is debated about it and its readings (contested concepts)."""
+    entry = {"gloss": gloss, "loaded": word in vocabulary.LOADED}
+    readings = vocabulary.WORD_READINGS.get(word)
+    if entry["loaded"] or readings:
+        entry["debated"] = vocabulary.DEBATED.get(word, vocabulary.DEBATED_DEFAULT)
+    if readings:
+        entry["readings"] = readings
+    return entry
 
 
 def vocab():
