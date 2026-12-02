@@ -15,6 +15,15 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('click', e => e.target.closest?.('.popover, [aria-controls]') || closeMenus());
 
+// Round 46: while a word's definition is open, a tap on an answer or «Next ›» only closes it. On a phone a tall
+// popover (readings open) can leave an edge of Accept in view, and a tap meant to close it answered the claim.
+document.addEventListener('click', e => {
+  if (!document.querySelector('.word-pop') || !e.target.closest?.('.answer-pair, .nuance-row, .step-next')) return;
+  e.stopPropagation();
+  e.preventDefault();
+  closeMenus();
+}, true);
+
 window.onresize = () => fitThreadTables();
 
 // ---- Home or a page (app.show) ----
@@ -33,6 +42,13 @@ function showHome(home) {
 // (panel.js searchDebates, argMatch).
 
 const searchList = document.getElementById('searchResults');
+
+// Round 45: the field is in the page before the scripts (index.html has no inline handlers: typing before they
+// loaded threw «searchInput is not defined» and was lost). The listeners start here; once the first page is up,
+// the search runs on what was typed meanwhile.
+const searchBox = document.getElementById('searchBox');
+searchBox.addEventListener('input', () => searchInput(searchBox));
+searchBox.addEventListener('keydown', e => searchKey(e));
 
 function searchInput(box) {
   const q = box.value;
@@ -70,7 +86,7 @@ searchList.addEventListener('click', e => {
 delete localStorage.atlasTheme;
 
 function showTheme() {
-  const light = !!localStorage.atlasProjector || matchMedia('(prefers-color-scheme: light)').matches;
+  const light = !!sessionStorage.atlasProjector || matchMedia('(prefers-color-scheme: light)').matches;
   document.body.classList.toggle('light', light);
   document.body.classList.toggle('dark', !light);  // style.css: the OS theme applies only before this
 }
@@ -82,15 +98,19 @@ matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', showThe
 const WIDE_PAGES = /^#(\/(compare|build|mine|analysis)|analyze=)/;
 const showWide = path => document.body.classList.toggle('wide', WIDE_PAGES.test(path || ''));
 
-// Projector mode: the panel's text 1.4 times as large, in the light theme. Remembered in this
-// browser. No button: the address #/projector turns it on, #/projector/off turns it off (app.js ROUTES).
+// Projector mode: the panel's text 1.4 times as large, in the light theme. No button: the address
+// #/projector turns it on, #/projector/off turns it off (app.js ROUTES). Round 46 (security L5): it lasts
+// for this visit only (this tab, reloads too; sessionStorage), so a prank link cannot leave a visitor in
+// it; the old remembered setting is dropped.
+delete localStorage.atlasProjector;
+
 function setProjector(on) {
-  localStorage.atlasProjector = on ? '1' : '';
+  sessionStorage.atlasProjector = on ? '1' : '';
   showProjector();
 }
 
 function showProjector() {
-  const on = !!localStorage.atlasProjector;
+  const on = !!sessionStorage.atlasProjector;
   document.body.classList.toggle('projector', on);
   showTheme();
 }
@@ -105,12 +125,24 @@ myStatements = loadOwn(concepts);
 showProjector();
 document.getElementById('fieldLinks').innerHTML = fieldLinks();
 app.home();
-const shared = parseShared(location.hash), thread = parseThread(location.hash), invite = parseParty(location.hash), group = parseGroup(location.hash);
-if (group) app.openGroup(group);
-else if (invite) app.openInvite(invite);
-else if (thread) app.openThread(thread);
-else if (shared.route) app.loadShared(shared);
-else app.openDeepLink(location.hash);
+
+// The page of the address the site loads with. Security review (2026-12-01): a link that fails to open
+// (broken or crafted) shows home with the incomplete-link line; Back, Forward and Escape still work.
+function openFirst(hash) {
+  try {
+    const shared = parseShared(hash), thread = parseThread(hash), invite = parseParty(hash), group = parseGroup(hash);
+    if (group) app.openGroup(group);
+    else if (invite) app.openInvite(invite);
+    else if (thread) app.openThread(thread);
+    else if (shared.route) app.loadShared(shared);
+    else app.openDeepLink(hash);
+  } catch (e) {
+    console.error(e);
+    app.openIncomplete();
+  }
+}
+openFirst(location.hash);
 nav.ready = true;
+if (searchBox.value.trim() && document.body.classList.contains('home')) searchInput(searchBox);  // typed while loading
 window.addEventListener('popstate', () => app.openPath(location.hash));
 document.addEventListener('keydown', onEscape);

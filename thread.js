@@ -134,7 +134,7 @@ function personOf(d, value) {
 const wholeTag = t => /^[a-z0-9]{6}$/.test(t) || /^[vrO]/.test(t);
 
 // Whether a route code ends in a whole answer of a known claim ('fw3:' or a part of an id does not).
-const wholeAnswer = code => code.includes('~') || /^(.+):(\d+\+?a?|da?)$/.test(code.split('.').pop()) && code.split('.').pop().split(':')[0] in ATLAS.claims;
+const wholeAnswer = code => code.includes('~') || /^(.+):(\d+\+?a?|da?)$/.test(code.split('.').pop()) && Object.hasOwn(ATLAS.claims, code.split('.').pop().split(':')[0]);
 
 // Whether the last p= value of a link (still URL-encoded) was cut off in a chat: no ':', nothing after
 // it or a broken escape; a last answer or tag that is not whole; or no version when other entries of
@@ -320,10 +320,13 @@ function stanceCell(r, c, who, side) {
   return `<td class="answer${cls}" data-who="${esc(who)}">${word}</td>`;
 }
 
-// The claims of d that the views split on: some accept, some reject.
+// The claims of d that the views split on: some accept, some reject, and the split counts (crux.js weighs).
 function splitClaims(d, views) {
-  return d.claims.filter(c => views.some(x => x.route.accepted.has(c)) && views.some(x => x.route.rejected.has(c)));
+  return d.claims.filter(c => views.some(x => x.route.accepted.has(c)) && views.some(x => x.route.rejected.has(c)) && counts(views, c));
 }
+
+// Round 45: whether a difference among the views on claim c counts (crux.js weighs).
+const counts = (views, c) => weighs(views.map(x => x.route), c);
 
 // ---- Words read differently (round 37: Class view and «Show their answers» ignored readings) ----
 
@@ -372,8 +375,8 @@ function threadHeader(r, d) {
 const takesSide = (r, c) => r.accepted.has(c) || r.rejected.has(c);
 
 // The claims of d that routes a and b both decided (each accepts or rejects): the one base of the
-// person lines and of agreeMost (round 32).
-const bothDecided = (d, a, b) => d.claims.filter(c => takesSide(a, c) && takesSide(b, c));
+// person lines and of agreeMost (round 32); round 45: only where a difference would count (weighs).
+const bothDecided = (d, a, b) => d.claims.filter(c => takesSide(a, c) && takesSide(b, c) && weighs([a, b], c));
 
 // The main split of routes a and b in debate d, the same from either side (round 34: it was the first
 // crux from the viewer's side): of the cruxes that touch d, the heaviest (ties: more claims, then the
@@ -441,7 +444,7 @@ function splitGrid(d, all, main = null, mixed = new Set()) {
 // claim, each view's answer in words, a line when it is the main split and «Why accept or reject?».
 function gridRow(g, c) {
   const id = `${g.id}-${c}`, open = `<button type="button" class="row-open" aria-expanded="false" aria-controls="${id}" onclick="gridToggle(this)">${esc(capital(claimHandle(c)))}</button>`;
-  return `<tr class="grid-row${c === g.main ? ' main' : ''}${rowSame(g.views, c) ? ' same' : ''}" onclick="if (!event.target.closest('button')) this.querySelector('.row-open').click()">
+  return `<tr class="grid-row${c === g.main ? ' main' : ''}${rowQuiet(g.views, c) ? ' same' : ''}${rowMoot(g.views, c) ? ' moot' : ''}" onclick="if (!event.target.closest('button')) this.querySelector('.row-open').click()">
     <th scope="row">${open}${g.mixed.has(c) ? MIXED_BADGE : ''}</th>${g.views.map(x => markCell(x, c)).join('')}</tr>
     <tr class="row-detail" id="${id}" hidden><td colspan="${g.views.length + 1}">${gridDetail(g, c)}</td></tr>`;
 }
@@ -451,7 +454,8 @@ function gridRow(g, c) {
 function gridDetail(g, c) {
   const word = x => x.route.decided(c) ? stateText(x.route, c) : 'no answer', why = whyBox(c), wid = `${g.id}-why-${c}`;
   const answers = g.views.map(x => `<li><b class="${x.mine ? 'me' : 'friend'}">${esc(x.name)}</b>: ${esc(word(x))}</li>`).join('');
-  const split = c === g.main ? '<div class="muted small grid-main">The main split: the views divide most on this claim.</div>' : '';
+  const split = c === g.main ? '<div class="muted small grid-main">The main split: the views divide most on this claim.</div>'
+    : rowMoot(g.views, c) ? `<div class="muted small grid-moot">${MOOT_NOTE}</div>` : '';
   const reasons = why ? `<div class="quiet-row">${revealButton(wid, 'Why accept or reject?')}</div><div class="nuance why" id="${wid}" hidden>${why}</div>` : '';
   return `<div class="grid-claim">${esc(capital(claimText(c)))}</div><ul class="grid-answers">${answers}</ul>${split}${reasons}`;
 }
@@ -513,6 +517,13 @@ const gridClaims = (d, views) => d.claims.filter(c => views.some(x => x.route.de
 // (round 42: rows of agreement looked like rows of difference).
 const rowSame = (views, c) => new Set(views.filter(x => x.route.decided(c)).map(x => markWord(x.route, c))).size <= 1;
 
+// Round 45: a moot row: the views differ, but the difference does not count (every view rejected the "if" part:
+// counts). Its open row says so (MOOT_NOTE). A quiet row (muted; on a phone among the rows «Show all» adds): the
+// same answers, or a moot row.
+const rowMoot = (views, c) => !rowSame(views, c) && !counts(views, c);
+const rowQuiet = (views, c) => rowSame(views, c) || rowMoot(views, c);
+const MOOT_NOTE = 'Not counted: every view here rejected its "if" part.';
+
 // The claim the views split on most: two views, their main split (mainSplit); more, the claim of d
 // whose accepts and rejects are the most even. null when no claim divides them.
 function groupSplit(d, views) {
@@ -525,10 +536,12 @@ function groupSplit(d, views) {
 
 // The one headline of a comparison: "«Ana» and you differ on 3 of 5." (two views; the claims
 // both decided); with more, "The views split on 3 of 6." (round 42: it named the main split by a handle cut
-// off with «…»; the grid marks it); or "The views agree on every claim here."
+// off with «…»; the grid marks it); or "The views agree on every claim here."; round 45: the counts leave out
+// differences that do not count (counts), and when only such differences remain, AGREE_COUNTED.
+const AGREE_COUNTED = 'The views agree on every claim that counts here.';
 function gridHeadline(d, views, main) {
-  if (main === null) return 'The views agree on every claim here.';
-  if (views.length > 2) return `The views split on ${splitClaims(d, views).length} of ${gridClaims(d, views).length}.`;
+  if (main === null) return gridClaims(d, views).some(c => rowMoot(views, c)) ? AGREE_COUNTED : 'The views agree on every claim here.';
+  if (views.length > 2) return `The views split on ${splitClaims(d, views).length} of ${gridClaims(d, views).filter(c => counts(views, c)).length}.`;
   const [a, b] = views, n = bothDecided(d, a.route, b.route).length, split = disagreements(a.route, b.route).filter(c => d.claims.includes(c)).length;
   return `${capital(inSentence(viewWho(b)))} and you differ on ${split} of ${n}.`;
 }
@@ -571,7 +584,7 @@ const PHONE = matchMedia('(max-width: 700px)');
 const GRID_FOLD = 6;
 function phoneFold(grid, d, views) {
   const claims = gridClaims(d, views);
-  if (!PHONE.matches || claims.length <= GRID_FOLD || !claims.some(c => rowSame(views, c))) return grid;
+  if (!PHONE.matches || claims.length <= GRID_FOLD || !claims.some(c => rowQuiet(views, c))) return grid;
   const all = `<button type="button" class="quiet grid-all" onclick="gridAll(this)">Show all ${claims.length} claims</button>`;
   return `<div class="grid-only">${grid.replace('</table></div>', '</table></div>' + all)}</div>`;
 }

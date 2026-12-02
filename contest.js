@@ -278,10 +278,11 @@ function contestBlock(route, d, c) {
 }
 
 Object.assign(app, {
-  // The pointer of contestPointer: claim c of debate id, its control open.
-  contestAt(id, c) {
+  // The pointer of contestPointer: claim c of debate id, its control open (on word k; a word popover's
+  // «Choose your reading ›», telescope.js popOwn).
+  contestAt(id, c, k = contestedWords(c)[0]) {
     ui.debate = byId[id];
-    ui.contest = { c, k: contestedWords(c)[0] };
+    ui.contest = { c, k };
     app.ask(c);
     const more = panel.querySelector(`[aria-controls="more-${c}"][aria-expanded="false"]`);
     if (more) toggleNuance(more);  // the control sits under More options

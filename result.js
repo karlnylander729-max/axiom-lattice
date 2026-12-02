@@ -1,5 +1,5 @@
 // End-of-debate view and the claim card.
-// Order: what is accepted and what follows come first;
+// Order (the owner, 2026-11-26): what is accepted and what follows come first;
 // the position's name and its neighbours go at the bottom.
 
 function adjacent(d, here) {
@@ -69,9 +69,11 @@ function answerVerb(route, c) {
 // more than its accepted claims force: the meritocrat who also rejects QUALBASES read «No listed
 // position fits») has those denials in also and in denies, not in diff. A denial still keeps the view
 // from a match (round 20): its head is «Closest to», its tail «…, which the position holds».
+// Round 45: an accepted if-claim whose "if" part this view rules out (crux.js weighs, for this view alone) is no
+// answer that differs (an idle one rejected is already in also: Route.asPrinciple, so never in diff).
 function positionDiff(route, d, p) {
   const keeps = d.claims.filter(c => !p.drop.includes(c)), firm = c => route.decided(c) && route.p[c] !== 0.5;
-  const accepts = d.claims.filter(c => firm(c) && route.accepted.has(c) && p.drop.includes(c));
+  const accepts = d.claims.filter(c => firm(c) && route.accepted.has(c) && p.drop.includes(c) && weighs([route], c));
   const denies = keeps.filter(c => route.rejected.has(c) && !route.asPrinciple(c));
   const also = keeps.filter(c => route.rejected.has(c) && route.asPrinciple(c));
   const extra = !accepts.length && denies.length <= MAX_DENIES, open = keeps.filter(c => route.p[c] === 0.5);
@@ -399,9 +401,12 @@ function payoffCard(atlas, route, d, send = false) {
 
 // The small line above the landing: "Finished ✓ · 5 of 5 claims answered" (debateFinished), else
 // "3 of 5 claims answered" with «Answer the rest ›» (the first open claim, app.next).
+// Round 46: finished with optional claims left (the stepper still shows their dots), "Finished ✓ · 13 claims
+// answered, 3 optional skipped": «13 of 13» under 16 dots did not add up.
 function finishedLine(route, d) {
-  const g = debateProgress(route, d), count = `${g.n} of ${g.m} claims answered`;
-  if (g.n === g.m) return `<div class="finished-line">Finished <span class="tick" aria-hidden="true">✓</span> · ${count}</div>`;
+  const g = debateProgress(route, d), count = `${g.n} of ${g.m} claims answered`, skipped = d.claims.length - g.m;
+  const done = skipped ? `${g.n} claims answered, ${skipped} optional skipped` : count;
+  if (g.n === g.m) return `<div class="finished-line">Finished <span class="tick" aria-hidden="true">✓</span> · ${done}</div>`;
   return `<div class="finished-line">${count} · <button type="button" class="quiet rest" onclick="app.next()">Answer the rest ›</button></div>`;
 }
 
@@ -440,7 +445,7 @@ function positionChips(atlas, d) {
 // The one next-debate rule (result page and home Continue): the unfinished debate after d, first
 // from a big question that holds d, then by most shared basic statements, then most answered; or null.
 function nextDebate(atlas, route, d) {
-  const own = new Set(d.atoms), open = x => x !== d && debateProgress(route, x).n < x.claims.length;
+  const own = new Set(d.atoms), open = x => x !== d && !debateFinished(route, x);
   const shared = x => x.atoms.filter(a => own.has(a)).length, hub = new Set(HUBS.filter(h => h[2].includes(d.id)).flatMap(h => h[2]));
   return atlas.debates.filter(open).sort((x, y) => hub.has(y.id) - hub.has(x.id) || shared(y) - shared(x)
     || debateProgress(route, y).n - debateProgress(route, x).n || x.title.localeCompare(y.title))[0] || null;

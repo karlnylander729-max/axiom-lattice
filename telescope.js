@@ -106,13 +106,104 @@ let teleCount = 0;
 // concepts, own definitions) open their box under the text.
 const POP_KINDS = new Set(['term', 'word', 'name']);
 
-// The popover's content: the word and its definition; for a term, «More» opens its page (the debates
-// that use it).
-function popHTML(kind, key) {
-  const text = kind === 'term' ? ATLAS.terms[key].def : kind === 'name' ? ATLAS.names[key] : ATLAS.words[key].gloss;
+// Where definitions end (2026-12-01). A term's definition links its own words; a tap on one shows its
+// definition in the same popover, with «‹ back» to the word before. The chain ends at a base word,
+// which says so: a starting word of the site, or a contested word, whose main readings (competing
+// definitions, FOL.concepts) are one tap further, each with the debate that argues it.
+const BASE_END = "Not defined further: one of the site's starting words.";
+const debatedEnd = w => `Not defined further, because ${w.debated} is itself debated.`;
+
+// A small control of the popover, wrapped (a button right in a .popover is a menu item, style.css).
+const popControl = (cls, call, text, attrs = '') =>
+  `<span class="pop-ctl"><button type="button" class="linklike ${cls}" onclick="${call}"${attrs}>${text}</button></span>`;
+
+// The popover's content for word kind:key: the word and its definition; for a term, «More» opens its page
+// (the debates that use it); for a base word, where the chain ends. o: {back: a «‹ back» first, claim: the
+// asked claim the popover opened from (its «Choose your reading»), or null}.
+function popHTML(kind, key, o = {}) {
+  const back = o.back ? popControl('pop-back', 'popBack(this, event)', '‹ back') : '';
+  const def = kind === 'term' ? segsHTML(ATLAS.terms[key].segs) : esc(kind === 'name' ? ATLAS.names[key] : ATLAS.words[key].gloss);
   const more = kind === 'term' ? `<span class="pop-more">${pageLink('#/term/' + encodeURIComponent(key), `app.openTerm(${esc(JSON.stringify(key))})`,
     'More', ` aria-label="${esc('More about ' + key)}"`)}</span>` : '';
-  return `<span class="pop-def"><b>${esc(key)}</b>: ${esc(text)}</span>${more}`;
+  return `${back}<span class="pop-def"><b>${esc(key)}</b>: ${def}</span>${more}${kind === 'word' ? wordEnd(key, o.claim) : ''}`;
+}
+
+// Where a base word's chain ends: a starting word, or a contested word and why, then «Main readings ›»
+// (closed) when the word has readings.
+function wordEnd(key, claim) {
+  const w = ATLAS.words[key];
+  if (!w.debated) return `<span class="pop-end">${esc(BASE_END)}</span>`;
+  const open = w.readings ? popControl('pop-open', 'popReadings(this, event)', 'Main readings ›', ' aria-expanded="false"') +
+    `<span class="pop-readings" hidden>${w.readings.map(n => conceptReadings(key, n)).join('')}${ownReading(key, claim)}</span>` : '';
+  return `<span class="pop-end">${esc(debatedEnd(w))}</span>${open}`;
+}
+
+// The debate id as a link to it.
+function debateLink(id, text = '') {
+  const title = ATLAS.debates.find(d => d.id === id).title;
+  return pageLink('#/debate/' + id, `app.openDebate('${id}')`, esc(text + title) + ' ›', ` aria-label="${esc('Argued in ' + quoted(title))}"`);
+}
+
+// The readings of contested concept name, one short line each («leeway: could have done otherwise»), named
+// first when the name is not the word. Each links the debate that argues it; one link ends the list when
+// they share it. A reading no debate argues has no link.
+function conceptReadings(word, name) {
+  const defs = FOL.concepts[name], ids = new Set(defs.map(d => d[4])), shared = ids.size === 1 ? defs[0][4] : null;
+  const line = ([label, , , , id]) => {
+    const k = label.indexOf(': '), text = k < 0 ? `<b>${esc(label)}</b>` : `<b>${esc(label.slice(0, k))}</b>: ${esc(label.slice(k + 2))}`;
+    return `<span class="pop-reading">${text}${id && !shared ? ' ' + debateLink(id) : ''}</span>`;
+  };
+  const head = name === word ? '' : `<span class="pop-concept">Readings of ${esc(quoted(name))}:</span>`;
+  return head + defs.map(line).join('') + (shared ? `<span class="pop-reading pop-argued">${debateLink(shared, 'Argued in ')}</span>` : '');
+}
+
+// On the asked claim, when the word can be read otherwise there («Disagree with a word?», contest.js):
+// «Choose your reading ›», which opens that control with the word picked; else ''.
+function ownReading(key, claim) {
+  const k = CONTESTED_WORDS.findIndex(w => w.word === key);
+  if (!claim || k < 0 || !contestedWords(claim).includes(k)) return '';
+  return popControl('pop-own', `popOwn(${k}, event)`, 'Choose your reading ›');
+}
+
+// Opens or closes the readings under «Main readings ›»; the popover is placed again (it grew or shrank).
+function popReadings(b, e) {
+  e.stopPropagation();
+  const list = b.parentElement.nextElementSibling, pop = b.closest('.word-pop');
+  list.hidden = !list.hidden;
+  b.setAttribute('aria-expanded', String(!list.hidden));
+  placePop(pop.previousElementSibling, pop);
+}
+
+// «Choose your reading ›»: the asked claim's «Disagree with a word?», open on word k.
+function popOwn(k, e) {
+  e.stopPropagation();
+  closeMenus();
+  app.contestAt(ui.debate.id, ui.question, k);
+}
+
+// Shows word at ({kind, key}) in popover pop, placed again next to its word.
+function popShow(pop, at) {
+  pop.at = at;
+  pop.innerHTML = popHTML(at.kind, at.key, { back: pop.trail.length > 0, claim: pop.claim });
+  pop.querySelectorAll('.w').forEach(b => b.removeAttribute('aria-expanded'));  // they open nothing of their own
+  placePop(pop.previousElementSibling, pop);
+  announce([...pop.querySelectorAll('.pop-def, .pop-end')].map(x => x.textContent).join(' '));
+}
+
+// A word of a definition in popover pop: its definition in its place; the focus on «‹ back».
+function popWalk(pop, el) {
+  pop.trail.push(pop.at);
+  popShow(pop, { kind: el.dataset.kind, key: el.dataset.key });
+  pop.querySelector('.pop-back').focus();
+}
+
+// «‹ back»: the word before, the focus on the word just left (else «‹ back», else the popover's word).
+function popBack(b, e) {
+  e.stopPropagation();
+  const pop = b.closest('.word-pop'), from = pop.at;
+  popShow(pop, pop.trail.pop());
+  const left = [...pop.querySelectorAll('.w')].find(x => x.dataset.kind === from.kind && x.dataset.key === from.key);
+  (left ?? pop.querySelector('.pop-back') ?? pop.previousElementSibling).focus();
 }
 
 // Opens the definition of word button el in a popover right after it, or closes it. One at a time:
@@ -123,13 +214,13 @@ function wordPop(el) {
   const open = el.getAttribute('aria-expanded') === 'true';
   closeMenus();
   if (open) return;
-  const pop = Object.assign(document.createElement('span'), { id: 'pop' + ++teleCount, className: 'popover word-pop', innerHTML: popHTML(el.dataset.kind, el.dataset.key) });
+  const pop = Object.assign(document.createElement('span'), { id: 'pop' + ++teleCount, className: 'popover word-pop', trail: [],
+    claim: el.closest('.claim.ask') ? ui.question : null });
   el.after(pop);
   el.setAttribute('aria-expanded', 'true');
   el.setAttribute('aria-controls', pop.id);
   el.setAttribute('aria-describedby', pop.id);
-  placePop(el, pop);
-  announce(pop.querySelector('.pop-def').textContent);
+  popShow(pop, { kind: el.dataset.kind, key: el.dataset.key });
 }
 
 // Puts popover pop under word el (above it when there is no room below), inside the viewport with
@@ -147,14 +238,15 @@ function placePop(el, pop) {
 }
 
 // A defined word clicked (e: the click; never also a click on the row, card or summary around it).
-// A term, base word or name: its popover (wordPop). Else: opens the definition under its text block,
-// or closes it; the buttons of the same word in that text show the state (class open,
-// aria-expanded, aria-controls).
+// A term, base word or name: its popover (wordPop), or inside one, the next step of the chain (popWalk).
+// Else: opens the definition under its text block, or closes it; the buttons of the same word in that
+// text show the state (class open, aria-expanded, aria-controls).
 function tele(el, e) {
   if (POP_KINDS.has(el.dataset.kind)) {
     e?.stopPropagation?.();
     e?.preventDefault?.();
-    return wordPop(el);
+    const pop = el.closest('.word-pop');  // a word of a definition in a popover: the chain goes on there
+    return pop ? popWalk(pop, el) : wordPop(el);
   }
   const block = el.closest('.tb'), slot = block.querySelector(':scope > .tx');
   const key = el.dataset.kind + ':' + el.dataset.key;

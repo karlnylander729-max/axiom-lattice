@@ -179,7 +179,7 @@ function essayBriefView(d, r = null) {
 function deepLink(hash, atlas) {
   const q = new URLSearchParams(hash.replace(/^#/, ''));
   if (atlas.debates.some(d => d.id === q.get('debate'))) return { kind: 'debate', id: q.get('debate') };
-  if (q.get('claim') in atlas.claims) return { kind: 'claim', id: q.get('claim') };
+  if (Object.hasOwn(atlas.claims, q.get('claim') ?? '')) return { kind: 'claim', id: q.get('claim') };
   if (q.get('class')) return { kind: 'class', code: q.get('class') };
   return null;
 }
@@ -239,7 +239,7 @@ Object.assign(app, {
   // Opens what the hash of the page names (after a shared view, handled first).
   openDeepLink(hash) {
     if (hash.startsWith('#/')) return app.openPath(hash);
-    if (hash.startsWith('#analyze=')) return app.openPermalink(decodeURIComponent(hash.slice('#analyze='.length)));
+    if (hash.startsWith('#analyze=')) return app.openPermalink(urlDecode(hash.slice('#analyze='.length)));
     const link = deepLink(hash, ATLAS);
     if (link?.kind === 'debate') app.openOverview(link.id);
     if (link?.kind === 'claim') app.showClaim(link.id);

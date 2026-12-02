@@ -2,7 +2,8 @@
 const panel = document.getElementById('panel');
 const route = new Route(ATLAS);  // loaded in input.js, once every script is in (load needs sat.js, engine.js)
 const ui = { debate: null, question: null, clash: null, selected: null, other: null, countOwn: !!localStorage.atlasCountOwn };
-const byId = Object.fromEntries(ATLAS.debates.map(d => [d.id, d]));
+// No prototype (security review 2026-12-01): «__proto__» or «constructor» from a link or the group server is no debate.
+const byId = Object.assign(Object.create(null), Object.fromEntries(ATLAS.debates.map(d => [d.id, d])));
 
 // Page routes: the hash of each page (#/home, #/debate/freewill, …) and what opens it again.
 // Back and Forward (popstate) and a loaded link with such a hash open the page by its route.
@@ -20,9 +21,9 @@ const ROUTES = {
   debate: id => byId[id] ? app.openDebate(id) : app.openIncomplete(),
   overview: id => byId[id] ? app.openOverview(id) : app.openIncomplete(),
   essay: id => byId[id] ? app.openEssayBrief(id) : app.openIncomplete(),
-  hub: key => HUBS.some(h => h[0] === key) ? app.openHub(key) : app.home(),
+  hub: key => HUBS.some(h => h[0] === key) ? app.openHub(key) : app.openIncomplete(),  // round 45: not home in silence
   hubs: () => app.openHubs(),
-  term: t => Object.hasOwn(ATLAS.terms, t) ? app.openTerm(t) : app.home(),
+  term: t => Object.hasOwn(ATLAS.terms, t) ? app.openTerm(t) : app.openIncomplete(),
   claim: c => Object.hasOwn(ATLAS.claims, c) ? app.showClaim(c) : app.openIncomplete(),
   view: () => app.openView(),
   lab: () => app.openLab(),
@@ -61,7 +62,7 @@ function pageTitle() {
 
 // Opens the page of route path (#/name/arg…, ROUTES); false when the path has no route.
 function openRoute(path) {
-  const [name, ...args] = path.slice(2).split('/').map(decodeURIComponent);
+  const [name, ...args] = path.slice(2).split('/').map(urlDecode);  // thread.js: a broken escape is ''
   if (!path.startsWith('#/') || !Object.hasOwn(ROUTES, name)) return false;
   ROUTES[name](...args);
   return true;
@@ -145,6 +146,9 @@ const app = {
       else if (deepLink(hash, ATLAS) || hash.startsWith('#analyze=')) app.openDeepLink(hash);
       else if (LINK_HASH.test(hash)) app.openIncomplete();
       else app.home();
+    } catch (e) {
+      console.error(e);
+      app.openIncomplete();  // security review (2026-12-01): a crafted or broken link never leaves the page half drawn
     } finally {
       nav.popping = false;
     }
@@ -188,14 +192,16 @@ const app = {
   openDebate(id) {
     app.enter('#/debate/' + id);
     markOpened(id);
-    Object.assign(ui, { debate: byId[id], clash: null, selected: null });
+    Object.assign(ui, { debate: byId[id], question: null, clash: null, selected: null });
     app.next();
     refreshGroup(id);  // groups.js: a live group's people may have changed
   },
 
+  // The first open claim of the debate (claimOrder). Round 45: an optional claim (progress.js optionalClaim) only
+  // after the claim shown: «Next ›» on it moves on with no answer, and a debate opened again does not ask it.
   next() {
-    const order = claimOrder(ui.debate);
-    ui.question = order.find(c => !route.decided(c)) || null;
+    const order = claimOrder(ui.debate), i = order.indexOf(ui.question);
+    ui.question = order.find((c, k) => !route.decided(c) && (i >= 0 && k > i || !optionalClaim(route, c))) || null;
     if (!ui.question) return app.finish();
     app.show(questionView(ATLAS, route, ui.debate, ui.question), () => app.next(), '#/debate/' + ui.debate.id);
   },
@@ -275,7 +281,7 @@ const app = {
     const d = ui.debate, comp = route.compatible(d, ownExtra(route, d));
     const open = fitCountText(route, d, comp);
     const notice = ui.notice ? 'As flat-out beliefs, these answers cannot all be right. ' : '';
-    if (!ui.question) return announce(`Debate finished. ${app.withShift(`${notice}All ${d.claims.length} claims answered. ${open}`)}`);
+    if (!ui.question) return announce(`Debate finished. ${app.withShift(`${notice}All ${debateProgress(route, d).m} claims answered. ${open}`)}`);
     announce(app.withShift(`${notice}${app.claimStep()} ${open}`));
   },
 

@@ -458,7 +458,8 @@ p.intro { font-size: 16px; color: var(--muted); margin: 0 0 24px; }
 .lead-action .send-back { margin-top: 8px; }
 .lead-action .share-row { margin-bottom: 12px; }
 .group-privacy { margin-top: 8px; }
-.group-name input.search, .party-name input.search { border: 1px solid var(--muted); border-radius: 8px; padding: 8px 10px; margin: 6px 0 4px; }
+/* Round 45: the Send sheet's name field too (it was a faint bottom rule in dark mode). */
+.group-name input.search, .party-name input.search, .send-sheet input.search { border: 1px solid var(--muted); border-radius: 8px; padding: 8px 10px; margin: 6px 0 4px; }
 .group-done { display: block; margin-top: 6px; }
 .group-row .send-note { display: block; }
 input.search { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 0; font-size: 16px; margin: 16px 0 8px; color: var(--ink); }
@@ -641,6 +642,23 @@ body .w:is([data-kind="term"], [data-kind="word"], [data-kind="name"]):is(:hover
   .word-pop .pop-more a { min-height: 44px; }
 }
 .word-pop .pop-more a:not(:hover) { text-decoration: none; }
+/* ---- Where definitions end (2026-12-01) ---- */
+/* In a word popover (telescope.js popHTML): a term's own words open in place (dotted, as terms); «‹ back»;
+   one muted line where the chain ends; «Main readings ›» opens the readings, one short line each. */
+.word-pop .w:is([data-kind="word"], [data-kind="name"]) { text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.word-pop .pop-ctl, .word-pop .pop-end, .word-pop .pop-readings, .word-pop .pop-concept, .word-pop .pop-reading { display: block; }
+.word-pop .pop-readings[hidden] { display: none; }
+.word-pop .pop-ctl button { display: inline-flex; align-items: center; min-height: 32px; font-size: 13px; }
+.word-pop .pop-back { color: var(--muted); }
+body.light .word-pop .pop-back { color: var(--muted); }
+.word-pop .pop-end { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.word-pop .pop-concept { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.word-pop .pop-reading { margin-top: 4px; font-size: 13px; }
+.word-pop .pop-reading a { color: var(--accent); white-space: nowrap; }
+.word-pop .pop-reading a:not(:hover) { text-decoration: none; }
+@media (max-width: 700px), (pointer: coarse) {
+  .word-pop .pop-ctl button { min-height: 44px; }
+}
 /* ---- Round 42: sharing and party ---- */
 /* Grid marks: fill is the side, size the strength (a lean: a small dot or ring), a full-size dotted ring undecided. */
 table.split-grid td.mark span[aria-hidden] { display: inline-block; line-height: 1; vertical-align: middle; }
@@ -725,3 +743,12 @@ body.light .ft8 { --tint: #d6dff6; }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
   .tile { min-height: 52px; padding: 8px; }
 }
+/* Round 45: the quiet line under an optional if-claim (panel.js optionalLine), close to the claim. */
+.optional-line { margin: -12px 0 16px; }
+/* Round 45: site/404.html (the host's page for a missing address): no scripts, so no .light or .dark; the
+   OS theme picks the colours. Its back link is a link in the look of the site's «← Search». */
+@media (prefers-color-scheme: light) { body.not-found { --ink: #111118; --muted: #55556a; --accent: #1d3fa8; } }
+body.not-found #panel { padding-top: 32px; }
+body.not-found h1 { margin-top: 24px; }
+a.quiet.back { color: var(--ink); font-size: 14px; text-decoration: none; }
+a.quiet.back:hover { text-decoration: underline; }

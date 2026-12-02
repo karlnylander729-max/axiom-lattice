@@ -80,8 +80,9 @@ const memberKeyOf = x => partyMembers().find(m => m.entries.some(([, p]) => same
 // The debates route r counts as its own (round 38): opened in this browser and answered.
 const myDebates = r => new Set(ATLAS.debates.filter(d => Object.hasOwn(loadOpened(), d.id) && hasAnyAnswer(r, d)).map(d => d.id));
 
-// Whether route r takes a side on claim c (thread.js takesSide), for every claim of the atlas.
-const sharedClaims = (a, b) => Object.keys(ATLAS.claims).filter(c => takesSide(a, c) && takesSide(b, c));
+// The claims of the atlas that routes a and b both take a side on (thread.js takesSide), where a difference
+// counts (round 45: crux.js weighs).
+const sharedClaims = (a, b) => Object.keys(ATLAS.claims).filter(c => takesSide(a, c) && takesSide(b, c) && weighs([a, b], c));
 
 // How member m relates to route r (round 38: debates count only through a link for them): the
 // debates m answered (m.debates), those both answered (r: myDebates), and the claims both decided ({n, same}).

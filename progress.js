@@ -10,16 +10,23 @@ const CHANGES_MAX = 20;
 // Progress of route r in debate d, counted on every claim the debate asks (including
 // claims it shares with other debates), so "complete" means nothing is left to answer:
 // {n: answered, m: all}.
+// Round 45: an optional claim (optionalClaim) counts in neither.
 function debateProgress(r, d) {
-  return { n: d.claims.filter(c => r.decided(c)).length, m: d.claims.length };
+  const asked = d.claims.filter(c => !optionalClaim(r, c));
+  return { n: asked.filter(c => r.decided(c)).length, m: asked.length };
 }
+
+// Round 45: an if-claim whose "if" part the other answers rule out (Route.ifRuledOut), with no answer: optional.
+// Its question page says so (panel.js optionalLine), «Next ›» skips it (app.next), and no count waits for it.
+const optionalClaim = (r, c) => !r.decided(c) && r.ifRuledOut(c);
 
 // "3 of 5 answered", or "complete".
 const debateProgressText = ({ n, m }) => n === m ? 'complete' : `${n} of ${m} answered`;
 
 // The one rule of a finished debate (result page, stepper, debate lists): route r decided every
-// claim debate d asks, shared claims too (debateProgress; an undecided answer counts as decided).
-const debateFinished = (r, d) => d.claims.every(c => r.decided(c));
+// claim debate d asks, shared claims too (debateProgress; an undecided answer counts as decided), except
+// optional ones (round 45).
+const debateFinished = (r, d) => d.claims.every(c => r.decided(c) || optionalClaim(r, c));
 
 // Whether route r has an answer on any claim of debate d (also claims shared with other debates).
 const hasAnyAnswer = (r, d) => d.claims.some(c => r.decided(c));
@@ -187,12 +194,12 @@ function placeWord(r, d) {
 
 // The debates where the answers came to match a named position, or stopped matching one:
 // [{d, from, to, also, done}], from and to a named position's quoted name or '' (placeWord); also:
-// the extra rejections of the new match; done: the number of d's claims answered.
+// the extra rejections of the new match; done of of: the claims of d answered of those it asks (debateProgress).
 function debateShifts(r, changes) {
   const old = routeBefore(r, changes), ids = new Set(changes.map(([c]) => c));
   return ATLAS.debates.filter(d => d.claims.some(c => ids.has(c))).map(d => {
-    const a = placeWord(old, d), b = placeWord(r, d), done = d.claims.filter(c => r.decided(c)).length;
-    return a.p === b.p || a.text === b.text ? null : { d, from: a.text, to: b.text, also: b.also, done };
+    const a = placeWord(old, d), b = placeWord(r, d), g = debateProgress(r, d);
+    return a.p === b.p || a.text === b.text ? null : { d, from: a.text, to: b.text, also: b.also, done: g.n, of: g.m };
   }).filter(Boolean);
 }
 
@@ -202,7 +209,7 @@ function debateShifts(r, changes) {
 // the only named position still open in «debate» (2 of 6 answered)." or "«Name» is no longer the
 // only named position open in «debate» (2 of 6 answered)."
 function shiftSentence(x) {
-  const n = x.d.claims.length, where = quoted(x.d.title);
+  const n = x.of, where = quoted(x.d.title);
   if (x.done === n && x.to && x.also) return `These answers now come closest to ${x.to} in ${where}: ${x.also}.`;
   if (x.done === n) return x.to ? `These answers now match ${x.to} in ${where}.` : `These answers no longer match a named position in ${where}.`;
   const count = `(${x.done} of ${n} answered)`;
@@ -262,7 +269,7 @@ Object.assign(app, {
     forgetUndo();
     const answering = ui.pending?.answering, shifts = debateShifts(route, changes);
     const later = answering ? shifts.filter(x => x.d !== ui.debate) : [];
-    const unfinished = x => answering && x.d === ui.debate && x.done < x.d.claims.length;
+    const unfinished = x => answering && x.d === ui.debate && x.done < x.of;
     later.forEach(app.holdShift);
     // Less is more: the debate's own result page shows its landing, so its change is said, not shown.
     const own = x => answering && x.d === ui.debate && !unfinished(x);

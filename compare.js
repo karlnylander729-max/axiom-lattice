@@ -151,8 +151,8 @@ function topCrux(res) {
   return { g, roles, roots, together: roots.some(c => roles[c].role === 'together') };
 }
 
-// The claims both views answered.
-const sharedCount = res => Object.keys(res.a.p).filter(c => res.b.decided(c)).length;
+// The claims both views answered, where a difference counts (round 45: crux.js weighs).
+const sharedCount = res => Object.keys(res.a.p).filter(c => res.b.decided(c) && weighs([res.a, res.b], c)).length;
 
 // Where the top crux starts, and how its other claims relate: "The disagreement starts at «X».
 // The rest follows from it." Round 44: only claims that share a clash with a root (sharesClash) follow
