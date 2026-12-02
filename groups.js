@@ -1,29 +1,31 @@
-// Live groups: one link per group. The group server (server/worker.js: a Cloudflare Worker with
-// D1) keeps one debate and the answers of everyone who added theirs through the group's link.
+// Group links: one link per Send (2026-12-02). The group server (server/worker.js: a Cloudflare
+// Worker with D1) keeps one debate and the answers of everyone on the link.
 //   d/<id>.html#g=<group id>     the group link (the stub page passes the hash on to index.html)
-// Send on a debate makes this browser's group for it (if none yet), puts this view's answers and
-// shares the group link. When the server cannot be reached, Send gives the thread link (#t=,
-// thread.js) as before. Opening a group link fetches the group fresh. Questions first: the others'
-// answers wait in the closed fold of the debate's line (as in threads). On the result page, the
-// comparison of everyone and «Add my answers to the group» (explicit consent). A browser already in
-// the group sees the comparison at once. A thread link of a debate puts its groups aside, so old
-// links work as before.
-// Per person the server keeps: the browser id (pid: thread.js myThreadId), the saved name, the
-// answer code of the debate, the readings, a version (seconds since 2026-01-01, as threadVersion)
+// Every Send makes a new group, puts this view's answers in it and shares its link, so two chats
+// never see each other. When the server cannot be reached, Send says so (no other kind of link).
+// A group shows only while its link is open (ui.group: a page of its debate, or a claim page); a
+// debate opened from home has no group. On the link's page: questions first (the others' answers
+// wait in a closed fold), then the comparison. This view's answers join the link when the debate
+// is finished there, and change on it only when an answer or the name changes while it is open.
+// Per person the server keeps: the browser id (pid: thread.js myThreadId), the name on that link,
+// the answer code of the debate, the readings, a version (seconds since 2026-01-01, as threadVersion)
 // and a per-browser key (localStorage.atlasGroupKey), sent only to the server.
 // This browser keeps the groups it met: localStorage.atlasGroups = {group id: {debate, owner,
-// people, at}}. owner: the token of a group made here; people: as last fetched; at: when the group
-// became its debate's current group (0: put aside by a thread link).
+// people, myName, changed, left}}. owner: the token of a group made here; people: as last fetched;
+// myName: this view's name on the link; changed: answers changed while the link was open, not yet
+// put; left: this view removed its answers (they do not join again by themselves).
 
 const GROUP_API = 'https://whale-groups.awhitewhale.workers.dev';
 const GROUP_TIMEOUT = 6000;
-const GROUP_PRIVACY = 'Answers and the name are stored with this group link. Anyone with the link can see them.';
-const PLAIN_NOTE = 'Copied as a plain link: the group could not be reached.';
-const PLAIN_SENT = 'Sent as a plain link: the group could not be reached.';
-const GROUP_ALONE = 'Added. The comparison shows here once others add theirs.';
-const GROUP_FAIL = 'The group could not be reached. Try again later.';
-const GROUP_MISSED = 'Copied. These answers did not reach the group. Press Send again.';
-const GROUP_GONE = 'This group no longer exists.';
+const GROUP_PRIVACY = 'Anyone with the link can see the answers and names on it.';
+const GROUP_APART = 'Each Send makes a new link. People on one link never see another link.';
+const GROUP_SHARED = 'Your answers are shared with the people on this link.';
+const GROUP_ADDING = 'Adding your answers to this link…';
+const GROUP_NOT_SHARED = 'Your answers are not shared on this link.';
+const GROUP_ALONE = 'No one else has answered on this link yet.';
+const GROUP_FAIL = 'The link could not be reached. Try again later.';
+const SEND_FAIL = 'The link could not be made: the server could not be reached. Try again later.';
+const GROUP_GONE = 'This link no longer exists.';
 
 // Whether the group server can answer this page: it allows only the site's http(s) origins, so a
 // copy opened from a file (and the test frame) does not wait for it.
@@ -57,11 +59,11 @@ function myGroupKey() {
   return localStorage.atlasGroupKey;
 }
 
-// This view's entry in debate d's group: route r's answers in d (as thread entries), the readings,
-// the saved name, the browser id, the version and the key; null without answers in d.
-function groupEntry(r, d) {
+// This view's entry in group g of debate d: route r's answers in d, the readings, the name on that
+// link (g.myName; else the saved name), the browser id, the version and the key; null without answers in d.
+function groupEntry(r, d, g) {
   const code = debateCode(r, d);
-  return code ? { pid: myThreadId(), name: cleanName(myViewName), code, rd: readingCode(d), v: parseInt(threadVersion(), 36), key: myGroupKey() } : null;
+  return code ? { pid: myThreadId(), name: cleanName(g?.myName ?? myViewName), code, rd: readingCode(d), v: parseInt(threadVersion(), 36), key: myGroupKey() } : null;
 }
 
 // ---- The groups met in this browser ----
@@ -75,18 +77,21 @@ function loadGroups() {
 
 const saveGroups = gs => { localStorage.atlasGroups = JSON.stringify(gs); };
 
-// Stores group g of the server ({id, debate, people}); extra: {owner} of a group made here, {at} to
-// make it its debate's current group. Security review (2026-12-01): only an id of the server's form
-// (it goes into the group link and the ⋯ items' handlers).
+// Stores group g of the server ({id, debate, people}); extra: this browser's own fields (owner,
+// myName, changed, left). Security review (2026-12-01): only an id of the server's form (it goes into
+// the group link and the page's handlers).
 function storeGroup(g, extra = {}) {
   if (!/^[a-z0-9]{10}$/.test(g?.id)) return;
   const gs = loadGroups();
-  gs[g.id] = { at: 0, ...gs[g.id], debate: g.debate, people: Array.isArray(g.people) ? g.people : [], ...extra };
+  gs[g.id] = { ...gs[g.id], debate: g.debate, people: Array.isArray(g.people) ? g.people : [], ...extra };
   saveGroups(gs);
 }
 
-// A time for «at» later than every stored one (two groups opened in one millisecond stay in order).
-const nextAt = () => Math.max(Date.now(), ...Object.values(loadGroups()).map(g => (g?.at || 0) + 1));
+// Changes this browser's own fields of stored group gid.
+function markGroup(gid, extra) {
+  const g = loadGroups()[gid];
+  if (g) storeGroup({ ...g, id: gid }, extra);
+}
 
 function removeGroup(id) {
   const gs = loadGroups();
@@ -94,21 +99,22 @@ function removeGroup(id) {
   saveGroups(gs);
 }
 
-// The current group of debate id ({id, debate, owner, people, at}): the one that became current
-// last; null when there is none, or a thread link of the debate came later. groupFence: {debate:
-// time} of a group link opened on this load; groups of the debate that became current before it do
-// not show (round 39: a gone group's link showed another stored group of the debate).
-const groupFence = {};
+// The group of the open link when it is debate id's ({id, debate, owner, people, …}); else null.
 function currentGroup(id) {
-  const [gid, g] = Object.entries(loadGroups()).filter(([, x]) => x?.debate === id && x.at > 0 && x.at >= (groupFence[id] || 0)).sort((a, b) => a[1].at - b[1].at).pop() || [];
-  return gid ? { ...g, id: gid } : null;
+  const g = ui.group && loadGroups()[ui.group];
+  return g?.debate === id ? { ...g, id: ui.group } : null;
 }
 
-// A thread link of debate id puts the debate's groups aside: its page shows the thread.
-function asideGroups(id) {
-  const gs = loadGroups();
-  Object.values(gs).filter(g => g?.debate === id).forEach(g => { g.at = 0; });
-  saveGroups(gs);
+// Before a page (path) shows: an open link (a group, or an old thread link) stays open on the pages of
+// its debate and on claim pages; any other page closes it.
+function keepLinkContext(path) {
+  const [kind, arg] = path.slice(2).split('/').map(urlDecode), d = ui.group ? loadGroups()[ui.group]?.debate : ui.thread;
+  if (kind !== 'claim' && !(['debate', 'overview', 'essay'].includes(kind) && arg === d)) Object.assign(ui, { group: null, thread: null });
+}
+
+// After an answer changes: the open link takes the new answers (syncGroup) next time its result shows.
+function groupChanged() {
+  if (ui.group && inGroup(loadGroups()[ui.group])) markGroup(ui.group, { changed: true });
 }
 
 // Whether this browser's answers are in group g.
@@ -141,55 +147,21 @@ const groupLink = (debate, gid) => stubUrl(debate) + '#g=' + gid;
 // The group id of a link's hash (#g=<10 characters>), else null.
 const parseGroup = hash => hash.match(/^#g=([a-z0-9]{10})$/)?.[1] || null;
 
-// Whether Send on debate d goes through a group: the server can answer, and d has a current group,
-// or no thread of others (a thread's Send keeps its thread link). With no answers in d (Send now), the
-// group starts without this view's answers.
-const sendsToGroup = d => groupsLive() && (!!currentGroup(d.id) || !threadOthers(d.id).length);
-
-// Debate d's current group, made on the server when there is none yet (round 40: only on a Send
-// press, not when the sheet opens). Resolves to the group, or null when the server cannot be
-// reached. One request at a time per debate. A new group redraws the page's ⋯ items («Delete this group»).
-const groupStarts = {};
-function startGroup(d) {
-  if (currentGroup(d.id)) return Promise.resolve(currentGroup(d.id));
-  return groupStarts[d.id] ||= createGroup(d.id).then(res => {
-    delete groupStarts[d.id];
-    if (res.status === 201 && res.data?.id) storeGroup({ id: res.data.id, debate: d.id, people: [] }, { owner: res.data.owner, at: nextAt() });
-    redrawMenu(d);
-    return currentGroup(d.id);
-  });
-}
-
-// The ⋯ items of debate d on the page, made again (overview.js debateMenu) while the menu is closed.
-function redrawMenu(d) {
-  const old = panel.querySelector('#dm-' + d.id), t = document.createElement('template');
-  if (!old) return;
-  t.innerHTML = debateMenu(d, panel.querySelector('.claim.ask') ? ui.question : null);  // a question page names its claim
-  old.replaceWith(t.content.querySelector('.popover'));
-}
-
-// The group's part of the result page (thread.js threadPayoff): before this view is in group g,
-// the name field (in a box), then the primary «Add my answers to the group» and the privacy line
-// (round 40: the name before the button that sends it); after, quiet «Update my answers» and
-// «Copy the group link». Round 42: «Update my answers» opens the name field and «Update» in place, so a
-// person in the group can change the name others see.
+// The link's part of the result page (thread.js threadPayoff): whether this view's answers are on it,
+// the name it shows there (only while they are), and what can be done: copy the link, remove the
+// answers (or share them again), and for the link's maker, delete it.
 function groupAction(d, g) {
-  const note = '<span class="muted send-note"></span>', box = 'group-edit-' + d.id;
-  if (inGroup(g)) return `<div class="quiet-row group-row">${revealButton(box, 'Update my answers')}
-    <button type="button" class="quiet group-copy" onclick="app.copyGroupLink('${d.id}', this)">Copy the group link</button>${note}</div>
-    <div class="nuance group-edit" id="${box}" hidden><div class="share-row group-name">${nameField()}</div>
-    <button type="button" class="primary group-update" onclick="app.addToGroup('${d.id}', this)">Update</button>${note}</div>`;
-  return `<div class="share-row group-name">${nameField()}</div>
-    <button type="button" class="primary group-add" onclick="app.addToGroup('${d.id}', this)">Add my answers to the group</button>${note}
-    <div class="muted small group-privacy">${GROUP_PRIVACY}</div>`;
+  const mine = inGroup(g), line = mine ? GROUP_SHARED : g.left ? GROUP_NOT_SHARED : GROUP_ADDING;
+  const own = mine ? `<button type="button" class="quiet group-leave" onclick="app.leaveGroup('${g.id}')">Remove my answers</button>`
+    : g.left ? `<button type="button" class="quiet group-rejoin" onclick="app.rejoinGroup('${d.id}')">Share my answers again</button>` : '';
+  const end = g.owner ? `<button type="button" class="quiet group-end" onclick="app.endGroup('${g.id}')">Delete this link</button>` : '';
+  return `<div class="group-box"><div class="muted group-shared">${line}</div>${mine ? groupNameField(g) : ''}
+    <div class="quiet-row group-row"><button type="button" class="quiet group-copy" onclick="app.copyGroupLink('${d.id}', this)">Copy this link</button>${own}${end}<span class="muted send-note"></span></div></div>`;
 }
 
-// The ⋯ items of debate d with a current group (overview.js debateMenu; item: its button maker).
-function groupMenuItems(d, item) {
-  const g = currentGroup(d.id);
-  if (!g) return '';
-  return (inGroup(g) ? item(`app.leaveGroup('${g.id}')`, 'Remove my answers from this group') : '') + (g.owner ? item(`app.endGroup('${g.id}')`, 'Delete this group') : '');
-}
+// This view's name on link g: a change goes to that link only.
+const groupNameField = g => `<div class="share-row group-name"><label for="groupName">Your name on this link</label>
+  <input id="groupName" class="search" maxlength="${NAME_MAX}" value="${esc(g.myName ?? myViewName)}" onchange="app.renameInGroup('${g.id}', this.value)"></div>`;
 
 // Round 43: while a new group is made (up to GROUP_TIMEOUT when the server cannot be reached; on a phone the
 // plain link came after 6 s of nothing) the button reads «Sending…» and is busy (not disabled: the focus stays on
@@ -208,17 +180,6 @@ function whileSending(button, p) {
 function sayNote(note, text) {
   note.textContent = text;
   announce(text);
-}
-
-// After Add or Update (round 40: said only to screen readers before): text in the group row's note,
-// else (alone in the group: the result keeps «Send to a friend») in a note after the result's primary.
-// said: the words for the screen reader.
-function groupDone(text, said) {
-  const row = panel.querySelector('.group-row .send-note'), lead = panel.querySelector('.payoff .lead-action, .thread-payoff .lead-action');
-  if (!row) lead?.insertAdjacentHTML('beforeend', '<span class="muted send-note group-done"></span>');
-  const note = row || panel.querySelector('.group-done');
-  if (note) note.textContent = text;
-  announce(said);
 }
 
 // Shows the page again without a new history entry (the address keeps a group link).
@@ -240,21 +201,36 @@ function refreshGroup(id) {
   });
 }
 
+// The answers of this view go up to debate d's open link when its result shows: the first time (not
+// after Remove my answers), or after a change made while the link was open. The page shows the result.
+const groupSyncs = {};
+function syncGroup(d) {
+  const g = currentGroup(d.id), me = g && !g.left && (g.changed || !inGroup(g)) && groupEntry(route, d, g);
+  if (!me || !groupsLive() || groupSyncs[g.id]) return;
+  groupSyncs[g.id] = app.putMine(g.id, me).then(ok => {
+    delete groupSyncs[g.id];
+    if (ok) markGroup(g.id, { changed: false });
+    if (ui.debate?.id === d.id && pageKind(app.path) === 'debate' && !ui.pending?.open) redraw();
+    if (!ok) toast(GROUP_FAIL);
+  });
+}
+
 Object.assign(app, {
-  // Send through debate d's group. A known group: its link at once, then this view's answers go up.
-  // Else the group is made on this press (round 40: not when the sheet opens) and the answers go up
-  // first; when that fails, the thread link (#t=). No answers in d (Send now): the group's link alone.
+  // Send: a new group for debate d with this view's answers in it, then its link. Send now (no answers yet):
+  // the group starts empty and stays open (ui.group), so the answers join it once the debate is finished.
+  // A second press while sending does nothing; when the server cannot be reached, the note says so.
   // A phone that refuses the share sheet after the wait gets a copy (thread.js shareLink).
   sendGroup(d, button) {
-    const note = button.nextElementSibling, me = groupEntry(route, d), g = currentGroup(d.id);
-    const share = x => app.shareLink(d, groupLink(d.id, x.id), note);
-    if (g) {
-      share(g);
-      return me ? app.putMine(g.id, me).then(ok => ok || sayNote(note, GROUP_MISSED)) : Promise.resolve();
-    }
-    if (button.getAttribute('aria-busy')) return Promise.resolve();  // a second press while sending
-    return whileSending(button, startGroup(d).then(x => x && (me ? app.putMine(x.id, me).then(ok => ok && x) : x)))
-      .then(x => x ? share(x) : app.sendThread(d, button, sendPeople(route, d), PLAIN_NOTE));
+    const note = button.nextElementSibling;
+    if (!groupsLive()) return Promise.resolve(sayNote(note, SEND_FAIL));  // a copy opened from a file: no server
+    if (button.getAttribute('aria-busy')) return Promise.resolve();
+    return whileSending(button, createGroup(d.id).then(res => {
+      if (res.status !== 201 || !res.data?.id) return null;
+      const gid = res.data.id, me = groupEntry(route, d, null);
+      storeGroup({ id: gid, debate: d.id, people: [] }, { owner: res.data.owner, myName: cleanName(myViewName) });
+      if (!me) ui.group = gid;  // Send now: the link stays open, so the answers join it when the debate is finished here
+      return me ? app.putMine(gid, me).then(ok => ok && gid) : gid;
+    })).then(gid => gid ? app.shareLink(d, groupLink(d.id, gid), note) : sayNote(note, SEND_FAIL));
   },
 
   // Puts entry me into group gid; resolves to whether the server took it (the group is stored).
@@ -266,67 +242,67 @@ Object.assign(app, {
     });
   },
 
-  // «Add my answers to the group» and «Update my answers»: this view's answers into debate id's group.
-  addToGroup(id, button) {
-    const g = currentGroup(id), me = groupEntry(route, byId[id]), note = button.parentElement.querySelector('.send-note'), was = inGroup(g);
-    if (!g || !me) return Promise.resolve();
-    return app.putMine(g.id, me).then(ok => {
-      if (!ok) return sayNote(note, GROUP_FAIL);
-      redraw();
-      const alone = !groupOthers(currentGroup(id) || g).length;  // round 42: say what comes next
-      groupDone(was ? 'Updated.' : alone ? GROUP_ALONE : 'Added.', was ? 'Answers updated.' : 'Answers added to the group.');
-    });
-  },
-
   copyGroupLink(id, button) {
-    const g = currentGroup(id);
-    if (g) app.copySend(groupLink(id, g.id), button.parentElement.querySelector('.send-note'));
+    if (currentGroup(id)) app.copySend(groupLink(id, ui.group), button.parentElement.querySelector('.send-note'));
   },
 
-  // ⋯ → Remove my answers from this group (the key proves the entry is this browser's).
+  // «Your name on this link»: the name changes on this link only.
+  renameInGroup(gid, name) {
+    markGroup(gid, { myName: cleanName(name), changed: true });
+    syncGroup(byId[loadGroups()[gid].debate]);
+  },
+
+  // «Remove my answers» (the key proves the entry is this browser's); they stay off until «Share my answers again».
   leaveGroup(gid) {
     return deletePerson(gid).then(res => {
       if (res.status !== 200 || !res.data?.id) return toast(GROUP_FAIL);
-      storeGroup(res.data);
+      storeGroup(res.data, { left: true });
       redraw();
-      toast('Your answers left the group.');
+      toast('Your answers left this link.');
     });
   },
 
-  // ⋯ → Delete this group (the group's maker only: the owner token), for everyone in it.
+  rejoinGroup(id) {
+    markGroup(ui.group, { left: false });
+    syncGroup(byId[id]);
+  },
+
+  // «Delete this link» (its maker only: the owner token), for everyone on it.
   endGroup(gid) {
     const g = loadGroups()[gid];
-    if (!g?.owner || !confirm('Delete this group for everyone in it?')) return Promise.resolve();
+    if (!g?.owner || !confirm('Delete this link for everyone on it?')) return Promise.resolve();
     return deleteGroup(gid, g.owner).then(res => {
       if (res.status !== 200 && res.status !== 404) return toast(GROUP_FAIL);
       removeGroup(gid);
+      ui.group = null;
       redraw();
-      toast('Group deleted.');
+      toast('Link deleted.');
     });
   },
 
-  // A group link (#g=<id>): the group's debate at once (the stored copy, else the stub page's ?d=),
-  // then the group fresh from the server, shown in place while the page is the same.
+  // A group link (#g=<id>): the link opens (ui.group) on its debate at once (the stored copy, else the
+  // stub page's ?d=), then the group fresh from the server, shown in place while the page is the same.
   openGroup(gid) {
-    const known = loadGroups()[gid], load = groupLoads[gid] = getGroup(gid);  // refreshGroup waits for it
-    groupFence[known?.debate || STUB_DEBATE] = nextAt();  // only this group of the debate shows (or none: gone)
-    if (known) storeGroup({ ...known, id: gid }, { at: nextAt() });
-    app.showGroup(known?.debate || STUB_DEBATE, inGroup(known));
+    const known = loadGroups()[gid], load = groupLoads[gid] = getGroup(gid), debate = known?.debate || STUB_DEBATE;
+    if (!known && byId[debate]) storeGroup({ id: gid, debate, people: [] });
+    ui.group = gid;
+    app.showGroup(debate, inGroup(known));
     const path = app.path;
     return load.then(res => {
-      if (res.status === 200 && res.data?.id === gid) storeGroup(res.data, { at: nextAt() });
+      if (res.status === 200 && res.data?.id === gid) storeGroup(res.data);
       if (res.status === 404) removeGroup(gid);
-      const g = loadGroups()[gid], line = res.status === 404 ? GROUP_GONE : g ? '' : GROUP_FAIL;
+      const g = loadGroups()[gid], line = res.status === 404 ? GROUP_GONE : res.status === 200 ? '' : GROUP_FAIL;
       if (app.path !== path || !line && JSON.stringify(g.people) === JSON.stringify(known?.people)) return;
+      ui.group = g ? gid : null;
       nav.popping = true;
-      try { app.showGroup(g?.debate || known?.debate || STUB_DEBATE, inGroup(g)); } finally { nav.popping = false; }
+      try { app.showGroup(g?.debate || debate, inGroup(g)); } finally { nav.popping = false; }
       if (!line) return;
       panel.insertAdjacentHTML('afterbegin', `<div class="alert soft link-incomplete">${esc(line)}</div>`);
       announce(line);
     }).finally(() => delete groupLoads[gid]);
   },
 
-  // Debate id of a group: the comparison (the result page) when this browser is in the group (mine),
+  // Debate id of the open link: the comparison (the result page) when this browser is on it (mine),
   // else the debate's first open claim.
   showGroup(id, mine) {
     if (!byId[id]) return app.home();

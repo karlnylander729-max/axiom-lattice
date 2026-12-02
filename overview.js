@@ -10,14 +10,13 @@ function seminarBlock(atlas, d) {
 }
 
 // The ⋯ menu of a debate page (question, result and thread pages): tools few people need. c: the
-// claim of a question page (More about this claim); questions for discussion only when the debate has some;
-// with a live group, «Remove my answers from this group» and, for its maker, «Delete this group» (groups.js).
+// claim of a question page (More about this claim); questions for discussion only when the debate has some.
 function debateMenu(d, c = null) {
   const id = 'dm-' + d.id, item = (call, label) => `<button type="button" class="quiet" onclick="closeMenus(); ${call}">${label}</button>`;
   const asks = seminarQuestions(ATLAS, d).length ? item(`app.openQuestions('${d.id}')`, 'Questions for discussion') : '';
   return `<button type="button" class="more-btn" aria-label="${esc('More: ' + d.title)}" aria-expanded="false" aria-controls="${id}" onclick="toggleMenu(this)"><span aria-hidden="true">⋯</span></button>
     <div class="popover debate-menu" id="${id}" hidden>${item(`app.openOverview('${d.id}')`, 'Overview')}${item(`app.openEssayBrief('${d.id}')`, 'Essay brief')}
-    ${item(`app.showPositions('${d.id}')`, 'Positions')}${c ? item(`app.aboutClaim('${c}')`, 'More about this claim') : ''}${asks}${item(`app.copyLink('${d.id}')`, 'Copy link')}${groupMenuItems(d, item)}</div>`;
+    ${item(`app.showPositions('${d.id}')`, 'Positions')}${c ? item(`app.aboutClaim('${c}')`, 'More about this claim') : ''}${asks}${item(`app.copyLink('${d.id}')`, 'Copy link')}</div>`;
 }
 
 // The tools in a debate's header: its overview page, the essay brief (positions, reasons and

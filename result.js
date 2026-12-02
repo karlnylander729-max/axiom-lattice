@@ -442,7 +442,7 @@ function positionChips(atlas, d) {
   return `<div class="chips">${firsts.map(one).join('')}</div>${moreFold(versions, one, versions.length === 1 ? 'version' : 'versions')}${moreFold(folded, one, word)}`;
 }
 
-// The one next-debate rule (result page and home Continue): the unfinished debate after d, first
+// The one next-debate rule (result page): the unfinished debate after d, first
 // from a big question that holds d, then by most shared basic statements, then most answered; or null.
 function nextDebate(atlas, route, d) {
   const own = new Set(d.atoms), open = x => x !== d && !debateFinished(route, x);

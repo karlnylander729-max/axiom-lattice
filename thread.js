@@ -1,5 +1,6 @@
-// Sharing: one Send button per debate, thread links for group chats, the landing header of a
-// thread link and the payoff on the result page.
+// Sharing: one Send button per debate (each Send makes a new group link, groups.js), the landing
+// header of a link and the payoff on the result page. Thread links (#t=) are no longer made
+// (2026-12-02); old ones still open, read-only, while their link is open (ui.thread).
 //
 // Link formats. Send links lead with the debate's preview page d/<id>.html (export.py writes it;
 // chat apps read its title and summary). That page sends the browser on to index.html at once and
@@ -16,7 +17,7 @@
 //     Each entry ends in !v<version> (round 37): six base-36 digits, the seconds since 2026-01-01 when
 //     the person sent it (threadVersion). A stored entry gives way only to a newer one (newerEntry).
 //     A link cut off in a chat loses its last entry (cutOff); links without versions still parse.
-// Old links (#route=… of Share this view, #debate=…) keep working.
+// Old links (#route=… of Share this view, #party=… invites, #debate=…) keep working.
 
 const THREAD_MAX = 12;
 const SENT_NOTE = 'Copied. Paste it into a chat.';
@@ -92,18 +93,9 @@ function myThreadId() {
   return localStorage.atlasThreadId;
 }
 
-// encodeURIComponent, with ':' and '+' left as they are (both are safe in a hash; shorter links).
-const urlPart = s => encodeURIComponent(s).replace(/%3A/g, ':').replace(/%2B/g, '+');
-
 function urlDecode(s) {
   try { return decodeURIComponent(s); } catch (e) { return ''; }
 }
-
-// One person's p= value: <name>:<code>[!<id>][!r<readings>][!O<debates>][!v<version>] (thread and
-// party links; !O: the debates an invite's sender opened, party.js).
-const entryPart = p => `${urlPart(p.name)}:${urlPart(p.code)}${p.id ? '!' + p.id : ''}${p.rd ? '!r' + p.rd : ''}${p.O ? '!O' + p.O : ''}${p.v ? '!v' + p.v : ''}`;
-
-const threadHash = (id, people) => `#t=${id}` + people.map(p => `&p=${entryPart(p)}`).join('');
 
 // The parts of one p= value (still URL-encoded): {name, raw (the route code), id, rd, O, v}; null without ':'.
 // Readings always hold a '-' (a browser id such as r3abcd is no readings tag).
@@ -239,10 +231,10 @@ function entryNames(ps) {
 // The label others see for this view when it has no name.
 const myLabel = () => unnamedLabel({ id: myThreadId() });
 
-// The others in debate id's thread: everyone but this view (isMine), with their names (entryNames),
-// routes and whether they are new since the last visit.
+// The others in debate id's thread while its old link is open (ui.thread): everyone but this view
+// (isMine), with their names (entryNames), routes and whether they are new since the last visit.
 function threadOthers(id) {
-  const others = threadPeople(id).filter(p => !isMine(p)), names = entryNames(others);
+  const others = ui.thread === id ? threadPeople(id).filter(p => !isMine(p)) : [], names = entryNames(others);
   return others.map((p, i) => ({ name: names[i], route: decodeRoute(p.code), isNew: !!p.isNew, rd: p.rd || '' }));
 }
 
@@ -254,53 +246,33 @@ function newLine(others) {
 
 const NEW_BADGE = '<span class="badge new">new</span>';
 
-// The link Send gives for debate d with people (default: sendPeople); without any, the bare preview page.
-const sendLink = (r, d, people = sendPeople(r, d)) => stubUrl(d.id) + (people.length ? threadHash(d.id, people) : '');
-
-// This view's entry for debate d: route r's answers in d under the saved name, with this browser's
-// id (round 38: also with a name), the readings and a version; null without answers in d.
-function myEntry(r, d) {
-  const code = debateCode(r, d), name = cleanName(myViewName), rd = readingCode(d);
-  return code ? { name, code, id: myThreadId(), ...rd ? { rd } : {}, v: threadVersion() } : null;
-}
-
-// The people in the link Send gives for debate d: the thread so far plus this view's entry; this
-// view's older entries (isMine) give way to the new one.
-function sendPeople(r, d) {
-  const me = myEntry(r, d), people = threadPeople(d.id);
-  return me ? addPerson(people.filter(p => !isMine(p)), me) : people;
-}
-
-// The one Send button of debate d; the note after it says what happened. fn: the app action
-// (party.js: sendComparison).
-const sendButton = (d, label = 'Send', fn = 'send', cls = '') => `<button class="send${cls ? ' ' + cls : ''}" onclick="app.${fn}('${d.id}', this)"
+// The one Send button of debate d; the note after it says what happened.
+const sendButton = (d, label = 'Send', cls = '') => `<button class="send${cls ? ' ' + cls : ''}" onclick="app.send('${d.id}', this)"
   aria-label="${esc(`${label}: ${d.title}`)}">${label}</button><span class="muted send-note"></span>`;
 
 // Send on a debate page: a button (label, cls: its tier) that opens a sheet with the optional name and
 // the primary «Copy link» (sendRow; «Share link» where the share sheet opens). The sheet is part of the
 // page: its controls exist before it opens. Round 39: one Send UI: the header's Send (questionView)
-// and the result page's open the same sheet, titled as the result page's primary (sendTitle).
+// and the result page's open the same sheet, titled SEND_FRIEND.
 // Without answers here, the sheet offers «Send now» and «Answer first» (sendNowRow). Opening the sheet
 // sends nothing (round 40: it made a group on the server); the focus goes to its primary.
 function sendSheet(r, d, label = 'Send', cls = '') {
   const id = 'send-' + d.id, row = debateCode(r, d) ? sendRow(r, d, canShare() ? 'Share link' : 'Copy link') : sendNowRow(d);
   return `<button type="button" class="send-open${cls ? ' ' + cls : ''}" aria-haspopup="dialog" onclick="app.openSend('${id}')">${esc(label)}</button>
-    <dialog class="sheet send-sheet" id="${id}" aria-labelledby="${id}-h"><div class="party-head"><h2 class="name" id="${id}-h">${esc(sendTitle(r, d))}</h2>
+    <dialog class="sheet send-sheet" id="${id}" aria-labelledby="${id}-h"><div class="party-head"><h2 class="name" id="${id}-h">${SEND_FRIEND}</h2>
     ${closeX("this.closest('dialog').close()")}</div>${row}</dialog>`;
 }
 
 // The Send sheet before any answer in debate d (argument search, 2026-12-01: send in the middle of an
-// argument): the primary «Send now» shares the link at once (a group without this view's answers; its
-// result page later offers «Add my answers to the group»); «Answer first» closes the sheet and goes to the claim.
+// argument): the primary «Send now» shares the link at once (a group without this view's answers; they
+// join it when the debate is finished on the link's page); «Answer first» closes the sheet and goes to the claim.
 const SEND_LATER = 'Answers can be added later.';
 const sendNowRow = d => `<div class="share-row send-now"><div class="muted send-later">${SEND_LATER}</div>
-  <div class="sheet-foot">${sendButton(d, 'Send now', 'send', 'primary')}</div>
+  <div class="sheet-foot">${sendButton(d, 'Send now', 'primary')}</div>
   <button type="button" class="answer-first" onclick="app.answerFirst('${d.id}', this)">Answer first</button></div>`;
 
-// The result page's Send: to a friend, or back to the group of a thread (threadPayoff; a live group
-// has its own action). Without answers in d, always to a friend.
+// The title of the Send sheet and the result page's Send.
 const SEND_FRIEND = 'Send to a friend';
-const sendTitle = (r, d) => debateCode(r, d) && !currentGroup(d.id) && threadOthers(d.id).length ? sendBack(d)[0] : SEND_FRIEND;
 
 // Whether Send opens the system's share sheet: a touch screen (pointer: coarse) whose browser has one.
 const canShare = () => !!navigator.share && touchScreen();
@@ -312,13 +284,6 @@ const peopleText = others => listText(others.map(x => quoted(x.name)), others.le
 
 // The stance of route r on claim c: 'accepts', 'rejects', 'undecided' or 'no answer'.
 const stanceWord = (r, c) => !r.decided(c) ? 'no answer' : r.accepted.has(c) ? 'accepts' : r.rejected.has(c) ? 'rejects' : 'undecided';
-
-// The stance in a table cell. An accept or reject cell takes the colour of its column (side 'me':
-// this view, 'friend': the others; style.css); the word stays, so colour is not the only cue.
-function stanceCell(r, c, who, side) {
-  const word = stanceWord(r, c), cls = word === 'accepts' ? ` ${side} acc` : word === 'rejects' ? ` ${side} rej` : '';
-  return `<td class="answer${cls}" data-who="${esc(who)}">${word}</td>`;
-}
 
 // The claims of d that the views split on: some accept, some reject, and the split counts (crux.js weighs).
 function splitClaims(d, views) {
@@ -408,11 +373,10 @@ const ME = 'You';
 const viewWho = x => x.mine ? ME : quoted(x.name);
 
 // The name field of this view (answers r) and a Send button (label): the name goes with the answers. Under
-// it, the label others see without a name (round 32), and a note when the view holds a
-// contradiction there (round 36).
-// With a live group, the privacy line (groups.js GROUP_PRIVACY).
+// it, the label others see without a name (round 32), a note when the view holds a contradiction there
+// (round 36), and what a link is: a new one per Send, seen by anyone who has it (groups.js).
 const sendRow = (r, d, label) => `<div class="share-row">${nameField()}${hasContradiction(r, d) ? SEND_CONTRA : ''}
-  ${sendsToGroup(d) ? `<div class="muted small group-privacy">${GROUP_PRIVACY}</div>` : ''}<div class="sheet-foot">${sendButton(d, label, 'send', 'primary')}</div></div>`;
+  <div class="muted small group-privacy">${GROUP_APART} ${GROUP_PRIVACY}</div><div class="sheet-foot">${sendButton(d, label, 'primary')}</div></div>`;
 
 // The optional name and, under it, the label others see without one.
 const nameField = () => `<label for="shareName">Name (optional)</label>
@@ -546,31 +510,19 @@ function gridHeadline(d, views, main) {
   return `${capital(inSentence(viewWho(b)))} and you differ on ${split} of ${n}.`;
 }
 
-// The primary Send of a thread's result page, and the muted line under it (the group does not see
-// answers until they are sent back).
-const SEND_BACK = 'Send these answers back to the group', SEND_BACK_NOTE = 'The group sees these answers only once they are sent back.';
-
-// The send-back label and note of debate d (round 42: one other person by name; a party invite's sender read
-// as «the group»).
-function sendBack(d) {
-  const o = threadOthers(d.id), who = o.length === 1 && quoted(o[0].name);
-  return who ? [`Send these answers back to ${who}`, `${who} sees these answers only once they are sent back.`] : [SEND_BACK, SEND_BACK_NOTE];
-}
-
-// The result page's lead when others in a thread answered d: the one-line headline, right under it
-// SEND_BACK (the primary) with its note (round 39: the action before the grid), then the grid and the
-// related debates (panel.js relatedBlock). Word readings and the pair that agrees most: small, under the
-// grid. '' without a thread. A live group (groups.js): everyone in it, and its own action (groupAction:
-// «Add my answers to the group»). Round 40: also a group with no one else in it while this view is not
-// in it (a group link opened before anyone added answers; a group sent before answering: Send now).
+// The result page's lead when an open link holds others' answers to d: the one-line headline, the link's
+// action (groupAction: whether this view's answers are on it, the name there, copy, remove, delete), then
+// the grid and the related debates (panel.js relatedBlock). Word readings and the pair that agrees most:
+// small, under the grid. An old thread link: the same without an action. '' without an open link. A
+// group link with no one else on it: its action and GROUP_ALONE.
 function threadPayoff(r, d) {
   const g = currentGroup(d.id), others = g ? groupOthers(g) : threadOthers(d.id);
-  if (!others.length) return g && !inGroup(g) ? `<div class="thread-payoff"><div class="lead-action">${groupAction(d, g)}</div></div>` : '';
+  if (!others.length) return g ? `<div class="thread-payoff"><div class="lead-action">${groupAction(d, g)}<div class="muted group-alone">${GROUP_ALONE}</div></div></div>` : '';
   if (!g) markThreadSeen(d.id);
   const views = [{ name: ME, route: r, mine: true, rd: readingCode(d) }, ...others], main = groupSplit(d, views), most = agreeMost(d, views);
   const grid = splitGrid(d, views, main, mixedClaims(d, mixedWords(d, views)));
   return `<div class="thread-payoff"><h2 class="headline grid-head">${prose(gridHeadline(d, views, main))}</h2>
-    <div class="lead-action">${g ? groupAction(d, g) : `${sendSheet(r, d, sendBack(d)[0], 'primary')}<div class="muted send-back">${esc(sendBack(d)[1])}</div>`}</div>
+    ${g ? `<div class="lead-action">${groupAction(d, g)}</div>` : ''}
     ${newLine(others)}${phoneFold(grid, d, views)}${threadReadings(d, others)}${most ? `<div class="agree-most muted small">${esc(most)}</div>` : ''}
     ${relatedBlock(ATLAS, d, r)}</div>`;
 }
@@ -613,33 +565,20 @@ function fitThreadTables(root = panel) {
 }
 
 Object.assign(app, {
-  // Send for debate id: through its live group when there is one or can be (groups.js sendGroup);
-  // else the thread link. people: who a thread link carries (default: sendPeople; party.js
-  // sendComparison: two views only, always a thread link).
-  send(id, button, people) {
-    const d = debateOf(id);
-    if (!people && sendsToGroup(d)) return app.sendGroup(d, button);
-    app.sendThread(d, button, people || sendPeople(route, d));
-  },
-
-  // The thread link of debate d with people. The sent people are stored, so a later link shows who
-  // is new (round 33: the starter saw no «new»). said: the note once copied.
-  sendThread(d, button, people, said = SENT_NOTE) {
-    if (people.length) storeThread({ debate: d.id, people });
-    app.shareLink(d, sendLink(route, d, people), button.nextElementSibling, said);
+  // Send for debate id: a new group link (groups.js sendGroup).
+  send(id, button) {
+    return app.sendGroup(debateOf(id), button);
   },
 
   // The share sheet on touch screens (pointer: coarse) where the browser has one; else (or when
   // sharing fails: a browser refuses it after a wait for the server) a copy of the link, with the note
-  // after the button. Shared: the Send sheet closes (round 40) and «Sent.» is said; a plain link sent
-  // because the group could not be reached says so once (round 42: the sheet closed without a word).
-  shareLink(d, link, note, said = SENT_NOTE) {
-    if (!canShare()) return app.copySend(link, note, said);
+  // after the button. Shared: the Send sheet closes (round 40) and «Sent.» is said.
+  shareLink(d, link, note) {
+    if (!canShare()) return app.copySend(link, note);
     return navigator.share({ title: d.question, url: link }).then(() => {
       note.closest('dialog')?.close();
-      if (said === PLAIN_NOTE) toast(PLAIN_SENT);
-      else announce('Sent.');
-    }, e => e.name === 'AbortError' || app.copySend(link, note, said));
+      announce('Sent.');
+    }, e => e.name === 'AbortError' || app.copySend(link, note));
   },
 
   // Opens the Send sheet with this id, the focus on its primary (round 40: it was on ✕).
@@ -671,10 +610,10 @@ Object.assign(app, {
     else fail();
   },
 
-  // A thread link: keep its people, then open its debate (the first claim, or the result page).
-  // A cut-off link (t.cut) says so on top (round 37).
+  // An old thread link: keep its people, then open its debate with the link open (ui.thread; the first
+  // claim, or the result page). A cut-off link (t.cut) says so on top (round 37).
   openThread(t) {
-    asideGroups(t.debate);  // groups.js: the thread shows, not a group of the debate
+    Object.assign(ui, { group: null, thread: t.debate });
     storeThread(t);
     app.openDebate(t.debate);
     if (!t.cut) return;

@@ -381,18 +381,8 @@ function incomingView(other, mine) {
     ${section(`Debates ${esc(who)} answered`, `<div class="chips">${debates || '<span class="muted">None.</span>'}</div>`)}
     ${overlap ? section('Summary', summary) : details(summary, esc(`See ${ui.otherName ? ui.otherName + "'s" : "the shared view's"} answers`))}
     <div class="btns wrap">${compare}<button onclick="app.presentShared()">${esc(sharedPresentLabel())}</button></div>${why}
-    <div class="muted">The answers in this browser stay here. To let ${esc(ui.otherName || "the sender")} compare too, send your own link back.</div>
-    <div class="btns"><button onclick="app.share()">Send my link back</button></div>
     <div class="btns"><button class="secondary" onclick="app.adoptShared()">Make this my view</button></div>
     <div class="muted">«Make this my view» replaces the answers, view, concepts and name in this browser with the shared ones. Undo stays available.</div>`;
-}
-
-function shareView(link) {
-  return `${back(HOME_NAME, 'app.home()')}<h1 class="k">Share this view</h1>
-    <div class="muted">Send this link. Whoever opens it can answer the same debates, then compare. The link carries the answers,
-      the own statements, My concepts and the view's name.</div>
-    <textarea id="shareLink" class="link" readonly aria-label="Share link" onclick="this.select()">${esc(link)}</textarea>
-    <div class="btns"><button class="acc" onclick="app.copyLink()">Copy</button><span id="copied" class="muted"></span></div>`;
 }
 
 // ---- Share links ----
@@ -408,6 +398,13 @@ function parseShared(hash) {
   const q = new URLSearchParams(hash.replace(/^#/, ''));
   return { route: q.get('route') || '', concepts: q.get('concepts') || '', view: q.get('view') || '',
     name: cleanText(q.get('name'), NAME_MAX) };
+}
+
+// An old invite link of the party (removed 2026-12-02: #party=1&p=<name>:<code>!…): the sender's
+// answers as a shared view (the code is a route code, crux.js); null for any other hash.
+function parseInvite(hash) {
+  const e = /^#party=\d+&p=([^&]+)/.test(hash) && parseEntry(hash.match(/^#party=\d+&p=([^&]+)/)[1]);
+  return e?.raw ? { route: e.raw, concepts: '', view: '', name: e.name } : null;
 }
 
 // ---- The comparison open now, kept in this browser (atlasComparing) so a reload can show it again ----
@@ -528,28 +525,7 @@ function briefView(text) {
     <div class="brief">${briefHTML(text)}</div>`;
 }
 
-// After a link is copied: what to do with it.
-const COPIED_NOTE = 'Copied. Send it to anyone to compare views. They open it and press «Compare now».';
-
-// The link to this view: its answers, own statements, concepts and name.
-const viewLink = () => location.href.split('#')[0] + shareHash(route, encodeConcepts(concepts), encodeOwn(myStatements), myViewName);
-
 Object.assign(app, {
-  share() {
-    app.show(shareView(viewLink()), null, '#/share');
-  },
-
-  // The clipboard API, or (without it, or if it fails) select and copy.
-  copyLink() {
-    const box = document.getElementById('shareLink'), done = ok => {
-      document.getElementById('copied').textContent = ok ? COPIED_NOTE : 'Select the link and copy it.';
-      announce(ok ? COPIED_NOTE : 'Select the link and copy it.');
-    };
-    const fallback = () => { box.select(); done(document.execCommand('copy')); };
-    if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(() => done(true), fallback);
-    else fallback();
-  },
-
   // shared: parseShared of the link's hash.
   loadShared(shared) {
     setShared(shared);
