@@ -283,23 +283,24 @@ def test_site_search_home():
     canvas map and board code (map.js, layout.py, #map, the top bar, tooltips, overlays) stay gone; no UI
     text names the site «the atlas» (content in data.js may still speak of «the atlas's reading»). Atlas-only
     home (2026-12-01): the tile board is a page (#/atlas, panel.js mapView; #/map stays as an older address),
-    reached by home's one quiet link «Atlas» under the search; home has no field links."""
+    reached by older links only. Field blocks (2026-12-02): home is the search, then Resume and Party, then
+    one tinted block per field (panel.js fieldLinks); a block opens the field's tiles (#/field/<name>)."""
     root = Path(__file__).parent
     site = root / "site"
     page, css = (site / "index.html").read_text(), (site / "style.css").read_text()
     home = page[page.index('<div id="home">'):page.index('<main id="panel"')]
-    assert home.index('role="search"') < home.index('id="fieldLinks"') < home.index('id="homeNote"') < home.index('id="partyBtn"')
-    assert 'aria-label="Search debates and claims"' in home and 'placeholder="Search"' in home and 'aria-label="Browse"' in home
+    assert home.index('role="search"') < home.index('id="homeNote"') < home.index('id="partyBtn"') < home.index('id="fieldLinks"')
+    assert 'aria-label="Search debates and claims"' in home and 'placeholder="Search"' in home and 'aria-label="Fields"' in home
     for gone in ('id="map"', 'id="tools"', "mapToggle", "viewMenu", "viewItems", "map.js", "Menu"):
         assert gone not in page, gone
     for gone in ("#map", "#tools", "#maptip", "overlayLegend", "nomap"):
         assert gone not in css, gone
     assert not (site / "map.js").exists() and not (root / "layout.py").exists()
     panel, app = (site / "panel.js").read_text(), (site / "app.js").read_text()
-    links = panel[panel.index("function fieldLinks()"):panel.index("function mapView(")]
-    assert "pageLink('#/atlas', 'app.openMap()', `Browse all ${ATLAS.debates.length} debates`)" in links and "#/field/" not in links and links.count("pageLink(") == 1
+    links = panel[panel.index("function fieldLinks()"):panel.index("function debateTile(")]
+    assert "ATLAS.fields.map(block)" in links and 'class="field-block ft${i}"' in links and "#/field/" in links and "#/atlas" not in links
     assert "  atlas: () => app.openMap()," in app and "  map: () => app.openMap()," in app
-    assert ".sep" not in css[css.index(".field-links ul"):css.index("/* ---- Round 41")]
+    assert ".sep" not in css[css.index(".field-blocks {"):css.index("/* ---- Round 41")]
     assert '</main>\n<p class="site-note">Visits are counted without cookies or personal data (Cloudflare Web Analytics).</p>' in page
     assert "static.cloudflareinsights.com/beacon.min.js" in page
     ui = [f for f in site.glob("*.js") if f.name != "data.js"] + [site / "index.html"]
