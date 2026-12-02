@@ -771,22 +771,30 @@ function homeView() {
   return `<h1 class="site sr-only">${SITE_TITLE}</h1>${undoBlock()}${comparisonBlock()}`;
 }
 
-// Home's one link under the search: «Browse all N debates», the atlas: the tile board of every debate (mapView).
+// Home's field blocks under the search and Resume: one tinted block per field (style.css .ft0–.ft8),
+// its name over its number of debates. A block opens the field's page of tiles (fieldView).
 function fieldLinks() {
-  return `<ul><li>${pageLink('#/atlas', 'app.openMap()', `Browse all ${ATLAS.debates.length} debates`)}</li></ul>`;
+  const block = (f, i) => {
+    const n = ATLAS.debates.filter(d => d.field === f).length;
+    return `<li><a class="field-block ft${i}" href="#/field/${encodeURIComponent(f)}" onclick="app.openField(ATLAS.fields[${i}]); return false">${esc(f)}<span class="fcount">${countText(n, 'debate', 'debates')}</span></a></li>`;
+  };
+  return `<ul class="field-blocks">${ATLAS.fields.map(block).join('')}</ul>`;
 }
 
-// The atlas (#/atlas, also the older #/map): every debate as a static tile, in one block per field under the field's name (style.css
-// «Atlas»). A tile is a link that opens its debate; a finished debate (progress.js debateFinished) has a ✓.
+// A debate as a static tile: a link that opens it; a finished debate (progress.js debateFinished) has a ✓.
+function debateTile(route, d) {
+  const done = debateFinished(route, d) ? '<span class="sr-only">, finished</span><span class="tick" aria-hidden="true">✓</span>' : '';
+  return `<li><a class="tile${done ? ' done' : ''}" href="#/debate/${d.id}" data-debate="${d.id}" onclick="app.openDebate('${d.id}'); return false"><span class="tname">${esc(d.title)}</span>${done}</a></li>`;
+}
+
+// The tiles of field f, tinted with the field's colour.
+const fieldTiles = (atlas, route, f) =>
+  `<ul class="tiles ft${atlas.fields.indexOf(f)}">${atlas.debates.filter(d => d.field === f).map(d => debateTile(route, d)).join('')}</ul>`;
+
+// The atlas (#/atlas, also the older #/map): every debate as a tile, in one block per field under the
+// field's name (style.css «Atlas»). No home link leads here since the field blocks; old links still do.
 function mapView(atlas, route) {
-  const tile = d => {
-    const done = debateFinished(route, d) ? '<span class="sr-only">, finished</span><span class="tick" aria-hidden="true">✓</span>' : '';
-    return `<li><a class="tile${done ? ' done' : ''}" href="#/debate/${d.id}" data-debate="${d.id}" onclick="app.openDebate('${d.id}'); return false"><span class="tname">${esc(d.title)}</span>${done}</a></li>`;
-  };
-  const block = (f, i) => {
-    const ds = atlas.debates.filter(d => d.field === f);
-    return `<section class="fb ft${i}" aria-labelledby="fh${i}"><h2 class="fh" id="fh${i}">${esc(f)}</h2><ul class="tiles">${ds.map(tile).join('')}</ul></section>`;
-  };
+  const block = (f, i) => `<section class="fb" aria-labelledby="fh${i}"><h2 class="fh" id="fh${i}">${esc(f)}</h2>${fieldTiles(atlas, route, f)}</section>`;
   return `${back(HOME_NAME, 'app.home()')}<h1 class="sr-only">Atlas</h1><div class="board">${atlas.fields.map(block).join('')}</div>`;
 }
 
@@ -809,11 +817,9 @@ function debateBack(d, path) {
   return from ? back(pageName(from), `app.returnFrom('${path}')`) : back(d.field, `app.openField('${d.field}')`);
 }
 
-// A field's page: its name and its debates as a plain list, each name over its one-line question.
+// A field's page: its name and its debates as tiles, as in the atlas but for this field only.
 function fieldView(atlas, route, f) {
-  const item = d => `<li>${debateChip(route, d)}${proseBlock(d.question, 'hubq')}</li>`;
-  return `${back(HOME_NAME, 'app.home()')}<h1 class="name field-title">${esc(f)}</h1>
-    <ul class="field-debates">${atlas.debates.filter(d => d.field === f).map(item).join('')}</ul>`;
+  return `${back(HOME_NAME, 'app.home()')}<h1 class="name field-title">${esc(f)}</h1><div class="field-board">${fieldTiles(atlas, route, f)}</div>`;
 }
 
 // The lines that follow from the accepted claims, in claim wording only (entailedText): lines
