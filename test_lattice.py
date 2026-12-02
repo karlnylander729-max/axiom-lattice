@@ -297,7 +297,7 @@ def test_site_search_home():
     assert not (site / "map.js").exists() and not (root / "layout.py").exists()
     panel, app = (site / "panel.js").read_text(), (site / "app.js").read_text()
     links = panel[panel.index("function fieldLinks()"):panel.index("function mapView(")]
-    assert "pageLink('#/atlas', 'app.openMap()', 'Atlas')" in links and "#/field/" not in links and links.count("pageLink(") == 1
+    assert "pageLink('#/atlas', 'app.openMap()', `Browse all ${ATLAS.debates.length} debates`)" in links and "#/field/" not in links and links.count("pageLink(") == 1
     assert "  atlas: () => app.openMap()," in app and "  map: () => app.openMap()," in app
     assert ".sep" not in css[css.index(".field-links ul"):css.index("/* ---- Round 41")]
     assert '</main>\n<p class="site-note">Visits are counted without cookies or personal data (Cloudflare Web Analytics).</p>' in page

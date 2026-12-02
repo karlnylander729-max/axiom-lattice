@@ -381,6 +381,8 @@ function incomingView(other, mine) {
     ${section(`Debates ${esc(who)} answered`, `<div class="chips">${debates || '<span class="muted">None.</span>'}</div>`)}
     ${overlap ? section('Summary', summary) : details(summary, esc(`See ${ui.otherName ? ui.otherName + "'s" : "the shared view's"} answers`))}
     <div class="btns wrap">${compare}<button onclick="app.presentShared()">${esc(sharedPresentLabel())}</button></div>${why}
+    <div class="muted">The answers in this browser stay here. To let ${esc(ui.otherName || "the sender")} compare too, send your own link back.</div>
+    <div class="btns"><button onclick="app.share()">Send my link back</button></div>
     <div class="btns"><button class="secondary" onclick="app.adoptShared()">Make this my view</button></div>
     <div class="muted">«Make this my view» replaces the answers, view, concepts and name in this browser with the shared ones. Undo stays available.</div>`;
 }

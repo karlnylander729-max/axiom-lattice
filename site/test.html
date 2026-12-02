@@ -1264,22 +1264,22 @@ homeOf(hed).slice(0, 1).forEach(c => wk.answer(c, 0.9));
 localStorage.atlasOpened = JSON.stringify({ [fw.id]: 2, [hed.id]: 1 });
 const leadText = b => b.firstChild.textContent.trim();  // the button's text before its progress mark
 const wkLead = () => [...wkDom(homeNote(wk)).querySelectorAll('button.continue')].map(leadText);
-check(same(wkLead(), [`Continue: ${fw.title}`]) && !wkDom(homeNote(wk)).querySelector('button.primary') && !homeNote(wk).includes('intro'), 'continue (the top bar): one quiet line, the unfinished debate opened last: ' + wkLead());
+check(same(wkLead(), [`Resume: ${fw.title}`]) && !wkDom(homeNote(wk)).querySelector('button.primary') && !homeNote(wk).includes('intro'), 'continue (the top bar): one quiet line, the unfinished debate opened last: ' + wkLead());
 localStorage.atlasOpened = JSON.stringify({ [fw.id]: 1, [hed.id]: 2 });
-check(same(wkLead(), [`Continue: ${hed.title}`]), 'continue: most recently touched first');
-check(!homeNote(fresh()).includes('Continue') && !homeNote(fresh()).includes('Start here') && !homeView(ATLAS, fresh()).includes('Continue'), 'no Continue block without answers; no Start here');
+check(same(wkLead(), [`Resume: ${hed.title}`]), 'continue: most recently touched first');
+check(!homeNote(fresh()).includes('Resume') && !homeNote(fresh()).includes('Start here') && !homeView(ATLAS, fresh()).includes('Resume'), 'no Continue block without answers; no Start here');
 check(!homeNote(wk).includes('Start here'), 'no Start here with answers');
 homeOf(hed).forEach(c => wk.answer(c, 0.9));
 // Round 15: finished debates come after the unfinished ones, as «Done: <position>». Round 28: one next
 // debate, by the result page's rule (nextDebate after the debate opened last).
 const wkNext = homeNote(wk);
-check(!wkNext.includes('Start here') && same(wkLead(), [`Continue: ${fw.title}`]), 'continue: an unfinished debate before the next one: ' + wkLead());
+check(!wkNext.includes('Start here') && same(wkLead(), [`Resume: ${fw.title}`]), 'continue: an unfinished debate before the next one: ' + wkLead());
 { const done = decodeRoute(encodeRoute(wk)), lead = () => [...wkDom(homeNote(done)).querySelectorAll('button.continue')].map(leadText);
   homeOf(fw).forEach(c => done.answer(c, 0.9));
   check(same(lead(), [`Next: ${nextDebate(ATLAS, done, hed).title}`]), 'continue: all opened debates done: the next after the one opened last (never opened: Next, round 39): ' + lead());
   const nx = nextDebate(ATLAS, done, hed), keepO = localStorage.atlasOpened;
   localStorage.atlasOpened = JSON.stringify({ ...JSON.parse(keepO), [nx.id]: 0 });
-  check(same(lead(), [`Continue: ${nx.title}`]), 'round 39: the same debate once opened: Continue: ' + lead());
+  check(same(lead(), [`Resume: ${nx.title}`]), 'round 39: the same debate once opened: Resume: ' + lead());
   localStorage.atlasOpened = keepO; }
 const fwBadge = wkDom(fieldView(ATLAS, wk, fw.field)).querySelector(`button[onclick="app.openDebate('${fw.id}')"] .badge`);
 check(fwBadge && fwBadge.classList.contains('count') && fwBadge.querySelector('[aria-hidden="true"]').textContent === `2 of ${homeOf(fw).length}` &&
@@ -2831,7 +2831,7 @@ function homeTests(win, doc) {
   check(doc.body.classList.contains('home') && box.offsetParent && Math.abs(sb.left + sb.right - win.innerWidth) < 2 && mid > win.innerHeight * 0.2 && mid < win.innerHeight * 0.45 && sb.height >= 48,
     `search home: the search centred, around the upper third: ${[sb.left, sb.right, mid, win.innerHeight]}`);
   const atlas = links[0], lb = atlas && r(atlas), home = doc.getElementById('home');
-  check(links.length === 1 && atlas.textContent === 'Atlas' && atlas.getAttribute('href') === '#/atlas' && atlas.getAttribute('onclick').startsWith('app.openMap()') &&
+  check(links.length === 1 && atlas.textContent === `Browse all ${ATLAS.debates.length} debates` && atlas.getAttribute('href') === '#/atlas' && atlas.getAttribute('onclick').startsWith('app.openMap()') &&
     doc.getElementById('fieldLinks').matches('nav[aria-label="Browse"]') && lb.top >= sb.bottom && Math.abs(lb.left + lb.right - win.innerWidth) < 2 &&
     !home.querySelector('a[href^="#/field/"]') && !atlas.matches('.primary, .accent'),
     'search home: one quiet link «Atlas» (#/atlas), centred under the search; no field links: ' + links.map(a => a.textContent));
@@ -2881,7 +2881,7 @@ function homeFocus(win, doc) {
   w.route.answer(fw.claims[0], 0.9);
   w.app.home();
   const cont = doc.querySelector('#homeNote button.continue'), last = doc.querySelector('#fieldLinks a');
-  check(cont?.offsetParent && cont.textContent.startsWith('Continue: ' + fw.title) && cont.getBoundingClientRect().top >= last.getBoundingClientRect().bottom,
+  check(cont?.offsetParent && cont.textContent.startsWith('Resume: ' + fw.title) && cont.getBoundingClientRect().top >= last.getBoundingClientRect().bottom,
     'search home: Continue is one quiet line under «Atlas»: ' + cont?.textContent);
   w.app.openDebate(fw.id);
   check(!doc.getElementById('homeNote').textContent, 'search home: no Continue while a page is open');
@@ -6345,8 +6345,8 @@ function r40Grid({ win, doc, w }) {
 // field's name, in the fields' order; a tile is a link to its debate; a finished debate is marked (✓ and
 // «, finished»); no legend, no zoom, no Lab; a debate opened from the atlas goes back to «Atlas».
 { const links = gDomOf(fieldLinks()).querySelectorAll('a');
-  check(links.length === 1 && links[0].getAttribute('href') === '#/atlas' && links[0].textContent === 'Atlas' && links[0].getAttribute('onclick').startsWith('app.openMap()'),
-    'atlas: home\'s one link «Atlas» opens #/atlas');
+  check(links.length === 1 && links[0].getAttribute('href') === '#/atlas' && links[0].textContent === `Browse all ${ATLAS.debates.length} debates` && links[0].getAttribute('onclick').startsWith('app.openMap()'),
+    'atlas: home\'s one link «Browse all N debates» opens #/atlas');
   const done = fresh();
   fw.claims.forEach(c => done.set(c, 0.9));
   done.set(ATLAS.debates[1].claims[0], 0.9);
@@ -6963,9 +6963,9 @@ function mapFrameTests() {
 function mapHome({ win, doc, w }) {
   const links = [...doc.querySelectorAll('#home a')], atlas = links[0], cs = el => win.getComputedStyle(el), v = name => rgbaOf(cs(doc.body).getPropertyValue(name).trim());
   const ab = atlas?.getBoundingClientRect(), sb = doc.getElementById('searchBox').getBoundingClientRect();
-  check(links.length === 1 && atlas.textContent === 'Atlas' && atlas.closest('#fieldLinks') && same(rgbaOf(cs(atlas).color), v('--muted')) && !same(rgbaOf(cs(atlas).color), v('--accent')) &&
-    cs(atlas).textDecorationLine === 'none' && ab.top >= sb.bottom && Math.abs(ab.left + ab.right - (sb.left + sb.right)) < 2,
-    'atlas: home: one quiet link «Atlas», centred below the search, nothing else: ' + links.map(a => a.textContent));
+  check(links.length === 1 && atlas.textContent === `Browse all ${ATLAS.debates.length} debates` && atlas.closest('#fieldLinks') && same(rgbaOf(cs(atlas).color), v('--ink')) && !same(rgbaOf(cs(atlas).color), v('--accent')) &&
+    cs(atlas).textDecorationLine === 'underline' && ab.top >= sb.bottom && Math.abs(ab.left + ab.right - (sb.left + sb.right)) < 2,
+    'atlas: home: one plain link «Browse all N debates», centred below the search, nothing else: ' + links.map(a => a.textContent));
   atlas.click();
   check(w.app.path === '#/atlas' && doc.querySelector('#panel h1')?.textContent === 'Atlas' && doc.activeElement === doc.querySelector('#panel h1') && !doc.body.classList.contains('home') &&
     doc.querySelector('#panel .back')?.textContent === '← Search' && doc.title === 'Atlas · A White Whale', 'atlas: «Atlas» opens the atlas under «← Search»: ' + doc.title);

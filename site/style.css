@@ -593,7 +593,7 @@ body.home #home { display: block; flex: none; width: 100%; max-width: 1000px; ma
 /* While the matches show, they take the place of «Atlas» and Continue. */
 #home:has(#searchResults:not([hidden])) :is(.field-links, .home-more) { display: none; }
 .field-links ul { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; list-style: none; margin: 20px 0 0; padding: 0; font-size: 14px; line-height: 2; }
-#fieldLinks a { color: var(--muted); font-size: inherit; text-decoration: none; }
+#fieldLinks a { color: var(--ink); font-size: 16px; text-decoration: underline; text-underline-offset: 3px; }
 #fieldLinks a:hover { color: var(--ink); text-decoration: underline; }
 .home-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 24px; margin-top: 16px; }
 .home-note:empty { display: none; }
