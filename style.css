@@ -568,7 +568,7 @@ body.home #home { display: block; flex: none; width: 100%; max-width: 1000px; ma
 #home:has(#searchResults:not([hidden])) .field-links { display: none; }
 .field-blocks { display: grid; grid-template-columns: 1fr; gap: 4px; list-style: none; max-width: 640px; margin: 20px auto 0; padding: 0; }
 a.field-block { display: flex; align-items: center; min-height: 44px;
-  box-sizing: border-box; padding: 10px 20px; border-radius: 0; background: var(--tint); color: var(--ink); font-size: 15px;
+  box-sizing: border-box; padding: 10px 20px; border-radius: 0; background: var(--tint); color: var(--on-tint); font-size: 15px;
   font-weight: 600; line-height: 1.2; text-align: left; text-decoration: none; transition: transform .15s ease; }
 a.field-block:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0, 0, 0, .14); }
 a.field-block:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -690,24 +690,23 @@ body.light .step.lean-against::before { background: linear-gradient(to top, #555
    flow down columns of 300px or more across the full width (3 at 1280px, 4 at 1920px); phones (700px or less): one
    column, three tiles in a row. */
 body:has(#panel > .board) #panel { padding-inline: 24px; }
-.ft0 { --tint: #232a43; } .ft1 { --tint: #312541; } .ft2 { --tint: #2e3138; } .ft3 { --tint: #242a42; } .ft4 { --tint: #36293d; }
-.ft5 { --tint: #2a323c; } .ft6 { --tint: #2c2541; } .ft7 { --tint: #2f2f37; } .ft8 { --tint: #242d42; }
-body.light .ft0 { --tint: #d8dff8; } body.light .ft1 { --tint: #e5d9f5; } body.light .ft2 { --tint: #dee2eb; } body.light .ft3 { --tint: #d5dcf6; }
-body.light .ft4 { --tint: #eadcf1; } body.light .ft5 { --tint: #dce5f0; } body.light .ft6 { --tint: #e0d9f5; } body.light .ft7 { --tint: #e0e0e8; }
-body.light .ft8 { --tint: #d6dff6; }
+/* One tint for every field row and tile (2026-12-02, Karl): a lighter shade of the accent that marks a
+   finished debate. The .ft0–.ft8 classes stay in the markup as hooks. */
+body { --tint: #c3cfff; --on-tint: #0e0e12; --bar: #3a52b5; }
+body.light { --tint: #dbe2fb; --on-tint: #111118; --bar: #1d3fa8; }
 .board { columns: 4 300px; column-gap: 36px; max-width: 1800px; margin: 8px auto 0; }
 .fb { break-inside: avoid; padding-bottom: 28px; }
 .fh { margin: 0 0 8px; font-size: 16px; font-weight: 600; color: var(--ink); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .tile { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; min-height: 48px; box-sizing: border-box;
-  padding: 6px 10px; border-radius: 0; background: var(--tint); color: var(--ink); font-size: 13px; line-height: 1.2; font-weight: 500;
+  padding: 6px 10px; border-radius: 0; background: var(--tint); color: var(--on-tint); font-size: 13px; line-height: 1.2; font-weight: 500;
   text-align: center; text-decoration: none; text-wrap: balance; transition: transform .15s ease; }
 .tile:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0, 0, 0, .14); }
 .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tile.done { background: var(--accent); color: var(--on-accent); }
 .tile .tick { position: absolute; top: 4px; right: 6px; font-size: 11px; font-weight: 700; line-height: 1; }
 .tile .bar { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 3px; border-radius: 0; background: rgba(127, 127, 127, .3); overflow: hidden; }
-.tile .bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); background: var(--accent); }
+.tile .bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); background: var(--bar); }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 @media (max-width: 700px) {
   body:has(#panel > .board) #panel { padding-inline: 16px; }
