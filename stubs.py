@@ -6,7 +6,8 @@ site at once: ../index.html with the link's hash (a group, #g=..., or a thread, 
 #/debate/<id>. The query
 ?loading=<title> lets the site's loading line name the debate (round 33); ?d=<id> lets the site
 open this debate when the link's hash is cut off (round 36).
-d/party.html is the same kind of page for invite links (party.js), without a debate.
+d/party.html is the same kind of page for the old invite links of the party (removed 2026-12-02),
+without a debate: the site opens them as a shared view (compare.js parseInvite).
 export.py calls write_stubs, so the pages stay in step with site/data.js."""
 import json
 from html import escape
@@ -60,14 +61,14 @@ location.replace("../index.html?" + q + (location.hash.length > 1 ? location.has
 """
 
 
-PARTY_TITLE = f"Join the party on {SITE_NAME}"
+PARTY_TITLE = f"A friend's answers on {SITE_NAME}"
 PARTY_TEXT = ("A friend sent their answers on the big questions of philosophy. "
               "Open it to see where your views agree and where they split.")
 
 
 def party_stub():
-    """The HTML of site/d/party.html, the preview page of invite links (round 38): it passes the
-    hash (#party=...) on to the site, which stores the people of the invite."""
+    """The HTML of site/d/party.html, the preview page of old invite links (round 38): it passes the
+    hash (#party=...) on to the site, which shows the sender's answers as a shared view."""
     t, s = escape(PARTY_TITLE), escape(PARTY_TEXT)
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">

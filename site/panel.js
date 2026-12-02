@@ -764,27 +764,27 @@ const comparisonBlock = () => ui.other ? section('Comparison', `<div class="btns
   <button class="acc" onclick="app.compare()">Compare with ${esc(inSentence(otherName()))}</button>
   <button onclick="app.endCompare()">End comparison</button></div>`) : '';
 
-// The home page is the search (index.html #home: the field, the fields' links, Continue and Party; input.js
-// showHome). The panel holds only the sr-only title and passing notes (Undo, an open comparison; app.js and
-// party.js put a changed position, a joined party or a cut-off link above it).
+// The home page is the search (index.html #home: the field and the fields' links; input.js showHome). The
+// panel holds only the sr-only title and passing notes (Undo, an open comparison; app.js puts a changed
+// position or a cut-off link above it).
 function homeView() {
   return `<h1 class="site sr-only">${SITE_TITLE}</h1>${undoBlock()}${comparisonBlock()}`;
 }
 
-// Home's field blocks under the search and Resume: one tinted block per field (style.css .ft0–.ft8),
-// its name over its number of debates. A block opens the field's page of tiles (fieldView).
+// Home's fields under the search: one tinted row per field (style.css .ft0–.ft8), its name only.
+// A row opens the field's page of tiles (fieldView).
 function fieldLinks() {
-  const block = (f, i) => {
-    const n = ATLAS.debates.filter(d => d.field === f).length;
-    return `<li><a class="field-block ft${i}" href="#/field/${encodeURIComponent(f)}" onclick="app.openField(ATLAS.fields[${i}]); return false">${esc(f)}<span class="fcount">${countText(n, 'debate', 'debates')}</span></a></li>`;
-  };
-  return `<ul class="field-blocks">${ATLAS.fields.map(block).join('')}</ul>`;
+  const row = (f, i) => `<li><a class="field-block ft${i}" href="#/field/${encodeURIComponent(f)}" onclick="app.openField(ATLAS.fields[${i}]); return false">${esc(f)}</a></li>`;
+  return `<ul class="field-blocks">${ATLAS.fields.map(row).join('')}</ul>`;
 }
 
-// A debate as a static tile: a link that opens it; a finished debate (progress.js debateFinished) has a ✓.
+// A debate as a static tile: a link that opens it; a finished debate (progress.js debateFinished) has a ✓;
+// a started one a thin bar along its foot, as long as the share answered (style.css .tile .bar).
 function debateTile(route, d) {
-  const done = debateFinished(route, d) ? '<span class="sr-only">, finished</span><span class="tick" aria-hidden="true">✓</span>' : '';
-  return `<li><a class="tile${done ? ' done' : ''}" href="#/debate/${d.id}" data-debate="${d.id}" onclick="app.openDebate('${d.id}'); return false"><span class="tname">${esc(d.title)}</span>${done}</a></li>`;
+  const g = debateProgress(route, d), done = debateFinished(route, d), started = g.n > 0 && !done;
+  const mark = done ? '<span class="sr-only">, finished</span><span class="tick" aria-hidden="true">✓</span>'
+    : started ? `<span class="sr-only">, ${g.n} of ${g.m} answered</span><span class="bar" aria-hidden="true" style="--p: ${(g.n / g.m).toFixed(2)}"></span>` : '';
+  return `<li><a class="tile${done ? ' done' : started ? ' started' : ''}" href="#/debate/${d.id}" data-debate="${d.id}" onclick="app.openDebate('${d.id}'); return false"><span class="tname">${esc(d.title)}</span>${mark}</a></li>`;
 }
 
 // The tiles of field f, tinted with the field's colour.

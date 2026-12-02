@@ -47,7 +47,6 @@ appFrame.style.cssText = 'width: 1000px; height: 700px';
 appFrame.srcdoc = `<link rel="stylesheet" href="style.css">
   <div id="home"><div id="search" class="home-search" role="search"><input id="searchBox" type="search" class="search-input" placeholder="Search" aria-label="Search debates and claims" enterkeyhint="search" aria-controls="searchResults" aria-expanded="false" autocomplete="off">
   <div id="searchResults" class="popover results" hidden></div></div>
-  <div class="home-more"><div id="homeNote" class="home-note"></div><button id="partyBtn" type="button" class="quiet party-btn" hidden onclick="app.openParty()">Party</button></div>
   <nav id="fieldLinks" class="field-links" aria-label="Fields"></nav></div>
   <main id="panel" aria-label="A White Whale"><p id="loading" role="status">Loading A White Whale…</p></main>
   <p class="site-note">Visits are counted without cookies or personal data (Cloudflare Web Analytics).</p>
@@ -60,6 +59,14 @@ const fails = [];
 const check = (ok, msg) => { if (!ok) fails.push(msg); };
 const fw = ATLAS.debates.find(d => d.id === 'freewill');
 const fresh = () => new Route(ATLAS);
+// Old thread links (#t=), made here as Send made them before 2026-12-02: the site only reads them now
+// (thread.js parseThread), so the tests make them to stand for links already in chats.
+const urlPart = s => encodeURIComponent(s).replace(/%3A/g, ':').replace(/%2B/g, '+');
+const entryPart = p => `${urlPart(p.name)}:${urlPart(p.code)}${p.id ? '!' + p.id : ''}${p.rd ? '!r' + p.rd : ''}${p.O ? '!O' + p.O : ''}${p.v ? '!v' + p.v : ''}`;
+const threadHash = (id, people) => `#t=${id}` + people.map(p => `&p=${entryPart(p)}`).join('');
+const myEntry = (r, d) => { const code = debateCode(r, d), rd = readingCode(d); return code ? { name: cleanName(myViewName), code, id: myThreadId(), ...rd ? { rd } : {}, v: threadVersion() } : null; };
+const sendPeople = (r, d) => { const me = myEntry(r, d), people = threadPeople(d.id); return me ? addPerson(people.filter(p => !isMine(p)), me) : people; };
+const sendLink = (r, d, people = sendPeople(r, d)) => stubUrl(d.id) + (people.length ? threadHash(d.id, people) : '');
 // The landing in the middle of a sentence (the old thread.js landingWords).
 const lowerLanding = (r, d) => landingText(r, d, true).replace(/^./, t => t.toLowerCase());
 
@@ -1257,32 +1264,17 @@ if (keepStore === undefined) delete localStorage.atlasConcepts; else localStorag
 const keepTouched = localStorage.atlasTouched, keepOpened = localStorage.atlasOpened, keepChanges = localStorage.atlasChanges;
 const homeOf = d => d.claims;  // progress counts every claim the debate asks
 const wkDom = html => Object.assign(document.createElement('div'), { innerHTML: html });
-// 3. Continue and badges: debates in progress, most recently touched first; "n/m" badges with words.
+// 3. Badges and tiles: debates in progress. No Continue on home (2026-12-02): a started tile has a bar instead.
 const hed = ATLAS.debates.find(d => d.id === 'hedonism'), wk = fresh();
 homeOf(fw).slice(0, 2).forEach(c => wk.answer(c, 0.9));
-homeOf(hed).slice(0, 1).forEach(c => wk.answer(c, 0.9));
 localStorage.atlasOpened = JSON.stringify({ [fw.id]: 2, [hed.id]: 1 });
-const leadText = b => b.firstChild.textContent.trim();  // the button's text before its progress mark
-const wkLead = () => [...wkDom(homeNote(wk)).querySelectorAll('button.continue')].map(leadText);
-check(same(wkLead(), [`Resume: ${fw.title}`]) && !wkDom(homeNote(wk)).querySelector('button.primary') && !homeNote(wk).includes('intro'), 'continue (the top bar): one quiet line, the unfinished debate opened last: ' + wkLead());
-localStorage.atlasOpened = JSON.stringify({ [fw.id]: 1, [hed.id]: 2 });
-check(same(wkLead(), [`Resume: ${hed.title}`]), 'continue: most recently touched first');
-check(!homeNote(fresh()).includes('Resume') && !homeNote(fresh()).includes('Start here') && !homeView(ATLAS, fresh()).includes('Resume'), 'no Continue block without answers; no Start here');
-check(!homeNote(wk).includes('Start here'), 'no Start here with answers');
+check(!document.getElementById('homeNote') && !document.getElementById('partyBtn') && typeof homeNote === 'undefined', 'home: no Continue line, no Party button');
 homeOf(hed).forEach(c => wk.answer(c, 0.9));
-// Round 15: finished debates come after the unfinished ones, as «Done: <position>». Round 28: one next
-// debate, by the result page's rule (nextDebate after the debate opened last).
-const wkNext = homeNote(wk);
-check(!wkNext.includes('Start here') && same(wkLead(), [`Resume: ${fw.title}`]), 'continue: an unfinished debate before the next one: ' + wkLead());
-{ const done = decodeRoute(encodeRoute(wk)), lead = () => [...wkDom(homeNote(done)).querySelectorAll('button.continue')].map(leadText);
-  homeOf(fw).forEach(c => done.answer(c, 0.9));
-  check(same(lead(), [`Next: ${nextDebate(ATLAS, done, hed).title}`]), 'continue: all opened debates done: the next after the one opened last (never opened: Next, round 39): ' + lead());
-  const nx = nextDebate(ATLAS, done, hed), keepO = localStorage.atlasOpened;
-  localStorage.atlasOpened = JSON.stringify({ ...JSON.parse(keepO), [nx.id]: 0 });
-  check(same(lead(), [`Resume: ${nx.title}`]), 'round 39: the same debate once opened: Resume: ' + lead());
-  localStorage.atlasOpened = keepO; }
 const fwTile = wkDom(fieldView(ATLAS, wk, fw.field)).querySelector(`a.tile[data-debate="${fw.id}"]`);
-check(fwTile && !fwTile.classList.contains('done') && fwTile.textContent === fw.title, 'field page: a started debate is a plain tile (Resume on home holds the count)');
+check(fwTile && fwTile.classList.contains('started') && !fwTile.classList.contains('done') && fwTile.querySelector('.tname').textContent === fw.title &&
+  fwTile.querySelector('.bar').style.getPropertyValue('--p') === (2 / fw.claims.length).toFixed(2) && fwTile.querySelector('.sr-only').textContent === `, 2 of ${fw.claims.length} answered`,
+  'field page: a started debate\'s tile has a bar as long as the share answered, with words for screen readers');
+check(!wkDom(fieldView(ATLAS, fresh(), fw.field)).querySelector('.tile.started, .tile .bar'), 'field page: no bar before answers');
 check(progressBadge(wk, hed).includes('class="badge done"') && progressBadge(fresh(), hed) === '' && relatedBlock(ATLAS, hed, wk).includes('class="chip"') &&
   claimView(ATLAS, wk, homeOf(fw)[0]).includes('class="badge'), 'badges: finished, none before answers, on related and claim-card chips');
 check(homeResults(ATLAS, 'free will', wk).includes('class="badge') && hubsView(ATLAS, wk).match(/class="qcard"[^>]*><span>[^<]*<\/span> <span class="badge/) &&
@@ -1302,8 +1294,6 @@ check(homeResults(ATLAS, 'free will', wk).includes('class="badge') && hubsView(A
     fv.querySelectorAll('a.tile.done').length === inField.filter(d => debateFinished(wk, d)).length, 'field page: ✓ when finished, nothing when untouched');
   const hk = HUBS.find(h => h[2].includes(hed.id)), hv = hk && wkDom(hubView(ATLAS, wk, hk[0]));
   check(hv && chipOf(hv, hed)?.querySelector('.badge.done') && [...hv.querySelectorAll('.badge')].every(b => !/\d\/\d/.test(b.textContent)), 'big-question page: ✓ after a finished debate, no «n/m» pills');
-  const cont = wkDom(homeNote(wk)).querySelector('button.continue .badge.count');
-  check(cont && cont.querySelector('[aria-hidden="true"]').textContent === `2 of ${fw.claims.length}`, 'Continue: a started debate shows a quiet «2 of N»: ' + cont?.textContent);
   const st = wkDom(claimStepper(wk, hed)).querySelector('nav.stepper > .steps-done');
   check(st && st.textContent === '✓' && st.getAttribute('role') === 'img' && st.getAttribute('aria-label') === `All ${n} claims answered` &&
     st.previousElementSibling?.classList.contains('steps') && !claimStepper(wk, fw).includes('steps-done') &&
@@ -1449,7 +1439,6 @@ const A11Y_VIEWS = {
   analysis: () => analysisView(new Analysis(parse('D'), a11yR, true), [], parse('D'), { code: 'abc' }),
   'first-order analysis': () => folAnalysisView(cxA, cxRes.shown, [], { code: 'abc' }),
   'compare a definition': () => defConnectView('Myda', definitionStatement(a11yC, 'Myda', a11yR)),
-  share: () => shareView('https://example.org/#route=x'),
   'shared view': () => incomingView(a11yOther, fresh()),
   brief: () => briefView('# Brief'),
   'essay brief': () => essayBriefView(fw),
@@ -1528,7 +1517,6 @@ check(slider0.getAttribute('aria-label') === 'Credence' && slider0.getAttribute(
 slider0.value = 70;
 showPercent(slider0);
 check(slider0.getAttribute('aria-valuetext') === '70 percent' && slider0.nextElementSibling.textContent === '70%', 'the value text follows the slider');
-check(a11yDoms.share.querySelector('textarea').getAttribute('aria-label') === 'Share link', 'the share link is named');
 
 Object.assign(window, { route: undefined });
 delete window.route;
@@ -1587,9 +1575,9 @@ function frameTests() {
   let copied = '';
   Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
   w.route.reset();
-  [...doc.querySelectorAll('#panel button.send')].find(b => b.textContent === 'Send').click();
-  check(doc.getElementById('announce').textContent === 'Copied. Paste it into a chat.' && copied === new URL('d/freewill.html', location.href).href,
-    'frame: Send without answers copies the bare preview link, announced: ' + copied);
+  const oSend = [...doc.querySelectorAll('#panel button.send')].find(b => b.textContent === 'Send');
+  oSend.click();
+  check(oSend.nextElementSibling.textContent === win.eval('SEND_FAIL') && !copied, 'frame: without the group server (a file page) Send makes no link and says why');
   answersLinkTest(win, doc, w, () => copied);
   shareTests(win, doc, w);
   phoneTests(win, doc);
@@ -1607,49 +1595,11 @@ function frameTests() {
   round35FrameTests(win, doc);
   round36FrameTests(win, doc);
   round37FrameTests(win, doc);
-  partyFrameTests(win, doc);
   round38FrameTests(win, doc);
   moreOptionsFrameTests(win, doc);
   finishedFrameTests(win, doc);
 }
 
-// Party system in the frame: «Party (1)», a quiet button on home under «Atlas» (not on pages); the sheet
-// (each member with one stat, no overlay toggles); «1 difference ›» opens the difference view; Send this
-// comparison; an invite link lands home with a line; the 390px phone layout.
-function partyFrameTests(win, doc) {
-  const w = win.eval('({ app, route, ui })'), { xd, me, codeB, codeX } = partyFix;
-  const keepThreads = win.localStorage.atlasThreads, shown = el => !!el?.offsetParent, keepOther = w.ui.other, keepOpen = win.localStorage.atlasOpened;
-  Object.assign(w.ui, { other: null });  // earlier comparisons leave their other view
-  win.localStorage.atlasOpened = JSON.stringify({ ...JSON.parse(keepOpen || '{}'), freewill: 1, [xd.id]: 1 });  // round 38: both debates opened here
-  win.sessionStorage.removeItem('atlasDiffer');
-  win.localStorage.atlasParty = '1';  // round 40: the Party button shows only after an invite
-  win.localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Ben', code: codeB, v: '00a000' }], [xd.id]: [{ name: 'Ben', code: codeX, v: '00a000' }] });
-  w.route.reset();
-  Object.keys(me.p).forEach(c => w.route.set(c, me.accepted.has(c) ? 0.9 : 0.1));
-  w.route.save();
-  w.app.home();
-  const btn = doc.getElementById('partyBtn'), last = doc.querySelector('#fieldLinks a');
-  check(shown(btn) && btn.textContent === 'Party (1)' && btn.classList.contains('quiet') && btn.closest('#home') && btn.getBoundingClientRect().bottom <= last.getBoundingClientRect().top,
-    'party frame: «Party (1)», a quiet button on home above the field blocks');
-  btn.click();
-  const sheet = doc.getElementById('partySheet'), row = sheet.querySelector('.party-member');
-  check(sheet.open && row?.querySelector('.member-name').textContent === '«Ben»' && /^agrees on \d+ of \d+ shared claims$/.test(row.querySelector('.member-stat').textContent) &&
-    sheet.querySelector('.party-invite')?.textContent === 'Invite to the party' && sheet.querySelector('.party-invite').classList.contains('primary') &&
-    !sheet.querySelector('[aria-pressed]') && !/on the map/i.test(sheet.textContent), 'party frame: the sheet lists Ben with one stat; no overlay toggles; Invite the primary: ' + flat(row?.textContent || ''));
-  row.querySelector('.differ-link').click();
-  partyDiffer(win, doc, w);
-  w.app.openDebate(fw.id);
-  check(!shown(btn), 'party frame: no Party button on a page');
-  partyInvite(win, doc, w);
-  partyPhone(win, doc, w);
-  win.sessionStorage.removeItem('atlasDiffer');
-  delete win.localStorage.atlasParty;
-  if (keepThreads === undefined) delete win.localStorage.atlasThreads; else win.localStorage.atlasThreads = keepThreads;
-  if (keepOpen === undefined) delete win.localStorage.atlasOpened; else win.localStorage.atlasOpened = keepOpen;
-  Object.assign(w.ui, { other: keepOther });
-  w.route.reset();
-  w.app.home();
-}
 
 // Live groups in the frame, against a fake group server (the live one is never called): the server's rules
 // for groups, people, keys and owner tokens, in memory. fetch answers by method and path; a status of 0 fails.
@@ -1682,12 +1632,13 @@ function fakeGroupServer(win) {
   return { gs, calls, state };
 }
 
-// Send makes a group and shares its link; unreachable: the thread link. A group link: questions first, the
-// line «Ana» and 2 others; at the end the grid of everyone and «Add my answers to the group» (the right entry);
-// reopened: the comparison at once; Update re-puts; ⋯ removes (key) and deletes (owner token); the party.
+// One link per Send (2026-12-02): each Send makes a new group; unreachable: no link, said so. A group link: questions
+// first; finished there, this view's answers join by themselves; the grid of everyone on that link only; the name and
+// changed answers go to that link only; Remove my answers keeps them off; the maker deletes; home closes the link.
 async function groupFrameTests() {
   const win = appFrame.contentWindow, doc = win.document, w = win.eval('({ app, route, ui })'), keep = { ...win.localStorage };
   const srv = fakeGroupServer(win), stub = new URL('d/freewill.html', location.href).href, last = m => srv.calls.filter(c => c.method === m).pop();
+  const puts = gid => srv.calls.filter(c => c.method === 'PUT' && c.path === `/g/${gid}/p`).length, synced = gid => win.eval('groupSyncs')[gid];
   const named = fw.positions.filter(p => p.named), pA = named[0], pB = named.find(p => disagreements(positionRoute(fw, pA), positionRoute(fw, p)).length);
   let copied = '';
   Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
@@ -1698,30 +1649,30 @@ async function groupFrameTests() {
   w.app.setViewName('');
   const answerAll = p => { w.route.reset(); fw.claims.forEach(c => w.route.set(c, p.drop.includes(c) ? (isPrinciple(c) ? DROP : 0.1) : 0.9)); w.route.save(); };
   answerAll(pA);
+  w.app.home();
   w.app.openDebate(fw.id);
   const sendBtn = () => doc.querySelector('#panel dialog.send-sheet button.send');
-  check(doc.querySelector('#panel dialog.send-sheet .group-privacy')?.textContent === 'Answers and the name are stored with this group link. Anyone with the link can see them.',
-    'groups frame: the Send sheet says where the answers go');
-// 1. Send without a group: POST, then PUT with this view's entry, then the group link.
+  check(doc.querySelector('#panel dialog.send-sheet .group-privacy')?.textContent === win.eval('GROUP_APART + " " + GROUP_PRIVACY'),
+    'groups frame: the Send sheet says each Send makes a new link, and who can see it');
+// 1. Send: POST, then PUT with this view's entry, then the group link.
   await w.app.send(fw.id, sendBtn());
   const made = last('POST'), put = last('PUT'), gid = Object.keys(srv.gs)[0], key = win.localStorage.atlasGroupKey;
   check(made?.path === '/g' && made.body.debate === 'freewill' && put?.path === `/g/${gid}/p` && put.body.pid === 'mmmmmm' && put.body.key === key && /^[a-z0-9]{24}$/.test(key) &&
     put.body.code === debateCode(w.route, fw) && put.body.name === '' && Number.isInteger(put.body.v) && Math.abs(put.body.v - parseInt(threadVersion(), 36)) < 60 &&
     copied === `${stub}#g=${gid}` && JSON.parse(win.localStorage.atlasGroups)[gid].owner === srv.gs[gid].owner, 'groups frame: Send makes a group, adds this view and copies the group link: ' + copied);
-  const before = srv.calls.length;
+// 2. Send again (another chat): a new group, a new link.
   await w.app.send(fw.id, sendBtn());
-  check(srv.calls.length === before + 1 && last('PUT').path === `/g/${gid}/p` && copied === `${stub}#g=${gid}`, 'groups frame: Send again: the same group, no new one');
-// 2. The server cannot be reached: the thread link, said so.
-  const made1 = win.localStorage.atlasGroups;
-  delete win.localStorage.atlasGroups;
+  const gid2 = Object.keys(srv.gs)[1];
+  check(gid2 && gid2 !== gid && srv.calls.filter(c => c.method === 'POST').length === 2 && copied === `${stub}#g=${gid2}` && srv.gs[gid2].people.length === 1,
+    'groups frame: each Send makes a new group id: ' + [gid, gid2]);
+  check(!w.ui.group && !doc.querySelector('#panel .thread-payoff'), 'groups frame: sending opens no link on the page');
+// 3. The server cannot be reached: no link, said so (no thread link any more).
+  copied = '';
   srv.state.down = true;
   await w.app.send(fw.id, sendBtn());
   srv.state.down = false;
-  check(copied.startsWith(`${stub}#t=freewill&`) && sendBtn().nextElementSibling.textContent === 'Copied as a plain link: the group could not be reached.' && !win.localStorage.atlasGroups?.includes('grp'),
-    'groups frame: unreachable: the plain thread link: ' + [copied.slice(0, 60), sendBtn().nextElementSibling.textContent]);
-  delete win.localStorage.atlasThreads;
-  win.localStorage.atlasGroups = made1;
-// 3. A group link: questions first.
+  check(!copied && sendBtn().nextElementSibling.textContent === win.eval('SEND_FAIL') && !win.localStorage.atlasThreads, 'groups frame: unreachable: no link, the note says why');
+// 4. A friend's link: questions first.
   const g2 = 'grp0000099', person = (pid, name, p) => ({ pid, name, code: debateCode(positionRoute(fw, p), fw), rd: '', v: 1000, key: pid.repeat(4) });
   srv.gs[g2] = { debate: 'freewill', owner: 'x'.repeat(24), people: [person('aaaaaa', 'Ana', pA), person('bbbbbb', 'Ben', pB), person('cccccc', '', pB)] };
   w.route.reset();
@@ -1731,55 +1682,73 @@ async function groupFrameTests() {
   w.app.openPath('#g=' + g2);
   await win.eval('groupLoads')[g2];
   const head = doc.querySelector('#panel .thread-head');
-  check(w.app.path === '#/debate/freewill' && flat(head?.textContent || '').includes('«Ana» and 2 others answered this. Answer to compare.') && head.querySelector('.their-answers').hidden &&
-    !doc.querySelector('#panel .group-add, #panel .thread-payoff') && last('GET').path === '/g/' + g2, 'groups frame: the landing: the question first, the others hidden: ' + flat(head?.textContent || '').slice(0, 80));
-// 4. Finished: the grid of everyone, then Add my answers (explicit), with the privacy line.
+  check(w.app.path === '#/debate/freewill' && w.ui.group === g2 && flat(head?.textContent || '').includes('«Ana» and 2 others answered this. Answer to compare.') && head.querySelector('.their-answers').hidden &&
+    !doc.querySelector('#panel .thread-payoff') && last('GET').path === '/g/' + g2, 'groups frame: the landing: the question first, the others hidden: ' + flat(head?.textContent || '').slice(0, 80));
+// 5. Finished on the link: the answers join by themselves; the grid of everyone on it; the shared line, the name, copy, remove.
   answerAll(pB);
   w.route.set(fw.claims[0], w.route.p[fw.claims[0]] > 0.5 ? 0.1 : 0.9);
   w.app.next();
+  await synced(g2);
   const cols = () => [...doc.querySelectorAll('#panel .thread-payoff .split-grid thead th:not(.claim-col)')].map(th => th.textContent);
-  const add = doc.querySelector('#panel .thread-payoff button.group-add');
-  check(cols().join() === `You,Ana,Ben,${unnamedLabel({ id: 'cccccc' })}` && add?.classList.contains('primary') && add.textContent === 'Add my answers to the group' &&
-    doc.querySelector('#panel .thread-payoff .group-privacy') && doc.querySelector('#panel .thread-payoff #shareName') && !doc.querySelector('#panel .send-back') &&
-    !doc.querySelectorAll('#panel button.primary')[1], 'groups frame: the result: the grid of everyone and the one primary «Add my answers to the group»: ' + cols());
-  w.app.setViewName('Mo');
-  await w.app.addToGroup(fw.id, add);
-  const added = last('PUT');
-  check(added.path === `/g/${g2}/p` && added.body.pid === 'mmmmmm' && added.body.key === key && added.body.name === 'Mo' && added.body.code === debateCode(w.route, fw) &&
-    Number.isInteger(added.body.v) && srv.gs[g2].people.length === 4 && cols().length === 4 && doc.querySelector('#panel .group-row button.reveal')?.textContent === 'Update my answers' && doc.querySelector('#panel .group-edit[hidden] .group-update') &&
-    doc.querySelector('#panel .group-copy')?.textContent === 'Copy the group link' && !doc.querySelector('#panel .group-add') && doc.getElementById('announce').textContent === 'Answers added to the group.',
-    'groups frame: Add my answers puts the right entry; then quiet Update and Copy the group link: ' + JSON.stringify(added.body).slice(0, 120));
+  const joined = last('PUT');
+  check(joined.path === `/g/${g2}/p` && joined.body.pid === 'mmmmmm' && joined.body.key === key && joined.body.code === debateCode(w.route, fw) && srv.gs[g2].people.length === 4,
+    'groups frame: finished on the link, this view\'s answers join it with no button: ' + JSON.stringify(joined.body).slice(0, 100));
+  check(cols().join() === `You,Ana,Ben,${unnamedLabel({ id: 'cccccc' })}` && doc.querySelector('#panel .group-shared')?.textContent === win.eval('GROUP_SHARED') &&
+    doc.querySelector('#panel #groupName') && doc.querySelector('#panel .group-copy')?.textContent === 'Copy this link' && doc.querySelector('#panel .group-leave')?.textContent === 'Remove my answers' &&
+    !doc.querySelector('#panel .group-end, #panel .group-add'), 'groups frame: the grid of everyone on the link; shared line, name, copy, remove; no delete for a guest: ' + cols());
+  check(!cols().some(n => n === 'Zed') && Object.keys(srv.gs).every(id => id === g2 || !srv.gs[id].people.some(p => p.pid === 'aaaaaa')), 'groups frame: no one from another link');
   doc.querySelector('#panel .group-copy').click();
-  check(copied === `${stub}#g=${g2}`, 'groups frame: Copy the group link');
-// 5. Reopened: the comparison at once, fetched fresh (Dan came meanwhile).
-  srv.gs[g2].people.push(person('dddddd', 'Dan', pA));
-  w.app.home();
-  await w.app.openGroup(g2);
-  check(doc.querySelector('#panel .thread-payoff') && cols().join() === `You,Ana,Ben,${unnamedLabel({ id: 'cccccc' })},Dan` && doc.querySelector('#panel .group-update'),
-    'groups frame: a reopened link shows the comparison at once, fresh: ' + cols());
-// 6. Update my answers re-puts the changed answers.
+  check(copied === `${stub}#g=${g2}`, 'groups frame: Copy this link');
+// 6. The name on this link: only this link changes.
+  const n2 = puts(gid2);
+  w.app.renameInGroup(g2, 'Mo');
+  await synced(g2);
+  check(last('PUT').path === `/g/${g2}/p` && srv.gs[g2].people.find(p => p.pid === 'mmmmmm').name === 'Mo' && puts(gid2) === n2 && srv.gs[gid].people[0].name === '' &&
+    JSON.parse(win.localStorage.atlasGroups)[gid].myName === '', 'groups frame: a name changed on one link stays on that link');
+// 7. An answer changed while the link is open goes to that link only, once its result shows again.
+  check(win.eval('app.afterChange.toString()').includes('groupChanged()'), 'groups frame: a changed answer marks the open link');
   w.route.set(fw.claims[1], w.route.p[fw.claims[1]] > 0.5 ? 0.1 : 0.9);
   w.route.save();
+  win.eval('groupChanged()');
   w.app.finish();
-  await w.app.addToGroup(fw.id, doc.querySelector('#panel .group-update'));
-  check(last('PUT').body.code === debateCode(w.route, fw) && srv.gs[g2].people.find(p => p.pid === 'mmmmmm').code === debateCode(w.route, fw) &&
-    doc.getElementById('announce').textContent === 'Answers updated.', 'groups frame: Update my answers puts the new answers');
-// 7. The party has the group's people.
-  const party = win.eval('partyMembers()').map(m => m.name);
-  check(['Ana', 'Ben', 'Dan', unnamedLabel({ id: 'cccccc' })].every(n => party.includes(n)) && !party.includes('Mo'), 'groups frame: the party has the group\'s people: ' + party);
-// 8. ⋯: remove my answers (the key); the maker deletes the group (the owner token).
-  const items = () => [...doc.querySelectorAll('#panel .debate-menu button')].map(b => b.textContent);
-  check(items().includes('Remove my answers from this group') && !items().includes('Delete this group'), 'groups frame: ⋯ of a group joined: remove only: ' + items());
+  await synced(g2);
+  const mine = id => srv.gs[id].people.find(p => p.pid === 'mmmmmm');
+  check(mine(g2).code === debateCode(w.route, fw) && mine(gid).code !== debateCode(w.route, fw) && mine(gid2).code !== debateCode(w.route, fw),
+    'groups frame: a changed answer updates the open link; the other links keep what was sent');
+// 8. The sender reopens their own link: the comparison at once, only that link's people; no upload without a change.
+  srv.gs[gid].people.push(person('dddddd', 'Dan', pB));
+  const n1 = puts(gid);
+  w.app.home();
+  await w.app.openGroup(gid);
+  await synced(gid);
+  check(cols().join() === 'You,Dan' && puts(gid) === n1 && doc.querySelector('#panel .group-end')?.textContent === 'Delete this link',
+    'groups frame: the sender\'s link: the comparison at once, its own people only; no upload; delete for the maker: ' + cols());
+// 9. Remove my answers: they leave and stay off; «Share my answers again» brings them back.
+  w.app.home();
+  await w.app.openGroup(g2);
   await w.app.leaveGroup(g2);
   const del = last('DELETE');
-  check(del.path === `/g/${g2}/p/mmmmmm` && del.body.key === key && srv.gs[g2].people.length === 4 && doc.querySelector('#panel .group-add'), 'groups frame: Remove my answers sends the key; Add shows again');
+  check(del.path === `/g/${g2}/p/mmmmmm` && del.body.key === key && !mine(g2) && doc.querySelector('#panel .group-shared')?.textContent === win.eval('GROUP_NOT_SHARED') &&
+    doc.querySelector('#panel .group-rejoin'), 'groups frame: Remove my answers sends the key; the page says they are not shared');
+  const n3 = puts(g2);
+  w.app.finish();
+  await synced(g2);
+  check(puts(g2) === n3 && !mine(g2), 'groups frame: after Remove, finishing again does not share them');
+  w.app.rejoinGroup(fw.id);
+  await synced(g2);
+  check(mine(g2) && doc.querySelector('#panel .group-leave'), 'groups frame: Share my answers again');
+// 10. The maker deletes the link (the owner token).
+  w.app.home();
   await w.app.openGroup(gid);
-  check(items().includes('Delete this group') && items().includes('Remove my answers from this group'), 'groups frame: ⋯ of a group made here: delete too: ' + items());
   const owner = srv.gs[gid].owner;
   await w.app.endGroup(gid);
-  check(last('DELETE').path === '/g/' + gid && last('DELETE').body.owner === owner && !srv.gs[gid] && !JSON.parse(win.localStorage.atlasGroups)[gid],
-    'groups frame: Delete this group sends the owner token; the group is gone');
-// 9. Old thread links keep working: a thread link of the debate shows its thread, not the group.
+  check(last('DELETE').path === '/g/' + gid && last('DELETE').body.owner === owner && !srv.gs[gid] && !JSON.parse(win.localStorage.atlasGroups)[gid] && !w.ui.group,
+    'groups frame: Delete this link sends the owner token; the link is gone');
+// 11. Home closes the link: the debate opened from home shows no one.
+  w.app.home();
+  w.app.openDebate(fw.id);
+  check(!w.ui.group && !doc.querySelector('#panel .thread-payoff, #panel .thread-head'), 'groups frame: a debate opened from home shows no link');
+// 12. Old thread links keep working, read-only.
   w.route.reset();
   w.app.openPath(threadHash('freewill', [{ name: 'Tom', code: debateCode(positionRoute(fw, pA), fw) }]));
   check(flat(doc.querySelector('#panel .thread-head')?.textContent || '').includes('«Tom» answered this.'), 'groups frame: a thread link still shows its thread');
@@ -1792,41 +1761,12 @@ async function groupFrameTests() {
 }
 
 function round38FrameTests(win, doc) {
-  const w = win.eval('({ app, route, ui })'), { xd, me, codeA, codeB, codeX } = partyFix;
-  const keep = { threads: win.localStorage.atlasThreads, open: win.localStorage.atlasOpened, other: w.ui.other };
-  Object.assign(w.ui, { other: null });
-  win.localStorage.atlasOpened = JSON.stringify({ ...JSON.parse(keep.open || '{}'), freewill: 1, [xd.id]: 1 });
-  win.localStorage.atlasParty = '1';  // round 40: the Party button shows only after an invite
-  win.localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Ben', code: codeB, id: 'bbbbbb', v: '00a000' }, { name: 'Cy', code: codeA, id: 'cccccc', v: '00a000' }],
-    [xd.id]: [{ name: 'Ben', code: codeX, id: 'bbbbbb', v: '00a000' }] });
-  w.route.reset();
-  Object.keys(me.p).forEach(c => w.route.set(c, me.accepted.has(c) ? 0.9 : 0.1));
-  w.route.save();
-  w.app.home();
-  round38Send(win, doc, w);
+  const w = win.eval('({ app, route, ui })');
   round38Mentions(win, doc);
-  round38Phone(win, doc, w);
-  win.sessionStorage.removeItem('atlasDiffer');
-  if (keep.threads === undefined) delete win.localStorage.atlasThreads; else win.localStorage.atlasThreads = keep.threads;
-  if (keep.open === undefined) delete win.localStorage.atlasOpened; else win.localStorage.atlasOpened = keep.open;
-  delete win.localStorage.atlasParty;
-  Object.assign(w.ui, { other: keep.other });
-  w.route.reset();
   w.app.home();
 }
 
 
-// Send this comparison: Ben and this view only, though Cy is in the thread too.
-function round38Send(win, doc, w) {
-  let copied = '';
-  Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
-  w.app.openDifference('freewill', 'i:bbbbbb');
-  const btn = [...doc.querySelectorAll('#panel button.send')].find(b => b.textContent === 'Send this comparison');
-  btn.click();
-  const t = parseThread('#' + copied.split('#')[1]);
-  check(btn.getAttribute('aria-label') === `Send this comparison: ${fw.title}` && t.people.length === 2 && t.people[0].name === 'Ben' && t.people[1].id === win.localStorage.atlasThreadId &&
-    !doc.querySelector('#panel .split-count'), 'round 38: Send this comparison carries Ben and this view only; no counts with two views: ' + t.people.map(p => p.name || p.id));
-}
 
 // Mentions in the clash steps flow inside the sentence (inline), open by key, and each number sits on its step's first line.
 function round38Mentions(win, doc) {
@@ -1843,72 +1783,10 @@ function round38Mentions(win, doc) {
   check(e.defaultPrevented && !sp.isConnected && doc.activeElement?.className === 'mention-full' && doc.activeElement.textContent === full, 'round 38: Enter on a mention shows the full text');
 }
 
-// Phones (390px): Party (with members) sits under «Atlas», near Continue, inside the screen.
-function round38Phone(win, doc, w) {
-  appFrame.style.width = '390px';
-  void appFrame.offsetWidth;
-  w.app.home();
-  const pb = doc.getElementById('partyBtn').getBoundingClientRect(), sb = doc.getElementById('searchBox').getBoundingClientRect(), last = doc.querySelector('#fieldLinks a').getBoundingClientRect();
-  check(pb.height >= 40 && pb.bottom <= last.top && pb.top > sb.bottom && pb.left >= 0 && pb.right <= 390, `390px: Party between the search and the field blocks, inside the screen: ${[pb.top, pb.left, pb.right, last.top]}`);
-  appFrame.style.width = '1000px';
-  void appFrame.offsetWidth;
-}
 
 
-// «1 difference ›» in the sheet opens the difference view with the split claims (its own address); Send this
-// comparison copies a thread link with Ben and this view.
-function partyDiffer(win, doc, w) {
-  const ben = win.eval('differMember()'), want = fw.claims.filter(c => partyFix.me.decided(c) || ben.route.decided(c));
-  const rows = [...doc.querySelectorAll('#panel table.thread-table tbody tr.grid-row')].map(tr => tr.querySelector('th').textContent);
-  check(w.app.path === '#/differ/freewill' && !doc.getElementById('partySheet').open && doc.querySelector('#panel h1').textContent === '«Ben» vs you' && want.length && rows.length === want.length &&
-    want.every((c, i) => rows[i].startsWith(capital(claimHandle(c)))) && doc.activeElement === doc.querySelector('#panel h1') && doc.querySelector('#panel .back').textContent === '← Party',
-    'party frame: «1 difference ›» opens the difference view: ' + rows.length);
-  let copied = '';
-  Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
-  [...doc.querySelectorAll('#panel button.send')].find(b => b.textContent === 'Send this comparison').click();
-  const t = parseThread('#' + copied.split('#')[1]);
-  check(copied.startsWith(new URL('d/freewill.html', location.href).href) && t.people.length === 2 && t.people[0].name === 'Ben', 'party frame: Send this comparison sends the thread of the debate with Ben and this view');
-  w.app.home();
-  w.app.openPath('#/differ/freewill');
-  check(doc.querySelector('#panel h1').textContent === '«Ben» vs you', 'party frame: the difference view has its own address');
-  doc.querySelector('#panel .back').click();
-  check(w.app.path === '#/home' && doc.getElementById('partySheet').open, 'party frame: ← Party returns to the Party sheet');
-  w.app.closeParty();
-}
 
-// An invite link lands on home with a line (who joined); a cut-off invite says so.
-function partyInvite(win, doc, w) {
-  const cleo = entryPart({ name: 'Cleo', code: encodeRoute(partyFix.ben), v: '00z000' });
-  w.app.openPath('#party=1&p=' + cleo);
-  const joined = doc.querySelector('#panel .party-joined')?.textContent;
-  const said = '«Cleo» joined with answers in ' + listText(ATLAS.debates.filter(d => inviteDebates({}, partyFix.ben).includes(d)).map(d => d.title)) + '.';
-  check(flat(joined) === said && doc.getElementById('announce').textContent === said && w.app.path === '#/home' && doc.getElementById('partyBtn').textContent === 'Party (2)',
-    'party frame: an invite lands home with a line: ' + joined);
-  const before = win.localStorage.atlasThreads;
-  w.app.openPath('#party=1&p=' + cleo.slice(0, cleo.indexOf('!v') + 3));
-  const cutNote = doc.querySelector('#panel .link-incomplete')?.textContent;
-  check(cutNote === '«Cleo»\'s invite was cut off in the chat; nothing new was added. Ask «Cleo» to send it again.' && win.localStorage.atlasThreads === before,
-    'party frame: a cut-off invite keeps the stored answers and names the sender (round 38): ' + cutNote);
-  w.app.openPath('#party=1&p=Cl');
-  check(doc.querySelector('#panel .link-incomplete')?.textContent === 'This link looks cut off; stored answers kept.', 'party frame: an invite cut inside the name keeps the plain note');
-}
 
-// Phones (390px): the sheet comes from the bottom at full width; nothing scrolls sideways.
-function partyPhone(win, doc, w) {
-  appFrame.style.width = '390px';
-  void appFrame.offsetWidth;
-  w.app.home();
-  w.app.openParty();
-  const sheet = doc.getElementById('partySheet'), box = sheet.getBoundingClientRect();
-  const fits = el => el.scrollWidth <= el.clientWidth + 1, tall = [...sheet.querySelectorAll('button')].every(b => b.getBoundingClientRect().height >= 44 || b.classList.contains('chip') || !b.offsetParent);
-  check(sheet.open && box.left >= 0 && Math.abs(box.right - 390) < 2 && Math.abs(box.bottom - win.innerHeight) < 2 && fits(sheet) && tall,
-    `party frame: 390px: a bottom sheet at full width, 44px buttons: ${[box.left, box.right, box.bottom, win.innerHeight]}`);
-  w.app.closeParty();
-  w.app.openDifference('freewill', 'n:cleo');
-  check(fits(doc.getElementById('panel')) && fits(doc.documentElement), 'party frame: 390px: the difference view does not scroll sideways');
-  appFrame.style.width = '1000px';
-  void appFrame.offsetWidth;
-}
 
 // Usability round 37 in the frame: no map to zoom, pan or pinch (the pinch fixes of round 37 went with
 // the map); a cut-off thread link says so; the home cards keep «answered through shared
@@ -2014,8 +1892,11 @@ function round34FrameTests(win, doc) {
   w.app.next();
   round34Table(win, doc);
   win.localStorage.atlasThreads = JSON.stringify({ freewill: people.slice(0, 1) });
+  win.eval("ui.thread = 'freewill'");  // its old link is open (threads show only then, 2026-12-02)
   w.app.next();
   check(!doc.querySelector('#panel .thread-payoff .thread-wrap')?.classList.contains('cards'), 'round 34: a 2-column table that fits stays a table');
+  w.app.home();
+  w.app.openDebate(fw.id);  // without the old link: the result page's own Send sheet, with the name field
   const box = doc.getElementById('shareName');
   box.value = 'Noa';
   box.dispatchEvent(new win.Event('input'));
@@ -2059,6 +1940,7 @@ function round33FrameTests(win, doc) {
     'round 33: the loading line goes at start; the body has exactly one theme class');
   w.route.reset();
   win.localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Ana', code: debateCode(positionRoute(fw, fw.positions[0]), fw) }] });
+  win.eval("ui.thread = 'freewill'");  // its old link is open (threads show only then, 2026-12-02)
   fw.claims.forEach(c => w.route.set(c, 0.9));
   w.app.openDebate(fw.id);
   const pay = doc.querySelector('#panel .thread-payoff'), rel = [...pay?.querySelectorAll('.chips.related button') || []], want = relatedDebates(ATLAS, fw).map(x => x.d.id);
@@ -2133,6 +2015,7 @@ function round32Cards(win, doc, w) {
   const others = named.slice(1, 4).map((p, i) => ({ name: ['Grandmother', 'Uncle Bertil', 'Cousin Ann'][i], code: debateCode(positionRoute(fw, p), fw) }));
   fw.claims.forEach(c => w.route.set(c, pA.drop.includes(c) ? (isPrinciple(c) ? DROP : 0.1) : 0.9));
   win.localStorage.atlasThreads = JSON.stringify({ freewill: others });
+  win.eval("ui.thread = 'freewill'");  // its old link is open (threads show only then, 2026-12-02)
   w.app.openDebate(fw.id);
   w.app.finish();
   const rows = [...doc.querySelectorAll('#panel .thread-payoff .thread-table tbody tr.grid-row')], cells = rows.flatMap(r => [...r.querySelectorAll('td.answer')]);
@@ -2196,8 +2079,8 @@ function round31Answering(win, doc, w) {
 
 // If-claim part answers: «The link holds, but a part is wrong» lists the parts of the «if» and the
 // conclusion; a part accepts the link and rejects the part's claim (or accepts its negation-claim).
-// Sharing in the frame: a thread link lands on the debate (header, answers hidden, other debates
-// untouched); after the last claim the payoff; Send these answers back to the group carries everyone; the related debates.
+// Sharing in the frame: an old thread link lands on the debate (header, answers hidden, other debates
+// untouched); after the last claim the payoff, read-only; the related debates; home closes the link.
 function sharingFrameTests(win, doc) {
   const w = win.eval('({ app, route, ui })'), named = fw.positions.filter(p => p.named), pA = named[0];
   const pB = named.find(p => disagreements(positionRoute(fw, pA), positionRoute(fw, p)).length);
@@ -2217,21 +2100,16 @@ function sharingFrameTests(win, doc) {
   const gh = doc.querySelector('#panel .thread-payoff h2.grid-head')?.textContent || '';
   check(/^The views split on \d+ of \d+\.$/.test(gh) && doc.querySelectorAll('#panel .thread-table thead th').length === 4 && doc.querySelector('#panel .own-result[hidden]'),
     'frame: the comparison leads the result page; this view\'s result behind a line: ' + gh);
-  let copied = '';
-  Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: t => { copied = t; return { then: ok => ok() }; } }, configurable: true });
-  Object.defineProperty(win.navigator, 'share', { value: undefined, configurable: true });
-  [...doc.querySelectorAll('#panel button')].find(b => b.textContent === 'Send these answers back to the group').click();
-  const send = doc.querySelector('#panel dialog.send-sheet[open] button.send');
-  send.click();
-  send.closest('dialog').close();
-  const t = parseThread('#' + copied.split('#')[1]);
-  check(copied.startsWith(new URL('d/freewill.html', location.href).href + '#t=freewill&') && t.people.map(p => p.name).join() === 'Alice,Ben,Cy' &&
-    send.nextElementSibling.textContent === 'Copied. Paste it into a chat.', 'frame: Send these answers back to the group carries everyone so far plus this view: ' + copied.slice(0, 120));
+  check(![...doc.querySelectorAll('#panel button')].some(b => /back to/.test(b.textContent)) && !doc.querySelector('#panel .thread-payoff .lead-action'),
+    'frame: an old thread link is read-only: no send-back');
   check(doc.querySelector('#panel .thread-payoff .chips.related button[data-debate]') && ![...doc.querySelectorAll('#panel button')].some(b => b.textContent === 'Explore nearby debates'),
     'frame: the thread payoff ends with the related debates (no Explore nearby)');
   w.app.showClaim('PAP');
-  doc.querySelector('#panel button.send').click();
-  check(parseThread('#' + copied.split('#')[1])?.people.length === 3, 'frame: the claim card sends the debate with the thread');
+  check(w.ui.thread === 'freewill', 'frame: a claim page keeps the old link open');
+  w.app.home();
+  check(w.ui.thread === null, 'frame: home closes the old link');
+  w.app.openDebate(fw.id);
+  check(!doc.querySelector('#panel .thread-head'), 'frame: the debate opened from home shows none of the old link\'s people');
   w.app.setViewName('');
   delete win.localStorage.atlasThreads;
   w.route.reset();
@@ -2396,13 +2274,10 @@ function round29Reload() {
     check(doc2.querySelector('#panel h1')?.textContent === 'Where the two views differ' && w2.eval('ui.other') && w2.location.hash === '#/compare',
       'round 29: reloading #/compare shows the stored comparison: ' + doc2.querySelector('#panel h1')?.textContent + ' ' + w2.location.hash);
     w2.eval('ui.other = null');
-    w2.eval('app.home()');
-    const row = doc2.querySelector('#homeNote .compare-again');
-    check(row && row.textContent.includes('Compare with ' + w2.eval('inSentence')(name)), 'round 29: the bar\'s Continue offers the stored comparison: ' + row?.textContent);
-    row.querySelector('button').click();
-    check(doc2.querySelector('#panel h1').textContent === 'Where the two views differ', 'round 29: Continue reopens it');
+    w2.eval('app.reopenComparison()');
+    check(doc2.querySelector('#panel h1').textContent === 'Where the two views differ', 'round 29: #/compare reopens the stored comparison');
     w2.eval('app.endCompare()');
-    check(!w2.localStorage.atlasComparing && !doc2.querySelector('#homeNote .compare-again'), 'round 29: End comparison forgets it');
+    check(!w2.localStorage.atlasComparing, 'round 29: End comparison forgets it');
   });
 }
 
@@ -2544,29 +2419,30 @@ function abortionFrameTests(win, doc) {
 // the browser has one; else a copy with «Copied. Paste it into a chat.»; if copying fails, the
 // link in a field to select.
 function shareTests(win, doc, w) {
-  const btn = () => doc.querySelector('#panel button.send'), note = () => btn().nextElementSibling;
+  const btn = () => doc.querySelector('#panel button.send'), note = () => btn().nextElementSibling, link = stubUrl('freewill') + '#g=grp0000001';
+  const send = () => w.app.shareLink(fw, link, note());  // what Send does once the group is made (groups.js sendGroup)
   let shared = null, coarse = true;
   const realMatch = win.matchMedia;
   win.matchMedia = q => q === '(pointer: coarse)' ? { matches: coarse } : realMatch.call(win, q);
   Object.defineProperty(win.navigator, 'share', { value: o => { shared = o; return win.Promise.resolve(); }, configurable: true });
   note().textContent = '';
-  btn().click();
-  check(shared && shared.url.includes('/d/freewill.html#t=freewill&p=') && shared.title === fw.question && !note().textContent, 'frame: send uses the share sheet on a touch screen: ' + JSON.stringify(shared));
+  send();
+  check(shared && shared.url === link && shared.title === fw.question && !note().textContent, 'frame: send uses the share sheet on a touch screen: ' + JSON.stringify(shared));
   // Round 30 (4): a desktop browser with a share sheet (a fine pointer) copies instead.
   shared = null;
   coarse = false;
-  btn().click();
+  send();
   check(!shared && note().textContent === 'Copied. Paste it into a chat.', 'round 30: desktop with navigator.share copies the link');
   win.matchMedia = realMatch;
   Object.defineProperty(win.navigator, 'share', { value: undefined, configurable: true });
   note().textContent = '';
-  btn().click();
+  send();
   check(note().textContent === 'Copied. Paste it into a chat.', 'frame: send copies without a share sheet');
   const keep = win.navigator.clipboard;
   Object.defineProperty(win.navigator, 'clipboard', { value: { writeText: () => ({ then: (ok, fail) => fail() }) }, configurable: true });
-  btn().click();
+  send();
   const field = note().querySelector('input.send-field');
-  check(field && field.readOnly && field.value.includes('#t=freewill') && field.closest('label'), 'frame: copy fails: the link in a field');
+  check(field && field.readOnly && field.value === link && field.closest('label'), 'frame: copy fails: the link in a field');
   Object.defineProperty(win.navigator, 'clipboard', { value: keep, configurable: true });
 }
 
@@ -2628,10 +2504,8 @@ function answersLinkTest(win, doc, w, copied) {
   Object.defineProperty(win.navigator, 'share', { value: undefined, configurable: true });
   doc.querySelector('#panel .payoff button.send-open').click();  // the Send sheet opens; Copy link is its primary
   const send = doc.querySelector('#panel dialog.send-sheet[open] button.send');
-  send.click();
-  const t = win.parseThread('#' + copied().split('#')[1]);
-  check(t && t.debate === fw.id && t.people.length === 1 && t.people[0].name === 'Lea' && classLine(copied())?.at(-1).name === 'Lea' &&
-    win.localStorage.atlasViewName === 'Lea' && send.nextElementSibling.textContent.startsWith('Copied'), 'frame: the result page copies a named link: ' + copied());
+  check(send && win.localStorage.atlasViewName === 'Lea' && doc.querySelector('#panel dialog.send-sheet[open] .group-privacy')?.textContent.includes(win.eval('GROUP_APART')),
+    'frame: the result page\'s Send sheet keeps the name and says each Send makes a new link');
   send.closest('dialog').close();
 }
 
@@ -2831,7 +2705,7 @@ function homeTests(win, doc) {
     `search home: the search centred, around the upper third: ${[sb.left, sb.right, mid, win.innerHeight]}`);
   const lb = links.length && r(links[0]), home = doc.getElementById('home');
   check(links.length === ATLAS.fields.length && links.every((a, i) => a.matches(`a.field-block.ft${i}`) && a.getAttribute('href') === '#/field/' + encodeURIComponent(ATLAS.fields[i]) &&
-      a.firstChild.textContent === ATLAS.fields[i]) && doc.getElementById('fieldLinks').matches('nav[aria-label="Fields"]') && lb.top >= sb.bottom && !home.querySelector('a[href="#/atlas"]'),
+      a.textContent === ATLAS.fields[i]) && doc.getElementById('fieldLinks').matches('nav[aria-label="Fields"]') && lb.top >= sb.bottom && !home.querySelector('a[href="#/atlas"]'),
     'search home: one tinted block per field under the search, in the fields\' order: ' + links.map(a => a.textContent));
   const ink = theme => { doc.body.classList.toggle('light', theme === 'light'); doc.body.classList.toggle('dark', theme === 'dark');
     return Math.min(...links.map(a => contrastOf(rgbaOf(win.getComputedStyle(a).color), rgbaOf(win.getComputedStyle(a).backgroundColor)))); };
@@ -2841,8 +2715,8 @@ function homeTests(win, doc) {
   check(!doc.getElementById('map') && !doc.getElementById('tools') && !doc.getElementById('mapToggle') && !doc.getElementById('maptip') && !doc.querySelector('.tile') &&
     win.eval("typeof map === 'undefined' && typeof AtlasMap === 'undefined' && typeof lampState === 'undefined' && typeof showTip === 'undefined' && typeof exploreNearby === 'undefined'"),
     'search home: no board, no bar, no tooltip');
-  check(note.offsetParent && Math.abs(r(note).bottom - win.innerHeight) < 2 && parseFloat(win.getComputedStyle(note).fontSize) <= 12 &&
-    note.textContent === 'Visits are counted without cookies or personal data (Cloudflare Web Analytics).', 'search home: the analytics line, small, at the bottom: ' + r(note).bottom);
+  check(note.offsetParent && Math.abs(r(note).bottom + win.scrollY - Math.max(win.innerHeight, doc.documentElement.scrollHeight)) < 2 && parseFloat(win.getComputedStyle(note).fontSize) <= 12 &&
+    note.textContent === 'Visits are counted without cookies or personal data (Cloudflare Web Analytics).', 'search home: the analytics line, small, at the end of the page: ' + r(note).bottom);
   check(doc.querySelector('#panel h1.site.sr-only')?.textContent === 'A White Whale' && !doc.querySelector('#panel .close-x'), 'search home: the h1 for screen readers; no card, no ✕');
   w.app.openField(fw.field);
   const items = [...doc.querySelectorAll('#panel ul.tiles > li')], pb = r(panelEl), h = r(doc.querySelector('#panel h1'));
@@ -2879,15 +2753,12 @@ function homeFocus(win, doc) {
   check(w.app.path === '#/debate/' + fw.id, 'search home: Escape in a text field does not leave the page');
   w.route.answer(fw.claims[0], 0.9);
   w.app.home();
-  const cont = doc.querySelector('#homeNote button.continue'), last = doc.querySelector('#fieldLinks a');
-  check(cont?.offsetParent && cont.textContent.startsWith('Resume: ' + fw.title) && cont.getBoundingClientRect().bottom <= last.getBoundingClientRect().top && cont.getBoundingClientRect().top >= box.getBoundingClientRect().bottom,
-    'search home: Resume is one quiet line between the search and the field blocks: ' + cont?.textContent);
-  w.app.openDebate(fw.id);
-  check(!doc.getElementById('homeNote').textContent, 'search home: no Continue while a page is open');
+  const first = doc.querySelector('#fieldLinks a');
+  check(!doc.querySelector('#home .continue, #homeNote, #partyBtn') && first.getBoundingClientRect().top >= box.getBoundingClientRect().bottom,
+    'search home: with answers, still only the search and the fields (no Resume, no Party)');
   delete win.localStorage.atlasOpened;
   w.route.reset();
   w.app.home();
-  check(!doc.querySelector('#homeNote .continue'), 'search home: a first visit: no Continue');
   if (keepOpened !== undefined) win.localStorage.atlasOpened = keepOpened;
 }
 
@@ -2931,12 +2802,12 @@ function homePhone(win, doc) {
   w.route.answer(fw.claims[0], 0.9);
   win.eval(`markOpened('${fw.id}')`);
   w.app.home();
-  const sb = r(box), cb = doc.querySelector('#homeNote .continue')?.getBoundingClientRect(), last = doc.querySelector('#fieldLinks a');
-  check(sb.width >= 340 && sb.left >= 15 && sb.right <= 375 && cb && cb.top >= sb.bottom && cb.bottom <= r(last).top && doc.documentElement.scrollWidth <= 390 && doc.body.scrollWidth <= 390,
-    `search home: 390px: the search across, Resume under it, then the field blocks; nothing sideways: ${[sb.left, sb.width, cb?.top]}`);
+  const sb = r(box), last = doc.querySelector('#fieldLinks a');
+  check(sb.width >= 340 && sb.left >= 15 && sb.right <= 375 && r(last).top >= sb.bottom && doc.documentElement.scrollWidth <= 390 && doc.body.scrollWidth <= 390,
+    `search home: 390px: the search across, then the fields; nothing sideways: ${[sb.left, sb.width]}`);
   w.app.openDebate(fw.id);
   const pb = r(panelEl);
-  check(Math.abs(pb.width - 390) < 1 && pb.left === 0 && !box.offsetParent && !doc.getElementById('homeNote').textContent, 'search home: 390px debate: the panel at full width, no search');
+  check(Math.abs(pb.width - 390) < 1 && pb.left === 0 && !box.offsetParent, 'search home: 390px debate: the panel at full width, no search');
   surfaceKey(win, doc.querySelector('#panel h1'), 'Escape');
   check(w.app.path === '#/home' && doc.activeElement === box, 'search home: 390px: Escape returns home, the focus in the search');
   w.route.reset();
@@ -3070,7 +2941,7 @@ check(hubsView(ATLAS, fresh()).includes(`app.openHub('god')`) && gDom(gHub).quer
   gGod.length && gGod.every(d => gHub.includes(`app.openDebate('${d.id}')`) && gHub.includes(prose(d.question))), 'God hub lists its debates with their questions');
 check(HUBS.every(([key]) => gDom(hubView(ATLAS, fresh(), key)).querySelectorAll('.def').length), 'every hub lists debates');
 // 5. Plainer interface words.
-const gHome = flat(homeView(ATLAS, fresh()) + homeNote(fresh())), gQ = flat(questionView(ATLAS, fresh(), fw, claimOrder(fw)[0]));
+const gHome = flat(homeView(ATLAS, fresh())), gQ = flat(questionView(ATLAS, fresh(), fw, claimOrder(fw)[0]));
 const gLab = flat(labView());
 check(!gHome.includes('Answer short claims.') &&
   ['Basic words (base notions)', 'Disputed ideas', 'Rules of meaning'].every(w => gLab.includes(w)) &&
@@ -3386,10 +3257,8 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   myViewName = ''; myStatements = [];
   const eHere = fw.positions.find(p => p.named), eR = positionRoute(fw, eHere), eSpill = ATLAS.debates.filter(d => d !== fw && debateProgress(eR, d).n);
   localStorage.atlasOpened = JSON.stringify({ [fw.id]: 5 });
-// 2. Continue: only opened debates (a finished one as «Done: <position>»); spillover debates absent; no Start here.
-  const eHome = homeNote(eR), eFirst = wkDom(eHome).querySelectorAll('button.continue');
-  check(eSpill.length && eFirst.length === 1 && eFirst[0].firstChild.textContent.trim() === `Next: ${nextDebate(ATLAS, eR, fw).title}` && !eHome.includes('Start here'),
-    'continue (the top bar): one quiet line, the next step after the finished debate: ' + [...eFirst].map(b => b.textContent));
+// 2. Spillover debates exist (answers through shared claims).
+  check(eSpill.length, 'spillover debates exist');
   const eIds = xs => xs.map(d => d.id).sort();
   check(same(debateSplit(eR).played, [fw]) && same(eIds(debateSplit(eR).spill), eIds(eSpill)), 'opened and spillover debates split');
 // 1. My view: «Where this view stands» first; per big question; spillover under a closed fold.
@@ -4113,7 +3982,7 @@ function altTextOrder() {
 // 10. One next-debate rule on the result page and on home.
   const nx = nextDebate(ATLAS, lewis, fw), keepO28 = localStorage.atlasOpened;
   localStorage.atlasOpened = JSON.stringify({ [fw.id]: 9 });
-  check(nx && resultView(ATLAS, lewis, fw).includes(`Next: ${esc(nx.title)}`) && flat28(continueBlock(lewis)).includes(`Next: ${nx.title}`), 'round 28: one next debate');
+  check(nx && resultView(ATLAS, lewis, fw).includes(`Next: ${esc(nx.title)}`), 'round 28: one next debate');
   if (keepO28 === undefined) delete localStorage.atlasOpened; else localStorage.atlasOpened = keepO28;
 // 11. Clash after word answers: word options with the % in a title; numbers say what they are.
   const w4 = mk({ COGNIT: 0.9, BELIEFNOMOTIVE: 0.9, INTERNAL: 0.3 }), w4h = incoherentView(ATLAS, w4, w4.incoherent('INTERNAL'));
@@ -4191,7 +4060,7 @@ function altTextOrder() {
   const acc = fw.claims.filter(c => lewis.accepted.has(c)).length, heads = [...rpDom.querySelectorAll('h3.sub')].map(h => h.textContent);
   check(rp.includes(`The same answers, except this view also rejects ${quoted(claimHandle('SOURCEULT'))}.`) && !rp.includes('This view also rejects') && precise <= 3 &&
     acc && heads.includes('Accepted') && heads.includes('Rejected'), 'round 29: extras sentence, one precise fold, labels without counts: ' + precise + ' ' + heads.join('|'));
-  check(!continueBlock(positionRoute(fw, fw.positions.find(p => !p.named))).includes(UNNAMED_NOTE), 'round 29: no unnamed note on home'); }
+}
 // ---- Usability round 30 (mixed panel: screen reader, debate coach, phone) ----
 { const flat30 = h => plain(h).replace(/\s+/g, ' '), mk = ans => { const r = fresh(); Object.entries(ans).forEach(([c, v]) => r.answer(c, v)); return r; };
   const far = mk(Object.fromEntries(fw.claims.map(c => [c, !farRejects.includes(c)]))), farPay = gDomOf(payoffCard(ATLAS, far, fw));
@@ -4242,8 +4111,7 @@ function altTextOrder() {
   const cards = gDomOf(questionCards(ATLAS, lmR)), b30 = cards.querySelector('.qcard .badge');
   check(b30 && /^\d+ of \d+ distinct claims answered$/.test(b30.title) && b30.querySelector('.sr-only').textContent.includes('distinct claims answered') &&
     !/total/i.test(cards.textContent), 'round 30: big-question badge counts distinct claims: ' + b30?.title);
-  // Round 36: the search's short placeholder and its label: in the frame (oneSurfaceTests), as the search is in the top bar now.
-  check(COPIED_NOTE.endsWith('press «Compare now».'), 'round 30: the copy note names «Compare now»'); }
+}
 { const pd = ATLAS.debates.find(d => d.id === 'panpsychism');
   check(JSON.stringify(partClaim(['not', ['atom', 'Ny']], pd, null)) === JSON.stringify({ c: 'NOEMERGENCE', p: 0.9 }) && partClaim(['atom', 'Ny'], pd, null).p === DROP,
     'parts: a part maps to the claim of its atom or its negation');
@@ -4672,6 +4540,8 @@ function altTextOrder() {
   check(deb('forms').positions.every(p => !p.named || p.plain), 'sweep C4: forms plain lines');
   check(/abstract mathematical objects exist\.$/.test(ATLAS.claims.INDISPEXIST.claim) && !/not every mathematical object/i.test(ATLAS.claims.FORMALISM.claim), 'sweep C4: INDISPEXIST and FORMALISM texts'); }
 // ---- Sharing: one Send, thread links, landing, payoff, previews (2026-11-29) ----
+// Since 2026-12-02 a thread shows only while its old link is open (ui.thread): these checks run with free will's open.
+ui.thread = 'freewill';
 { const keepName = myViewName, keepThreads = localStorage.atlasThreads;
   const named = fw.positions.filter(p => p.named), pA = named[0], pB = named.find(p => p.drop.join() !== pA.drop.join() && disagreements(positionRoute(fw, pA), positionRoute(fw, p)).length);
   const rA = positionRoute(fw, pA), rB = positionRoute(fw, pB), codeA = debateCode(rA, fw), codeB = debateCode(rB, fw);
@@ -4701,15 +4571,10 @@ function altTextOrder() {
   check(classLine('Dee: https://x/d/freewill.html' + two)?.at(-1).name === 'Dee' && classLine('https://x/d/freewill.html' + two).at(-1).name === 'Ben' &&
     classLine('https://x/d/freewill.html' + two).at(-1).code === codeB && classLine('https://x/d/freewill.html' + two)[0].name === 'Alice',
     'class view: a thread link gives all its people; a name before it names the sender');
-  // Send: the preview page; bare without answers, else the thread with this view (saved name).
   delete localStorage.atlasThreads;
   myViewName = 'Cy';
-  check(stubUrl('freewill') === new URL('d/freewill.html', location.href).href && sendLink(fresh(), fw) === stubUrl('freewill'), 'send: bare link without answers or thread');
-  const mine = parseThread('#' + sendLink(rB, fw).split('#')[1]);
-  check(mine.people.length === 1 && mine.people[0].name === 'Cy' && mine.people[0].code === codeB, 'send: this view\'s answers with the saved name');
+  check(stubUrl('freewill') === new URL('d/freewill.html', location.href).href, 'send: links lead with the preview page');
   storeThread(t2);
-  const fwd = parseThread('#' + sendLink(fresh(), fw).split('#')[1]), all = parseThread('#' + sendLink(rB, fw).split('#')[1]);
-  check(fwd.people.map(p => p.name).join() === 'Alice,Ben' && all.people.map(p => p.name).join() === 'Alice,Ben,Cy', 'send: the thread so far, plus this view');
   storeThread({ debate: 'freewill', people: [{ name: 'Ben', code: codeA }] });
   check(threadPeople('freewill').map(p => p.name + ':' + (p.code === codeA)).join() === 'Alice:true,Ben:true', 'stored thread: the newer link wins');
   storeThread(t2);
@@ -4731,14 +4596,8 @@ function altTextOrder() {
   const heads = [...res.querySelectorAll('.thread-table thead th')].map(x => x.textContent), dRows = res.querySelectorAll('.thread-table tbody tr.grid-row');
   check(nSplit && heads.join() === 'Claim,You,Alice,Ben' && dRows.length === fw.claims.filter(c => rA.decided(c) || rB.decided(c)).length &&
     res.querySelectorAll('.thread-table tr.main').length === 1 && res.querySelector('.lands-list li'), 'payoff: the grid of every answered claim, the main split, where each lands: ' + heads);
-  const pBtns = [...res.querySelectorAll('.thread-payoff > .lead-action > button, .thread-payoff > .btns button')].map(b => b.textContent);
-  check(pBtns.join() === 'Send these answers back to the group' && res.querySelector('.thread-payoff .chips.related button') && res.querySelectorAll('button.send').length === 1 && res.querySelectorAll('button.primary:not(dialog *)').length === 1 &&
-    res.querySelector('.thread-payoff dialog input#shareName') && res.querySelector('.own-result[hidden] .payoff'), 'payoff: Send these answers back to the group (the primary), then the related debates; this view\'s result behind a line: ' + pBtns);
-  // Send-back nudge: one muted line right under the primary; Send to a friend is gone from the page.
-  const sendBack = res.querySelector('.thread-payoff > .lead-action > button.primary');
-  check(sendBack?.nextElementSibling?.matches('dialog') && sendBack.parentElement.querySelector(':scope > .muted.send-back')?.textContent === 'The group sees these answers only once they are sent back.' &&
-    res.querySelectorAll('.send-back').length === 1 && ![...res.querySelectorAll('button')].some(b => b.textContent === 'Send to a friend'),
-    'payoff: one muted send-back line under the primary; no Send to a friend');
+  check(!res.querySelector('.thread-payoff .lead-action') && !res.querySelector('.send-back') && res.querySelector('.thread-payoff .chips.related button') && res.querySelector('.own-result[hidden] .payoff'),
+    'payoff of an old thread link: read-only (no send-back), then the related debates; this view\'s result behind a line');
   // The thread starter (only this view's own entry in the thread): Send to a friend, no send-back line.
   { const keepName = myViewName;
     myViewName = 'Starter';
@@ -4748,10 +4607,6 @@ function altTextOrder() {
     myViewName = keepName; }
   localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Alice', code: codeA }] });
   check(flat(threadPayoff(rA, fw)).includes('The views agree on every claim here.'), 'payoff: no disputed claim');
-  { const pay = gDomOf(threadPayoff(rA, fw)), la = pay.querySelector('h2.grid-head').nextElementSibling, btn = la?.firstElementChild;
-    check(la?.matches('.lead-action') && btn?.matches('button.send-open.primary') && btn.textContent === 'Send these answers back to «Alice»' && btn.nextElementSibling.matches('dialog') &&
-      btn.nextElementSibling.querySelector('h2').textContent === btn.textContent && la.querySelector('.send-back') && la.compareDocumentPosition(pay.querySelector('.split-grid')) & Node.DOCUMENT_POSITION_FOLLOWING,
-      'round 39: a thread\'s result: the send-back primary right under the headline, its sheet titled the same, the grid after'); }
   // One Send on each page where a debate is in focus.
   check(gDomOf(claimView(ATLAS, fresh(), 'PAP')).querySelector('button.send')?.getAttribute('aria-label') === 'Send: ' + fw.title && qPage.querySelector('.send-open')?.textContent === 'Send' && qOne.querySelector('.send-open')?.textContent === 'Send' &&
     gDomOf(overviewView(ATLAS, fresh(), fw)).querySelectorAll('button.send').length === 1 && qOne.querySelectorAll('button.send').length === 1, 'Send on claim cards, overview and question pages (argument search: the header\'s on every question page again)');
@@ -4957,15 +4812,11 @@ function altTextOrder() {
   const named = fw.positions.filter(p => p.named), rA = positionRoute(fw, named[0]), rB = positionRoute(fw, named[1]), codeA = debateCode(rA, fw), codeB = debateCode(rB, fw);
   delete localStorage.atlasThreads;
   myViewName = 'Kim';
-  const box = gDomOf(sendButton(fw)), button = box.querySelector('button.send');
-  window.route = rA;  // app.send reads the site's route (app.js; not on this page)
-  app.send(fw.id, button);
-  delete window.route;
-  const stored = threadPeople('freewill').map(p => p.name).join();
+  storeThread({ debate: 'freewill', people: [{ name: 'Kim', code: codeA }] });  // the starter's own link (made before 2026-12-02)
   storeThread({ debate: 'freewill', people: [{ name: 'Kim', code: codeA }, { name: 'Lou', code: codeB }, { name: 'Max', code: codeA }] });
   const others = threadOthers('freewill'), head = gDomOf(threadHeader(fresh(), fw));
-  check(stored === 'Kim' && others.map(x => x.name + ':' + x.isNew).join() === 'Lou:true,Max:true' &&
-    flat(head.querySelector('.new-since')?.textContent) === '2 new answers since the last visit.', 'round 33: the starter sends, a later link shows 2 new answers: ' + [stored, others.map(x => x.name + ':' + x.isNew)]);
+  check(others.map(x => x.name + ':' + x.isNew).join() === 'Lou:true,Max:true' &&
+    flat(head.querySelector('.new-since')?.textContent) === '2 new answers since the last visit.', 'round 33: after the starter\'s link, a later link shows 2 new answers: ' + others.map(x => x.name + ':' + x.isNew));
   storeThread({ debate: 'freewill', people: [{ name: 'Lou', code: codeA }, { name: 'Kim', code: codeA }, { name: 'Ned', code: codeB }] });
   check(threadPeople('freewill').map(p => p.name).join() === 'Kim,Lou,Max,Ned' && threadPeople('freewill')[1].code === codeA,
     'round 33: an older link updates people in place and appends only new people: ' + threadPeople('freewill').map(p => p.name));
@@ -4979,7 +4830,7 @@ function altTextOrder() {
   if (keepThreads === undefined) delete localStorage.atlasThreads; else localStorage.atlasThreads = keepThreads;
   if (keepId === undefined) delete localStorage.atlasThreadId; else localStorage.atlasThreadId = keepId; }
 // 8. The home page gives the real range of claims per debate.
-{ const text = flat(homeView(ATLAS, fresh()) + homeNote(fresh()));
+{ const text = flat(homeView(ATLAS, fresh()));
   check(!text.includes('debates ·') && !text.includes('Each debate asks') && !text.includes('Answer short claims.'), 'less is more: home has no intro line, no subfield stats'); }
 // Usability round 34 (mixed panel: couple, tutor, returning, slow phone).
 // 1. Class view: a pasted thread link gives all its people, unnamed ones by the thread's labels; one person once.
@@ -5316,155 +5167,35 @@ function altTextOrder() {
   check(!hits.length, 'no menu: no base-notion hits in the search (the Lab has no entry point): ' + hits.join(' | '));
   const order = id => [...gDomOf(hubView(ATLAS, fresh(), id)).querySelectorAll('.def .chip')].map(x => x.dataset.debate);
   check(order('freewill')[0] === 'freewill' && order('animals')[0] === 'animals', 'round 37: the hub\'s own debate first: ' + order('freewill').join()); }
-// Party system: party panel, invites, the difference view.
-// Fixtures: Ann and Ben differ in free will; in a second debate (no claim shared with free will) all hold one position.
-const partyFix = (() => {
+ui.thread = null;
+// Fixtures for link tests: Ann and Ben differ in free will; in a second debate (no claim shared with free will) all hold one position.
+const linkFix = (() => {
   const named = fw.positions.filter(p => p.named), pA = named[0], pB = named.find(p => disagreements(positionRoute(fw, pA), positionRoute(fw, p)).length);
   const xd = ATLAS.debates.find(d => d.id !== fw.id && d.positions.some(p => p.named) && !d.claims.some(c => fw.claims.includes(c)) && !d.claims.some(c => ATLAS.claims[c].home !== d.id));
   const rX = positionRoute(xd, xd.positions.find(p => p.named)), rA = positionRoute(fw, pA), rB = positionRoute(fw, pB);
   const join = (...rs) => decodeRoute(rs.map(encodeRoute).join('.'));
   return { xd, rA, rB, rX, me: join(rA, rX), ben: join(rB, rX), codeA: debateCode(rA, fw), codeB: debateCode(rB, fw), codeX: debateCode(rX, xd) };
 })();
-{ const keepName = myViewName, keepThreads = localStorage.atlasThreads, keepId = localStorage.atlasThreadId, keepOv = sessionStorage.atlasDiffer, keepOpen = localStorage.atlasOpened;
-  const { xd, me, ben, codeA, codeB, codeX } = partyFix;
-  localStorage.atlasOpened = JSON.stringify({ freewill: 1, [xd.id]: 1 });  // round 38: this view's debates are the ones it opened
-  myViewName = '';
-  localStorage.atlasThreadId = 'mmmmmm';
-  delete sessionStorage.atlasDiffer;
-// 1. Aggregation: the same person merged across two threads (by name, by browser id); an old entry without an id stays apart; this view left out.
-  localStorage.atlasThreads = JSON.stringify({
-    freewill: [{ name: 'Ben', code: codeB, v: '00a000' }, { name: '', code: codeA, id: 'aaaaaa', v: '00a000' }, { name: '', code: codeA }, { name: '', code: codeA, id: 'mmmmmm' }],
-    [xd.id]: [{ name: 'ben', code: codeX, v: '00b000' }, { name: '', code: codeX, id: 'aaaaaa' }] });
-  const ms = partyMembers(), byName = n => ms.find(m => m.name === n);
-  const b = byName('Ben') || byName('ben'), anon = byName(unnamedLabel({ id: 'aaaaaa' }));
-  check(ms.length === 3 && b && anon && b.debates.sort().join() === [fw.id, xd.id].sort().join() && anon.debates.length === 2 &&
-    ms.some(m => m.key.startsWith('c:freewill:')) && !ms.some(m => m.key === 'i:mmmmmm'), 'party: one member per person across threads (name, browser id), old entry apart, own entry out: ' + ms.map(m => m.key));
-  check(fw.claims.concat(xd.claims).every(c => b.route.p[c] === ben.p[c] || (b.route.dropped(c) && ben.dropped(c))) && memberStats(b, me).answered.length === 2,
-    'party: the member\'s answers joined across debates; 2 debates answered');
-  const s = memberStats(b, me), split = disagreements(me, b.route).length;
-  check(s.both.length === 2 && s.n === s.same + split && split > 0 && agreeText(s) === `agrees on ${s.same} of ${s.n} shared claims`, 'party: the member\'s one stat: ' + agreeText(s));
-  check(agreeText({ n: 0, same: 0 }) === 'no shared claims yet' && agreeText({ n: 4, same: 4 }) === 'agrees on all 4 shared claims' && agreeText({ n: 1, same: 1 }) === 'agrees on the 1 shared claim', 'party: agreement texts');
-  check(newestParts([{ code: 'A:9.B:1', v: '000002' }, { code: 'A:1.C:9', v: '000001' }], 'code', '.', ':') === 'A:9.C:9.B:1', 'party: per claim, the newest entry\'s answer wins');
-// 3. The difference view: the claims split on, the main split, both landings, Open debate and Send this comparison.
-  const dv = gDomOf(differenceView(b, fw, me)), rows = [...dv.querySelectorAll('table.thread-table tbody tr.grid-row')];
-  const want = fw.claims.filter(c => me.decided(c) || b.route.decided(c)), main = dv.querySelector('tr.main th');
-  check(flat(dv.querySelector('h1').textContent) === `${quoted(b.name)} vs you` && rows.length === want.length && splitClaims(fw, [{ route: me }, { route: b.route }]).length > 0 &&
-    rows.every((tr, i) => tr.querySelector('th').textContent.startsWith(capital(claimHandle(want[i])))) && main && dv.querySelectorAll('.lands-list li').length === 2 &&
-    dv.querySelector('button.primary')?.textContent === 'Send this comparison' && [...dv.querySelectorAll('button')].some(x => x.textContent === 'Open debate'),
-    'party: the difference view (less is more): headline, grid with the main split and where each lands, Send the primary: ' + rows.length + ' claims');
-  const k = ATLAS.conflicts.find(x => x.length <= 6 && x.every(c => ATLAS.claims[c].home === fw.id)), rC = fresh();
-  k.forEach(c => rC.set(c, 1));
-  const why = gDomOf(differWhy(fw, { name: 'Ben', route: rC }));
-  check(flat(why.querySelector('.differ-why')?.firstChild.textContent) === '«Ben»\'s answers here contain a contradiction.' && why.querySelector('details ol.clash-steps') && differWhy(fw, { name: 'Ben', route: b.route }) === '',
-    'party: a view with a contradiction gets the steps of why');
-// 4. Invite links: round trip with versions and readings; the cut-off rule; older and subset links keep the stored answers.
-  const wi = CONTESTED_WORDS.findIndex(w => w.word === 'source freedom'), rd = `${wi}-${CONCEPT_NAMES.indexOf('free will')}-0`;
-  const link = (p, v) => `#party=1&p=${entryPart({ name: p, code: encodeRoute(me), rd, v })}`;
-  delete localStorage.atlasThreads;
-  const t1 = parseParty(link('Ana', '00c000')), got = storeParty(t1), ana = threadPeople(fw.id).find(p => p.name === 'Ana'), anaX = threadPeople(xd.id).find(p => p.name === 'Ana');
-  check(!t1.cut && got.length === 1 && got[0].key === 'n:ana' && ana.code === debateCode(me, fw) && ana.v === '00c000' && ana.rd === cleanReadings(fw, rd) && ana.rd &&
-    anaX.code === debateCode(me, xd) && (anaX.rd || '') === cleanReadings(xd, rd) && Object.keys(loadThreads()).length === 2, 'party: an invite round trip stores each debate answered, with version and readings');
-  myViewName = 'Ana';
-  const own = parseParty('#' + inviteLink(me).split('#')[1]), oe = parseEntry(own.values[0]);
-  check(!own.cut && oe.name === 'Ana' && oe.raw === encodeRoute(me) && /^[a-z0-9]{6}$/.test(oe.v) && oe.id === 'mmmmmm' && oe.O.split('.').sort().join() === [fw.id, xd.id].sort().join() &&
-    inviteLink(me).startsWith(new URL('d/party.html', document.baseURI).href), 'party: Invite to party carries every answer, the name, the browser id, the opened debates and a version');
-  myViewName = '';
-  const full = link('Ana', '00d000'), cuts = [full.slice(0, full.indexOf('!r') - 3), full.slice(0, full.indexOf('!r')), full.slice(0, full.indexOf('!v') + 4), full.slice(0, 12), full.slice(0, 19)];
-  const stored = () => JSON.stringify(loadThreads());
-  const before = stored();
-  check(cuts.every(h => { const t = parseParty(h); return t?.cut && !t.values.length && !storeParty(t).length; }) && stored() === before, 'party: an invite cut anywhere stores nothing: ' + cuts.map(h => parseParty(h)?.cut));
-  const less = decodeRoute(debateCode(me, fw).split('.').slice(0, 3).join('.')), older = `#party=1&p=${entryPart({ name: 'Ana', code: encodeRoute(partyFix.ben), v: '00b000' })}`;
-  storeParty(parseParty(older));
-  storeParty(parseParty(`#party=1&p=${entryPart({ name: 'Ana', code: encodeRoute(less), v: '00f000' })}`));
-  check(stored() === before, 'party: an older invite and a newer strict subset keep the stored answers');
-  storeParty(parseParty(`#party=1&p=${entryPart({ name: 'Ana', code: encodeRoute(partyFix.ben), v: '00f000' })}`));
-  check(threadPeople(fw.id).find(p => p.name === 'Ana').code === debateCode(partyFix.ben, fw), 'party: a newer invite updates the person');
-  const two = parseParty(link('Ana', '00g000') + '&p=' + entryPart({ name: 'Bo', code: encodeRoute(partyFix.ben), v: '00g000' }));
-  check(!two.cut && storeParty(two).map(x => x.key).join() === 'n:ana,n:bo', 'party: an invite of two people');
-  check(!parseParty('#t=freewill&p=Ana:x') && !parseThread(link('Ana', '00c000')) && parseParty('#party=1').cut, 'party: invite and thread links stay apart');
-// 5. Link size of a heavy view: 200 answered claims spread over the atlas, with readings.
-  const heavy = fresh(), ids = Object.keys(ATLAS.claims), creds = [0.9, 0.1, 0.75, 0.6, 1, 0.35];
-  ids.filter((c, i) => i % 4 === 0).slice(0, 200).forEach((c, i) => heavy.set(c, creds[i % creds.length]));
-  const allRd = CONTESTED_WORDS.map((w, k) => `${k}-${CONCEPT_NAMES.indexOf(w.concepts[0])}-0`).join('_');
-  const heavyLink = new URL('index.html', document.baseURI).href.length + `#party=1&p=${entryPart({ name: 'Christopher', code: encodeRoute(heavy), rd: allRd, v: '00h000' })}`.length;
-  window.partySizes = { claims: Object.keys(heavy.p).length, hash: heavyLink - new URL('index.html', document.baseURI).href.length };
-  check(Object.keys(heavy.p).length === 200 && window.partySizes.hash < 4000, 'party: a 200-claim invite stays under 4 KB: ' + JSON.stringify(window.partySizes));
-  myViewName = keepName;
-  if (keepThreads === undefined) delete localStorage.atlasThreads; else localStorage.atlasThreads = keepThreads;
-  if (keepId === undefined) delete localStorage.atlasThreadId; else localStorage.atlasThreadId = keepId;
-  if (keepOv === undefined) delete sessionStorage.atlasDiffer; else sessionStorage.atlasDiffer = keepOv;
-  if (keepOpen === undefined) delete localStorage.atlasOpened; else localStorage.atlasOpened = keepOpen; }
-// Usability round 38 (party after a week).
-{ const keepName = myViewName, keepThreads = localStorage.atlasThreads, keepId = localStorage.atlasThreadId, keepOv = sessionStorage.atlasDiffer, keepOpen = localStorage.atlasOpened;
-  const { xd, me, rA, rB, rX, codeA, codeB, codeX } = partyFix, linkOf = l => parseThread('#' + l.split('#')[1]);
-  delete sessionStorage.atlasDiffer;
-// 1. One person, one member: an unnamed Send and a later named one carry the same browser id.
-  delete localStorage.atlasThreads;
-  myViewName = ''; localStorage.atlasThreadId = 'dddddd';
-  const s1 = sendLink(rA, fw), s2 = sendLink(rX, xd);
-  delete localStorage.atlasThreads;
-  myViewName = 'Dev';
-  const s3 = sendLink(rB, fw), s4 = sendLink(rX, xd);
-  check(/:[^&]*!dddddd!v[a-z0-9]{6}$/.test(s3) && linkOf(s3).people[0].id === 'dddddd', 'round 38: a named Send carries the browser id: ' + s3.split('#')[1].slice(-30));
-  delete localStorage.atlasThreads;
-  myViewName = ''; localStorage.atlasThreadId = 'mmmmmm';
-  [s1, s2].forEach(l => storeThread(linkOf(l)));
-  check(partyMembers().length === 1 && partyMembers()[0].name === unnamedLabel({ id: 'dddddd' }), 'round 38: the unnamed Sends: one member by its label');
-  [s3, s4].forEach(l => storeThread(linkOf(l)));
-  const dev = partyMembers();
-  check(dev.length === 1 && dev[0].name === 'Dev' && dev[0].key === 'i:dddddd' && threadPeople(fw.id).length === 1 && threadPeople(fw.id)[0].name === 'Dev' &&
-    threadPeople(fw.id)[0].code === codeB && dev[0].debates.length === 2, 'round 38: unnamed then named Sends → one member named «Dev»: ' + dev.map(m => m.name + '/' + m.key));
-  // Old stored entries: an unnamed one with the id and a named one without it, in one thread; a new named entry with the id joins them.
-  localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: '', code: codeA, id: 'dddddd', v: '00a000' }, { name: 'Dev', code: codeA, v: '00a100' }, { name: '', code: codeB, id: 'eeeeee', v: '00a000' }] });
-  check(partyMembers().length === 3, 'round 38: without a link between them, old entries stay apart');
-  storeThread({ debate: xd.id, people: [{ name: 'Dev', code: codeX, id: 'dddddd', v: '00b000' }] });
-  check(partyMembers().length === 2 && partyMembers().some(m => m.name === 'Dev' && m.entries.length === 3), 'round 38: old id-only and name-only entries merge under the name: ' + partyMembers().map(m => m.name));
-  storeThread({ debate: fw.id, people: [{ name: 'Dev', code: codeB, id: 'dddddd', v: '00c000' }] });
-  const fwDev = threadPeople(fw.id).filter(p => p.id === 'dddddd' || p.name === 'Dev');
-  check(fwDev.length === 1 && fwDev[0].name === 'Dev' && fwDev[0].code === codeB && threadPeople(fw.id).length === 2, 'round 38: in one thread the two old entries become one');
-  check(parseEntry(`Kim:${codeA}!r3abcd!r1-2-0!v00a000`).rd === '1-2-0' && parseEntry(`Kim:${codeA}!r3abcd!v00a000`).id === 'r3abcd', 'round 38: a browser id like r3abcd is no readings tag');
-// 3. Debates count only through a link for them: an invite stores the debates its sender opened.
-  delete localStorage.atlasThreads;
-  localStorage.atlasOpened = JSON.stringify({ freewill: 1, [xd.id]: 1 });
-  const spillD = ATLAS.debates.filter(d => d !== fw && d !== xd && hasAnyAnswer(me, d));
-  storeParty(parseParty(`#party=1&p=${entryPart({ name: 'Ana', code: encodeRoute(me), id: 'aaaaaa', O: fw.id, v: '00d000' })}`));
-  const ana = partyMembers()[0], st = memberStats(ana, me);
-  check(Object.keys(loadThreads()).join() === fw.id && same(ana.debates, [fw.id]) && st.answered.length === 1 && st.both.length === 1 && spillD.length > 0,
-    'round 38: an invite stores only the debates opened (not those answered through shared claims)');
-  localStorage.atlasOpened = JSON.stringify({ [xd.id]: 1 });
-  check(memberStats(ana, me).both.length === 0, 'round 38: debates both answered only where this view opened the debate too');
-  localStorage.atlasOpened = JSON.stringify({ freewill: 1, [xd.id]: 1 });
-  delete localStorage.atlasThreads;
-  const half = ATLAS.debates.filter(d => 2 * d.claims.filter(c => me.decided(c)).length >= d.claims.length).map(d => d.id).sort();
-  storeParty(parseParty(`#party=1&p=${entryPart({ name: 'Bo', code: encodeRoute(me), v: '00d000' })}`));
-  check(same(Object.keys(loadThreads()).sort(), half) && half.includes(fw.id) && half.length < spillD.length + 2, 'round 38: an invite without the list: debates with at least half of their claims answered: ' + half);
-// 4. The landing count: with extra rejections the count says it is the key part.
+// Round 38: the landing count with extra rejections; less is more: the grid has no counts.
+{ const { rA, rB } = linkFix, me = rA;
   const hd = fw.positions.find(p => p.named && /^hard determinism/.test(p.name)), hdR = positionRoute(fw, hd);
   hdR.answer('LEEWAY', 0.9); hdR.answer('PAP', DROP);
   const hdX = nearestPositions(hdR, fw)[0];
   check(matchHead(hdX) === `Closest to ${quoted(sentenceCase(hd.name))} (1 key answer differs; ${hdX.also.length} more rejected)` &&
     matchHead({ ...hdX, also: [] }) === `Closest to ${quoted(sentenceCase(hd.name))} (1 answer differs)`, 'round 38: «1 key answer differs; N more rejected»: ' + matchHead(hdX));
-// 5. A cut-off invite names its sender.
-  const cutT = parseParty('#party=1&p=Ana:LEEWAY:9.SOU');
-  check(cutT.cut && cutT.name === 'Ana' && !cutT.values.length && inviteCutNote(cutT.name) === '«Ana»\'s invite was cut off in the chat; nothing new was added. Ask «Ana» to send it again.' &&
-    parseParty('#party=1&p=An').name === '' && inviteCutNote('') === CUT_NOTE, 'round 38: the cut-off note names the sender');
-// 9. Send this comparison: the member and this view only.
-  localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Ben', code: codeB, id: 'bbbbbb', v: '00a000' }, { name: 'Cy', code: codeA, id: 'cccccc', v: '00a000' }] });
-  myViewName = 'Me';
-  const benM = partyMembers().find(m => m.name === 'Ben'), two = comparisonPeople(benM, fw, me);
-  check(two.length === 2 && two[0].name === 'Ben' && two[1].name === 'Me' && sendPeople(me, fw).length === 3, 'round 38: the comparison carries two views, not the thread');
-// 12. Two views: no «1 accept · 1 reject» counts; three views keep them.
-  const sc = splitClaims(fw, [{ route: me }, { route: benM.route }]), v2 = [{ name: 'This view', route: me, mine: true }, { name: 'Ben', route: benM.route }];
+  const sc = splitClaims(fw, [{ route: me }, { route: rB }]), v2 = [{ name: 'This view', route: me, mine: true }, { name: 'Ben', route: rB }];
   check(sc.length && !gDomOf(splitGrid(fw, v2)).querySelector('.split-count') && !gDomOf(splitGrid(fw, [...v2, { name: 'Cy', route: rA }])).querySelector('.split-count'),
     'less is more: the grid has no counts, for two or three views');
-  myViewName = keepName;
-  if (keepThreads === undefined) delete localStorage.atlasThreads; else localStorage.atlasThreads = keepThreads;
-  if (keepId === undefined) delete localStorage.atlasThreadId; else localStorage.atlasThreadId = keepId;
-  if (keepOv === undefined) delete sessionStorage.atlasDiffer; else sessionStorage.atlasDiffer = keepOv;
-  if (keepOpen === undefined) delete localStorage.atlasOpened; else localStorage.atlasOpened = keepOpen; }
-// Live groups (2026-11-30): unit checks. The group server is never called here (groupsLive is false on a file page).
+  check(parseEntry(`Kim:${debateCode(rA, fw)}!r3abcd!r1-2-0!v00a000`).rd === '1-2-0' && parseEntry(`Kim:${debateCode(rA, fw)}!r3abcd!v00a000`).id === 'r3abcd', 'round 38: a browser id like r3abcd is no readings tag'); }
+// Old party invites (2026-12-02: the party is gone): the sender's answers open as a shared view; other hashes are no invite.
+{ const { rA } = linkFix, code = encodeRoute(rA), inv = parseInvite(`#party=1&p=Ana:${code.replace(/:/g, '%3A')}!aaaaaa!v00d000`);
+  check(inv && inv.name === 'Ana' && same(Object.keys(decodeRoute(inv.route).p).sort(), Object.keys(rA.p).sort()) && inv.concepts === '' &&
+    parseInvite('#party=1') === null && parseInvite('#route=x') === null && parseInvite('#party=1&p=An') === null, 'old invites: the sender\'s answers as a shared view'); }
+// Live groups (2026-11-30; one link per Send 2026-12-02): unit checks. The group server is never called here
+// (groupsLive is false on a file page).
 { const keepGroups = localStorage.atlasGroups, keepThreads = localStorage.atlasThreads, keepId = localStorage.atlasThreadId, keepName = myViewName;
-  const { xd, codeA, codeB, codeX } = partyFix;
+  const keepUi = { group: ui.group, thread: ui.thread };
+  const { xd, codeA, codeB, codeX } = linkFix;
   check(!groupsLive() && parseGroup('#g=abcdefgh12') === 'abcdefgh12' && parseGroup('#g=abc') === null && parseGroup('#t=freewill&p=A:B') === null,
     'groups: the group link of a hash; no server from a file page');
   check(/^[a-z0-9]{24}$/.test(myGroupKey()) && myGroupKey() === localStorage.atlasGroupKey && groupVersion(36) === '000010' && groupVersion('x') === undefined,
@@ -5480,22 +5211,47 @@ const partyFix = (() => {
   check(es.length === 3 && es[0].code === codeA && es[0].id === 'aaaaaa' && es[0].v === groupVersion(1000) && others.length === 2 &&
     others.map(x => x.name).join() === `Ana,${unnamedLabel({ id: 'cccccc' })}` && inGroup(g) && !inGroup({ people: [] }),
     'groups: people as thread entries (answers outside the debate dropped), this browser left out, unnamed by the label of the browser id');
-  localStorage.atlasGroups = JSON.stringify({ gggggggggg: { debate: 'freewill', people: g.people, at: 5 }, hhhhhhhhhh: { debate: 'freewill', people: [], at: 3 } });
-  check(currentGroup('freewill')?.id === 'gggggggggg' && groupOthers(currentGroup('freewill')).length === 2 && !currentGroup(xd.id), 'groups: the current group of a debate is the one opened last');
-  localStorage.atlasThreads = JSON.stringify({ [xd.id]: [{ name: 'Ana', code: codeX, v: '00a000' }], freewill: [{ name: 'Ben', code: codeB, v: '00a000' }] });
-  const ms = partyMembers(), ana = ms.find(m => m.name === 'Ana');
-  check(ana && ana.debates.sort().join() === ['freewill', xd.id].sort().join() && ms.some(m => m.name === unnamedLabel({ id: 'cccccc' })) && ms.some(m => m.name === 'Ben') &&
-    !ms.some(m => m.entries.some(([, p]) => p.id === 'mmmmmm')), 'groups: the party has the group\'s people, joined with thread entries by name: ' + ms.map(m => m.name));
-  const head = gDomOf(threadHeader(fresh(), fw));
-  check(flat(head.textContent).includes(`«Ana» and «${unnamedLabel({ id: 'cccccc' })}» answered this. Answer to compare.`) && !flat(head.textContent).includes('Ben'),
-    'groups: the debate line shows the group, not the thread: ' + flat(head.textContent).slice(0, 80));
-  asideGroups('freewill');
-  check(!currentGroup('freewill') && flat(gDomOf(threadHeader(fresh(), fw)).textContent).includes('«Ben» answered this.'), 'groups: a thread link puts the groups aside; the thread shows');
-  const menu = gDomOf(debateMenu(fw)).textContent;
-  localStorage.atlasGroups = JSON.stringify({ gggggggggg: { debate: 'freewill', owner: 'o'.repeat(24), people: g.people, at: 5 } });
-  const menu2 = gDomOf(debateMenu(fw)).textContent;
-  check(!menu.includes('group') && menu2.includes('Remove my answers from this group') && menu2.includes('Delete this group'), 'groups: the ⋯ items of a group: remove, and delete for its maker');
-  check(!gDomOf(sendRow(fresh(), fw, 'Copy link')).querySelector('.group-privacy'), 'groups: no privacy line where nothing goes to a group');
+  // Two links of one debate stay apart: only the open link (ui.group) shows, and only on its own debate.
+  localStorage.atlasGroups = JSON.stringify({ gggggggggg: { debate: 'freewill', people: g.people }, hhhhhhhhhh: { debate: 'freewill', people: [{ pid: 'zzzzzz', name: 'Zed', code: codeB, rd: '', v: 1 }] } });
+  ui.group = null;
+  check(!currentGroup('freewill') && !gDomOf(threadHeader(fresh(), fw)).textContent.trim(), 'groups: a debate opened without its link shows no group');
+  ui.group = 'gggggggggg';
+  const head = flat(gDomOf(threadHeader(fresh(), fw)).textContent);
+  check(currentGroup('freewill')?.id === 'gggggggggg' && !currentGroup(xd.id) && head.includes(`«Ana» and «${unnamedLabel({ id: 'cccccc' })}» answered this.`) && !head.includes('Zed'),
+    'groups: the open link\'s people only, never another link of the same debate: ' + head.slice(0, 80));
+  ui.group = 'hhhhhhhhhh';
+  check(flat(gDomOf(threadHeader(fresh(), fw)).textContent).includes('«Zed» answered this.') && !flat(gDomOf(threadHeader(fresh(), fw)).textContent).includes('Ana'), 'groups: the other link shows only its own people');
+  // The link stays open on its debate's pages and claim pages; any other page closes it.
+  keepLinkContext('#/claim/LEEWAY');
+  const onClaim = ui.group;
+  keepLinkContext('#/debate/freewill');
+  const onDebate = ui.group;
+  keepLinkContext('#/debate/' + xd.id);
+  check(onClaim === 'hhhhhhhhhh' && onDebate === 'hhhhhhhhhh' && ui.group === null, 'groups: the link closes when another debate opens');
+  ui.group = 'gggggggggg';
+  keepLinkContext('#/home');
+  check(ui.group === null, 'groups: home closes the link');
+  // Old thread links: their people show only while the link is open (ui.thread).
+  localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Ben', code: codeB, v: '00a000' }] });
+  ui.thread = null;
+  check(!threadOthers('freewill').length, 'threads: no stored thread shows on a debate opened without its link');
+  ui.thread = 'freewill';
+  check(threadOthers('freewill').length === 1 && !threadOthers(xd.id).length && flat(gDomOf(threadHeader(fresh(), fw)).textContent).includes('«Ben» answered this.'), 'threads: an old link shows its people, read-only');
+  ui.thread = null;
+  // The link's action: shared line, name field, copy, remove; delete only for the maker; after Remove: share again.
+  localStorage.atlasGroups = JSON.stringify({ gggggggggg: { debate: 'freewill', people: g.people, owner: 'o'.repeat(24), myName: 'Kay' } });
+  ui.group = 'gggggggggg';
+  const act = gDomOf(groupAction(fw, currentGroup('freewill')));
+  check(act.textContent.includes(GROUP_SHARED) && act.querySelector('#groupName').value === 'Kay' && act.querySelector('.group-copy') && act.querySelector('.group-leave') &&
+    act.querySelector('.group-end')?.textContent === 'Delete this link', 'groups: on the link: shared line, its own name, copy, remove, delete for the maker');
+  localStorage.atlasGroups = JSON.stringify({ gggggggggg: { debate: 'freewill', people: g.people.filter(p => p.pid !== 'mmmmmm'), left: true } });
+  const left = gDomOf(groupAction(fw, currentGroup('freewill')));
+  check(left.textContent.includes(GROUP_NOT_SHARED) && left.querySelector('.group-rejoin') && !left.querySelector('.group-end') && !left.querySelector('#groupName'),
+    'groups: after Remove my answers: not shared, «Share my answers again», no delete for others');
+  check(groupEntry(linkFix.rA, fw, { myName: 'Kay' }).name === 'Kay' && groupEntry(linkFix.rA, fw, null).name === '' && groupEntry(fresh(), fw, null) === null, 'groups: the name on a link is its own');
+  check(!gDomOf(debateMenu(fw)).textContent.includes('group'), 'groups: no group items in ⋯ (they are on the link\'s page)');
+  check(gDomOf(sendRow(fresh(), fw, 'Copy link')).querySelector('.group-privacy').textContent.includes(GROUP_APART), 'groups: the Send sheet says each Send makes a new link');
+  Object.assign(ui, keepUi);
   myViewName = keepName;
   for (const [k, v] of [['atlasGroups', keepGroups], ['atlasThreads', keepThreads], ['atlasThreadId', keepId]]) if (v === undefined) delete localStorage[k]; else localStorage[k] = v; }
 // More-options fix and claim stepper (2026-11-30). Every control under More options saves its answer and goes
@@ -5584,7 +5340,10 @@ function finishedLists(win, doc, w, d) {
     check(done?.offsetHeight > 0 && tile(d).classList.contains('done') && !tile(other).classList.contains('done') && tile(d).scrollWidth <= tile(d).clientWidth + 1,
       `finished frame (${width}): field page ✓ on a finished tile only`);
     w.app.home();
-    check(doc.querySelector('#homeNote button.continue .badge.count')?.textContent.startsWith(`${g.n} of ${g.m}`), `finished frame (${width}): Continue shows the count`);
+    w.app.openField(other.field);
+    const bar = doc.querySelector(`#panel a.tile[data-debate="${other.id}"] .bar`);
+    check(!g.n || bar?.offsetHeight > 0 && bar.getBoundingClientRect().bottom <= doc.querySelector(`#panel a.tile[data-debate="${other.id}"]`).getBoundingClientRect().bottom,
+      `finished frame (${width}): a started tile shows its bar inside the tile`);
   }
   appFrame.style.width = '1000px';
   void appFrame.offsetWidth;
@@ -5809,16 +5568,17 @@ function r39Phone(win, doc, w) {
   delete win.localStorage.atlasOpened;
   w.route.reset();
   w.app.home();
-  const intro = doc.querySelector('#homeNote p.intro');
+  const intro = doc.querySelector('#home p.intro');
   check(!intro,
     'round 39 (since removed): 390px home has no intro line');
   win.localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Ana', code: debateCode(positionRoute(fw, fw.positions[0]), fw) }] });
+  win.eval("ui.thread = 'freewill'");  // its old link is open (threads show only then, 2026-12-02)
   fw.claims.forEach(c => w.route.set(c, 0.1));
   w.app.openDebate(fw.id);
   w.app.finish();
-  const fold = doc.querySelector('#panel .thread-payoff .grid-only'), la = doc.querySelector('#panel .thread-payoff .lead-action');
+  const fold = doc.querySelector('#panel .thread-payoff .grid-only'), hd = doc.querySelector('#panel .thread-payoff h2.grid-head');
   check(fw.claims.length > 6 && fold && fold.querySelector('button.grid-all')?.textContent === `Show all ${fw.claims.length} claims` && fold.querySelector('.split-grid') &&
-    la.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING, 'round 39 (round 42: the differences, then «Show all N claims»): 390px: a tall comparison under the action');
+    hd.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING, 'round 39 (round 42: the differences, then «Show all N claims»): 390px: a tall comparison under the headline');
   appFrame.style.width = '1000px';
   void appFrame.offsetWidth;
   w.app.finish();
@@ -5844,29 +5604,29 @@ async function r39Groups(win, doc, w) {
   await w.app.openGroup('grp0000077');
   fw.claims.forEach(c => w.route.set(c, 0.9));
   w.app.finish();
-  const pay = doc.querySelector('#panel .thread-payoff'), la = pay?.querySelector('h2.grid-head').nextElementSibling, add = la?.querySelector('button.group-add');
-  const after = [...la?.children || []].map(x => x.className);
-  check(la?.matches('.lead-action') && add?.matches('button.primary.group-add') && after.join() === 'share-row group-name,primary group-add,muted send-note,muted small group-privacy' && la.querySelector('.share-row #shareName') &&
-    la.compareDocumentPosition(pay.querySelector('.split-grid')) & Node.DOCUMENT_POSITION_FOLLOWING, 'round 39 (round 40: the name first): the friend\'s result: the name and Add right under the headline, then the privacy line, then the grid: ' + after);
+  await win.eval('groupSyncs').grp0000077;
+  const pay = doc.querySelector('#panel .thread-payoff'), la = pay?.querySelector('h2.grid-head').nextElementSibling;
+  check(la?.matches('.lead-action') && la.querySelector('.group-shared') && la.querySelector('#groupName') && !pay.querySelector('button.primary') &&
+    la.compareDocumentPosition(pay.querySelector('.split-grid')) & Node.DOCUMENT_POSITION_FOLLOWING, 'round 39: the friend\'s result: the shared line and the name right under the headline, then the grid');
   const lands = [...pay.querySelectorAll('.lands-list li')], lines = li => li.querySelector('.land').getClientRects().length;
   check(lands.length === 5 && !pay.querySelector('td.lands, tr.lands-row') && lands.every(li => lines(li) === 1 || li.offsetWidth > 300) && lands.some(li => li.textContent.split(' ').length >= 4) &&
     flat(lands[1].textContent) === `Ana ${shortLanding(positionRoute(fw, named[0]), fw)}`, 'round 39: in a 390px panel the landings are a short list under the grid, a line per view: ' + lands.map(li => li.textContent + ':' + lines(li)));
   appFrame.style.width = '1000px';
   void appFrame.offsetWidth;
   const groups = JSON.parse(win.localStorage.atlasGroups);
-  groups.grp0000088 = { debate: 'freewill', people: [person('zzzzzz', 'Zed', named[0])], at: groups.grp0000077.at + 5 };  // stored, deleted on the server since
+  groups.grp0000088 = { debate: 'freewill', people: [person('zzzzzz', 'Zed', named[0])] };  // stored, deleted on the server since
   win.localStorage.atlasGroups = JSON.stringify(groups);
   w.route.reset();
   w.app.home();
   await w.app.openGroup('grp0000088');
   const alert = doc.querySelector('#panel .link-incomplete')?.textContent;
-  check(alert === 'This group no longer exists.' && !doc.querySelector('#panel .thread-head') && w.app.path === '#/debate/freewill',
-    'round 39: a gone group: only «This group no longer exists.», no banner of the other group: ' + [alert, flat(doc.querySelector('#panel .thread-head')?.textContent || '')]);
-  win.eval('groupsLive = () => /^https?:$/.test(location.protocol); delete groupFence.freewill');
+  check(alert === 'This link no longer exists.' && !doc.querySelector('#panel .thread-head') && w.app.path === '#/debate/freewill' && !w.ui.group,
+    'round 39: a gone link: only «This link no longer exists.», no other link of the debate: ' + [alert, flat(doc.querySelector('#panel .thread-head')?.textContent || '')]);
+  win.eval('groupsLive = () => /^https?:$/.test(location.protocol)');
 }
 // Argument search and Send now (2026-12-01), frame: Send now before any answer makes the group without this
-// view's answers (POST, no PUT) and copies its link at once; the result page then offers «Add my answers to the
-// group», which puts them. A sheet opened and left by «Answer first» (no link sent) keeps «Send to a friend».
+// view's answers (POST, no PUT) and copies its link at once; that link stays open, so the answers join it when the
+// debate is finished (2026-12-02: no «Add» press). A sheet opened and left by «Answer first» keeps «Send to a friend».
 async function argSendNow(win, doc, w) {
   const srv = fakeGroupServer(win), stub = new URL('d/freewill.html', location.href).href, sendBtn = () => doc.querySelector('#panel dialog.send-sheet button.send');
   let copied = '';
@@ -5891,15 +5651,13 @@ async function argSendNow(win, doc, w) {
   const gid = Object.keys(JSON.parse(win.localStorage.atlasGroups))[0], made = srv.calls.slice(calls);
   check(made.map(c => c.method).join() === 'POST' && copied === `${stub}#g=${gid}` && srv.gs[gid]?.people.length === 0,
     'argument search: Send now makes the group without answers and copies its link: ' + [made.map(c => c.method), copied]);
+  check(w.ui.group === gid, 'argument search: after Send now the new link stays open');
   fw.claims.forEach(c => w.route.set(c, 0.9));
   w.app.finish();
-  const add = doc.querySelector('#panel .thread-payoff button.group-add');
-  check(add?.classList.contains('primary') && add.textContent === 'Add my answers to the group' && doc.querySelector('#panel .thread-payoff .group-privacy') &&
-    doc.querySelectorAll('#panel button.primary').length === 1, 'argument search: after Send now the result page offers «Add my answers to the group» as the one primary');
-  await w.app.addToGroup(fw.id, add);
+  await win.eval('groupSyncs')[gid];
   check(srv.calls.at(-1).method === 'PUT' && srv.gs[gid].people[0]?.pid === 'mmmmmm' && srv.gs[gid].people[0].code === debateCode(w.route, fw) &&
-    doc.querySelector('#panel .lead-action .send-open.primary')?.textContent === 'Send to a friend' && !doc.querySelector('#panel .group-add'),
-    'argument search: Add puts this view\'s answers; then Send to a friend as before');
+    doc.querySelector('#panel .group-shared')?.textContent === win.eval('GROUP_SHARED') && doc.querySelector('#panel .group-alone'),
+    'argument search: finished after Send now, the answers join the link; the page says no one else has answered yet');
   ['atlasGroups', 'atlasThreads'].forEach(k => delete win.localStorage[k]);
   win.eval('groupsLive = () => /^https?:$/.test(location.protocol)');
   w.route.reset();
@@ -5969,7 +5727,6 @@ async function round40FrameTests() {
   const env = { win, doc, w, srv, copy: () => copied };
   await r40Friend(env);
   await r40Sheet(env);
-  r40Party(env);
   r40Clash(env);
   r40Stepper(env);
   r40Touch(env);
@@ -5982,8 +5739,8 @@ async function round40FrameTests() {
   w.app.home();
 }
 
-// 1, 9. The sender sends before answering (Send now); the friend opens the group link, answers and gets «Add my
-// answers to the group» (the name field above it, in a box); adds («Added.» shows); the sender reopens and sees the friend.
+// 1, 9. The sender sends before answering (Send now); the friend opens the group link and answers; the answers join
+// by themselves (the line says so; the name field in a box); the sender reopens and sees the friend.
 async function r40Friend({ win, doc, w, srv }) {
   ['atlasGroups', 'atlasThreads'].forEach(k => delete win.localStorage[k]);
   win.localStorage.atlasThreadId = 'ssssss';
@@ -6000,15 +5757,11 @@ async function r40Friend({ win, doc, w, srv }) {
   fw.claims.forEach(c => w.route.set(c, 0.1));
   w.route.save();
   w.app.finish();
-  const add = doc.querySelector('#panel .thread-payoff button.group-add.primary'), name = doc.querySelector('#panel .lead-action .group-name #shareName');
-  const box = name && win.getComputedStyle(name);
-  check(add?.textContent === 'Add my answers to the group' && name && name.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING &&
-    parseFloat(box.borderTopWidth) >= 1 && parseFloat(box.borderLeftWidth) >= 1 && box.borderLeftStyle === 'solid',
-    'round 40: the friend of an empty group gets «Add my answers to the group», the name field above it in a box: ' + [add?.textContent, box?.borderLeftWidth]);
-  await w.app.addToGroup(fw.id, add);
-  const done = doc.querySelector('#panel .group-done');
-  check(srv.gs[gid].people.map(p => p.pid).join() === 'ffffff' && done?.textContent === GROUP_ALONE && done.offsetParent && doc.getElementById('announce').textContent === 'Answers added to the group.',
-    'round 40: Add puts the friend\'s answers; «Added.» shows: ' + [srv.gs[gid].people.map(p => p.pid), done?.textContent]);
+  await win.eval('groupSyncs')[gid];
+  const name = doc.querySelector('#panel .lead-action .group-name #groupName'), box = name && win.getComputedStyle(name), alone = doc.querySelector('#panel .group-alone');
+  check(srv.gs[gid].people.map(p => p.pid + ':' + p.name).join() === 'ffffff:Fay' && doc.querySelector('#panel .group-shared')?.textContent === win.eval('GROUP_SHARED') &&
+    name?.value === 'Fay' && parseFloat(box.borderLeftWidth) >= 1 && box.borderLeftStyle === 'solid' && alone?.textContent === win.eval('GROUP_ALONE') && alone.offsetParent,
+    'round 40: the friend\'s answers join the empty link by themselves; the name field in a box; «No one else has answered» shows: ' + srv.gs[gid].people.map(p => p.pid));
   win.localStorage.atlasGroups = senderGroups;  // back in the sender's browser
   win.localStorage.atlasThreadId = 'ssssss';
   w.app.setViewName('');
@@ -6017,17 +5770,17 @@ async function r40Friend({ win, doc, w, srv }) {
   w.route.save();
   w.app.home();
   await w.app.openGroup(gid);
-  w.app.finish();
+  await win.eval('groupSyncs')[gid];
   const cols = [...doc.querySelectorAll('#panel .thread-payoff .split-grid thead th:not(.claim-col)')].map(th => th.textContent);
-  check(cols.join() === 'You,Fay' && doc.querySelector('#panel .thread-payoff button.group-add'), 'round 40: the sender reopens the group and sees the friend: ' + cols);
+  check(cols.join() === 'You,Fay' && srv.gs[gid].people.length === 2 && doc.querySelector('#panel .group-end'), 'round 40: the sender reopens the link, sees the friend; their answers join; delete for the maker: ' + cols);
   ['atlasGroups', 'atlasThreads'].forEach(k => delete win.localStorage[k]);
   win.localStorage.atlasThreadId = 'mmmmmm';
 }
 
-// 2, 3, 9. Opening the sheet makes no group; its focus on the primary; Send now makes it and ⋯ gets «Delete this
-// group» at once. Touch: a share that works closes the sheet («Sent.»); one refused after the wait copies the link.
+// 2, 3, 9. Opening the sheet makes no group; its focus on the primary; Send now makes it (this browser its maker).
+// Touch: a share that works closes the sheet («Sent.»); one refused after the wait copies the link.
 async function r40Sheet({ win, doc, w, srv, copy }) {
-  const items = () => [...doc.querySelectorAll('#panel .debate-menu button')].map(b => b.textContent), sheet = () => doc.querySelector('#panel dialog.send-sheet');
+  const sheet = () => doc.querySelector('#panel dialog.send-sheet');
   w.route.reset();
   w.app.openDebate(fw.id);
   const n = srv.calls.length;
@@ -6035,9 +5788,9 @@ async function r40Sheet({ win, doc, w, srv, copy }) {
   check(srv.calls.length === n && sheet().open && doc.activeElement === sheet().querySelector('button.primary') && doc.activeElement.textContent === 'Send now',
     'round 40: opening the Send sheet sends nothing; the focus is on its primary: ' + [srv.calls.length - n, doc.activeElement?.textContent]);
   sheet().close();
-  check(!items().includes('Delete this group'), 'round 40: no group yet: no «Delete this group»');
   await w.app.send(fw.id, sheet().querySelector('button.send'));
-  check(srv.calls.length === n + 1 && items().includes('Delete this group'), 'round 40: Send now makes the group; ⋯ has «Delete this group» at once: ' + items());
+  const made = Object.keys(srv.gs).pop();
+  check(srv.calls.length === n + 1 && JSON.parse(win.localStorage.atlasGroups)[made]?.owner === srv.gs[made].owner, 'round 40: Send now makes the group; this browser keeps its owner token');
   const realMatch = win.matchMedia;
   win.matchMedia = q => q === '(pointer: coarse)' ? { matches: true } : realMatch.call(win, q);
   Object.defineProperty(win.navigator, 'share', { value: () => Promise.resolve(), configurable: true });
@@ -6059,21 +5812,6 @@ async function r40Sheet({ win, doc, w, srv, copy }) {
   delete win.localStorage.atlasGroups;
 }
 
-// 4, 5. «Differs in 1 debate ›»; people met only through a group give no Party button; an invite shows it.
-function r40Party({ win, doc, w }) {
-  const { codeB } = partyFix, btn = doc.getElementById('partyBtn');
-  delete win.localStorage.atlasParty;
-  win.localStorage.atlasGroups = JSON.stringify({ grp0000040: { debate: 'freewill', people: [{ pid: 'bbbbbb', name: 'Ben', code: codeB, rd: '', v: 1000 }], at: 1 } });
-  w.app.home();
-  const hidden = btn.hidden && win.eval('partyMembers()').length === 1;
-  win.eval('markParty()');
-  w.app.home();
-  check(hidden && !btn.hidden && btn.textContent === 'Party (1)', 'round 40: group people alone give no Party button; after an invite «Party (1)»');
-  delete win.localStorage.atlasParty;
-  w.app.openPath('#party=1&p=' + entryPart({ name: 'Cleo', code: encodeRoute(partyFix.ben), v: '00z000' }));
-  check(win.localStorage.atlasParty === '1' && !btn.hidden, 'round 40: an invite received shows the Party button');
-  ['atlasParty', 'atlasGroups', 'atlasThreads'].forEach(k => delete win.localStorage[k]);
-}
 
 // 6, 9. A clash left without a choice (Escape, Back) undoes its answer; a badge opens the clash screen («← Back»,
 // one «Give one up:»); leaving it changes nothing.
@@ -6145,6 +5883,7 @@ function r40Touch({ win, doc, w }) {
 function r40Grid({ win, doc, w }) {
   const pB = fw.positions.filter(p => p.named)[1];
   win.localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Ana', code: debateCode(positionRoute(fw, pB), fw) }] });
+  win.eval("ui.thread = 'freewill'");  // its old link is open (threads show only then, 2026-12-02)
   w.route.reset();
   fw.claims.forEach(c => w.route.set(c, 0.9));
   w.route.save();
@@ -6180,15 +5919,7 @@ function r40Grid({ win, doc, w }) {
   const st = (r, c) => [...gDomOf(claimStepper(r, fw, c)).querySelectorAll('button.step')], q = claimOrder(fw)[2];
   check(st(fresh(), q).filter(b => b.tabIndex === 0).map(b => b.getAttribute('aria-current')).join() === 'step' && st(fresh(), null).filter(b => b.tabIndex === 0).length === 1 &&
     st(fresh(), null)[0].tabIndex === 0, 'round 40: one dot of the stepper is a Tab stop');
-  const keepOpen = localStorage.atlasOpened, keepStats = memberStats, { xd, me, ben } = partyFix, m = { key: 'n:ben', name: 'Ben', route: ben };
-  localStorage.atlasOpened = JSON.stringify({ freewill: 1, [xd.id]: 1 });
-  memberStats = () => ({ both: [fw] });
-  const one = gDomOf(splitList(m, me)).textContent.trim();
-  memberStats = () => ({ both: [fw, fw] });
-  const two = gDomOf(splitList(m, me)).querySelector('button').textContent;
-  memberStats = keepStats;
-  if (keepOpen === undefined) delete localStorage.atlasOpened; else localStorage.atlasOpened = keepOpen;
-  check(one === 'Differs in 1 debate ›' && two === 'Differs in 2 debates', 'round 40: the party sheet counts debates: ' + [one, two]); }
+}
 
 // Round 41, unit: the question page's claim links its terms and its disputed words (once); a popover's
 // content; the nuance row under the pair, outside More options; no More options without extras.
@@ -6212,9 +5943,8 @@ function r40Grid({ win, doc, w }) {
     'round 41: nothing rare to offer: no More options'); }
 
 // Round 42, unit: the grid tells a lean from a firm answer and quiets rows of agreement; an empty group's line;
-// «Update my answers» opens the name field; the party: the invite's name field, what to answer when nothing is
-// shared (no stat), the line of a known member; the stepper's two rows; the nuance row's dots drawn by CSS.
-{ const r = fresh(), [a, b, c3, d4, e5] = fwOrder, { xd, me, ben, codeA, codeB } = partyFix;
+// the link's name field; the stepper's two rows; the nuance row's dots drawn by CSS.
+{ const r = fresh(), [a, b, c3, d4, e5] = fwOrder, { codeA } = linkFix;
   [[a, 0.9], [b, 0.7], [c3, 0.5], [d4, 0.3], [e5, 0.1]].forEach(([c, p]) => r.set(c, p));
   const words = [a, b, c3, d4, e5].map(c => markWord(r, c)).join();
   check(words === 'accepts,leans towards,undecided,leans against,rejects', 'round 42: the grid tells a lean from a firm answer: ' + words);
@@ -6226,40 +5956,21 @@ function r40Grid({ win, doc, w }) {
   [[a, 0.9], [b, 0.7], [c3, 0.9]].forEach(([c, p]) => r3.set(c, p));
   const g = gDomOf(splitGrid(fw, [{ name: 'This view', route: r2, mine: true }, { name: 'Ria', route: r3 }])), same = c => g.querySelector(`tr.row-detail[id$="-${c}"]`).previousElementSibling.classList.contains('same');
   check(same(a) && !same(b) && !same(c3), 'round 42: a row of agreement is quiet (same); a lean against an accept and a split are not: ' + [same(a), same(b), same(c3)]);
-  const keepG = localStorage.atlasGroups, keepId = localStorage.atlasThreadId, keepT = localStorage.atlasThreads;
+  const keepG = localStorage.atlasGroups, keepId = localStorage.atlasThreadId, keepT = localStorage.atlasThreads, keepUi = ui.group;
   localStorage.atlasThreadId = 'mmmmmm';
   delete localStorage.atlasThreads;
-  localStorage.atlasGroups = JSON.stringify({ grp0000042: { debate: fw.id, people: [], at: 1 } });
-  check(gDomOf(threadHeader(fresh(), fw)).querySelector('.thread-head.group-empty')?.textContent === 'Answer to compare with the group.', 'round 42: a group with no one in it yet: «Answer to compare with the group.»');
-  localStorage.atlasGroups = JSON.stringify({ grp0000042: { debate: fw.id, people: [{ pid: 'mmmmmm', name: '', code: codeA, rd: '', v: 1 }], at: 1 } });
-  const ga = gDomOf(groupAction(fw, currentGroup(fw.id)));
-  check(threadHeader(fresh(), fw) === '' && ga.querySelector('.group-row button.reveal')?.textContent === 'Update my answers' && ga.querySelector('.group-edit[hidden] .group-name #shareName') &&
-    ga.querySelector('.group-edit[hidden] button.primary.group-update')?.textContent === 'Update', 'round 42: in the group, «Update my answers» opens the name field and «Update»; no empty-group line');
-  if (keepG === undefined) delete localStorage.atlasGroups; else localStorage.atlasGroups = keepG;
-  const m = { key: 'n:ben', name: 'Ben', route: ben, debates: [fw.id, xd.id] }, keepStats = memberStats, titles = ATLAS.debates.filter(d => m.debates.includes(d.id)).map(d => d.title);
-  memberStats = () => ({ both: [], n: 0, same: 0 });
-  const tc = gDomOf(splitList(m, me)), row = gDomOf(memberRow(m, me)), one = gDomOf(splitList({ ...m, debates: [fw.id] }, me)).querySelector('button');
-  memberStats = keepStats;
-  check(tc.querySelector('button.reveal')?.textContent === 'Answer one of 2 debates to compare' && [...tc.querySelectorAll('.chips button')].map(x => x.textContent).join() === titles.join() &&
-    !row.querySelector('.member-stat') && one?.textContent === `Answer ${quoted(fw.title)} to compare ›` && one.getAttribute('onclick').includes(`app.openDebate('${fw.id}')`),
-    'round 42: nothing shared with a member: their debates to answer, no stat: ' + tc.textContent.trim().slice(0, 80));
-  const inv = gDomOf(inviteRow(me)), field = inv.querySelector('.party-name #shareName');
-  check(field && field.compareDocumentPosition(inv.querySelector('button.party-invite')) & Node.DOCUMENT_POSITION_FOLLOWING, 'round 42: the party sheet has the name field above «Invite to the party»');
-  localStorage.atlasThreads = JSON.stringify({ [fw.id]: [{ name: 'Ben', code: codeB, v: '00a000' }] });
-  const before = loadThreads(), mm = { name: 'Ben', debates: [fw.id] }, nothing = joinedLine(mm, true, before);
-  localStorage.atlasThreads = JSON.stringify({ [fw.id]: [{ name: 'Ben', code: codeB, v: '00b000' }] });
-  const vOnly = joinedLine(mm, true, before);
-  localStorage.atlasThreads = JSON.stringify({ [fw.id]: [{ name: 'Ben', code: codeA, v: '00c000' }] });
-  const news = joinedLine(mm, true, before), joined = joinedLine(mm, false, before);
-  check(nothing === 'Nothing new from «Ben».' && vOnly === nothing && flat(news) === `New answers from «Ben» in ${fw.title}.` && gDomOf(news).querySelector(`a[href="#/debate/${fw.id}"]`) &&
-    flat(joined) === `«Ben» joined with answers in ${fw.title}.`, 'round 42: an invite\'s line: joined, new answers (a new version alone is nothing new), nothing new: ' + [nothing, vOnly, flat(news), flat(joined)]);
-  if (keepT === undefined) delete localStorage.atlasThreads; else localStorage.atlasThreads = keepT;
-  if (keepId === undefined) delete localStorage.atlasThreadId; else localStorage.atlasThreadId = keepId;
+  localStorage.atlasGroups = JSON.stringify({ grp0000042: { debate: fw.id, people: [] } });
+  ui.group = 'grp0000042';
+  check(gDomOf(threadHeader(fresh(), fw)).querySelector('.thread-head.group-empty')?.textContent === 'Answer to compare with the group.', 'round 42: a link with no one on it yet: «Answer to compare with the group.»');
+  localStorage.atlasGroups = JSON.stringify({ grp0000042: { debate: fw.id, people: [{ pid: 'mmmmmm', name: '', code: codeA, rd: '', v: 1 }] } });
+  check(threadHeader(fresh(), fw) === '' && gDomOf(groupAction(fw, currentGroup(fw.id))).querySelector('#groupName'), 'round 42: on the link, its name field; no empty-link line');
+  ui.group = keepUi;
+  for (const [k, v] of [['atlasGroups', keepG], ['atlasThreads', keepT], ['atlasThreadId', keepId]]) if (v === undefined) delete localStorage[k]; else localStorage[k] = v;
   const mind = ATLAS.debates.find(d => d.id === 'mind'), small = ATLAS.debates.find(d => d.claims.length <= STEP_ROW), cols = d => gDomOf(claimStepper(fresh(), d, claimOrder(d)[0])).querySelector('.steps').style.getPropertyValue('--cols');
   check(mind.claims.length === 14 && cols(mind).trim() === '7' && cols(fw).trim() === '8' && cols(small) === '', 'round 42: a debate of more than 12 claims gets two even stepper rows on a phone: ' + [cols(mind), cols(fw), cols(small)]);
   const seps = [...gDomOf(nuanceRow(fresh(), a, p => `x(${p})`)).querySelectorAll('.sep')];
   check(seps.length === 2 && seps.every(x => x.textContent === '' && x.getAttribute('aria-hidden') === 'true'), 'round 42: the nuance row\'s dots are drawn by CSS (no «·» glyph)');
-  check(PLAIN_NOTE === 'Copied as a plain link: the group could not be reached.' && PLAIN_SENT === 'Sent as a plain link: the group could not be reached.', 'round 42: the plain-link notes say why'); }
+  check(SEND_FAIL.includes('could not be reached'), 'round 42: a failed Send says why'); }
 
 // Round 43, unit: «You» for the own column and in sentences; people with the same name numbered («Jo», «Jo 2»), a
 // friend named «You» too; each view's marks in its own tone, drawn by CSS (no glyph); the stepper's three in-between
@@ -6342,9 +6053,8 @@ function r40Grid({ win, doc, w }) {
 // field's name, in the fields' order; a tile is a link to its debate; a finished debate is marked (✓ and
 // «, finished»); no legend, no zoom, no Lab; a debate opened from the atlas goes back to «Atlas».
 { const links = gDomOf(fieldLinks()).querySelectorAll('a');
-  check(links.length === ATLAS.fields.length && [...links].every((a, i) => a.getAttribute('onclick').startsWith(`app.openField(ATLAS.fields[${i}])`) &&
-    a.querySelector('.fcount').textContent === countText(ATLAS.debates.filter(d => d.field === ATLAS.fields[i]).length, 'debate', 'debates')),
-    'home: one block per field opens its field page, with its number of debates');
+  check(links.length === ATLAS.fields.length && [...links].every((a, i) => a.getAttribute('onclick').startsWith(`app.openField(ATLAS.fields[${i}])`) && a.textContent === ATLAS.fields[i]),
+    'home: one row per field opens its field page, its name only');
   const done = fresh();
   fw.claims.forEach(c => done.set(c, 0.9));
   done.set(ATLAS.debates[1].claims[0], 0.9);
@@ -6437,8 +6147,8 @@ function r40Grid({ win, doc, w }) {
   check(gridHeadline(fw, three, groupSplit(fw, three)) === 'The views split on 1 of 2.' && same(splitClaims(fw, three), ['LEEWAY']) && gridHeadline(fw, only, groupSplit(fw, only)) === AGREE_COUNTED &&
     gridHeadline(fw, [two[0], { name: 'Ed', route: mk([['RESP', 0.1], ['LEEWAY', 0.1]]) }], null) === 'The views agree on every claim here.',
     'round 45: three views: «The views split on 1 of 2.»; only moot differences: ' + AGREE_COUNTED);
-  check(same(sharedClaims(me, ana).sort(), ['LEEWAY', 'RESP']) && sharedCount({ a: me, b: ana }) === 2 && agreeMost(fw, three).endsWith('(2 of 2 decided claims).'),
-    'round 45: the party\'s shared claims, Calculemus\'s shared count and agree-most leave the moot claim out: ' + agreeMost(fw, three));
+  check(sharedCount({ a: me, b: ana }) === 2 && agreeMost(fw, three).endsWith('(2 of 2 decided claims).'),
+    'round 45: Calculemus\'s shared count and agree-most leave the moot claim out: ' + agreeMost(fw, three));
   const pap = fw.positions.find(p => p.drop.includes('PAP')), acc = mk([['RESP', 0.1], ['PAP', 0.9]]);
   check(pap && !positionDiff(acc, fw, pap).diff.includes('PAP') && positionDiff(mk([['RESP', 0.9], ['PAP', 0.9]]), fw, pap).diff.includes('PAP'),
     'round 45: «Closest to» ignores an accepted if-claim whose «if» part this view rules out');
@@ -6470,7 +6180,6 @@ function round41FrameTests() {
   r41PopPhone(env);
   appFrame.style.width = '1000px';
   void appFrame.offsetWidth;
-  r41Party(env);
   Object.keys(win.localStorage).forEach(k => delete win.localStorage[k]);
   Object.assign(win.localStorage, keep);
   w.route.load();
@@ -6565,32 +6274,6 @@ function r41Nuance({ win, doc, w }, width) {
   check(w.route.p[c] === 0.7 && next !== c && on === 'true,false,false' && rgbaOf(fill)[3] > 0, `round 41 (${width}): «Lean towards» answers 70%; it shows pressed (round 42: a soft tint): ` + [w.route.p[c], on, fill]);
 }
 
-// The Party button: none on a first visit; once a debate is finished «Party» (its sheet offers the invite);
-// with localStorage.atlasParty also without a finished debate.
-function r41Party({ win, doc, w }) {
-  const btn = doc.getElementById('partyBtn'), d = ATLAS.debates.find(x => x.claims.length === 5);
-  ['atlasParty', 'atlasGroups', 'atlasThreads'].forEach(k => delete win.localStorage[k]);
-  w.route.reset();
-  w.route.save();
-  w.app.home();
-  const fresh0 = btn.hidden;
-  d.claims.forEach(c => w.route.set(c, 0.9));
-  w.route.save();
-  w.app.home();
-  const done = !btn.hidden && btn.textContent === 'Party';
-  btn.click();
-  const invite = doc.querySelector('#partySheet[open] button.party-invite');
-  w.app.closeParty();
-  check(fresh0 && done && invite, 'round 41: no Party button on a first visit; after a finished debate «Party», whose sheet invites: ' + [fresh0, btn.hidden, btn.textContent]);
-  w.route.reset();
-  w.route.save();
-  w.app.home();
-  const gone = btn.hidden;
-  win.localStorage.atlasParty = '1';
-  w.app.home();
-  check(gone && !btn.hidden, 'round 41: no finished debate: hidden; with atlasParty: shown');
-  delete win.localStorage.atlasParty;
-}
 
 // Round 42, in the frame: the nuance row's quiet pressed state and centred dots, the stepper at 390px; the
 // phone grid shows the differences first; an empty group's line; a rename through «Update my answers»; the plain
@@ -6615,7 +6298,6 @@ async function round42FrameTests() {
   void appFrame.offsetWidth;
   await r42Group(env);
   await r42Plain(env);
-  r42Party(env);
   Object.keys(win.localStorage).forEach(k => delete win.localStorage[k]);
   Object.assign(win.localStorage, keep);
   win.eval('groupsLive = () => /^https?:$/.test(location.protocol)');
@@ -6657,6 +6339,7 @@ function r42Grid({ win, doc, w }) {
   const ana = positionRoute(fw, fw.positions[0]), mine = fw.claims.filter(c => ana.decided(c) && ana.p[c] >= 0.8 || ana.decided(c) && ana.p[c] <= 0.2 && !ana.dropped(c));
   const [x1, x2] = mine;
   win.localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Ana', code: debateCode(ana, fw) }] });
+  win.eval("ui.thread = 'freewill'");  // its old link is open (threads show only then, 2026-12-02)
   w.route.reset();
   fw.claims.forEach(c => w.route.set(c, ana.decided(c) ? ana.p[c] : 0.9));
   w.route.set(x1, ana.p[x1] > 0.5 ? 0.1 : 0.9);
@@ -6700,24 +6383,21 @@ async function r42Group({ win, doc, w, srv }) {
   fw.claims.forEach(c => w.route.set(c, 0.1));
   w.route.save();
   w.app.finish();
-  await w.app.addToGroup(fw.id, doc.querySelector('#panel button.group-add'));
+  await win.eval('groupSyncs')[gid];
   srv.gs[gid].people.push({ pid: 'aaaaaa', name: 'Ana', code: debateCode(positionRoute(fw, fw.positions[0]), fw), rd: '', v: 1, key: 'k'.repeat(24) });
   await w.app.openGroup(gid);
-  const open = doc.querySelector('#panel .group-row button.reveal');
-  open.click();
-  const field = doc.querySelector('#panel .group-edit #shareName');
-  check(open.textContent === 'Update my answers' && field?.checkVisibility() && field.value === 'Fay', 'round 42: «Update my answers» opens the name field in place');
+  const field = doc.querySelector('#panel .group-name #groupName');
+  check(field?.checkVisibility() && field.value === 'Fay' && doc.querySelector('#panel label[for="groupName"]')?.textContent === 'Your name on this link', 'round 42: the name on the link shows in place');
   field.value = 'Fay K';
-  field.dispatchEvent(new win.Event('input', { bubbles: true }));
-  await w.app.addToGroup(fw.id, doc.querySelector('#panel .group-edit button.group-update'));
-  check(srv.gs[gid].people.find(p => p.pid === 'ffffff')?.name === 'Fay K' && doc.querySelector('#panel .group-row .send-note')?.textContent === 'Updated.',
-    'round 42: «Update» puts the new name: ' + srv.gs[gid].people.map(p => p.name));
+  field.dispatchEvent(new win.Event('change', { bubbles: true }));
+  await win.eval('groupSyncs')[gid];
+  check(srv.gs[gid].people.find(p => p.pid === 'ffffff')?.name === 'Fay K' && win.localStorage.atlasViewName === 'Fay', 'round 42: a new name goes to this link only, not the saved name: ' + srv.gs[gid].people.map(p => p.name));
   ['atlasGroups', 'atlasThreads'].forEach(k => delete win.localStorage[k]);
   win.localStorage.atlasThreadId = 'mmmmmm';
   w.app.setViewName('');
 }
 
-// A phone, the group server down, the share sheet works: the plain link is sent and a toast says so, once.
+// A phone, the group server down: no link is shared; the note says why and the sheet stays open.
 async function r42Plain({ win, doc, w, srv }) {
   const realMatch = win.matchMedia;
   win.matchMedia = q => q === '(pointer: coarse)' ? { matches: true } : realMatch.call(win, q);
@@ -6734,53 +6414,14 @@ async function r42Plain({ win, doc, w, srv }) {
   await w.app.send(fw.id, sheet.querySelector('button.send'));
   await new Promise(ok => setTimeout(ok, 0));
   srv.state.down = false;
-  const toastEl = doc.getElementById('toast');
-  check(!sheet.open && toastEl?.textContent === 'Sent as a plain link: the group could not be reached.' && toastEl.classList.contains('on'),
-    'round 42: a plain link shared on a phone says so: ' + toastEl?.textContent);
+  check(sheet.open && sheet.querySelector('.send-note').textContent === win.eval('SEND_FAIL'), 'round 42: the server down on a phone: nothing shared, the note says why');
+  sheet.close();
   win.matchMedia = realMatch;
   Object.defineProperty(win.navigator, 'share', { value: undefined, configurable: true });
   w.route.reset();
   w.route.save();
 }
 
-// The party: the sheet's name goes with the invite; an invite's line names the debates (links in the accent) and
-// later says what is new, or nothing; with nothing shared the sheet offers the member's debates to answer.
-function r42Party({ win, doc, w, copy }) {
-  const { ben, me } = partyFix;
-  ['atlasParty', 'atlasGroups', 'atlasThreads', 'atlasOpened'].forEach(k => delete win.localStorage[k]);
-  w.route.reset();
-  fw.claims.forEach(c => w.route.set(c, me.p[c] ?? 0.9));
-  w.route.save();
-  w.app.home();
-  w.app.openParty();
-  const field = doc.querySelector('#partySheet .party-name #shareName');
-  field.value = 'Sam';
-  field.dispatchEvent(new win.Event('input', { bubbles: true }));
-  doc.querySelector('#partySheet button.party-invite').click();
-  w.app.closeParty();
-  check(copy().includes('#party=1&p=Sam:'), 'round 42: the name typed in the party sheet goes with the invite: ' + copy().slice(-60));
-  w.app.setViewName('');
-  w.route.reset();
-  w.route.save();
-  const cleo = v => entryPart({ name: 'Cleo', code: encodeRoute(v === '00z000' ? ben : me), v }), line = () => doc.querySelector('#panel .party-joined');
-  w.app.openPath('#party=1&p=' + cleo('00z000'));
-  const a = line()?.querySelector('a[href^="#/debate/"]'), first = flat(line()?.innerHTML || '');
-  const ratio = a && contrastOf(r42Rgba(win.getComputedStyle(a).color), r42Rgba(win.getComputedStyle(doc.body).backgroundColor));
-  w.app.openPath('#party=1&p=' + cleo('00z000'));
-  const again = line()?.textContent;
-  w.app.openPath('#party=1&p=' + cleo('00z001'));
-  const news = line()?.textContent;
-  check(first.startsWith('«Cleo» joined with answers in ') && ratio >= 4.5 && again === 'Nothing new from «Cleo».' && news.startsWith('New answers from «Cleo» in '),
-    'round 42: an invite\'s line: joined (links), nothing new, new answers: ' + [first, ratio?.toFixed(1), again, news]);
-  w.app.openParty();
-  const go = doc.querySelector('#partySheet .party-member button.reveal, #partySheet .party-member button.differ-link');
-  check(/^Answer (one of \d+ debates|«.+») to compare/.test(go?.textContent || '') && !doc.querySelector('#partySheet .member-stat'), 'round 42: nothing shared: the sheet offers the member\'s debates: ' + go?.textContent);
-  if (go.matches('.reveal')) go.click();
-  const chip = doc.querySelector('#partySheet .party-member .chips button') || go;
-  chip.click();
-  check(!doc.getElementById('partySheet').open && /^#\/debate\//.test(w.app.path), 'round 42: a debate from the sheet opens it: ' + w.app.path);
-  ['atlasParty', 'atlasGroups', 'atlasThreads', 'atlasOpened'].forEach(k => delete win.localStorage[k]);
-}
 
 // Round 43, in the frame: the question page's word popover clears Accept, Reject and the nuance row (390 and
 // 1000px); the phone comparison: «You», «Jo» and «Jo 2», neutral names, a tone per person, marks on one line and
@@ -6828,11 +6469,12 @@ function r43Group({ win, w }) {
   const people = [['ria001', 'Ria', code(named[0])], ['jo0001', 'Jo', debateCode(jo, fw)], ['jo0002', 'Jo', code(named[2])]].map(([pid, name, c]) => ({ pid, name, code: c, rd: '', v: 1 }));
   ['atlasThreads', 'atlasGroups'].forEach(k => delete win.localStorage[k]);
   win.localStorage.atlasThreadId = 'mmmmmm';
-  win.localStorage.atlasGroups = JSON.stringify({ grp0000043: { debate: fw.id, people, at: Date.now() + 1000 } });  // after any group link's fence
+  win.localStorage.atlasGroups = JSON.stringify({ grp0000043: { debate: fw.id, people } });
   w.route.reset();
   order.forEach((c, i) => i === 1 || w.route.set(c, i % 3 ? 0.9 : 0.1));
   w.route.set(order[2], 0.7);
   w.route.save();
+  w.ui.group = 'grp0000043';  // its link is open
   w.app.openDebate(fw.id);
   w.app.finish();
 }
@@ -7205,6 +6847,7 @@ function r45Grid({ win, doc, w, muted }) {
   const ana = fresh();
   [['RESP', 0.1], ['PAP', 0.9], ['LEEWAY', 0.9]].forEach(([c, v]) => ana.set(c, v));
   win.localStorage.atlasThreads = JSON.stringify({ freewill: [{ name: 'Ana', code: debateCode(ana, fw) }] });
+  win.eval("ui.thread = 'freewill'");  // its old link is open (threads show only then, 2026-12-02)
   w.route.reset();
   [['RESP', 0.1], ['PAP', DROP], ['LEEWAY', 0.1]].forEach(([c, v]) => w.route.set(c, v));
   w.app.openDebate(fw.id);
@@ -7326,18 +6969,14 @@ async function secGroups({ doc, w, srv }) {
     'security: group names stay text (a quote opens no attribute; «‮You» shows as «You 2»): ' + heads);
 }
 
-// A thread link's names: a quote and an apostrophe stay text in the grid and the party sheet.
+// A thread link's names: a quote and an apostrophe stay text in the grid.
 function secNames({ win, doc, w }) {
   const name = `x" onmouseover="alert(1)" y='`, pB = fw.positions.filter(p => p.named)[1], code = debateCode(positionRoute(fw, pB), fw);
   ['atlasGroups', 'atlasThreads'].forEach(k => delete win.localStorage[k]);
   w.app.openPath(`#t=freewill&p=${encodeURIComponent(name)}:${code}!cccccc!v00abcd`);
   w.app.finish();
   const heads = [...doc.querySelectorAll('#panel .split-grid thead th')].map(x => x.textContent);
-  win.localStorage.atlasParty = '1';
-  w.app.openParty();
-  const shown = doc.getElementById('partySheet').querySelector('.member-name')?.textContent;
-  w.app.closeParty();
-  check(heads.includes(name) && shown === `«${name}»` && !doc.querySelector('[onmouseover]'), 'security: thread names stay text in the grid and the party sheet: ' + [heads, shown]);
+  check(heads.includes(name) && !doc.querySelector('[onmouseover]'), 'security: thread names stay text in the grid: ' + heads);
 }
 
 // Round 46 (pre-launch regression), in the frame: a tap on an answer or «Next ›» while a word's definition is

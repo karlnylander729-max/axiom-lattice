@@ -262,7 +262,19 @@ Object.assign(app, {
   classLink() {
     const link = location.href.split('#')[0] + '#class=' + encodeClass(ui.classEntries);
     document.getElementById('classLink').innerHTML = `<textarea id="shareLink" class="link" readonly aria-label="Class link" onclick="this.select()">${esc(link)}</textarea>
-      <div class="btns"><button class="acc" onclick="app.copyLink()">Copy</button><span id="copied" class="muted"></span></div>`;
+      <div class="btns"><button class="acc" onclick="app.copyClassLink()">Copy</button><span id="copied" class="muted"></span></div>`;
     document.getElementById('shareLink').focus();
+  },
+
+  // The clipboard API, or (without it, or if it fails) select and copy.
+  copyClassLink() {
+    const box = document.getElementById('shareLink'), done = ok => {
+      const text = ok ? 'Copied.' : 'Select the link and copy it.';
+      document.getElementById('copied').textContent = text;
+      announce(text);
+    };
+    const fallback = () => { box.select(); done(document.execCommand('copy')); };
+    if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(() => done(true), fallback);
+    else fallback();
   },
 });

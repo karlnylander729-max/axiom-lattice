@@ -34,13 +34,11 @@ const ROUTES = {
   postulates: () => app.openPostulates(),
   mine: (part, id) => part === 'edit' && app.edit ? app.openEdit() : part === 'compare' ? app.openDefConnect(id) : app.openMine(),
   class: () => app.openClass(),
-  share: () => app.share(),
   shared: () => ui.other ? app.showShared() : app.home(),
   compare: () => ui.other ? app.compare() : app.reopenComparison(),
   brief: () => ui.other || restoreComparison() ? app.printBrief() : app.home(),
   present: () => app.present(),
   'present-shared': () => ui.other ? app.presentShared() : app.home(),
-  differ: id => byId[id] && differMember() ? app.openDifference(id) : app.openIncomplete(),
   projector: arg => { setProjector(arg !== 'off'); app.home(); },  // input.js; no button (address only)
 };
 
@@ -89,6 +87,7 @@ const app = {
     const same = !path || path === app.path, key = same && focusKey(document.activeElement);
     const wasHome = !app.path || app.path === '#/home';
     if (path && path !== '#/claim/' + ui.asked) ui.asked = null;  // the claim card left (app.aboutClaim)
+    if (path) keepLinkContext(path);  // groups.js: a page outside the open link's debate closes it
     panel.innerHTML = onceNotes(app.shiftBlock() + html);
     showHome((path || app.path) === '#/home');  // input.js: home's search, or a page
     panel.scrollTop = 0;
@@ -96,7 +95,6 @@ const app = {
     if (path) app.go(path);
     showWide(app.path);
     fitThreadTables();
-    showParty();
     document.title = pageTitle();
     const el = findByKey(key);
     el?.focus();
@@ -140,7 +138,7 @@ const app = {
     try {
       if (openRoute(hash)) return;
       if (parseGroup(hash)) app.openGroup(parseGroup(hash));
-      else if (parseParty(hash)) app.openInvite(parseParty(hash));
+      else if (parseInvite(hash)) app.loadShared(parseInvite(hash));
       else if (parseThread(hash)) app.openThread(parseThread(hash));
       else if (parseShared(hash).route) app.loadShared(parseShared(hash));
       else if (deepLink(hash, ATLAS) || hash.startsWith('#analyze=')) app.openDeepLink(hash);
@@ -416,6 +414,7 @@ const app = {
     SOUND.done();
     app.show(resultView(ATLAS, route, ui.debate), () => app.show(resultView(ATLAS, route, ui.debate)), '#/debate/' + ui.debate.id);
     ui.laterShifts = null;
+    syncGroup(ui.debate);  // groups.js: this view's answers join the open link, or update it
   },
 
   showClaim(c) {

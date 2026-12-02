@@ -1,5 +1,5 @@
 // Progress through the debates and the history of changes, kept in this browser:
-// - progress marks on debate names (✓ or "3 of 7"), and the Continue line of the home page;
+// - progress marks on debate names (✓ or "3 of 7") and on tiles (a ✓, or a bar when started);
 // - the debates the visitor opened, with the time of the last visit (atlasOpened);
 // - the last changes of answers (atlasChanges), and the message when an answer changes
 //   the position reached in a debate;
@@ -28,10 +28,7 @@ const debateProgressText = ({ n, m }) => n === m ? 'complete' : `${n} of ${m} an
 // optional ones (round 45).
 const debateFinished = (r, d) => d.claims.every(c => r.decided(c) || optionalClaim(r, c));
 
-// Whether route r has an answer on any claim of debate d (also claims shared with other debates).
-const hasAnyAnswer = (r, d) => d.claims.some(c => r.decided(c));
-
-// After a debate's name in a list (field and hub pages, search, chips, Continue): finished, a ✓
+// After a debate's name in a list (hub pages, search, chips): finished, a ✓
 // (screen readers: "finished"); started, a quiet "3 of 7"; no answers, nothing.
 function progressBadge(r, d) {
   const g = debateProgress(r, d);
@@ -84,7 +81,7 @@ function debateSplit(r, mine = true) {
 }
 
 // The one landing sentence of route r in debate d (round 36), for the result page, comparisons, Class
-// view, the thread payoff, My view and the home Continue card:
+// view, the thread payoff and My view:
 // - a contradiction in its answers there: "Contains a contradiction";
 // - a named position held, or matched with nothing more: "Matches «X»";
 // - the same answers with extra unforced rejections (namedMatch, round 20: no change advice):
@@ -121,33 +118,6 @@ function landingExtras(r, d) {
 function fitCountText(r, d, comp) {
   const x = namedMatch(r, d), count = `${positionCount(comp, d.positions)} fit the answers.`;
   return x?.also.length ? `${count} ${matchText(x)}.` : count;
-}
-
-// Continue for a returning visitor (one quiet line): the unfinished debate opened last; else the next
-// debate after the one opened last (nextDebate, the rule of the result page). Nothing before a debate
-// was opened. «Continue: X» for a debate opened before, «Next: X» for one never opened (round 39: it
-// can have answers through shared claims). Then a comparison stored in this browser (comparisonRow).
-// Finished debates show a ✓ in the debate lists and in My view.
-function continueBlock(r) {
-  const played = debateSplit(r).played;
-  const x = played.find(d => !debateFinished(r, d)) || (played[0] && nextDebate(ATLAS, r, played[0]));
-  const word = x && Object.hasOwn(loadOpened(), x.id) ? 'Resume' : 'Next';
-  const go = x ? `<div class="quiet-row"><button type="button" class="quiet continue" onclick="app.openDebate('${x.id}')">${word}: ${esc(x.title)}${progressBadge(r, x)}</button></div>` : '';
-  return go + comparisonRow();
-}
-
-// Home's quiet line under the fields (index.html #homeNote): Continue and a stored comparison for a
-// returning visitor. A first visit gets nothing here by design: home has no intro line (the search
-// says what to do).
-const homeNote = r => continueBlock(r);
-
-// After a reload: "Compare with <name>" for the comparison stored in this browser; '' when there is
-// none, or while it is open (the Comparison block of the home page shows it then).
-function comparisonRow() {
-  const x = !ui.other && storedComparison();
-  if (!x) return '';
-  const label = 'Compare with ' + inSentence(x.label);
-  return `<div class="quiet-row compare-again"><button type="button" class="quiet" onclick="app.reopenComparison()">${esc(label)} ›</button></div>`;
 }
 
 // ---- Changes of answers ----
@@ -266,6 +236,7 @@ Object.assign(app, {
   // such as "«X» is the only named position still open…" does not interrupt the questions (round 31).
   afterChange(changes) {
     logChanges(route, changes);
+    groupChanged();  // groups.js: the open link takes the new answers
     forgetUndo();
     const answering = ui.pending?.answering, shifts = debateShifts(route, changes);
     const later = answering ? shifts.filter(x => x.d !== ui.debate) : [];

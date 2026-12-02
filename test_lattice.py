@@ -279,17 +279,17 @@ def test_site_first_paint():
 
 def test_site_search_home():
     """Search-first home (2026-12-01): index.html holds home before the panel (the search region with its
-    field, the «Browse» nav, Continue and Party), then the analytics line; no top bar, no menu; the old
+    field and the fields' nav), then the analytics line; no top bar, no menu; the old
     canvas map and board code (map.js, layout.py, #map, the top bar, tooltips, overlays) stay gone; no UI
     text names the site «the atlas» (content in data.js may still speak of «the atlas's reading»). Atlas-only
     home (2026-12-01): the tile board is a page (#/atlas, panel.js mapView; #/map stays as an older address),
-    reached by older links only. Field blocks (2026-12-02): home is the search, then Resume and Party, then
-    one tinted block per field (panel.js fieldLinks); a block opens the field's tiles (#/field/<name>)."""
+    reached by older links only. Field rows (2026-12-02): home is the search, then one tinted row per
+    field (no Resume, no Party since the one-link-per-Send overhaul) (panel.js fieldLinks); a block opens the field's tiles (#/field/<name>)."""
     root = Path(__file__).parent
     site = root / "site"
     page, css = (site / "index.html").read_text(), (site / "style.css").read_text()
     home = page[page.index('<div id="home">'):page.index('<main id="panel"')]
-    assert home.index('role="search"') < home.index('id="homeNote"') < home.index('id="partyBtn"') < home.index('id="fieldLinks"')
+    assert home.index('role="search"') < home.index('id="fieldLinks"') and 'id="homeNote"' not in home and 'id="partyBtn"' not in home
     assert 'aria-label="Search debates and claims"' in home and 'placeholder="Search"' in home and 'aria-label="Fields"' in home
     for gone in ('id="map"', 'id="tools"', "mapToggle", "viewMenu", "viewItems", "map.js", "Menu"):
         assert gone not in page, gone
@@ -298,7 +298,7 @@ def test_site_search_home():
     assert not (site / "map.js").exists() and not (root / "layout.py").exists()
     panel, app = (site / "panel.js").read_text(), (site / "app.js").read_text()
     links = panel[panel.index("function fieldLinks()"):panel.index("function debateTile(")]
-    assert "ATLAS.fields.map(block)" in links and 'class="field-block ft${i}"' in links and "#/field/" in links and "#/atlas" not in links
+    assert "ATLAS.fields.map(row)" in links and "fcount" not in links and 'class="field-block ft${i}"' in links and "#/field/" in links and "#/atlas" not in links
     assert "  atlas: () => app.openMap()," in app and "  map: () => app.openMap()," in app
     assert ".sep" not in css[css.index(".field-blocks {"):css.index("/* ---- Round 41")]
     assert '</main>\n<p class="site-note">Visits are counted without cookies or personal data (Cloudflare Web Analytics).</p>' in page
@@ -2088,15 +2088,16 @@ def test_round46_projector_for_the_visit_and_no_conflict_markers():
 
 
 def test_party_stub_page():
-    """Invite links lead with site/d/party.html (round 38: chats showed no preview): og:title and
-    og:description of the party, twitter:card summary, a canonical link, and an immediate redirect
-    to ../index.html that keeps the link's hash (#party=...)."""
+    """Old invite links lead with site/d/party.html (round 38: chats showed no preview; the party is
+    gone since 2026-12-02, the page stays for links already sent): og:title and og:description,
+    twitter:card summary, a canonical link, and an immediate redirect to ../index.html that keeps the
+    link's hash (#party=...)."""
     import stubs
     page = stubs.DIR / "party.html"
     assert page.exists(), "missing site/d/party.html: run uv run export.py"
     html = page.read_text()
     assert html == stubs.party_stub(), "site/d/party.html is stale: run uv run export.py"
-    assert '<meta property="og:title" content="Join the party on A White Whale">' in html
+    assert '<meta property="og:title" content="A friend&#x27;s answers on A White Whale">' in html
     assert f'<meta property="og:description" content="{stubs.PARTY_TEXT}">' in html
     assert '<meta name="twitter:card" content="summary">' in html
     assert '<link rel="canonical" href="party.html">' in html

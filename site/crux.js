@@ -69,8 +69,8 @@ function forcers(r, c) {
 
 // Round 45: whether a difference on claim c counts among routes: not when c is an if-claim whose "if" part every
 // one of them rules out (Route.ifRuledOut; it was optional for each), so moot answers do not inflate a comparison.
-// The one rule of every comparison: disagreements (main split, cruxes, «… and you differ», the party), the grid's
-// counts and muted rows (thread.js), agree-most, the party's shared claims and Calculemus's shared count.
+// The one rule of every comparison: disagreements (main split, cruxes, «… and you differ»), the grid's
+// counts and muted rows (thread.js), agree-most and Calculemus's shared count.
 const weighs = (routes, c) => routes.some(r => !r.ifRuledOut(c));
 
 // The claims one of routes a and b accepts and the other rejects, where the difference counts (weighs).

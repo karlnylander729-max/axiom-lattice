@@ -218,8 +218,7 @@ pre.brief { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
 /* Progress badges, Continue, Undo, position changes, the dense comparison table. */
 .badge { font-size: 12px; color: #9e9eb4; border: 1px solid #3a3a4e; border-radius: 8px; padding: 0 5px; margin-left: 4px; }
 .badge.full { color: #5fd3a8; border-color: #3fae88; }
-.row.continue { align-items: center; justify-content: space-between; }
-.row.continue button, .row.compared button { padding: 2px 10px; white-space: nowrap; min-width: 4.5em; flex: none; }
+.row.compared button { padding: 2px 10px; white-space: nowrap; min-width: 4.5em; flex: none; }
 .badge { white-space: nowrap; display: inline-block; }
 .qcard .via { display: inline; margin-left: 4px; }  /* round 37: on the line of the count */
 .pos-version { display: block; }
@@ -312,7 +311,6 @@ button.secondary { font-size: 12px; padding: 4px 10px; border-color: #30303f; co
 .share-row input.search { flex: 1 1 140px; width: auto; margin: 0; }
 details.debate-q > summary.oneline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The Continue row's state ("Done: <position>") wraps as one piece, so no gap opens in it. */
-.row.continue .state { display: inline-block; }
 /* The comparison's headline, and its mechanics in a closed fold. */
 .headline { margin: 6px 0 8px; }
 details.worked-out { margin: 10px 0; }
@@ -371,26 +369,15 @@ body.light .badge.new { color: #1d3fa8; border-color: #1d3fa8; }
 /* Round 34: how the views split on a claim, at the start of its row; a chosen reading. */
 .split-count { display: inline-block; font-size: 12px; font-weight: 600; margin-right: 4px; white-space: nowrap; }
 .contest-now, .reading-note, .reading-diff { overflow-wrap: anywhere; }
-/* The party (party.js): the sheet (a dialog, from the bottom on phones); the difference view. */
-#partyBtn[hidden] { display: none; }
+/* Sheets (a dialog, from the bottom on phones): Send, a definition. */
 dialog.sheet { width: min(460px, calc(100% - 24px)); max-height: 85vh; overflow-y: auto; padding: 16px 18px; border-radius: 10px;
   background: #15151c; color: #dcdce6; border: 1px solid #3a3a4e; }
 dialog.sheet::backdrop { background: rgba(0, 0, 0, .45); }
 body.light dialog.sheet { background: #fafafc; color: #111118; border-color: #8e8ea4; }
 .party-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .party-head h2 { font-size: 20px; }
-ul.party-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
-.party-member { padding: 8px 0; border-top: 1px solid #30303f; }
-body.light .party-member { border-top-color: #dcdce6; }
-.party-member .btns { margin: 6px 0; }
-.party-member button[aria-pressed="true"] { border: 2px solid #8fa6ff; }
-body.light .party-member button[aria-pressed="true"] { border-color: #1d3fa8; }
-.party-row { align-items: center; flex-wrap: wrap; }
-.differ-head { font-size: 20px; margin: 4px 0 6px; }
-.differ-line { margin: 8px 0; }
 @media (max-width: 700px) {
   dialog.sheet { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 12px 12px 0 0; max-height: 80vh; }
-  .party-member button, .party-close, .party-invite { min-height: 44px; }
 }
 /* Claim stepper (panel.js claimStepper): one thin row of small dots, no visible text. Each state has a colour and
    a second cue: filled (accepted), dark with a cross (rejected), half filled (leaning or undecided), empty (open),
@@ -455,13 +442,13 @@ details.pos-compact > :not(summary) { display: block; margin-left: 16px; }
 h1.site { font-family: inherit; font-size: 20px; font-weight: 600; color: var(--ink); margin: 0 0 8px; }
 p.intro { font-size: 16px; color: var(--muted); margin: 0 0 24px; }
 .lead-action { margin: 24px 0 12px; }
-.lead-action .send-back { margin-top: 8px; }
 .lead-action .share-row { margin-bottom: 12px; }
 .group-privacy { margin-top: 8px; }
 /* Round 45: the Send sheet's name field too (it was a faint bottom rule in dark mode). */
-.group-name input.search, .party-name input.search, .send-sheet input.search { border: 1px solid var(--muted); border-radius: 8px; padding: 8px 10px; margin: 6px 0 4px; }
-.group-done { display: block; margin-top: 6px; }
+.group-name input.search, .send-sheet input.search { border: 1px solid var(--muted); border-radius: 8px; padding: 8px 10px; margin: 6px 0 4px; }
 .group-row .send-note { display: block; }
+.group-box .group-shared { margin-bottom: 8px; }
+.group-alone { margin-top: 8px; }
 input.search { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 0; font-size: 16px; margin: 16px 0 8px; color: var(--ink); }
 body.light input.search { background: none; }
 input.search:focus-visible { outline-offset: 0; }
@@ -473,8 +460,6 @@ button.qcard:not(.reveal)::after { content: "›"; color: var(--muted); font-siz
 button.qcard .badge { border: 0; margin-left: auto; color: var(--muted); }
 button.qcard.reveal { color: var(--muted); font-size: 14px; justify-content: flex-start; }
 /* Continue as one quiet line (home). A field page: each debate's name over its question. */
-button.quiet.continue { color: var(--ink); font-size: 16px; min-height: 40px; }
-button.quiet.continue::after { content: " ›"; color: var(--muted); }
 h1.field-title { font-size: 20px; }
 /* Finished debates (progress.js debateFinished): a ✓ after the name, else a quiet «3 of 7»; no pill. */
 .badge.done, .badge.count, body.light .badge.done, body.light .badge.count { border: 0; padding: 0; margin-left: 6px; color: var(--muted); font-weight: 400; }
@@ -537,10 +522,8 @@ table.thread-table td:is(.acc, .rej) { background: none !important; box-shadow: 
   table.split-grid td, table.split-grid td.mark { width: auto; padding: 0; text-align: left; }
 }
 h2.grid-head { font-family: inherit; font-size: 20px; font-weight: 600; margin: 8px 0 12px; }
-h1.differ-head { font-size: 20px; margin: 8px 0 4px; }
-.differ-debate { font-size: 14px; margin-bottom: 12px; }
 .thread-head button.reveal { color: var(--ink); text-align: left; }
-.who-dot, .member-row .who-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--friend); margin-right: 4px; vertical-align: 1px; }
+.who-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--friend); margin-right: 4px; vertical-align: 1px; }
 /* Sheets: the title and ✕ at the top, the primary at the bottom. */
 dialog.sheet { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
 body.light dialog.sheet { background: var(--panel); color: var(--ink); border-color: var(--line); }
@@ -554,26 +537,21 @@ button.close-x { min-width: 44px; min-height: 44px; padding: 0; border: 0; font-
 .sheet-foot .send-note { display: block; margin-top: 8px; }
 .send-now .sheet-foot { margin-bottom: 12px; }
 .send-now .answer-first { width: 100%; }  /* Send now (primary), then Answer first (secondary) */
-ul.party-list { gap: 0; }
-.party-member { border-top: 0; padding: 4px 0; }
-.member-row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 8px; font-size: 16px; }
-.member-row .member-stat { margin-left: auto; }
-.party-member > .quiet, .party-member > .nuance { margin-left: 20px; }
 /* The toast of a copied link. */
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; padding: 10px 16px; border-radius: 10px;
   background: var(--ink); color: var(--panel); font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; }
 #toast.on { opacity: 1; }
-.link-incomplete, .party-joined { font-size: 14px; margin: 0 0 12px; }
+.link-incomplete { font-size: 14px; margin: 0 0 12px; }
 .thread-head { margin: 0 0 8px; }
 
 /* ---- Search-first home; every page one centred column (input.js showHome) ----
-   Home (body.home): the search around the upper third, the nine fields as one quiet line under it, then
-   Continue and Party; the analytics note at the bottom. Every other page: the panel is the page, a column
+   Home (body.home): the search near the top, the nine fields as tinted rows under it; the analytics note at
+   the bottom. Every other page: the panel is the page, a column
    of at most 720px (1100px for the wide pages at 1200px or more), full width on phones. */
 body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 #home { display: none; }
 body.home { overflow-y: auto; }
-body.home #home { display: block; flex: none; width: 100%; max-width: 1000px; margin: 0 auto; padding: max(48px, calc(33vh - 52px)) 20px 0; }
+body.home #home { display: block; flex: none; width: 100%; max-width: 1000px; margin: 0 auto; padding: max(48px, calc(22vh - 26px)) 20px 0; }
 .home-search { max-width: 640px; margin: 0 auto; }
 .search-input { display: block; width: 100%; height: 52px; padding: 0 20px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--panel); color: var(--ink); font: inherit; font-size: 18px; }
@@ -585,25 +563,19 @@ body.home #home { display: block; flex: none; width: 100%; max-width: 1000px; ma
 #searchResults > .muted { padding: 8px 20px; font-size: 14px; }
 #searchResults .pick-q { display: block; color: var(--muted); font-size: 13px; }  /* a debate's question under its title */
 /* While the matches show, they take the place of «Atlas» and Continue. */
-#home:has(#searchResults:not([hidden])) :is(.field-links, .home-more) { display: none; }
-.field-blocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; max-width: 640px; margin: 28px auto 0; padding: 0; }
-a.field-block { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 84px;
-  box-sizing: border-box; padding: 10px; border-radius: 12px; background: var(--tint); color: var(--ink); font-size: 15px;
-  font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; text-wrap: balance; transition: transform .15s ease; }
+#home:has(#searchResults:not([hidden])) .field-links { display: none; }
+.field-blocks { display: grid; grid-template-columns: 1fr; gap: 4px; list-style: none; max-width: 640px; margin: 20px auto 0; padding: 0; }
+a.field-block { display: flex; align-items: center; min-height: 44px;
+  box-sizing: border-box; padding: 10px 20px; border-radius: 12px; background: var(--tint); color: var(--ink); font-size: 15px;
+  font-weight: 600; line-height: 1.2; text-align: left; text-decoration: none; transition: transform .15s ease; }
 a.field-block:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0, 0, 0, .14); }
 a.field-block:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.field-block .fcount { font-size: 12px; font-weight: 400; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { a.field-block { transition: none; } }
 .field-board { margin-top: 16px; }
-.home-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 24px; margin-top: 16px; }
-.home-note:empty { display: none; }
-.home-note .quiet-row { justify-content: center; margin: 0; }
-.home-note button.quiet.continue { font-size: 14px; }
-button.quiet.party-btn { font-size: 14px; min-height: 40px; }
 #panel { flex: 1; min-height: 0; overflow-y: auto; padding: 32px max(20px, calc((100% - 720px) / 2)) 64px; }
 @media (min-width: 1200px) { body.wide #panel { padding-inline: max(20px, calc((100% - 1100px) / 2)); } }
 body.home #panel { flex: none; overflow: visible; padding: 16px max(20px, calc((100% - 640px) / 2)) 0; }
-body.home #panel { text-align: center; }  /* the passing notes (Undo, a comparison, a joined party) */
+body.home #panel { text-align: center; }  /* the passing notes (Undo, a comparison) */
 body.home #panel .btns { justify-content: center; }
 .site-note { display: none; }
 body.home .site-note { display: block; margin: auto 0 0; padding: 32px 16px 12px; font-size: 11px; line-height: 16px; color: var(--muted); text-align: center; }
@@ -611,8 +583,7 @@ body.home .site-note { display: block; margin: auto 0 0; padding: 32px 16px 12px
   body.home #home { padding-top: max(32px, calc(22vh - 26px)); }
   #panel { padding: 16px 20px 24px; overflow-x: hidden; overflow-wrap: anywhere; }
   body.home #panel { padding: 8px 20px 0; }
-  .field-blocks { gap: 6px; }
-  a.field-block { min-height: 76px; padding: 8px; font-size: 14px; }
+  a.field-block { min-height: 44px; padding: 8px 16px; }
 }
 
 /* ---- Round 41: word popovers, the nuance row ---- */
@@ -659,7 +630,7 @@ body.light .word-pop .pop-back { color: var(--muted); }
 @media (max-width: 700px), (pointer: coarse) {
   .word-pop .pop-ctl button { min-height: 44px; }
 }
-/* ---- Round 42: sharing and party ---- */
+/* ---- Round 42: sharing ---- */
 /* Grid marks: fill is the side, size the strength (a lean: a small dot or ring), a full-size dotted ring undecided. */
 table.split-grid td.mark span[aria-hidden] { display: inline-block; line-height: 1; vertical-align: middle; }
 table.split-grid td.mark.lean span[aria-hidden] { font-size: .6em; }
@@ -670,8 +641,6 @@ table.split-grid tr.grid-row.same th[scope="row"] { color: var(--muted); }
 .grid-only tr.grid-row.same, .grid-only tr.grid-row.same + tr.row-detail { display: none !important; }
 button.grid-all { margin: 4px 0 8px; }
 @media (max-width: 700px), (pointer: coarse) { button.grid-all { min-height: 44px; } }
-/* The party: the invite's name field in the same box as a group's; the debates in an invite's line are links. */
-.party-joined a { color: var(--accent); }
 /* ---- Round 43: fresh eyes and the phone comparison ---- */
 /* Each person's marks in their own tone (thread.js toned); names neutral. The accent, .t1 and .t2 stay apart for
    colour-blind eyes too (OKLab, all pairs) and have 3:1 or more on the page; later people take the ink. */
@@ -735,6 +704,8 @@ body.light .ft8 { --tint: #d6dff6; }
 .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tile.done { background: var(--accent); color: var(--on-accent); }
 .tile .tick { position: absolute; top: 4px; right: 6px; font-size: 11px; font-weight: 700; line-height: 1; }
+.tile .bar { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 3px; border-radius: 2px; background: rgba(127, 127, 127, .3); overflow: hidden; }
+.tile .bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 @media (max-width: 700px) {
   body:has(#panel > .board) #panel { padding-inline: 16px; }

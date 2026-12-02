@@ -156,7 +156,7 @@ function viewPanel(v) {
       value="${esc(myViewName)}" oninput="app.setViewName(this.value)">
       <div class="muted">Comparisons and class views show this name. Shared links carry it.</div>`)}
     ${section('Summary', `<div class="def">${esc(viewSummary(v, nameA()))}</div>`)}
-    <div class="btns"><button class="acc" onclick="app.present()">Present this view</button><button onclick="app.share()">Share this view</button></div>
+    <div class="btns"><button class="acc" onclick="app.present()">Present this view</button></div>
     ${section('Answers', answerRows(v.route))}
     ${section('Own statements', ownRows(v.own))}
     ${section('Concepts', conceptLine(v.concepts))}

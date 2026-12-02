@@ -1,4 +1,4 @@
-// Home is the search (index.html #home: the field, the fields' links, Continue and Party); every other
+// Home is the search (index.html #home: the field and the fields' links); every other
 // page is the panel, one centred column (style.css «Search-first home»).
 
 // ---- The menus: the ⋯ of a debate page (panel.js toggleMenu) and the search's matches ----
@@ -27,16 +27,14 @@ document.addEventListener('click', e => {
 window.onresize = () => fitThreadTables();
 
 // ---- Home or a page (app.show) ----
-// body.home (style.css): home shows the search, the fields' links and Continue; a page hides them and
-// the panel is the page. Continue (progress.js homeNote) is worked out again each time home shows.
+// body.home (style.css): home shows the search and the fields; a page hides them and the panel is the page.
 function showHome(home) {
-  document.getElementById('homeNote').innerHTML = home ? homeNote(route) : '';
   document.body.classList.toggle('home', home);
 }
 
 // ---- The search: debates, terms, positions and claims (panel.js homeResults) ----
-// The matches show in a list under the field as it is typed in, in place of the fields' links and
-// Continue (round 39: not on focus, so one Escape from a match closes them: the focus goes back to the
+// The matches show in a list under the field as it is typed in, in place of the fields
+// (round 39: not on focus, so one Escape from a match closes them: the focus goes back to the
 // field). ↓ goes into them, ↑ ↓ move between them, Enter opens the first; Escape closes them (the menus'
 // rule above). A match opens its page and empties the field. Debates rank by everyday phrasings too
 // (panel.js searchDebates, argMatch).
@@ -130,9 +128,9 @@ app.home();
 // (broken or crafted) shows home with the incomplete-link line; Back, Forward and Escape still work.
 function openFirst(hash) {
   try {
-    const shared = parseShared(hash), thread = parseThread(hash), invite = parseParty(hash), group = parseGroup(hash);
+    const shared = parseShared(hash), thread = parseThread(hash), invite = parseInvite(hash), group = parseGroup(hash);
     if (group) app.openGroup(group);
-    else if (invite) app.openInvite(invite);
+    else if (invite) app.loadShared(invite);
     else if (thread) app.openThread(thread);
     else if (shared.route) app.loadShared(shared);
     else app.openDeepLink(hash);
