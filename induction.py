@@ -25,7 +25,7 @@ AXIOMS = [
           proof="lean/AuditEpistemology.lean: AEKnow.IBEIND"),
     IBE,
     Axiom("CORROBORATION", "Passing hard tests gives a reason to prefer a theory to other "
-          "theories, though no reason to believe it true.", "Qc", lambda w: w["Qc"],
+          "theories.", "Qc", lambda w: w["Qc"],
           sources="Popper 1959; Popper 1972"),
     Axiom("PREFERNEEDSIND", "If induction is unjustified, passing hard tests gives no reason to "
           "prefer a theory to other theories.", "¬Ij → ¬Qc", lambda w: w["Ij"] or not w["Qc"],

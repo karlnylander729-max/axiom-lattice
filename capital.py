@@ -42,7 +42,7 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "CAPITAL": "abolitionism: capital punishment is never permissible",
-    "DESERVEDEATH": "murderers deserve severe punishment, not death",
+    "DESERVEDEATH": "murderers do not deserve death",
     "DEATHDESERT": "deserved death may not be imposed by the state",
     "DESERTBASIC": "desert of death without basic desert",
     "WRONGFULEXEC": "an error-free system is possible",
@@ -63,8 +63,10 @@ CORES = {frozenset(k): v for k, v in [
     ({"CAPITAL"}, "abolitionism (Bedau 1987; Reiman 1985)"),
     ({"CONSEQPUNISH"}, "retributivism: punishment is justified by desert, not by its "
                        "consequences (Reiman 1985; see Kant 1797; see Moore 1997)"),
-    ({"DESERVEDEATH"}, "proportional retributivism: murderers deserve severe punishment, not "
-                       "death (Nathanson 1987)"),
+    # Two views share this drop: proportional retributivism and desert skepticism; the name
+    # says only what both hold.
+    ({"DESERVEDEATH"}, "murderers do not deserve death (proportional retributivism: Nathanson "
+                       "1987; desert skepticism: Pereboom 2001)"),
     ({"DEATHDESERT"}, "the argument from civilization: murderers may deserve death, yet the state "
                       "may not execute them (Reiman 1985)"),
     ({"DETERRENT"}, "the empirical reply: better deterrence is not established (National "

@@ -30,7 +30,7 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "HEDONISM": "pluralism about well-being (Nozick 1974)",
+    "HEDONISM": "something besides experience is good for us in itself (Nozick 1974)",
     "MACHINE": "plug in (Crisp; the intuition is status-quo bias: De Brigard)",
     "MACHINEHD": "hedonist reasons against plugging in",
     "EXPNODEATHHARM": "hedonist deprivation account (Feldman 1992)",

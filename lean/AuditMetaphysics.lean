@@ -188,7 +188,7 @@ def St (m : Model) : Prop := ∀ s l, m.mer.statue s → m.mer.lump l → s = l
 /-- Ua: universals exist. -/
 def Ua (m : Model) : Prop := ∃ u, m.univ.universal u
 
-/-- Fs: each transcendent universal has the property it is (self-predication). -/
+/-- Fs: any transcendent universal has the property it is (self-predication). -/
 def Fs (m : Model) : Prop := ∀ u, Universals.Transcendent m.univ u → m.univ.instantiates u u
 
 /-- Gk: the time traveller can kill his grandfather (compossible with his

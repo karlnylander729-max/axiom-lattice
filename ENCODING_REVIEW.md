@@ -558,3 +558,471 @@ Items of /tmp/audit_A.md that are not encoded fully, or where a choice was made:
 - causation: the exclusion-with-difference-making rows keep only "cf. Kim 1998"; no source holds that exact combination.
 
 - Coordinator 2026-11-30: reverted the sweep C3 naming of nihilism (meaning_of_life). A named position needs a sure holder; nihilism stays unnamed with its label.
+
+## Audit N1 fixes (economics debates, 2026-12-03)
+- FAIROPPORTUNITY rewording NOT applied (audit N1, healthcare POLISH). The proposed text («people with like talents
+  and effort have like chances in life») is more faithful to Rawls, and the term «fair equality of opportunity»
+  already says so. But school_choice imports the claim, and its SORTINGBAR, EDGEBAR, LABELS and CORES restate the
+  old words («a fair share of the opportunities»). That module was off limits during audit N1. Apply it in one
+  pass: healthcare.py (FAIROPPORTUNITY, OPPORTUNITYCARE), inheritance.py (OPPORTUNITYTAX), school_choice.py
+  (SORTINGBAR, EDGEBAR, labels, core names), dictionary Oe, plain p_policy/p_econ2/p_society, seminar (school
+  choice Q1), lean comments (AuditEcon2, AuditSociety), engine/defs_policy Oe skip reason; then blind re-reads.
+- wealth_tax: the audit's first option (four exact-set names keyed by the answers to the power and growth
+  arguments) is not used. Every «no wealth tax» position keeps all three arguments against (flight, double tax,
+  self-ownership), so the name lists them with «or». The answers to the pro arguments stay as also lines.
+- wealth_tax: Piketty 2014 is on both pro views; «cf.» on the «even if it raises little» view (he says the
+  tax's main aim is to regulate capital, not revenue; he does not say it would raise little).
+- basic_income: UNIVERSALINCOME is now «cf. Van Parijs 1995» (the highest sustainable basic income, not
+  subsistence as such). The claim keeps «enough to meet basic needs»: dropping it would change COST and STOPWORK.
+- healthcare: Buchanan 1984 grounds a decent minimum in several arguments, not a single right, so he is a
+  source of the term only, not of HEALTHRIGHT. Dworkin 2000 is «cf.» on the rights view.
+
+## Audit N2 fixes (2026-12-03): choices made and what was not done
+- policing, nationalism: the POLISH idea to split each into two debates (prisons / police money; sovereignty /
+  citizens first) is not done, by instruction. The halves share no claim, so each name joins two views. Open.
+- gouging: the audit put Snyder 2009 on «a ban, even if it leads to worse shortages». The atlas already lists
+  Snyder as a critic of SHORTAGES and a holder of FEWMORE, so a Snyder profile drops SHORTAGES and lands on «a ban:
+  such a ban does not lead to worse shortages». Snyder went there, as «cf.» (GOUGINGBAN is «cf. Snyder 2009»: he
+  argues for fair access more than for a ban as such). Sandel 2009 was not added to any ban view: his argument is
+  from virtue, and he takes no side on shortages. «a ban, even if worse shortages» keeps no holder.
+- compulsory_voting: the audit says the atlas cites «Hill 2014» elsewhere. It does not. Lisa Hill wrote the case
+  for in Brennan & Hill 2014, Compulsory Voting: For and Against. «Hill 2014» is now cited for her part (reading:
+  «Hill 2014, Compulsory Voting: For and Against (Hill's part: the case for)»), as «cf.» on both pro views. Lijphart
+  1997 is now «cf.» too (he argues from unequal turnout, not against the harm principle).
+- nationalism: Hazony 2018 is on the sovereignty view (he denies that great dangers need a supranational body).
+  He is not on the patriotism view: with EQUALWORTH now «equal moral worth», that view denies equal moral worth,
+  and it is not sure that Hazony does. MacIntyre 1984 stays «see» there.
+- nationalism: with the weak reading of EQUALWORTH, most liberal nationalists (who grant equal moral worth) now
+  land on «priority for citizens within equal worth (cf. Goodin 1988)»; «patriotism» names only the rarer view
+  that denies equal moral worth. A rename of «patriotism» (e.g. to stress the denial) is left for review.
+- nationalism: SELFDETERMINATION (Jd) left the debate; SELFGOVERNMENT (Eaa, self-government only) replaces it,
+  and SELFRULE now reads Eaa → Zm. An answer to SELFDETERMINATION in immigration no longer carries here; no
+  formula links Jd to Eaa (atoms are primitive, so Jd → Eaa could not be proven in Lean).
+- surveillance: the audit's long wording («records of whom all its citizens call and message, when, and which
+  sites they visit (not what they say)») became a term, «communication records», used in all five claims; this
+  keeps the claims short and identical. Smith v. Maryland is cited by its author (Blackmun 1979), the Olmstead
+  dissent as Brandeis 1928, as for Powell 1978 (author-year keys).
+- policing: the audit's rename gave Kant and Moore a view that also allows deterrence. They are now on a variant
+  core, «the retributive view» (REJECTS CONSEQPUNISH), and the punitive view (desert or deterrence) has no holder.
+- epistocracy: «requires» is a banned word, so EQUALSAY is «Treating citizens as equals needs an equal say for
+  each of them in political choices». political_violence.EQUALNOVIOLENCE (not edited: another agent's module)
+  still says «needs giving each of them an equal say»; same atom, re-read blind as Oy → ¬Or. Align its text later.
+
+## Audit N3 fixes (political and social debates, 2026-12-03)
+- political_violence.EQUALNOVIOLENCE now says «needs an equal say for each of them», like EQUALSAY (the item
+  above is done).
+- disobedience D1: no separate link claim DUTYUNJUST (Ff → ¬If); it would make a 13th claim, and it only restates
+  DUTYTOOBEY's own words («every law, even an unjust law» covers seriously unjust laws). DUTYTOOBEY is now Ff ∧ ¬If.
+  Lost: the reading «a duty to obey every law that stops short of seriously unjust laws»; it falls under «there is
+  no duty to obey every law». The uncivil «outweighed duty» core no longer matches any position (nothing then
+  supports secret lawbreaking) and was removed.
+- disobedience D2: Rawls 1971 is on the outweighed core (a conflict of duties, §55), not on DUTYTOOBEY's sources:
+  his duty to comply holds only within limits of injustice.
+- school_choice S1: the link claim VOUCHERPRIVATE (Nu → Oq) is not added. PRIVATESCHOOLS bundles private and
+  selective schools, so its negation is weak (bar private schools, selective ones, or both); vouchers plus that
+  negation is coherent when selective schools are barred (the audit's own «against» reason). A new claim would
+  not remove the four positions either: it would only add a drop to them. Done instead: the PRIVATESCHOOLS label
+  states the weak negation, and two SIDE cores name the four positions («but the law ought to bar selective
+  schools …»). Splitting Oq into two claims would cost two claims (cap 12). Open: if the split is wanted later,
+  ELITEEDGE, EDGEBAR and PARENTSELITE must split too.
+- cancel_culture C1: no separate link claim LIVELIHOODPRESS (13th claim). LIVELIHOOD is now Cao ∧ ¬Cak: «no job
+  ought to depend on lawful views, and so it is never permissible to press for a firing». Lost: «no job ought to
+  depend on views, yet pressing can be right in some cases» (the audit's «against» reason); a holder now drops
+  LIVELIHOOD (label: «a job may depend on … views, or it can be right to press …»). Anderson 2017 is «cf.» on it.
+  The accountability variants that drop ASSOCIATION remain: they are «accountability, with a law that protects
+  workers' views» reached by denying freedom of association, a coherent view.
+- cancel_culture C3: the core says «hate speech does no harm beyond offence», without the audit's «lawful»: the
+  dropped claim (HATEHARMS) is about hate speech in general.
+- public_theology PT1: the source bracket on PUBLICREASON is «Audi 2000; cf. Rawls 1997» without the audit's long
+  note; the STRONGER note on Qy already states Rawls's scope and proviso. PT2: the minimal fix (cf. Habermas 2006
+  on the «hard on believers» core); splitting THEOLOGYLAWS into citizens and lawmakers would make a 13th claim.
+- term_limits T2: «president or prime minister» instead of the audit's «elected chief executive (its president or
+  prime minister)»: shorter, B1, no new term. The term «head of government» is removed (unused).
+- FAIROPPORTUNITY one-pass rewording (audit N1 item above) is done: Oe is «justice needs people with the same
+  talents and effort to have the same chances in life»; healthcare, inheritance and school_choice claims, labels,
+  cores, plain lines, seminar, Lean comments and the engine skip reason now use it.
+
+## RSI round 1 fixes (new debates, 2026-12-03): choices made and what was left
+- Version order: fixed per debate by the order of SIDE (export ranks versions by their side cores' SIDE index), not
+  by a change to export.py. The site-wide rules (version order, "Held by" scope over Also lines) are unchanged.
+- minimum_wage: Card & Krueger 1995 and Cengiz, Dube, Lindner & Zipperer 2019 are on an ALSO line «moderate rises in
+  the minimum wage have cost few jobs», a claim they hold exactly, not on the finding's «a living-wage minimum would
+  not cost many jobs (cf. …, on moderate rises)»: the bracket parser would make «on moderate rises» part of the
+  text, and the exact claim needs no «cf.». JOBLOSS: «contrary evidence on moderate rises: …» (the BACKLASH form),
+  not «criticized by»: they did not write about a living-wage floor.
+- Pollin & Luce 1998 studied city living-wage laws (mainly for city contractors), not a national floor. Kept bare,
+  as on LIVINGWAGE; a reviewer may prefer «cf.».
+- wealth_tax: no real opponent added to «no wealth tax» beyond cf. Nozick 1974 (none the atlas is sure of).
+- political_violence: a nested core {PROTESTVIOLENCE, PROPERTYVIOLENCE, DEFENCEPROTEST} carries Malm 2021; the
+  pacifist version keeps the name with no source. Same pattern not applied to «nonviolence (see King 1963)», whose
+  lead version still shows the absolute-pacifism also line: whether King was an absolute pacifist is contested
+  (he called himself a pacifist, yet kept guns in 1956); left for review.
+- disobedience: the UNJUSTCOVERT side line also gets «cf.» on King and Rawls (it states the same open-lawbreaking
+  rule as FIDELITYTOLAW). «lawful means only, though a seriously unjust law gives no duty to obey it» has no holder.
+- public_theology: the label says «wrongs» (option 1). Habermas 2006 puts the translation proviso on officials, not
+  citizens; the claims do not split citizens from lawmakers, so «cf.» stays.
+
+## RSI round 2 fixes (new debates, 2026-12-03): choices made and what was left
+- trade: the sources sit on a nested core {PROTECTION, JOBSBRIDGE, INFANTBRIDGE} (the political_violence pattern),
+  not on SIDE order alone: SIDE order cannot keep Ricardo and Bhagwati off the other versions. That lead version has
+  no also line. The CITIZENSFIRST answer cites «cf. Goodin 1988»: Goodin derives special duties from general ones,
+  so he denies a basic special weight for compatriots. The TRADEJOBS-denying versions now have no holder, though
+  some free traders deny that fact.
+- healthcare, inheritance: SIDE order only. Daniels and Rawls stay on every version of their views (same main
+  core); the lead version now grants the facts. Rawls: fair equality of opportunity comes before the difference
+  principle, so a cost in growth does not decide the tax; this fits the SAVINGBAR answer better than LESSSAVING.
+- gouging: «cf. Snyder 2009» is on both ban views (the finding's «keep on both if faithful»). Snyder 2009 gives an
+  account of the wrong (equitable access to necessities), not a case for a law; he doubts that high prices bring
+  much more supply (FEWMORE). The fair-access rider is his central value; the no-worse-shortages view follows from
+  FEWMORE. Not verified from the full text: whether he denies SHORTAGES outright («criticized by» kept on it).
+- cancel_culture: Mill 1859 is «cf.» on one version only: open debate, keeps ASSOCIATION and LIVELIHOOD, and «no
+  law ..., though no job ought to depend on them» (ch. 2 condemns social penalties; he leaves the remedy to opinion).
+  The version that keeps both and asks for a law is not cited: it is not sure Mill wants that law. The «hate speech
+  does no harm beyond offence» version gets no Mill source: Mill says nothing about hate speech as such.
+- nationalism: «patriotism as a rival morality» (MacIntyre 1984 argues that patriotism and liberal impartial
+  morality are rival moralities). Miller 1995 and Tamir 1993 are holders of priority within equal worth; Miller
+  1995 argues from ethical particularism and states equal worth more plainly in later work (2007), so a reviewer may
+  prefer «cf.» for him. Kant 1795 left GLOBALDANGERS' sources (his league of free states fits the denial) and stays
+  on the sovereignty view and as a reading.
+- surveillance: no pro source added for PREVENTSATTACKS. The 2013 official claims of about fifty plots stopped
+  (House Intelligence Committee hearing, June 2013) mostly concerned Section 702, which targets foreigners, not the
+  records of all citizens; Posner & Vermeule 2007 argue for deference, not this fact. The two reports carry
+  «(evidence against)» in the reading line. The «for» reason still reports officials without a citation.
+- minimum_wage: Pollin & Luce 1998 are «cf.» on LIVINGWAGE and the few-jobs view (city living-wage laws).
+
+## Round 3 holder sweep, N3 debates (2026-12-03): choices and uncertain items
+Each source now sits only on the version its author holds; the lead version is the holder's.
+- school_choice: Coons & Sugarman 1978 on {SORTING, EDGEBAR} (they keep private schools and parents' choice).
+  Gutmann 1987 on {VOUCHERS, PARENTSRIGHT, GAINSVOUCHER, EDGEBAR}. Uncertain: that Gutmann allows private schools
+  (Oq kept) and grants their edge; her case is democratic authority, not test scores. Swift 2003 and Brighouse &
+  Swift 2014 are now «cf.»: they argue against private and selective schools, not about vouchers (not sure either
+  takes a voucher stance). Friedman 1955 is «cf.» on the libertarian view: he argues for vouchers and private
+  schools, not against fair equality of opportunity. The ELITEEDGE side line lost «cf. Abdulkadiroğlu, Angrist &
+  Pathak 2014» (Boston and New York exam schools only); the claim sources keep it, scoped to selective state schools.
+- social_media: Haidt 2024 on {PARENTSCAN, VOICEBAR, AGECHECKBAR}. Uncertain: Haidt favours privacy-preserving age
+  checks, so he may deny AGECHECKS too; the bridge version (AGECHECKBAR) is the safe one. Orben & Przybylski 2019
+  and Odgers 2024 stay on the one no-age-limit version; they argue the fact, not the policy (left; consider «cf.»).
+- term_limits: cf. Jefferson 1787 moved to LEADEREXPERIENCE (all its versions; the age part has its own label).
+  Hamilton 1788 stays on both the ENTRENCH and ENTRENCHLIMIT versions: Federalist 72 answers the «perpetual
+  magistracy» worry by periodic election; which claim he denies is open.
+- disobedience: King 1963 only on {DUTYTOOBEY, UNJUSTCOVERT, LAWLESSNESS}; Thoreau 1849 is «cf.» there and on the
+  LAWLESSBAR version (he puts respect for right above respect for law; he names no open-lawbreaking rule).
+  Rawls 1971 on the LAWLESSNESS version (civil disobedience as a stabilizing device). Delmas 2018 on LAWLESSBAR
+  (uncertain: whether she grants that lawbreaking spreads disrespect). Crito on WORKSPERMIT.
+- political_violence: cf. Pasternak 2018 on BACKLASHBAR (uncertain: he may also deny backlash); Malm 2021 only on
+  BACKLASH denied; «see King 1963» only on {DEFENCEPROTEST, WINSPERMIT}: King granted personal self-defence (1959
+  exchange with Robert F. Williams), so not on the pacifist versions.
+- reparations: Boxill 1972; Thompson 2002; Coates 2014 on NEEDBAR. Coates also denies NEEDINSTEAD (class-based help
+  not enough); that version now shows only Darity & Mullen 2020 on its also line. cf. Horowitz 2002 only on the
+  PASTWRONGS and STATEDEBT versions (his «ten reasons»: not all descendants suffer; precedents had living
+  victims); uncertain whether he denies ENRICHED or ENRICHEDREPAY, so both stay.
+- family_policy: cf. Galston 1991 only on SMALLBAR (favouring marriage on principle).
+- public_theology and cancel_culture: no change. Their sources sit on exact cores or name their part of a
+  combined view (Held-by display fix); Mill was fixed in round 2.
+
+## Round 3 holder sweep, N2 debates (2026-12-03): choices and uncertain items
+Findings /tmp/round3_findings.md (root cause; 2, 6, 12, 14). Each cited source now sits only on the version(s) its
+author holds (nested cores lead; ALSO keeps the nested core's added line).
+- automation: Autor 2015 only on {AUTOMATION, SLOWMACHINES, OWEDSLOW} (he documents lasting losses and argues for
+  help). Acemoglu & Restrepo 2019 only on {MACHINEGAINS, JOBRIGHTBAR}: economists who do not claim a moral right to
+  keep a job. The core now denies MACHINEGAINS («without making the country richer as a whole»); the «against» reason
+  denies it too. Added «cf. Acemoglu, Manera & Restrepo 2020» (Does the US Tax Code Favor Automation?, Brookings
+  Papers on Economic Activity): tax rules that favour machines give excessive automation. Uncertain: that A&R deny
+  MACHINEGAINS as a general claim (their point is marginal and so-so automation): hence «cf.».
+- rent_control: cf. Arnott 1995 only on the lead (bridges rejected); he says nothing on land-use rules or free
+  transfer. Friedman & Stigler 1946 now «cf.»: they argue against rent ceilings but assert no right to a home, and
+  their 1946 shortage was not about land-use rules (TOOFEWHOMES is kept in that view).
+- gouging: cf. Snyder 2009 only on the LIBERTY + NONWORSE versions of the two ban views (uncertain: whether he rejects
+  LIBERTY or FREEPRICE; round 2 chose LIBERTY). Zwolinski 2008 only on the FEWMORE version.
+- surveillance: cf. Posner & Vermeule 2007 only on {PRIVACYBARS, MISUSERECORDS, NOTHINGTOHIDE}; see Solove 2011 only on
+  {BULKRECORDS, PREVENTPERMITS, NOTHINGTOHIDE}.
+- policing: the REHABILITATE-only view is «the mixed view: punishment is justified both by desert and by its
+  consequences, …» with no source. Hart 1968 not added: his general justifying aim is consequentialist and desert only
+  limits distribution, so he does not hold RETRIBUTION as worded. «Rehabilitation as the aim, with punishment justified
+  neither by desert nor by its consequences» is a LABELS name, not a named view (no sure holder; Boonin 2008 rejects
+  all punishment and says nothing on prison aims). Duff 2001 only on the CONSEQPUNISH-dropping version.
+- epistocracy: Brennan 2016; Mill 1861; cf. Plato only on the DEMOGRAPHIC version. Landemore 2012, Christiano 2008 and
+  see Estlund 2008 only on the COMPETENCERULE versions. Uncertain for Christiano and Estlund (neither discusses
+  Brennan's competence principle directly); rejecting the bridge is the weakest claim that fits.
+- compulsory_voting: Lijphart and Hill only on the KNOWLESS versions (kept from audit N2: compulsory voting as civic
+  education). Brennan 2011 only on the TURNOUTPOLICY version. Left: Brennan also rejects EQUALSAY (Brennan 2016);
+  a minimal position cannot drop both.
+- nationalism: see Held 1995 only on {SOVEREIGNTY, SELFRULE, SOLIDARITY} (as the audit N2 test already chose).
+  Uncertain: whether Held denies SOLIDARITY or only its bridge.
+
+## Round 3 holder sweep, N1 debates (2026-12-03): choices and uncertain items
+Rule used where an author takes no stand on a fact or bridge: the lead version grants the fact and rejects the
+bridge; versions that deny a fact the author never denies carry no source.
+- billionaires: the luck view {BILLIONDESERVED, MERIT} carries cf. Frank 2016 (Frank does not deny all market desert;
+  «cf.»). Hayek 1960 (Constitution of Liberty ch. 6), Nozick 1974 and Rawls 1971 (TJ §17, §48: no pre-institutional
+  desert, effort included) moved to a variant core that also rejects EFFORTDESERT (REJECTS). Rawls left off the luck
+  view, which keeps effort desert. Mankiw 2013; cf. Miller 1999 only on the LUCKYFORTUNES version. Uncertain: Miller
+  (integral luck does not defeat desert) may fit the LUCKBAR version better; left off it.
+- wealth_tax: Saez & Zucman and cf. Piketty only on TAXEDBEFORE-dropping versions; cf. Nozick only on the bridges
+  version. Left: both self-ownership versions keep the wealth-tax sources (the authors take no stand on self-ownership).
+- minimum_wage: no change; cf. Pollin & Luce stays on both self-ownership versions (same reason).
+- basic_income: Van Parijs & Vanderborght only on COST-dropping versions (they argue a basic income is affordable and
+  want the highest sustainable one). Uncertain and left: whether they reject RECIPROCITY or only its bridge (surfers
+  argument vs. unpaid work); both versions keep the source. cf. White 2003 and cf. Mead 1986 only on the AUTOMATION
+  versions (White's fair reciprocity lapses without work; Mead denies lack of jobs as the cause of non-work).
+- trade: no change. Chang, Rodrik and Lighthizer stay on both FREEEXCHANGE and EXCHANGEBRIDGE versions (no stand on a
+  right to buy abroad).
+- healthcare: Daniels; cf. Dworkin only on the WAITSDUTY version. Sade 1971 only on {CHEAPERDUTY, FAIROPPORTUNITY}:
+  a judgement (Sade denies any right to the services of others; he does not discuss Rawls's fair equality of
+  opportunity).
+- climate: see Stern 2007 only on {EACHOWN, RICHERPAY} (the Review asks rich countries to bear more of the cost).
+  Nordhaus 2008, Lomborg 2007 and cf. Beckerman & Pasek 2001 only on versions that keep EACHOWN and drop ABILITYRICH and
+  POLLUTERPAYS: a judgement (none argues for transfers or for payment for past harm; Nordhaus prices only future
+  emissions). Why boxes: CUTBY2050 now gives the IPCC 2018 (SR1.5) scope (net zero CO2 about 2050 for 1.5 °C, about
+  2070 for below 2 °C); GREATHARM gives Stern's one per cent as the cost of 500–550 ppm CO2e, a goal less strict than
+  near zero by 2050.
+- inheritance: Rawls 1971 and cf. Mill 1848 only on {SAVINGBAR, DEATHTAXBAR} versions (Rawls TJ §43: progressive
+  principle at the beneficiary's end; Mill Principles II.ii.4: limit what any one person may acquire by bequest or
+  inheritance). This moves Rawls's lead from the NODEATHTAX version (round 2) to the DEATHTAXBAR version.
+- General, left: maximal positions keep claims the holder takes no stand on (e.g. MaCurdy and Phelps keep
+  SELFOWNERSHIP). Not changed.
+
+## Round 4 fixes, political debates (2026-12-03): choices and uncertain items
+Headline fairness rule: the lead version of a view must not deny a fact that the side's scholars grant. Facts
+that the side's own cited scholars deny (Malm on BACKLASH, Brennan on DEMOGRAPHIC and TURNOUTPOLICY, Vitale on
+MOREPOLICE, Landemore on BETTERPOLICY, Hazony on GLOBALDANGERS, Orben & Przybylski on MEDIAHARM, Coons & Sugarman
+on SORTING, Posner & Vermeule on MISUSERECORDS) stay denied on the lead version. Unsourced views take the
+fact-keeping version when the side's scholars grant the fact.
+- reparations: lead no-reparations version {REPARATIONS, LASTINGREPAIR, ENRICHEDREPAY, STATEDEBTREPAIR}, «cf.
+  Waldron 1992» (Superseding Historic Injustice, Ethics 103: supersession by changed circumstances; he writes on land
+  claims, not on slavery, hence cf.). A judgement: Waldron fits rejecting STATEDEBTREPAIR (repair need not mean
+  reparations) better than denying STATEDEBT. cf. Horowitz 2002 stays on the PASTWRONGS versions (Ten Reasons: not
+  all descendants suffer from slavery). Coates 2014 and Darity & Mullen 2020 moved to {TAXPAYERSBAR, NEEDINSTEAD}.
+- reparations 4b 7 (POLISH), left: PASTWRONGS and LASTINGREPAIR say «racial groups». PASTWRONGS is imported from
+  affirmative action (atom Vw), so «groups or countries» would change that atom in both debates. Needs a new atom
+  or claim; out of scope.
+- disobedience: «cf. Rawls 1971» (TJ §55-59 bounds the duty to obey to laws within limits of injustice).
+- public_theology: Habermas 2006 removed from «public reason, though it wrongs believers». He lets citizens argue
+  from faith and puts the translation proviso on officials only. THEOLOGYLAWS joins citizens and lawmakers, so the
+  citizen/lawmaker split is not encoded and no view matches him. Splitting Qq would need a new claim: left.
+  Modood 1994 moved to «no duty of neutrality» (cf.: he rejects strict neutrality and defends a moderate, plural
+  establishment). Laborde 2017 (Liberalism's Religion) not cited: her minimal secularism may permit symbolic
+  establishment, but her stand on funding faith schools alike is not sure.
+- compulsory_voting, uncertain, left: whether Lijphart 1997 and Hill 2014 grant KNOWLESS (compelled voters know
+  less). Round 3 put them on the KNOWLESS-denying version; kept.
+- epistocracy, left: «expert rule within democracy» (no source) still leads with DEMOGRAPHIC denied. The claim joins
+  «richer groups gain power» with «they favour their own interests»; delegation defenders deny the second part.
+- surveillance, policing, nationalism: no change (the lead fact denials are the cited holders' own).
+- cancel_culture, left: «open debate» still leads with HATEHARMS denied; Zb is a thesis in depth.py, not an
+  empirical claim, so the rule does not apply.
+
+## Round 4 fixes, Economics (2026-12-03): choices and uncertain items
+
+- Headline fairness, changed (2): climate «quick cuts» now leads with Stern's view (RICHERPAY dropped,
+  RICHERLATER kept); the view that denies a richer 2100 comes after, unsourced. billionaires «no one deserves to
+  own a billion dollars» leads with the EARNEDFORTUNE version (grants that most fortunes were built by firms);
+  the BUILTFORTUNES-denying version follows, with its cf. Stiglitz 2012 side line.
+- Headline fairness, left: minimum_wage «a living wage» leads with JOBLOSS denied (Pollin & Luce deny it);
+  trade «protection» leads with TRADEGAINS denied (Chang 2002 denies it); basic_income «no basic income» leads
+  with AUTOMATION denied (contested prediction; most academic critics deny it); automation «slow the machines»
+  leads with MACHINEGAINS denied (cf. Acemoglu & Restrepo); gouging and rent_control fact denials are the cited
+  holders' own.
+- Item 7 (judgement): Pollin & Luce 1998, Saez & Zucman 2019 and Piketty 2014 never discuss self-ownership. Each
+  backs coercive taxation or wage law with no left-libertarian framing, so the versions that reject
+  SELFOWNERSHIP fit them better than those that grant it and reject the bridge. Nested cores now carry them and
+  lead. NODOUBLETAX: Saez & Zucman deny TAXEDBEFORE explicitly, so their version keeps that drop; whether they
+  also reject NODOUBLETAX is not encoded (would need REJECTS). Phelps 1997: no version of his view drops
+  SELFOWNERSHIP; left (no REJECTS added).
+- GROWINGSHARE: «criticized by Rognlie 2015» dropped from the claim and the side line. Rognlie is now a reading for
+  «the rise in capital's share of income is mostly housing». Smith, Zidar & Zwick 2023 (QJE 138(1)) added to the
+  why-reject: a smaller rise than earlier estimates, though still a rise. Not cited as a critic of the claim.
+- WEALTHPOWER: Enns 2015 (Perspectives on Politics 13(4), «Relative Policy Support and Coincidental
+  Representation») added. Bashir 2015 not cited (not checked).
+- LESSHOUSING: 15% supply cut, 5.1% city-wide rent rise, checked against the NBER w24181 abstract.
+- HOUSINGRIGHT label, view name and plain lines: «not everyone has a right to a secure home at a rent they can
+  afford» (exact negation; the finding's «no general right» reads as a rights-theory term).
+- RECIPROCITY label and side line: «people able to work who live on what others produce need not contribute
+  anything in return» (exact negation; the finding's wording narrowed it to a basic income).
+
+## Round 5 fixes, political debates (2026-12-03): choices and uncertain items
+
+- «Holders also reject» rule used: a REJECTS entry names only claims of the view's own half of the debate.
+  Positions in policing, nationalism, public_theology, family_policy and cancel_culture join two halves, and
+  each half shows its own holder («Combines views»). A cross-half rejection would drop a claim the other
+  half's view names as kept, so none was added.
+- Added (1): epistocracy, Estlund 2008 also rejects RESULTSONLY. He denies that the best results settle who may
+  rule (the expert/boss fallacy) and adds the qualified acceptability requirement.
+- Not added, author's view not sure enough (logged, not encoded):
+  - nationalism: Miller 1995 and Tamir 1993 (liberal nationalism) likely reject CONSTITUTIVE as stated
+    («cannot stand back from them and revise them»). Tamir stresses chosen membership. The core also cites
+    cf. Goodin 1988, who takes no stand. So no REJECTS.
+  - school_choice: Gutmann 1987 rejects an «equalization» standard for schooling in favour of a democratic
+    threshold. Whether she rejects FAIROPPORTUNITY as a principle of justice is not clear.
+  - cancel_culture: cf. Anderson 2017 argues against employers firing workers for off-duty political speech. That
+    may reject ASSOCIATION («anyone» may refuse to work with someone for their views). The view's name keeps
+    freedom of association, so the claim's scope (employers included or not) needs a decision first.
+  - surveillance: see Solove 2011 may doubt that bulk collection prevents many attacks (PREVENTSATTACKS). Not
+    checked against the text.
+  - reparations: cf. Waldron 1992 (supersession) may reject STATEDEBT («even after all … have died»). Not sure.
+  - compulsory_voting: Brennan 2011 keeps EQUALSAY. Brennan 2016 rejects it; the 2011 book takes no clear stand.
+  - epistocracy: Brennan 2016 answers the demographic objection, but it is not clear whether he rejects the fact
+    (DEMOGRAPHIC is already dropped) or the bridge DEMOGRAPHICBAR. Mill and Plato take no stand.
+  - political_violence: King keeps CONCESSIONS; King 1963 takes no stand on whether riots won concessions.
+- Round 4's «move a source to a version» note (economics) has no counterpart here. The nested cores in these 14
+  debates carry drops their authors make (round 3 notes give the textual basis for each).
+- Item 4: «cf. Hart 1968» on the mixed view. Round 3 left it unsourced, because Hart makes crime prevention the
+  general justifying aim and limits only distribution by desert. RETRIBUTION as worded («justified by
+  retribution») is then not his. «cf.» marks a likeness, not a holder; punishment.py keeps Hart's exact view.
+- Item 2: the PARENTSRIGHT label is «parents have no right to choose how their children are brought up and
+  taught, the parents' own beliefs and values included, even within limits that protect the children from
+  serious harm» (school_choice, public_theology, social_media). A first draft («… that extends to the parents'
+  own beliefs and values») was read back as only near ¬Vj, so it was not kept. The finding's «parents' right
+  to choose does not reach …» presupposes the right.
+- Item 3: SMALLEFFECT label «tax and benefit advantages lead more than a few couples to marry or stay married».
+- Item 1: reparations summary: «Slavery ended long ago, and those who did it and suffered it have died. Some who
+  suffered late colonial rule are still alive.» (e.g. the 2013 UK settlement with Kenyans tortured in the
+  Mau Mau emergency). REPARATIONS against: «Those who held slaves and those who were enslaved are dead.»
+
+## Round 5 fixes, Economics (2026-12-03): choices and uncertain items
+
+- REJECTS added only where the author's own work rejects the kept claim. Saez & Zucman 2019 and Piketty 2014
+  reject NODOUBLETAX: both would tax wealth every year on top of income (Piketty's yearly progressive tax on
+  capital beside the income tax; Saez & Zucman also tax profits and then dividends). Both wealth-tax cores that
+  carry them now have REJECTS NODOUBLETAX.
+- Round 4 item 7 reverted: Pollin & Luce 1998, Saez & Zucman 2019 and Piketty 2014 take no stand on
+  self-ownership. The nested cores that made them reject it are gone. The sources sit on the core itself, so
+  they show on both self-ownership versions. The lead version (SIDE order) rejects the bridge (OWNWAGE,
+  OWNWEALTH). Limitation: every maximal version with the policy must decide self-ownership or the bridge.
+  SUSPENDS cannot help: the policy plus the kept bridge decides self-ownership.
+- Checked, no REJECTS (author takes no clear stand, or co-cited holders differ):
+  - Phelps 1997 and cf. Friedman 1962 on SELFOWNERSHIP, OWNWAGE, LIFTPOVERTY. The view drops DECENTPAYLAW, so it
+    grants LIFTPOVERTY by design. Neither discusses self-ownership.
+  - MaCurdy 2015 on JOBLOSS: he assumes no job loss to give the minimum wage its best case. That is not a denial.
+  - Ricardo 1817; Bhagwati 2002 on TRADEJOBS: Bhagwati doubts that trade drives wage losses, but Ricardo takes no
+    stand. REJECTS would apply to both. Rodrik 2011 grants TRADEGAINS; cf. Lighthizer 2023 may not (same core).
+  - Van Parijs & Vanderborght 2017 on AUTOMATION: they say the case for a basic income does not rest on it. We
+    are not sure that they reject the prediction. STOPWORKBAR: not sure either.
+  - Nordhaus 2008 on GREATHARM: his dispute with Stern is the discount rate. With Stern's rate DICE also calls for
+    quick cuts, so he does not clearly deny the undiscounted claim.
+  - Lomborg 2007 and cf. Beckerman & Pasek 2001 on NODISCOUNT: they use discounting, but no clear stand on pure
+    time preference was checked.
+  - Nozick 1974 (billionaires) on LUCKUNDESERVED: he says entitlement does not need desert; no clear stand.
+  - Mankiw 2013; cf. Miller 1999 on LUCKUNDESERVED: Miller allows desert with some luck; Mankiw takes no stand.
+  - Daniels, Sade, Stern, Rawls and Mill (inheritance), Nozick and McCaffery, Frank, Arnott, Glaeser & Gyourko,
+    Acemoglu & Restrepo (AUTOMATION not checked in the text), Ford, Brynjolfsson & McAfee, Autor, Snyder,
+    Zwolinski (NEEDFIRST): kept claims are facts or values they do not discuss.
+- Finding 5, rent control, not done: cf. Friedman & Stigler 1946 stay on «a right to a secure home can be met by
+  other means». They neither assert nor deny a right to housing. They say that those who want more equality
+  ought to attack inequality of income and wealth directly, not ration each good. That fits «other means».
+  Moving them to «not everyone has a right» would give them a denial they never made (the round 5 rule).
+- Living wage term (item 8): the definition now uses the worker-only standard of DECENTPAY and LIVINGWAGE. A
+  second sentence says many definitions also count the worker's family; Anker & Anker 2017 stays as the source.
+- Figures checked: CBO 2019 (median 1.3 million jobs lost for a $15 minimum, two-thirds range from about zero to
+  3.7 million); Autor, Dorn & Hanson 2013 (imports from China explain about a quarter of the 1990–2007 fall in US
+  manufacturing jobs); Diamond, McQuade & Qian 2019 (1994 law covered small buildings built before 1980; the
+  supply cut came from conversion to condominiums and owner use, and from redevelopment).
+
+## Round 6 fixes, political debates (2026-12-03): choices and uncertain items
+- Symmetry sweep rule: a premise gets «no»-side versions only if it is a broad liberal or libertarian value (liberty,
+  parents' rights, state neutrality) that one side's views can never reject. A premise that is that side's own
+  argument does not qualify. Done: compulsory_voting HARMPRINCIPLE, social_media PARENTSRIGHT, family_policy
+  NEUTRALITY. All new versions have no source.
+- Left, with reasons:
+  - public_theology PUBLICREASON and cancel_culture MARKETPLACE: the «no» views are named for these premises
+    («public reason», «open debate»). A holder who rejects them needs a new named view; logged for later.
+  - school_choice FAIROPPORTUNITY: an egalitarian premise, not a libertarian one. The anti-voucher side holds it
+    as its own argument (SORTINGBAR). Possible later variant for practical opponents.
+  - political_violence EQUALSAY, reparations NOINHERITEDGUILT and NEEDINSTEAD, epistocracy EQUALSAY, surveillance
+    MISUSERECORDS: each is that side's own argument.
+- Policing item 7: Hart 1968 cannot be encoded faithfully. Hart puts desert in distribution only, and RETRIBUTION
+  says «punishment is justified by retribution». So the mixed view now has no source. Hart is not put on the
+  deterrence view either, because his limit from desert is not encoded.
+- Deterrence view: Bentham 1789 (IPML ch. XIII: punishment is an evil, admitted only to exclude a greater evil). He
+  lists reformation as one of the ends, but the chief end is prevention, so ¬Qt is a fair reading. It is not
+  verbatim.
+- Reparations item 8: the headline has no source. Horowitz denies PASTWRONGS-type claims, so he is not a faithful
+  holder of the version that keeps PASTWRONGS.
+- PASTWRONGS against: reading Sowell 1981, Ethnic America: A History (comparative group histories; culture over
+  discrimination). An alternative is Sowell 2005, Black Rednecks and White Liberals (legacy-of-slavery critique).
+  Not cited, because it is more contested.
+- FIDELITYTOLAW note: King's Letter (1963) says he would have «aided and comforted» his Jewish brothers in
+  Hitler's Germany, though it was illegal. Rawls 1971 §55 separates civil disobedience from militant action and
+  resistance.
+- NEUTRALSCHOOLS claim text still says «need not fund faith schools». A claim change was out of scope.
+
+## Round 6 fixes, Economics (2026-12-03): choices and uncertain items
+- Mechanism: each non-libertarian version is a nested CORES key (the view's drops plus the premise) with the view's
+  name and no source, and a REJECTS entry of its own extra (a variant core). The base core keeps its source and
+  leads. A sourced nested core (Zwolinski, Ricardo/Bhagwati) gets its own variant keys, so a version never joins two
+  names.
+- Premises mirrored: the ones the pro side's views drop. minimum_wage SELFOWNERSHIP, OWNWAGE; rent_control LIBERTY,
+  LETTINGFREE; gouging LIBERTY, FREEPRICE; inheritance LIBERTY, BEQUESTFREE; healthcare SELFOWNERSHIP, TAXCARE;
+  trade FREEEXCHANGE, EXCHANGEBRIDGE. No versions that reject both premises at once (one diff away).
+- Left libertarian on purpose (the name asserts the premise): minimum_wage «work as such gives no right … (cf.
+  Nozick 1974)», inheritance «people may give what they justly hold (cf. Nozick 1974)», healthcare «no right to
+  healthcare … owning oneself rules out taxes» (Sade 1971). wealth_tax: the Nozick view's name is a disjunction; the
+  new practical view is the non-libertarian alternative, so the Nozick view gets no OWNWEALTH version.
+- inheritance: NODEATHTAX (the double-tax value) is not mirrored; a practical opponent who would tax at death twice
+  lands one diff away. Open if a reader reports it.
+- wealth_tax practical view: drops WEALTHTAX, POWERTAX, GROWINGTAX + extra SELFOWNERSHIP, NODOUBLETAX (lead, «cf.
+  Scheuer & Slemrod 2021», JEP 35(1): a survey of avoidance, valuation and the repeal of most European wealth taxes;
+  a likeness, not an opponent who rejects self-ownership); a version that also denies TAXEDBEFORE; a bare variant
+  {WEALTHTAX, SELFOWNERSHIP, NODOUBLETAX} for the fact-denying versions. All unsourced but the lead. Uncertain: «cf.»
+  on a version whose «Holders also reject» names self-ownership; OECD 2018 (net wealth taxes hard to justify beside
+  good capital income and inheritance taxes) was a candidate and was left out.
+- No libertarian premise in basic_income, climate, billionaires, automation (checked: RECIPROCITY, EACHOWN, MERIT,
+  NOJOBRIGHT are not free-transfer premises).
+- Item 5: duplicate titles fixed at the source (short readings got the full title): McMahan 2002 (r_ethics), Murphy &
+  Nagel 2002 (r_ethics), Olson 1997 (r_metaphysics), White 2003 (r_society). The other two-title keys (Lewis 1976,
+  Hume 1748, Mill 1859, …) are two real works.
+
+## Final fixes A, new debates (2026-12-03): choices and uncertain items
+- A1 King (judgement call, open). Every «no duty» version that keeps UNJUSTLAW must hold FIDELITYTOLAW or
+  UNJUSTCOVERT, so no version shows King neither. A REJECTS variant that drops both shows the dropped claim under
+  «Holders also reject», and the Letter's «must do so openly … with a willingness to accept the penalty» rules that
+  out. King now sits on no disobedience version (he stays on DISOBEDIENCE, UNJUSTLAW, UNJUSTBREAK and the OBEYBAR
+  critic line). A faithful «leaves open» version needs SUSPENDS on a variant whose extra is also suspended; the site
+  (panel.js holdersRejectText, overview.js) would then show the claim both as rejected and as left open. Fix for
+  later: filter suspends out of the «Holders also reject» list, then add the King variant with SUSPENDS {UNJUSTCOVERT,
+  FIDELITYTOLAW}. Counterpoint for review: in a democracy King («In no sense do I advocate evading or defying the
+  law») may well hold FIDELITYTOLAW; his secret-aid remark is about Hitler's Germany, not a democracy.
+- A1 King, done (2026-12-03, Fixer C, C6): the left-open variant exists (SUSPENDS {UNJUSTCOVERT, FIDELITYTOLAW},
+  King 1963, lead version), and «Holders also reject» leaves suspends out. The counterpoint above stays open.
+- A1 cf. Rawls stays on the outweighed-duty view, which keeps FIDELITYTOLAW (Rawls's nearly just society). Not
+  flagged by round 7; same question as King, weaker.
+- A1 Thoreau: cf. beside Delmas (he helped a fugitive slave escape in 1851 and defended John Brown; «a respect for
+  the law, so much as for the right»). The «no duty» civil-disobedience view now has no source.
+- A2 cf. Bentham 1789: no variant rejecting HARSHWORKS (Bentham lists reformation among the ends of punishment, but
+  whether he denies that harsh prisons deter as much is not clear).
+- A3 MOREPOLICE: «studies built to separate the two» covers Chalfin & McCrary 2018 (measurement-error correction)
+  and natural-experiment studies (Levitt 1997; Di Tella & Schargrodsky 2004). Effects largest on murder and robbery
+  (Chalfin & McCrary 2018).
+- A4 «up to about 59% of the state's median wage»: one leg (the UMass Amherst release on Cengiz, Dube, Lindner &
+  Zipperer 2019: events between 37% and 59% of the median wage). The paper's own table was not read.
+- A5 White: the position bracket cannot carry a lowercase qualifier (report._people), so the qualifier is on the
+  RECIPROCITYBAR source only («cf. White 2003, in a fair economy»); the position keeps «cf. White 2003».
+- A7 «except for defence» repeats what the term «protection from foreign competition» already excludes; the plain
+  lines use «shield», which lacks the term, so the words are needed there.
+- A9 LASTINGREPAIR: atoms Vw (shared with affirmative action) and Bac are unchanged; a rider ties them («slavery and
+  colonial rule are at the root of that injustice»). Blind re-read: Vw → Bac.
+
+## Final fixes B, original debates (2026-12-03): choices and uncertain items
+No formula changed and no claim added or removed; no level-3 item.
+- B1 mind: Chalmers' core narrowed to {MINDNAT, BRIDGE, PRODUCTION}; {MINDNAT, BRIDGE, CLOSURE} is the LABELS name
+  «naturalistic interactionist dualism», no source. Chalmers 1996
+  stays on the difference-making version and on the epiphenomenalism also line. Chalmers 2002 takes interactionism
+  (type-D) seriously but does not hold it, so no cf.
+- B2 freewill: the compatibilist versions under indeterminism give up DETERM and GUARANTEE (variant cores). GUARANTEE
+  is the choice: with ¬D, LUCK, NATURAL and GUARANTEE rule out source freedom, and «control without guaranteeing» is
+  the usual compatibilist answer (Dennett 1984; Mele 2006). Uncertain: a compatibilist could give up LUCK instead.
+  No holder cited (Mele is agnostic; Fischer is neutral). Libertarians REJECTS SOURCERR (Kane 1996; Chisholm 1964;
+  O'Connor 2000: source freedom needs ultimacy).
+- B3 abortion: McMahan 2002 is now on {ANIMAL, FUTURELIKEOURS} plus one infant answer (variant positions of Tooley's
+  and Warren's personhood positions, «combines views»). Uncertain: which infant answer McMahan holds (he calls
+  infanticide less seriously wrong than killing a person; ch. 4). Both versions are named. The old {FLOFETUS} core is
+  removed; FLOFETUS label and why-reject now attack the if-claim itself, not its if-part.
+- B5 metaethics: Mackie 1977 moved (as cf.) to the externalist error theory; «beliefs alone can motivate» has no holder.
+- B9 identity: the constitution view is no longer a main core. Its drops equal the psychological continuity view's
+  (core now {ANIMAL, SOUL, BRAIN, BRANCH}), and Baker 2000 ties persistence to the first-person perspective. It is an
+  ALSO line «constitution view: … (cf. Baker 2000)». Uncertain: whether Baker denies PSYCH. If she does, a faithful
+  home is a PSYCH-dropping variant (REJECTS BRAIN on the physical continuity drops); not done, for lack of a sure reading.
+- Blind re-read (fresh Sonnet, atom texts only): «error theory, beliefs alone can motivate» read as ¬B ∧ ¬E (the bare
+  name, unchanged in substance; plain line unchanged). The joined rejects label of the PERSONINFANT McMahan version reads
+  Pq as false; it is the namer's join of the existing PERSONINFANT label, not new wording.
+- B11 is not data: contest.js contestPointer points from a claim with «leeway freedom» to the first claim with a
+  contested freedom word, by design (round 34). Reported to the lead.

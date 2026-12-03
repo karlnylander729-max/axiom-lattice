@@ -169,7 +169,7 @@ const lm = fresh();
 fw.claims.forEach(c => lm.answer(c, c !== 'KEEPLAWS'));
 const ec = positionRoute(fw, fw.positions.find(p => p.name === 'event-causal libertarianism'));
 let res = compareRoutes(lm, ec);
-check(res.diff.sort().join() === 'DETERM,GUARANTEE,KEEPLAWS', 'diff: ' + res.diff.sort().join());
+check(res.diff.sort().join() === 'DETERM,GUARANTEE,KEEPLAWS,SOURCERR', 'diff: ' + res.diff.sort().join());
 check(res.groups.length === 1, 'one crux, got ' + res.groups.length);
 
 // An unrelated disagreement elsewhere is a second, independent crux.
@@ -458,7 +458,9 @@ check(calculemus(viewB, viewA).own.clashes.length === 1, 'the same crux from the
 // A view without own statements has no own cruxes; atlas cruxes get one clash per disagreement.
 calc = calculemus({ route: lm, concepts: new Concepts(), own: [] }, { route: ec, concepts: new Concepts(), own: [] });
 check(!calc.own.clashes.length && calc.atlas.flat().length === calc.res.diff.length, 'atlas clashes');
-check(calc.atlas.flat().every(k => new Set(k.parts.map(x => x.side)).size === 2 && !satisfiable(k.parts.map(x => x.tree))), 'each atlas clash is a real clash between the sides');
+// A part that gives up a claim (kind 'drop', no tree: event-causal libertarians reject SOURCERR,
+// Final fixes B) is a disagreement, not a formula; the logical check covers clashes of formulas.
+check(calc.atlas.flat().every(k => new Set(k.parts.map(x => x.side)).size === 2 && (k.parts.some(x => x.kind === 'drop') || !satisfiable(k.parts.map(x => x.tree)))), 'each atlas clash is a real clash between the sides');
 // First-order: "we are free" against "not: we are free" is a bounded crux.
 const foB = { route: fresh(), concepts: new Concepts(), own: [{ tokens: [{ op: 'not' }, { pred: 'free', args: ['we'] }], p: 0.8 }] };
 clash = calculemus(foView, foB).own.clashes[0];
@@ -527,7 +529,8 @@ check(fw.positions[0].named && positionLabel(ATLAS, fw.positions[0]) === sentenc
 const restated = newEntailed(ATLAS, r, fw);
 check(restated && !restated.some(([a, v]) => a === 'L' && v) && restated.some(([a, v]) => a === 'Kl' && !v), 'entailed drops restated claims: ' + JSON.stringify(restated));
 // Far from every named position (two named positions tie at 3 differing answers): «No exact position».
-const farRejects = ['DETERM', 'KEEPPAST', 'LUCK', 'REASONSRESP', 'RESP'];
+// 2026-12-03: LEEWAY, not REASONSRESP: no named position gives up REASONSRESP, so rejecting it is no difference (result logic).
+const farRejects = ['DETERM', 'KEEPPAST', 'LUCK', 'LEEWAY', 'RESP'];
 r = fresh();
 fw.claims.forEach(c => r.answer(c, !farRejects.includes(c)));
 check(!r.compatible(fw).length && !closestPosition(r, fw) && plain(resultView(ATLAS, r, fw)).includes('These answers match no named position.') &&
@@ -738,8 +741,9 @@ check(!sam.compatible(fw).some(p => !p.drop.includes('PAP')), 'Sam: every compat
 const samNear = nearestPositions(sam, fw);
 // Round 20: dropping a principle that a named position keeps is no difference: Sam fits every named
 // position that keeps LEEWAY and PAP, "and also rejects" PAP.
+// 2026-12-03 (C1, C4): a tie of views with no shared part reads «Equally close to «A», «B» and «C»»; past three, their number.
 check(samNear.every(x => x.p.named && !x.diff.length && same(x.also, ['PAP']) && !x.p.drop.includes('PAP')) &&
-  landingText(sam, fw) === `Closest to ${orText([...new Set(samNear[0].matches.map(p => quoted(baseName(p))))])}: the same answers, except this view also rejects ${quoted(claimHandle('PAP'))}` &&
+  landingText(sam, fw) === `Equally close to ${(ns => ns.length > 3 ? ns.length + ' named positions' : andText(ns))([...new Set(samNear[0].matches.map(p => quoted(baseName(p))))])}: the same answers, except this view also rejects ${quoted(claimHandle('PAP'))}` &&
   !landingText(sam, fw).includes('such as') && !landingExtras(sam, fw),
   'Sam: nearest positions drop PAP: ' + JSON.stringify(samNear.map(x => x.p.name)));
 check(viewSummary(V(sam)).includes('This view rejects 1 claim (an if-claim): «') && !/does not accept/.test(viewSummary(V(sam))), 'summary of a dropped principle: ' + viewSummary(V(sam)));
@@ -1042,7 +1046,7 @@ const knowPool = postulatePremises([knowGoal, knowPrem.f]), knowProof = prove([k
 const knowUsed = knowProof ? postulatesIn([knowProof]) : [];
 check(knowUsed.length && knowUsed.length < knowPool.length && knowUsed.every(p => knowProof.some(st => st.origin?.p === p)), 'only the postulates a proof uses: ' + knowUsed.map(p => p[0]));
 check(flat(drawPart({ an: cxA, valid: cxV, matrix: {} }, 'foPost')).startsWith('None.'), 'a counterexample uses no postulate');
-const INTERNAL = /Lean|\.py\b|\.lean\b|primitives|defs_|\b[a-z]+_[a-z_]+\b|\([A-Z][a-z]?(, [A-Z][a-z]?)*\)|\([A-Z][a-z]?: /;
+const INTERNAL = /Lean|\.py\b|\.lean\b|primitives|defs_|\b[a-z]+_[a-z_]+\b|\([A-Z][a-z]{0,2}(, [A-Z][a-z]{0,2})*\)|\([A-Z][a-z]{0,2}: /;
 const siteTexts = [...FOL.postulates.map(p => flat(postulateRows([p])) + ' ' + originText({ kind: 'postulate', p })),
   ...Object.keys(FOL.funcs).map(f => flat(primBox(f)))];
 check(!Object.entries(FOL.preds).filter(([, p]) => !cleanReason(p[2])).length, 'a base notion gloss lost by cleaning: ' + Object.entries(FOL.preds).filter(([, p]) => !cleanReason(p[2])).map(([n]) => n));
@@ -2608,7 +2612,8 @@ function fileTests(win, w) {
 // keeps the match ("Matches «X», and also rejects …"), so the change is a material rejection. Round 44:
 // up to 2 denials stay near the same position, so two come first and the change makes a third.
 function shiftTests(win, doc, w, said) {
-  const p0 = fw.positions[0], lits = fw.claims.filter(x => !p0.drop.includes(x) && !isPrinciple(x)), c = lits[2], drop = valueWord(0.1, c);
+  // 2026-12-03 (result logic): claims of p0's named core only; a rejected claim it keeps only by consistency is no difference.
+  const p0 = fw.positions[0], lits = fw.claims.filter(x => !p0.drop.includes(x) && !isPrinciple(x) && namedCore(fw, p0).has(x)), c = lits[2], drop = valueWord(0.1, c);
   w.route.reset();
   fw.claims.forEach(x => w.route.set(x, p0.drop.includes(x) ? 'drop' : lits.slice(0, 2).includes(x) ? 0.1 : 0.9));
   w.route.save();
@@ -3302,11 +3307,13 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   check(gDomOf(ePages.result).querySelector('.payoff .contradiction button.rej')?.getAttribute('onclick').startsWith('app.settle('), 'result page: give-up buttons on the contradiction');
   Object.assign(window, { route: undefined }); delete window.route;
 // 5. Personal identity: an unnamed position leads with itself; the nearest named one follows, small (round 22).
+// 2026-12-03 (result logic): a rejected claim the position keeps only by consistency is no answer that differs, so the
+// headline may read «(1 key answer differs; 1 more rejected)» (the identity, unnamed-variant and toy headline checks below).
   const pi = ATLAS.debates.find(d => d.id === 'identity');
   const eUn = pi.positions.find(p => !p.named && standing(positionRoute(pi, p), pi).here === p), eUR = positionRoute(pi, eUn);
   const ePay = gDomOf(payoffCard(ATLAS, eUR, pi)).querySelector('.payoff'), eNear = ePay.querySelector('.nearest-line');
   const eLead = ePay.querySelector('.variant-lead'), eGives = ePay.querySelector('details.variant-gives');
-  check(!eNear && /^Closest to «[^«]+» \(\d+ answers? differs?\)$/.test(flat(eLead.textContent).trim()) && !ePay.querySelector('.nearest-named') &&
+  check(!eNear && /^Closest to «[^«]+» \(\d+ (key )?answers? differs?(; \d+ more rejected)?\)$/.test(flat(eLead.textContent).trim()) && !ePay.querySelector('.nearest-named') &&
     eGives && !eGives.open && eGives.querySelectorAll('.row').length === eUn.drop.length, 'identity: an unnamed match: no named match in the headline, the closest with its count, the claims given up folded: ' + flat(ePay.textContent).slice(0, 200));
   const eP = keyClaim(ATLAS, eUR, pi);
   check(!/oppose/.test(flat(resultView(ATLAS, eUR, pi))) && (!eP || eUR.accepted.has(eP.c)), 'key claim: an accepted claim, nothing opposes');
@@ -3441,7 +3448,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
     md.includes('- Why accept: ') && md.includes('- Why reject: '), 'essay brief: each claim with Why accept / Why reject');
   const list = md.slice(md.indexOf('## Reading list')).split('\n').filter(l => l.startsWith('- ')).map(l => l.slice(2));
   const want = new Set([...fw.claims.flatMap(c => (ATLAS.reasons[c]?.read || '').split(/;\s+/)).filter(Boolean).map(x => x.trim().toLowerCase()),
-    ...positionReadings(fw).map(x => x.toLowerCase())]);
+    ...positionReadings(fw).filter(x => !fw.claims.flatMap(readingItems).map(readingKey).includes(readingKey(x))).map(x => x.toLowerCase())]);
   check(list.length === want.size && new Set(list.map(x => x.toLowerCase())).size === list.length &&
     list.every((x, i) => !i || list[i - 1].localeCompare(x, 'en', { sensitivity: 'base' }) <= 0) && list.every(x => want.has(x.toLowerCase())) &&
     list.filter(x => /\b\d{4}\b/.test(x)).length === [...want].filter(x => /\b\d{4}\b/.test(x)).length && list.some(x => /^\S.* \d{4}, \S/.test(x)),
@@ -3465,10 +3472,10 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   const unR = positionRoute(pi, un), full = 'Unnamed variant: gives up ' + un.drop.map(c => quoted(claimText(c))).join('; ');
   const presUn = flat(presentView({ route: unR, concepts: new Concepts(), own: [] }, 'Kai', true));
   const unLand = matchText(nearestPositions(unR, pi)[0]);  // round 36: one landing sentence, the closest named position and its count
-  check(/^Closest to «[^«]+» \(\d+ answers? differs?\)$/.test(unLand) && landingText(unR, pi) === unLand && presUn.includes('Position: ' + unLand) && !/Position: Rejects/.test(presUn), 'present: an unnamed variant lands closest to a named position: ' + landingText(unR, pi));
+  check(/^Closest to «[^«]+» \(\d+ (key )?answers? differs?(; \d+ more rejected)?\)$/.test(unLand) && landingText(unR, pi) === unLand && presUn.includes('Position: ' + unLand) && !/Position: Rejects/.test(presUn), 'present: an unnamed variant lands closest to a named position: ' + landingText(unR, pi));
   check(landingText(unR, pi, true) === unLand, 'short landing for lists');
   const pay = dom19(payoffCard(ATLAS, unR, pi)).querySelector('.payoff'), big = pay.querySelector('.name');
-  check(big && /^Closest to «[^«]+» \(\d+ answers? differs?\)$/.test(flat(big.textContent).trim()) && !pay.querySelector('.pos-big') &&
+  check(big && /^Closest to «[^«]+» \(\d+ (key )?answers? differs?(; \d+ more rejected)?\)$/.test(flat(big.textContent).trim()) && !pay.querySelector('.pos-big') &&
     flat(pay.querySelector('details.variant-gives').textContent).includes(full.slice('Unnamed variant: gives up '.length).split('; ')[0]), 'result: an unnamed own position: no named match claimed, the claims given up below (rounds 22, 31)');
   const farR = r19(Object.fromEntries(fw.claims.map(c => [c, !farRejects.includes(c)])));
   check(flat(dom19(payoffCard(ATLAS, farR, fw)).querySelector('.payoff .name').textContent).startsWith('Closest to «'), 'result: far view headline is the nearest named position');
@@ -3513,9 +3520,10 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
     !/To match one, change|answers? differs?|match no named/.test(lewisPay), 'round 20: Lewisian matches: ' + lewisPay.slice(0, 300));
   check(clusterLabel(lewis, fw) === lewisText && placeText(lewis, fw) === 'c' + lewisText.slice(1) && flat(presentView(V20(lewis), 'Kai', true)).includes('Position: ' + lewisText) &&
     flat(zeroPositionsBlock(lewis, fw)).startsWith(lewisText + '.'), 'round 20: one wording in Class view, comparison rows, Present and the question screen');
-  const lewisOpen = mk({ ...all(fw, c => !['KEEPLAWS', 'SOURCEULT'].includes(c)), NOULTIMACY: 0.5 });
+  // 2026-12-03 (result logic): NATURAL, not NOULTIMACY: no named position gives up NOULTIMACY, so leaving it undecided is no difference.
+  const lewisOpen = mk({ ...all(fw, c => !['KEEPLAWS', 'SOURCEULT'].includes(c)), NATURAL: 0.5 });
   check(landingText(lewisOpen, fw) === lewisText && flat(landingExtras(lewisOpen, fw)).startsWith('This view leaves 1 claim open. (show)') &&
-    flat(landingExtras(lewisOpen, fw)).includes(`Leaves open: ${quoted(claimShort('NOULTIMACY'))}`), 'round 20: undecided claims are left open: ' + landingText(lewisOpen, fw));
+    flat(landingExtras(lewisOpen, fw)).includes(`Leaves open: ${quoted(claimShort('NATURAL'))}`), 'round 20: undecided claims are left open: ' + landingText(lewisOpen, fw));
   const hp = ATLAS.debates.find(d => d.id === 'hard_problem'), tb = hp.positions.find(p => p.named && /^type-B/i.test(p.name));
   const tbC = tb && hp.claims.find(c => !tb.drop.includes(c) && !isLiteral(parse(ATLAS.claims[c].formula)));
   const tbR = tb && mk(all(hp, c => !tb.drop.includes(c) && c !== tbC));
@@ -3546,13 +3554,13 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
     flat(positionHTML(ATLAS, { ...listP, sources: 'Lewis 1981' })).includes('Held by / see: Lewis 1981'), 'round 20: sources per view in both shapes');
   const withList = fw.positions.find(p => p.named && Array.isArray(p.sources) && p.sources.length), presHeld = withList && flat(presentView(V20(mk(all(fw, c => !withList.drop.includes(c)))), 'Kai', true));
   check(!withList || presHeld.includes(heldByText(withList.sources)), 'round 20: Present shows the sources of the position held');
-// 4. Reading lists: every position source, with its title from refs, deduplicated against claim readings.
+// 4. Reading lists: every position source, with its title from refs; the essay brief list deduplicates against claim readings.
   const keepRefs = ATLAS.refs, read0 = readingItems(fw.claims.find(c => readingItems(c).length))[0], key0 = readingKey(read0);
   ATLAS.refs = { 'Zed 2000': 'Zed 2000, A Test Title' };
   const d4 = { ...fw, positions: [{ named: true, name: 'n', drop: ['LEEWAY'], sources: [{ view: 'v', sources: `Zed 2000; ${read0.slice(0, key0.length)}` }],
     also: [{ text: 'Side.', sources: 'Yon 1999' }] }] };
   const md4 = essayBriefMarkdown(d4), rf4 = flat(readingsFold(ATLAS, fresh(), d4));
-  check(same(positionReadings(d4), ['Zed 2000, A Test Title', 'Yon 1999']) && md4.includes('- Zed 2000, A Test Title') && md4.includes('- Yon 1999') &&
+  check(same(positionReadings(d4), ['Zed 2000, A Test Title', read0.slice(0, key0.length), 'Yon 1999']) && md4.includes('- Zed 2000, A Test Title') && md4.includes('- Yon 1999') &&
     !md4.includes(`- ${read0.slice(0, key0.length)}\n`) && rf4.includes('Sources of the positions') && rf4.includes('Zed 2000, A Test Title'), 'round 20: position sources in the reading lists: ' + positionReadings(d4));
   if (keepRefs === undefined) delete ATLAS.refs; else ATLAS.refs = keepRefs;
 // 5. Unnamed variants: a small "unnamed variant" mark, never the bold name style; named ones keep it.
@@ -3585,7 +3593,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
   check(rule && exact(r55, pun, rule) && heldByText(rule.sources).includes('Rawls 1955') && !heldByText(rule.sources).includes('Hart 1968'),
     'round 21: Rawls 1955 matches rule-consequentialist deterrence: ' + landingText(r55, pun));
 // 3. Metaethics: error theory has its sources.
-  const me = deb('metaethics'), et = named(me, /^error theory, beliefs alone/), mackie = holding(me, ['MORALKNOW', 'BELIEFNOMOTIVE', 'MORALFACTS']);
+  const me = deb('metaethics'), et = named(me, /^error theory, externalist/), mackie = holding(me, ['MORALKNOW', 'INTERNAL', 'MORALFACTS']);
   check(et && exact(mackie, me, et) && /Held by \/ see(:| — ).*Mackie 1977/.test(flat(positionHTML(ATLAS, et))),
     'round 21: Mackie matches error theory, held by Mackie 1977: ' + landingText(mackie, me)); }
 // ---- Usability round 22 (epistemology professor, 2026-11-28) ----
@@ -3633,7 +3641,7 @@ fw.claims.forEach(c => sFar.answer(c, !farRejects.includes(c)));
     pay.querySelectorAll('details.variant-gives .row').length === un.drop.length, 'round 22: an unnamed variant: no named match claimed: ' + flat(pay.textContent).slice(0, 200));
   const toy = { ...vg, positions: [{ name: 'far view', named: true, drop: ['HEAPS'] }, { name: 'x', drop: un.drop }] };
   const tPay = gDomOf(payoffCard(ATLAS, unR, toy)).querySelector('.payoff');
-  check(tPay.querySelectorAll('.name').length === 1 && /^Closest to «Far view» \(\d+ answers? differs?\)$/.test(flat(tPay.querySelector('.name').textContent)) &&
+  check(tPay.querySelectorAll('.name').length === 1 && /^Closest to «Far view» \(\d+ (key )?answers? differs?(; \d+ more rejected)?\)$/.test(flat(tPay.querySelector('.name').textContent)) &&
     !/^Matches/.test(flat(tPay.querySelector('.name').textContent)), 'round 22: constructed far named position never the headline as a match'); }
 // ---- Usability round 23 (science/mathematics professor, 2026-11-28) ----
 { const mk = ans => { const r = fresh(); Object.entries(ans).forEach(([c, v]) => r.answer(c, v)); return r; };
@@ -3730,7 +3738,7 @@ function altTextOrder() {
     shiftSentence({ ...mid, done: n }) === `These answers now match «X» in ${quoted(ft.title)}.` &&
     shiftSentence({ ...mid, from: '«X»', to: '' }) === `«X» is no longer the only named position open in ${quoted(ft.title)} (2 of ${n} answered).` &&
     shiftSentence({ ...mid, from: '«X»', to: '', done: n }) === `These answers no longer match a named position in ${quoted(ft.title)}.`, 'round 24: shift wording by progress');
-  const goal = ft.positions.find(p => p.named), walk = fresh();
+  const goal = ft.positions.find(p => p.named && p.drop.join() === 'DESIGNGOD'), walk = fresh();  // the first named position before CORES put the design argument first
   let said = '';
   for (const c of claimOrder(ft)) {
     walk.answer(c, !goal.drop.includes(c));
@@ -3889,7 +3897,7 @@ function altTextOrder() {
   lands27('Aquinas', 'ontological', ['GREATESTIDEA', 'NATONLY', 'POSSIBLENOGREAT'], /^God exists, but the idea of God is not understood/, /Aquinas c\. 1270/);
   lands27('Popper & Eccles', 'hard_problem', ['METAPROBLEM', 'PHYSICALISM'], /^interactionist dualism/, /Popper & Eccles 1977/);
   lands27('Block & Stalnaker', 'hard_problem', ['CONCEIVEPOSSIBLE', 'DEBUNKING', 'PHENOMENALCONCEPTS'], /^brute-identity physicalism/, /Block & Stalnaker 1999/);
-  lands27('Dennett (attitudes)', 'attitudes', ['BELIEFNATURE', 'FOLKFALSE'], /^interpretationism: .*; folk psychology is largely true/, /Dennett 1987/);
+  lands27('Dennett (attitudes)', 'attitudes', ['BELIEFNATURE', 'FOLKFALSE'], /^interpretationism: .*; folk psychology is not a false theory/, /Dennett 1987/);
   lands27('Adams & Aizawa', 'extended_mind', ['COUPLINGCONSTITUTES', 'FUNCTIONALPARITY'], /^coupling is not constitution, and a like role/, /Adams & Aizawa 2008/);
   lands27('McLaughlin & Tye', 'language', ['SEMANTICNOBIV', 'WATERCONDITIONAL'], /^compatibilism about self-knowledge/, /McLaughlin & Tye 1998/);
   lands27('Goldman (metaphilosophy)', 'metaphilosophy', ['NATURALEMPIRICAL', 'VARIATIONDEFEATS'], /^naturalism with a priori knowledge; the expertise defence/, /Goldman 1999/);
@@ -4052,8 +4060,9 @@ function altTextOrder() {
 // 8. (Sharing round) The debate's tools: one Send, no separate link button.
   check(debateTools(fw).includes('>Send<') && !debateTools(fw).includes('Link to this debate') && !debateTools(fw, true, false).includes('>Send<'), 'debate tools: one Send');
 // 9. Essay brief: this view first; versions list only what differs; the back button returns to the source page.
-  const lm = fw.positions.find(p => p.named && same(p.drop, ['KEEPLAWS'])), lmR = positionRoute(fw, lm), ebm = essayBriefMarkdown(fw, lmR), top = mostGivenUp(lmR, fw);
-  check(ebm.startsWith(`# Essay brief: ${fw.title}\n\nThis view: matches ${quoted(sentenceCase(lm.name))}. The strongest objection: the case against ${quoted(claimText(top.c))} (${top.gives.length} of ${fw.positions.length} positions give up this claim).\n`) &&
+  const lm = fw.positions.find(p => p.named && same(p.drop, ['KEEPLAWS'])), lmR = positionRoute(fw, lm), ebm = essayBriefMarkdown(fw, lmR), top = mostGivenUpViews(lmR, fw);
+  // 2026-12-03 (result logic): the objection counts named views, not versions (was «N of M positions»).
+  check(ebm.startsWith(`# Essay brief: ${fw.title}\n\nThis view: matches ${quoted(sentenceCase(lm.name))}. The strongest objection: the case against ${quoted(claimText(top.c))} (${top.n} of ${namedViews(fw.positions)} named views give up this claim).\n`) &&
     !essayBriefMarkdown(fw).includes('This view:') && !essayBriefMarkdown(fw, fresh()).includes('This view:'), 'round 29: essay brief starts with this view: ' + ebm.slice(0, 300));
   check(versionDiff({ drop: [A, C] }, { drop: [A, B] }) === `also gives up ${quoted(claimShort(C))}; keeps ${quoted(claimShort(B))}` &&
     essayBriefMarkdown(th).split('\n').filter(l => /^- \+ /.test(l)).every(l => /: (also gives up|keeps|same claims given up)/.test(l)), 'round 29: versions list only what differs');
@@ -4168,7 +4177,7 @@ function altTextOrder() {
   const landsB3 = (label, id, drop, re, src) => { const d = deb(id), r = full(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
     check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && [...p.drop].sort().join() === [...drop].sort().join() &&
       (!src || src.test(heldByText(p.sources || []))), `B3 ethics: ${label}: ` + landingText(r, d) + ' / ' + (p && heldByText(p.sources || []))); };
-  landsB3('Mackie', 'metaethics', ['BELIEFNOMOTIVE', 'MORALFACTS', 'MORALKNOW'], /^error theory, beliefs alone can motivate/, /Mackie 1977/);
+  landsB3('Mackie', 'metaethics', ['INTERNAL', 'MORALFACTS', 'MORALKNOW'], /^error theory, externalist/, /Mackie 1977/);
   landsB3('Olson', 'metaethics', ['INTERNAL', 'MORALFACTS', 'MORALKNOW'], /^error theory, externalist or defeasible internalist/, /Olson 2014/);
   landsB3('Blackburn (quasi-realism keeps moral facts)', 'metaethics', ['COGNIT', 'KNOWREQ', 'OPENQ'], /^quasi-realism/, /Blackburn 1993/);
   landsB3('Ayer', 'metaethics', ['COGNIT', 'MORALFACTS', 'MORALKNOW'], /^non-cognitivism$/, /Ayer 1936/);
@@ -4261,7 +4270,7 @@ function altTextOrder() {
   landsB2('van Fraassen', 'science', ['IBE', 'PMI', 'REALISM', 'REASONTOBELIEVE'], /^constructive empiricism$/, /van Fraassen 1980/);
   landsB2('Leifer (preparation independence fails)', 'quantum', ['COMPLETE', 'PREPINDEP'], /^epistemic view with real states beneath it/, /Leifer 2014/);
   landsB2('Turing (inconsistency reply)', 'lucas_penrose', ['CONSISTENTREASON'], /^we are an inconsistent formal system/, /Turing 1950/);
-  landsB2('Lucas and Penrose', 'lucas_penrose', ['FUNCTIONALISM'], /^the mind is not a machine/, /Lucas 1961/);
+  landsB2('Lucas and Penrose', 'lucas_penrose', ['FUNCTIONALISM'], /^human mathematical reasoning is the output of no formal system/, /Lucas 1961/);
   const bad = holdingB2(deb('mind'), ['GAP', 'NOOVER']);
   check(!/Bennett/.test(landingText(bad, deb('mind'))), 'B2: genuine overdetermination is not Bennett');
   check(ATLAS.claims.PSIONTIC.formula === 'We ∧ Qd → ¬Os' && ATLAS.claims.FUNCCOMP.formula === 'Fn → Oa' &&
@@ -4462,7 +4471,7 @@ function altTextOrder() {
   landsA('Ross', 'particularism', ['HOLISM'], /^atomism/, /Ross 1930/);
   landsA('Overvold', 'wellbeing', ['DESIRESTRANGER'], /^desire satisfaction restricted/, /Overvold 1980/);
   landsA('Kagan, Kraut', 'wellbeing', ['THREEVIEWS'], /^neither of the three pure views/, /Kagan 2009; Kraut 2007/);
-  landsA('Nozick (communitarianism)', 'communitarianism', ['COMMONASSET', 'CONSTITUTIVE'], /^libertarian liberalism/, /see Nozick 1974/);
+  landsA('Nozick (communitarianism)', 'communitarianism', ['COMMONASSET', 'CONSTITUTIVE'], /^libertarian liberalism/, /^See Nozick 1974/);
   landsA('Steiner, Otsuka', 'selfownership', ['LOTTERYASSET', 'TAXLABOUR'], /^left-libertarianism/, /Steiner 1994; Otsuka 2003/);
   landsA('Mills, Taylor', 'race_categories', ['CARRIESESSENCE'], /^racial categories need no essences/, /Mills 1998; Taylor 2004/);
   landsA('Du Bois', 'race_categories', ['CARRIESESSENCE'], /\(conservation; social constructionism\)$/, /Du Bois 1897/);
@@ -4488,7 +4497,8 @@ function altTextOrder() {
   const ch = landsC2('Chalmers', 'machine_minds', ['FUNCTIONALISM', 'PHYSICALISM', 'CHINESEROOM'], /^dualism: zombies show/, /Chalmers 1996/);
   check(ch && ch.extra.join() === 'CHINESEROOM', 'sweep C2: Chalmers also rejects the Chinese room');
   landsC2('Fodor', 'machine_minds', ['FUNCAI', 'ZOMBIEPOSS'], /^psychofunctionalism/, /Fodor 1968; see Block 1978/);
-  landsC2('naturalistic dualism', 'mind', ['BRIDGE', 'CLOSURE', 'MINDNAT'], /^naturalistic dualism$/, /Chalmers 1996/);
+  const nid = landsC2('naturalistic interactionist dualism', 'mind', ['BRIDGE', 'CLOSURE', 'MINDNAT'], /^naturalistic interactionist dualism$/);
+  check(nid && !/Chalmers/.test(holderText(nid)), 'sweep C2 (Final fixes B): Chalmers is not on the closure-denying view');
   check(!deb('mind').positions.some(p => p.named && p.drop.includes('NATURAL') && p.drop.includes('MINDNAT')), 'sweep C2: Chalmers off agent causation');
   landsC2('Hooker', 'ethics', ['ACTCONS'], /rule consequentialism/, /Hooker 2000/);
   landsC2('Rawls as read by Sen', 'ideal', ['COMPARATIVE', 'IDEOLOGY', 'COMPLIANCE'], /^ideal theory comes first: comparisons of justice need the ideal/, /see Rawls 1971/);
@@ -4541,6 +4551,553 @@ function altTextOrder() {
   landsC4('Armstrong 1983 (laws)', 'laws', ['SUMMARYLAWS'], /^governing laws$/, /Armstrong 1983/);
   check(deb('forms').positions.every(p => !p.named || p.plain), 'sweep C4: forms plain lines');
   check(/abstract mathematical objects exist\.$/.test(ATLAS.claims.INDISPEXIST.claim) && !/not every mathematical object/i.test(ATLAS.claims.FORMALISM.claim), 'sweep C4: INDISPEXIST and FORMALISM texts'); }
+// ---- Audit N1 fixes (2026-12-03): economics debates, textbook profiles on real data land exactly on the renamed or newly sourced views ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingN1 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsN1 = (label, id, drop, re, src) => { const d = deb(id), r = holdingN1(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(holderText(p)) && !r.incoherent() && p.plain,
+      'audit N1: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  landsN1('Friedman (negative income tax)', 'minimum_wage', ['LIVINGWAGE', 'DECENTPAYLAW'], /^no living-wage minimum: the state, not employers/, /Friedman 1962/);
+  landsN1('Nozick (minimum wage)', 'minimum_wage', ['LIVINGWAGE', 'DECENTPAY'], /any price they accept$/, /Nozick 1974/);
+  landsN1('Saez & Zucman / Piketty', 'wealth_tax', ['FLIGHT', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], /^a wealth tax: a yearly tax/, /Saez & Zucman 2019; Piketty 2014/);
+  landsN1('Piketty (regulate capital)', 'wealth_tax', ['FLIGHTBAR', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], /^a wealth tax, even if it raises little/, /Piketty 2014/);
+  landsN1('Nozick (wealth tax)', 'wealth_tax', ['WEALTHTAX', 'POWERTAX', 'GROWINGTAX'], /^no wealth tax: it would raise little/, /Nozick 1974/);
+  landsN1('White 2003', 'basic_income', ['UNIVERSALINCOME', 'FREEDOMINCOME', 'AUTOMATION'], /^no basic income: targeted aid/, /White 2003/);
+  landsN1('Mead 1986', 'basic_income', ['UNIVERSALINCOME', 'REALFREEDOM', 'AUTOMATION'], /^no basic income: no one able to work/, /Mead 1986/);
+  landsN1('Rodrik / Lighthizer', 'trade', ['FREEEXCHANGE', 'GAINSBRIDGE'], /^protection: a richer country/, /Rodrik 2011.*Lighthizer 2023/);
+  landsN1('Dworkin 2000 (decent minimum)', 'healthcare', ['SELFOWNERSHIP', 'WAITSDUTY'], /^universal healthcare as a right: everyone has a right to at least a decent minimum/, /Dworkin 2000/);
+  landsN1('Sade 1971', 'healthcare', ['PUBLICHEALTH', 'HEALTHRIGHT', 'FAIROPPORTUNITY', 'CHEAPERDUTY'], /^no right to healthcare/, /Sade 1971/);
+  landsN1('Beckerman & Pasek', 'climate', ['CUTBY2050', 'FUTUREDUTY', 'ABILITYRICH', 'POLLUTERPAYS'], /^no large cost now: even a far greater harm/, /Beckerman & Pasek 2001/);
+  landsN1('quick cuts (no richer future)', 'climate', ['RICHERLATER', 'EACHOWN'], /^quick cuts: emissions near zero by 2050, and people in 2100/, /^/);
+  landsN1('Nozick (inheritance)', 'inheritance', ['INHERITANCETAX', 'FAIROPPORTUNITY'], /^no high inheritance tax: people may give what they justly hold/, /Nozick 1974/);
+  landsN1('McCaffery 1994', 'inheritance', ['INHERITANCETAX', 'OPPORTUNITYTAX'], /^no high inheritance tax: fair chances call for other means/, /McCaffery 1994/);
+  landsN1('inheritances do not widen gaps', 'inheritance', ['INHERITANCETAX', 'DYNASTICWEALTH'], /^no high inheritance tax: large inheritances do not/, /^/);
+  landsN1('Hayek / Nozick (entitlement)', 'billionaires', ['BILLIONDESERVED', 'MERIT', 'EFFORTDESERT'], /^desert is the wrong test/, /Hayek 1960.*Nozick 1974/);
+  landsN1('Mankiw 2013', 'billionaires', ['EFFORTDESERT', 'LUCKYFORTUNES'], /^great fortunes can be deserved: desert follows the value/, /Mankiw 2013/);
+  landsN1('Frank 2016', 'billionaires', ['BILLIONDESERVED', 'MERIT'], /^luck, not desert/, /Frank 2016/);
+  check(/decent minimum/.test(ATLAS.claims.HEALTHRIGHT.claim) && /decent minimum/.test(ATLAS.claims.PUBLICHEALTH.claim) && /may cost/.test(deb('climate').summary),
+    'audit N1: decent-minimum healthcare claims; climate summary keeps the cost contested'); }
+// ---- Audit N2 fixes (2026-12-03): policy and political debates, textbook profiles on real data land exactly on the renamed or newly sourced views ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), C = ATLAS.claims;
+  const holdingN2 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsN2 = (label, id, drop, re, src) => { const d = deb(id), r = holdingN2(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(holderText(p)) && !r.incoherent() && p.plain,
+      'audit N2: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  landsN2('Friedman & Stigler 1946', 'rent_control', ['RENTCONTROL', 'SECUREHOME'], /^no rent control: a right to a secure home can be met by other means/, /Friedman & Stigler 1946/);
+  landsN2('Arnott 1995', 'rent_control', ['LESSHOUSING', 'BUILDINSTEAD', 'LETTINGFREE'], /^rent control: small limits on rent rises that leave out new buildings/, /cf\. Arnott 1995/);
+  landsN2('Ford 2015', 'automation', ['SLOWMACHINES', 'WORKSLOW', 'OWEDSLOW'], /^do not slow the machines: share their gains with those who lose/, /Ford 2015; cf\. Brynjolfsson & McAfee 2014/);
+  landsN2('Autor 2015', 'automation', ['AUTOMATION', 'SLOWMACHINES', 'OWEDSLOW'], /^do not slow the machines: machines will not leave many people unable/, /cf\. Autor 2015/);
+  landsN2('Snyder 2009', 'gouging', ['LIBERTY', 'NONWORSE', 'SHORTAGES'], /^a ban on price gouging: such a ban does not lead to worse shortages/, /cf\. Snyder 2009/);
+  landsN2('Posner & Vermeule 2007', 'surveillance', ['MISUSERECORDS', 'NOTHINGTOHIDE', 'PRIVACYBARS'], /^an overridable right/, /cf\. Posner & Vermeule 2007/);
+  landsN2('third-party doctrine', 'surveillance', ['MISUSERECORDS', 'PRIVACYRIGHT'], /^security first: .*kept from misuse$/, /cf\. Blackmun 1979/);
+  const kant = landsN2('Kant 1797 / Moore 1997', 'policing', ['REHABILITATE', 'CONSEQPUNISH', 'DEFUND', 'SERVICESPREVENT'], /^the retributive view: .*; keep police funding: social services do not prevent more/, /Kant 1797; Moore 1997.*cf\. Chalfin & McCrary 2018/);
+  check(kant && kant.extra.join() === 'CONSEQPUNISH', 'audit N2: the retributive view also rejects CONSEQPUNISH');
+  landsN2('a punitive mixed view', 'policing', ['REHABILITATE', 'MOREPOLICE'], /^the mixed view: punishment is justified both by desert and by its consequences/, /^(?!.*Kant).*Vitale 2017/);
+  landsN2('Mill 1861', 'epistocracy', ['EQUALSAY', 'DEMOGRAPHIC'], /^epistocracy:/, /Brennan 2016; Mill 1861; cf\. Plato, Republic VI/);
+  landsN2('Lijphart 1997', 'compulsory_voting', ['HARMPRINCIPLE', 'KNOWLESS'], /^compulsory voting: liberty may be limited/, /cf\. Lijphart 1997; cf\. Hill 2014/);
+  landsN2('Hill 2014', 'compulsory_voting', ['NOHARMVOTE', 'KNOWLESS'], /^compulsory voting: not voting harms others/, /cf\. Hill 2014/);
+  landsN2('Hazony 2018', 'nationalism', ['GLOBALDANGERS', 'EQUALWORTHBAR'], /^national sovereignty: great dangers can be overcome by agreements/, /Hazony 2018; cf\. Kant 1795/);
+  landsN2('Held 1995', 'nationalism', ['SOVEREIGNTY', 'SELFRULE', 'SOLIDARITY', 'CITIZENSFIRST', 'ATTACHMENTDUTY'], /^shared sovereignty/, /see Held 1995/);
+  check(/^cf\. Arnott/.test(C.RENTCONTROL.sources) && !/Glaeser & Luttmer/.test(C.LESSHOUSING.sources) && /^cf\. Jacobson/.test(C.LASTINGLOSS.sources) &&
+    /ought not ban/.test(C.FREEPRICE.claim) && /communication records/.test(C.BULKRECORDS.claim) && /telephone records only/.test(C.PREVENTSATTACKS.sources) &&
+    /Brandeis 1928/.test(C.PRIVACYRIGHT.sources) && /^cf\. Martinson/.test(C.HARSHWORKS.sources) && /needs an equal say for each of them/.test(C.EQUALSAY.claim) &&
+    /equal moral worth/.test(C.EQUALWORTH.claim) && C.SELFRULE.formula === 'Eaa → Zm' && deb('nationalism').claims.includes('SELFGOVERNMENT') &&
+    !deb('nationalism').claims.includes('SELFDETERMINATION') && !/criticized by Kant/.test(C.GLOBALDANGERS.sources),
+    'audit N2: claim texts and sources (rent, automation, gouging, surveillance, policing, equal say, nationalism)'); }
+// ---- Audit N3 fixes (2026-12-03): nine political and social debates, textbook profiles on real data ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingN3 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsN3 = (label, id, drop, re, src) => { const d = deb(id), r = holdingN3(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'audit N3: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  landsN3('King (no holder since final fixes A)', 'disobedience', ['DUTYTOOBEY', 'LAWLESSNESS', 'UNJUSTCOVERT'], /^civil disobedience: there is no duty/, /^(?!.*King)(?!.*Thoreau)/);
+  landsN3('Rawls', 'disobedience', ['OBEYBAR', 'UNJUSTLAW', 'LAWLESSNESS'], /^civil disobedience: a duty to obey every law can be outweighed/, /Rawls 1971/);
+  landsN3('Crito', 'disobedience', ['DISOBEDIENCE', 'UNJUSTLAW', 'WORKSPERMIT'], /^lawful means only: in a democracy/, /Plato, Crito/);
+  landsN3('lawful means, no duty to unjust laws', 'disobedience', ['DISOBEDIENCE', 'DUTYTOOBEY', 'UNJUSTBREAK', 'PROTESTWORKS', 'UNJUSTCOVERT'], /^lawful means only, though a seriously unjust law gives no duty to obey it$/);
+  landsN3('secret resistance only', 'disobedience', ['DISOBEDIENCE', 'DUTYTOOBEY', 'UNJUSTBREAK', 'PROTESTWORKS', 'FIDELITYTOLAW'], /^no lawbreaking in protest, though a seriously unjust law may be resisted in secret$/);
+  check(ATLAS.claims.DUTYTOOBEY.formula === 'Ff ∧ ¬If' && deb('disobedience').positions.every(p => !/;/.test(p.name)), 'audit N3: DUTYTOOBEY covers seriously unjust laws; no disobedience name joins two views');
+  landsN3('Jefferson', 'term_limits', ['LEADEREXPERIENCE', 'VOTERSJUDGE'], /^term limits: they do not make government worse/, /Jefferson 1787/);
+  check(!/head of government/.test(ATLAS.claims.TERMLIMITS.claim) && /president or prime minister/.test(ATLAS.claims.TERMLIMITS.claim), 'audit N3: term limits name presidents and prime ministers');
+  const wal = landsN3('Waldron', 'reparations', ['REPARATIONS', 'ENRICHEDREPAY', 'PASTWRONGS', 'STATEDEBT'], /^no reparations/, /Horowitz 2002/);
+  check(wal && wal.also.some(a => /Waldron 1992/.test(a.sources || '')), 'audit N3: Waldron on the supersession also line');
+  landsN3('Coons & Sugarman', 'school_choice', ['SORTING', 'EDGEBAR'], /^school vouchers: they need not leave/, /Coons & Sugarman 1978/);
+  const bar = landsN3('vouchers, selective schools barred', 'school_choice', ['SORTING', 'PRIVATESCHOOLS', 'PARENTSRIGHT'], /^school vouchers: they need not leave/);
+  check(bar && /bar selective schools/.test(bar.suffix || ''), 'audit N3: vouchers with selective schools barred say so: ' + (bar && bar.suffix));
+  landsN3('Swift', 'school_choice', ['VOUCHERS', 'CHOICEVOUCHER', 'PRIVATESCHOOLS', 'PARENTSELITE', 'GAINSVOUCHER'], /^public schools for all: fair equality of opportunity limits/, /cf\. Swift 2003; cf\. Brighouse & Swift 2014/);
+  landsN3('libertarian school choice', 'school_choice', ['FAIROPPORTUNITY'], /justice does not need fair equality of opportunity$/);
+  check(['healthcare', 'inheritance', 'school_choice'].every(id => deb(id).positions.every(p => !/fair share/.test(p.name))) && /same talents and effort/.test(ATLAS.claims.FAIROPPORTUNITY.claim), 'audit N3: one wording of fair equality of opportunity');
+  landsN3('Audi', 'public_theology', ['THEOLOGYLAWS', 'INTEGRITY', 'NEUTRALITY'], /^public reason: laws that bind everyone/, /Audi 2000; cf\. Rawls 1997/);
+  landsN3('public reason that wrongs believers (no Habermas: round 4)', 'public_theology', ['THEOLOGYLAWS', 'INTEGRITYLAW', 'NEUTRALITY'], /^public reason, though it wrongs believers/, /^(?!.*Habermas)/);
+  landsN3('Metz, Brake; Folbre', 'family_policy', ['MARRIAGEPREMIUM', 'MARRIAGEBRIDGE', 'RECIPROCITYCHILD'], /^no marriage premium, even if marriage helps children/, /Metz 2010; Brake 2012[\s\S]*Folbre 1994/);
+  landsN3('Rakowski', 'family_policy', ['MARRIAGEPREMIUM', 'MARRIAGECAUSE', 'CHILDBENEFIT', 'SHAREDCOST'], /no universal child benefit: the cost of raising children is for parents to carry$/, /Rakowski 1991/);
+  landsN3('open debate, association denied', 'cancel_culture', ['PRESSFIRING', 'HARMPRESS', 'ASSOCIATION'], /^open debate: never press .* even if hate speech harms$/);
+  landsN3('open debate, no harm', 'cancel_culture', ['PRESSFIRING', 'HATEHARMS', 'ASSOCIATION'], /hate speech does no harm beyond offence$/);
+  landsN3('accountability and Anderson', 'cancel_culture', ['SELFCENSOR', 'LIVELIHOOD', 'ASSOCIATIONBAR'], /^accountability: .*; a law that protects workers' lawful political views/, /Anderson 2017/);
+  check(ATLAS.claims.LIVELIHOOD.formula === 'Cao ∧ ¬Cak' && /Mill 1859/.test(ATLAS.claims.ASSOCIATION.sources), 'audit N3: LIVELIHOOD rules out pressing; Mill on ASSOCIATION'); }
+// ---- Authorship reword (2026-12-03): AUTHORSHIP states Habermas's asymmetry, not sole authorship ----
+{ const d = ATLAS.debates.find(x => x.id === 'enhancement');
+  const holdingAu = drop => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsAu = (label, drop, re, src) => { const r = holdingAu(drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !/sole author|author its life/.test(p.name) && !x.diff.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'authorship reword: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const unnamed = d.positions.find(p => p.drop.length === 2 && p.drop.includes('AUTHORSHIP') && p.drop.includes('GIFTNOENHANCE'));
+  check(unnamed && /a child can question or undo plans fixed in its genes as much as plans made in its upbringing/.test(unnamed.name) && !/author/.test(unnamed.name), 'authorship reword: parity, giftedness allows enhancement: ' + (unnamed && unnamed.name));
+  landsAu('parity, no asymmetry, no giftedness', ['AUTHORSHIP', 'GIFTEDNESS'], /^procreative beneficence, extended to enhancement/);
+  landsAu('Habermas', ['BENEFICENCE', 'EDUCATIONPARITY', 'NOPRINCIPLEDLINE'], /^the argument from authorship/, /Habermas 2003/);
+  check(ATLAS.claims.AUTHORSHIP.formula === 'Dz' && /question or undo/.test(ATLAS.claims.AUTHORSHIP.claim) && /upbringing/.test(ATLAS.claims.AUTHORSHIP.claim) && !/author/.test(ATLAS.claims.AUTHORSHIP.claim) && !/author/.test(ATLAS.claims.AUTHORNOENH.claim),
+    'authorship reword: claim text'); }
+// ---- Loaded claims part 3 (2026-12-03): who denies the presupposition lands on a name that does not assert it ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), C = ATLAS.claims;
+  const holdingL3 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsL3 = (label, id, drop, bad, re) => { const d = deb(id), r = holdingL3(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && (!re || re.test(p.name)) && !bad.test(p.name) && !bad.test(p.rejects || '') && !r.incoherent() && p.plain && (p.sources || []).length,
+      'loaded claims 3: ' + label + ': ' + landingText(r, d) + ' / ' + (p && p.rejects)); return p; };
+  // Supervaluationism: tolerance false (some n is a cutoff, classically), yet no number is truly the cutoff.
+  landsL3('supervaluationist (Fine 1975)', 'logic', ['TSCHEMA', 'TOLERANCE', 'REVISABLE'], /sharp cutoff/, /supervaluationism/);
+  check(C.TOLERANCE.formula === '¬Sh' && C.SORITESLEM.formula === 'El ∧ Hp → Sh' && !/sharp cutoff/.test(C.TOLERANCE.claim + C.SORITESLEM.claim),
+    'loaded claims 3: TOLERANCE and SORITESLEM state the existential, not a sharp cutoff');
+  const sl = deb('logic').positions.filter(p => p.drop.includes('SORITESLEM'));
+  check(sl.length && sl.every(p => /no number n where n \+ 1 grains make a heap/.test(p.name) && !/sharp cutoff/.test(p.name)),
+    'loaded claims 3: positions that drop SORITESLEM say only its negation');
+  // Relevance logic (Anderson & Belnap 1975): explosion fails, and no contradiction is true.
+  landsL3('relevance logician', 'logic', ['EXPLOSION', 'TSCHEMA', 'TOLERANCE', 'EXCEPTIONALISM'], /contradictions are true|dialetheism/);
+  check(deb('logic').positions.filter(p => p.drop.includes('EXPLOSION')).every(p => /paraconsistent logic: explosion fails/.test(p.rejects || p.name) && !/contradictions are true/.test(p.rejects || p.name)),
+    'loaded claims 3: the EXPLOSION label says only that explosion fails');
+  // Godless non-naturalism (Wielenberg 2014; Enoch 2011): naturalism false, no God.
+  landsL3('atheist non-naturalist (ontological)', 'ontological', ['NATONLY', 'POSSIBLEGREAT', 'REALPREDICATE'], /God is not a natural being|God exists|theism/, /ontological disproof/);
+  check(deb('ontological').positions.filter(p => p.drop.includes('NATONLY')).every(p => !/God is not a natural being/.test(p.rejects || p.name)),
+    'loaded claims 3: the ontological NATONLY label does not presuppose God');
+  // Wielenberg rejects NOBRUTEMORALS and NATONLY. No claim here links brute moral facts to non-natural facts, so he
+  // ties with the theist position (level 3, not done); the godless position must be among the closest.
+  { const d = deb('moral_argument'), r = holdingL3(d, ['NOBRUTEMORALS', 'NATONLY']), xs = nearestPositions(r, d);
+    check(!r.incoherent() && xs.some(x => /^godless normative realism/.test(x.p.name) && /Wielenberg 2014/.test(holderText(x.p))),
+      'loaded claims 3: Wielenberg (moral argument): ' + landingText(r, d)); }
+  const ma = deb('moral_argument').positions.find(p => p.drop.length === 1 && p.drop[0] === 'NATONLY');
+  check(ma && /^moral argument for God/.test(ma.name) && ma.rejects === 'non-natural facts exist' && /R\. M\. Adams 1999/.test(holderText(ma)) && ma.plain,
+    'loaded claims 3: the theist position keeps its name on a core; its label is only «non-natural facts exist»'); }
+// ---- Loaded claims part 1 (2026-12-03): a reader who denies what a label used to presuppose lands on a name that does not assert it (real data) ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), C = ATLAS.claims;
+  const holdingL1 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsL1 = (label, id, drop, bad, re) => { const d = deb(id), r = holdingL1(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && !bad.test(p.name) && (!re || re.test(p.name)) && !r.incoherent(), 'loaded claims 1: ' + label + ': ' + landingText(r, d)); return x; };
+  landsL1('constructivist (KNOWREQ)', 'metaethics', ['INTERNAL', 'KNOWREQ', 'MORALFACTS'], /without moral beliefs/, /^constructivism/);
+  check(!/belief in a mind-independent fact/.test(C.KNOWREQ.claim) && /moral judgments to be beliefs/.test(C.KNOWREQ.claim) && C.KNOWREQ.formula === 'E → B ∧ T',
+    'loaded claims 1: KNOWREQ text states both conjuncts');
+  landsL1('atheist moral non-naturalist (theology)', 'theology', ['THEISM', 'NATONLY'], /(^|[^a-z])theism/, /^atheism/);
+  const ftD = deb('finetuning').positions.find(p => p.drop.join() === 'NATONLY');
+  check(ftD && /^design argument/.test(ftD.name) && deb('finetuning').positions.every(p => p === ftD || !/design argument/.test(p.name)),
+    'loaded claims 1: «design argument» names only the position that keeps every claim but NATONLY (which forces design by God)');
+  landsL1('theist physicalist (mind)', 'mind', ['GAP', 'NOIDENTITY', 'NATONLY'], /dualism/, /physicalism/);
+  check(deb('mind').positions.every(p => !/naturalist dualism, |non-naturalist dualism/.test(p.name)), 'loaded claims 1: no mind name joins a dualism label as a modifier');
+  check(deb('action').positions.every(p => !/necessary, not sufficient/.test(p.name)), 'loaded claims 1: action names do not assert that causation is necessary');
+  { const d = deb('lucas_penrose'), r = holdingL1(d, ['FUNCTIONALISM', 'KNOWOWNGODEL']), x = nearestPositions(r, d)[0];
+    check(d.positions.every(p => !/not a machine/.test(p.name)) && x && x.denies.includes('KNOWOWNGODEL') && !/^Matches/.test(landingText(r, d)),
+      'loaded claims 1: Searle is not matched to the Lucas-Penrose position: ' + landingText(r, d)); }
+  landsL1('desire theorist (hedonism)', 'hedonism', ['HEDONISM'], /pluralism/, /^something besides experience is good for us in itself/);
+  landsL1('idealist (machine minds)', 'machine_minds', ['PHYSICALISM', 'ZOMBIEPOSS', 'FUNCTIONALISM'], /physicalism|dualism/);
+  landsL1('cosmologist (modality)', 'modality', ['NOMULTIVERSE', 'CONCRETEWORLDS'], /modal realism read/);
+  check(deb('modality').positions.every(p => !/modal realism read as a physical multiverse/.test(p.name)), 'loaded claims 1: the multiverse label names no modal realism');
+  check(C.CORROBORATION.formula === 'Qc' && !/believe/.test(C.CORROBORATION.claim) && !/believe/.test(ATLAS.atoms.Qc), 'loaded claims 1: CORROBORATION has one conjunct');
+  landsL1('Boonin (restitution)', 'punishment', ['PUNISH'], /quarantine instead/, /^no punishment is justified/);
+  check(/mind-independent aesthetic facts/.test(C.FAULTNOFACT.claim) && /non-human/.test(C.NATFREE.claim) && !/tedious/.test(C.TEDIUM.claim)
+    && !/all a priori knowledge/.test(C.EMPIRICISM.claim) && /strong form/.test(C.DOINGALLOWING.claim), 'loaded claims 1: minor claim rewordings'); }
+// ---- Loaded claims part 2 (2026-12-03): who denies the presupposition lands on a name that does not assert it ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), C = ATLAS.claims;
+  const holdingL2 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsL2 = (label, id, drop, bad, re) => { const d = deb(id), r = holdingL2(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && (!re || re.test(p.name)) && !bad.test(p.name) && !bad.test(p.rejects || '') && !r.incoherent() && p.plain && (p.sources || []).length,
+      'loaded claims 2: ' + label + ': ' + landingText(r, d) + ' / ' + (p && p.rejects)); return p; };
+  // A theist correspondence theorist: God knows every truth, yet some truths no finite knower knows.
+  landsL2('theist correspondence theorist', 'truth_theories', ['NONEGATIVEFACTS'], /every truth is in fact known|epistemic/, /^correspondence with negative facts/);
+  check(C.UNKNOWNTRUTHS.formula === 'Uz' && /finite knower/.test(C.UNKNOWNTRUTHS.claim), 'loaded claims 2: UNKNOWNTRUTHS speaks of finite knowers');
+  // A brain-matching computer is conscious without a cortex, and so are fish: the rejection says only that.
+  landsL2('strong AI, rejects the cortex claim', 'other_minds', ['BIOLOGICALVIEW', 'IIT', 'CORTEX'], /so fish are conscious/, /^strong AI/);
+  check(deb('other_minds').positions.filter(p => p.drop.includes('CORTEX')).every(p => !/fish are conscious/.test(p.rejects || p.name)), 'loaded claims 2: the CORTEX label says only that some beings without a cortex are conscious');
+  // Kymlicka 1989: attachments are part of who we are, yet each can be revised.
+  landsL2('Kymlicka', 'communitarianism', ['CONSTITUTIVE', 'ASSETCOMMUNITY'], /communitarianism/, /^egalitarian liberalism: we can revise any attachment/);
+  check(C.CONSTITUTIVE.formula === 'Cm' && /cannot stand back from them and revise them/.test(C.CONSTITUTIVE.claim) && /stand back from any attachment and revise it/.test(C.UNENCUMBERED.claim), 'loaded claims 2: CONSTITUTIVE states the revision sense');
+  // Ought-first, not a consequentialist (Wedgwood 2007).
+  landsL2('ought-first non-consequentialist', 'normative', ['OUGHTREASON'], /consequentialism/, /^ought-first/);
+  check(C.CONSPRIORITY.formula === 'Ac → ¬Of' && /^If act consequentialism is true/.test(C.CONSPRIORITY.claim), 'loaded claims 2: CONSPRIORITY is an if-claim');
+  // Objective value exists, but meaning comes from loving what one does.
+  landsL2('objective value, subjective meaning', 'meaning_of_life', ['NOTSISYPHUS', 'COSMICNEED', 'GODNEED'], /objectivism|nihilism/, /^subjectivism/);
+  check(C.NOOBJVALUE.formula === 'Mo → ¬Ml' && !/^Nothing has objective value/.test(C.NOOBJVALUE.claim), 'loaded claims 2: NOOBJVALUE does not assert that nothing has objective value');
+  // Minor: desert skepticism (Pereboom 2001); simulation theory (Gordon 1986); embodied minds (McMahan 2002).
+  landsL2('desert skeptic', 'capital', ['CAPITAL', 'DESERVEDEATH', 'DETERCAP'], /deserve severe punishment|proportional retributivism:/, /murderers do not deserve death/);
+  landsL2('simulation theorist', 'attitudes', ['CHESSPROGRAM', 'FOLKFALSE'], /largely true$|is largely true[,;]/, /folk psychology is not a false theory/);
+  check(deb('abortion').positions.filter(p => p.drop.includes('ANIMAL')).every(p => !/never fetuses/.test(p.name)), 'loaded claims 2: the ANIMAL label does not say we were never fetuses'); }
+// ---- RSI round 1 fixes (2026-12-03): new debates, textbook profiles on real data; each lands exactly on the lead version of its view ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), C = ATLAS.claims, R = ATLAS.reasons;
+  const holdingR1 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsR1 = (label, id, drop, re, src) => { const d = deb(id), r = holdingR1(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'RSI round 1: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const lead = (id, p) => p && deb(id).positions.find(q => q.named && q.name === p.name) === p && !p.suffix;
+  const alsoText = p => (p && p.also || []).map(a => a.text + ' ' + (a.sources || '')).join(' | ');
+  // Round 5 fixes E: Pollin & Luce back on the core (no stand on self-ownership); the lead version rejects the bridge.
+  const pl = landsR1('Pollin & Luce', 'minimum_wage', ['JOBLOSS', 'OWNWAGE'], /^a living wage: a living-wage minimum would cost few jobs$/, /^(?!.*Card).*Pollin & Luce 1998/);
+  check(lead('minimum_wage', pl) && /moderate rises in the minimum wage have cost few jobs Card & Krueger 1995; Cengiz, Dube, Lindner & Zipperer 2019/.test(alsoText(pl)) && !/no one completely owns their own labour/.test(alsoText(pl)),
+    'RSI round 1: Card & Krueger on the moderate-rises line, not as holders of a living wage; the lead version rejects the bridge: ' + alsoText(pl));
+  check(/contrary evidence on moderate rises: Card & Krueger 1995/.test(C.JOBLOSS.sources) && !/denied by Card/.test(C.JOBLOSS.sources) && /moderate rises/.test(R.JOBLOSS.for),
+    'RSI round 1: JOBLOSS sources and reasons scope Card & Krueger to moderate rises');
+  landsR1('Phelps / Friedman', 'minimum_wage', ['LIVINGWAGE', 'DECENTPAYLAW'], /^no living-wage minimum: the state, not employers/, /Phelps 1997; cf\. Friedman 1962/);
+  const noz = landsR1('Nozick on wealth tax', 'wealth_tax', ['WEALTHTAX', 'POWERTAX', 'GROWINGTAX'], /^no wealth tax: it would raise little/, /^(?!.*OECD).*cf\. Nozick 1974/);
+  check(lead('wealth_tax', noz) && /other means, such as limits on money in politics, or for none/.test(alsoText(noz)) && !/does not give the very rich|does not keep growing/.test(alsoText(noz)),
+    'RSI round 1: the lead no-wealth-tax version grants the facts and rejects the bridges: ' + alsoText(noz));
+  check(/OECD 2018/.test(R.WEALTHTAX.read) && deb('wealth_tax').positions.every(p => !/OECD/.test(holderText(p))), 'RSI round 1: OECD 2018 is a reading, not a holder');
+  const sz = landsR1('Saez & Zucman', 'wealth_tax', ['FLIGHT', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], /^a wealth tax: a yearly tax/, /Saez & Zucman 2019; Piketty 2014/);
+  check(lead('wealth_tax', sz), 'RSI round 1: Saez & Zucman land on the lead wealth-tax version');
+  const arn = landsR1('Arnott (rent control)', 'rent_control', ['LESSHOUSING', 'BUILDINSTEAD', 'LETTINGFREE'], /^rent control: small limits/, /cf\. Arnott 1995/);
+  check(lead('rent_control', arn) && !/main reason rents are high|may not simply transfer/.test(alsoText(arn)), 'RSI round 1: the lead rent-control version carries no line Arnott does not hold: ' + alsoText(arn));
+  const malm = landsR1('Malm 2021', 'political_violence', ['PROTESTVIOLENCE', 'PROPERTYVIOLENCE', 'DEFENCEPROTEST', 'BACKLASH'], /^damage without violence/, /Malm 2021/);
+  const pac = landsR1('damage without violence, pacifist', 'political_violence', ['PROTESTVIOLENCE', 'PROPERTYVIOLENCE', 'SELFDEFENCE', 'BACKLASH'], /^damage without violence/);
+  check(lead('political_violence', malm) && pac && !/Malm/.test(holderText(pac)) && /absolute pacifism/.test(alsoText(pac)), 'RSI round 1: Malm is not shown under the pacifist version: ' + (pac && holderText(pac)));
+  landsR1('King (disobedience; no holder since final fixes A)', 'disobedience', ['DUTYTOOBEY', 'LAWLESSNESS', 'UNJUSTCOVERT'], /^civil disobedience: there is no duty/, /^(?!.*King)(?!.*Thoreau)/);
+  const lm = landsR1('lawful means, no duty to unjust laws', 'disobedience', ['DISOBEDIENCE', 'DUTYTOOBEY', 'UNJUSTBREAK', 'PROTESTWORKS', 'UNJUSTCOVERT'], /^lawful means only, though a seriously unjust law gives no duty to obey it$/);
+  check(lm && deb('disobedience').positions.filter(p => p.drop.includes('DISOBEDIENCE')).every(p => !/King/.test(holderText(p) + alsoText(p))),
+    'RSI round 1: King is on no view that gives up lawbreaking in protest: ' + alsoText(lm));
+  check(/^denied by Delmas 2018$/.test(C.FIDELITYTOLAW.sources), 'RSI round 1 (final fixes A): FIDELITYTOLAW cites neither King nor Rawls');
+  const bre = landsR1('Brennan 2016', 'epistocracy', ['EQUALSAY', 'DEMOGRAPHIC'], /^epistocracy:/, /Brennan 2016/);
+  check(/or their choices would not favour their own interests and views/.test(alsoText(bre)), 'RSI round 1: the DEMOGRAPHIC answer Brennan gives negates the whole claim: ' + alsoText(bre));
+  landsR1('public reason that wrongs believers (no Habermas: round 4)', 'public_theology', ['THEOLOGYLAWS', 'INTEGRITYLAW', 'NEUTRALITY'], /^public reason, though it wrongs believers who live by theological reasons/, /^(?!.*Habermas)/);
+  check(/Robins 1985/.test(R.STOPWORK.read), 'RSI round 1: STOPWORK reads Robins 1985'); }
+// ---- RSI round 2 fixes (2026-12-03): new debates, textbook profiles on real data; each lands exactly on the lead version of its view ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), C = ATLAS.claims, R = ATLAS.reasons;
+  const holdingR2 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsR2 = (label, id, drop, re, src) => { const d = deb(id), r = holdingR2(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'RSI round 2: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const lead = (id, p) => p && deb(id).positions.find(q => q.named && q.name === p.name) === p && !p.suffix;
+  const alsoText = p => (p && p.also || []).map(a => a.text + ' ' + (a.sources || '')).join(' | ');
+  const bh = landsR2('Bhagwati 2002', 'trade', ['PROTECTION', 'JOBSBRIDGE', 'INFANTBRIDGE'], /^free trade: no industry ought to get protection/, /Bhagwati 2002/);
+  landsR2('Ricardo 1817', 'trade', ['PROTECTION', 'JOBSBRIDGE', 'INFANTBRIDGE'], /^free trade:/, /Ricardo 1817/);
+  check(lead('trade', bh) && !/count no more than foreigners|do not need protection to grow/.test(alsoText(bh)), 'RSI round 2: the lead free-trade version grants citizens first and young industries: ' + alsoText(bh));
+  const cos = landsR2('cosmopolitan free trader', 'trade', ['PROTECTION', 'CITIZENSFIRST', 'INFANTBRIDGE'], /^free trade:/);
+  check(cos && !/Ricardo|Bhagwati/.test(holderText(cos)) && /cf\. Goodin 1988/.test(alsoText(cos)), 'RSI round 2: Ricardo and Bhagwati are not shown under the cosmopolitan version: ' + (cos && holderText(cos)));
+  const dan = landsR2('Daniels 1985', 'healthcare', ['SELFOWNERSHIP', 'WAITSDUTY'], /^universal healthcare as a right/, /Daniels 1985/);
+  check(lead('healthcare', dan) && !/not worse for waiting/.test(alsoText(dan)), 'RSI round 2: the lead rights version takes no side on waiting: ' + alsoText(dan));
+  const raw = landsR2('Rawls on inheritance', 'inheritance', ['LIBERTY', 'SAVINGBAR', 'DEATHTAXBAR'], /^a high inheritance tax: what people may pass on/, /Rawls 1971/);
+  check(lead('inheritance', raw) && !/save much less/.test(alsoText(raw)), 'RSI round 2: the lead Rawls version grants the savings fact: ' + alsoText(raw));
+  const sny = landsR2('Snyder 2009', 'gouging', ['LIBERTY', 'NONWORSE', 'SHORTAGEBAR'], /^a ban on price gouging, even if it leads to worse shortages: fair access/, /cf\. Snyder 2009/);
+  check(lead('gouging', sny), 'RSI round 2: Snyder lands on the lead fair-access version');
+  landsR2('Mill on cancel culture', 'cancel_culture', ['PRESSFIRING', 'HARMPRESS', 'ASSOCIATIONPRESS', 'JOBPROTECT', 'LIVELIHOODLAW'], /^open debate: .*even if hate speech harms; no law that protects workers' views, though no job ought to depend on them$/, /cf\. Mill 1859/);
+  check(deb('cancel_culture').positions.filter(p => /Mill/.test(holderText(p))).every(p => !p.drop.includes('ASSOCIATION') && !p.drop.includes('LIVELIHOOD')),
+    'RSI round 2: Mill 1859 only on positions that keep freedom of association and LIVELIHOOD');
+  landsR2('Miller on nationalism', 'nationalism', ['GLOBALDANGERS', 'EQUALWORTHBAR'], /; priority for citizens within equal worth/, /Miller 1995; Tamir 1993; cf\. Goodin 1988/);
+  landsR2('MacIntyre 1984', 'nationalism', ['GLOBALRULE', 'EQUALWORTH'], /; patriotism as a rival morality: .*no impartial standpoint/, /see MacIntyre 1984/);
+  check(!/Kant/.test(C.GLOBALDANGERS.sources) && /cannot stand back from them and revise them/.test(C.ATTACHMENTDUTY.claim) &&
+    deb('nationalism').positions.some(p => /a person can stand back from any attachment and revise it/.test(p.name)) && deb('nationalism').positions.every(p => !/no attachment/.test(p.name + (p.plain || ''))),
+    'RSI round 2: nationalism: Kant off GLOBALDANGERS; ATTACHMENTDUTY and the CONSTITUTIVE answers use the new wording');
+  check((R.PREVENTSATTACKS.read.match(/\(evidence against\)/g) || []).length === 2, 'RSI round 2: PREVENTSATTACKS readings marked as evidence against');
+  check(/^cf\. Pollin & Luce 1998$/.test(C.LIVINGWAGE.sources) && deb('minimum_wage').positions.some(p => /cf\. Pollin & Luce 1998/.test(holderText(p))), 'RSI round 2: Pollin & Luce cited with cf.');
+  check(/Supporters point out that most rich countries/.test(R.PROTECTION.for) && /Supporters say that of all taxes/.test(R.INHERITANCETAX.for) && /go without care/.test(R.PUBLICWAITS.against),
+    'RSI round 2: why boxes report supporters\' claims'); }
+// ---- Round 3 holders N3 (2026-12-03): each cited source sits only on the versions its author holds; the holder lands on the lead version ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingH3 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsH3 = (label, id, drop, re, src) => { const d = deb(id), r = holdingH3(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(holderText(p)) && !r.incoherent() && p.plain &&
+      d.positions.find(q => q.named && q.name === p.name) === p && !p.suffix,
+      'round 3 holders N3: ' + label + ' lands on the lead version: ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const onlyOn = (id, re, drops) => { const got = deb(id).positions.filter(p => re.test(holderText(p) || '')).map(p => p.drop.join()).sort();
+    check(got.join(' | ') === drops.map(d => [...d].sort().join()).sort().join(' | '), 'round 3 holders N3: ' + id + ' ' + re + ' only on its versions: ' + got.join(' | ')); };
+  const alsoText = p => (p && p.also || []).map(a => a.text + ' ' + (a.sources || '')).join(' | ');
+  // school choice
+  const cs = landsH3('Coons & Sugarman', 'school_choice', ['SORTING', 'EDGEBAR'], /^school vouchers: they need not leave/, /Coons & Sugarman 1978/);
+  check(cs && /better chances for some pupils do not make private and selective schools wrong/.test(alsoText(cs)) && !/bar selective schools|no right to choose/.test(alsoText(cs)),
+    'round 3 holders N3: Coons & Sugarman keep private schools and parents\' choice: ' + alsoText(cs));
+  const gut = landsH3('Gutmann', 'school_choice', ['VOUCHERS', 'PARENTSRIGHT', 'GAINSVOUCHER', 'EDGEBAR'], /^no school vouchers: how children are brought up/, /Gutmann 1987/);
+  check(gut && !/no better chances|do not learn more/.test(alsoText(gut)), 'round 3 holders N3: Gutmann grants the better chances and voucher gains: ' + alsoText(gut));
+  landsH3('Swift', 'school_choice', ['VOUCHERS', 'CHOICEVOUCHER', 'PRIVATESCHOOLS', 'PARENTSELITE', 'GAINSVOUCHER'], /^public schools for all: fair equality of opportunity limits/, /: cf\. Swift 2003; cf\. Brighouse & Swift 2014$/);
+  landsH3('Friedman', 'school_choice', ['FAIROPPORTUNITY'], /justice does not need fair equality of opportunity$/, /cf\. Friedman 1955/);
+  onlyOn('school_choice', /Coons/, [['EDGEBAR', 'SORTING']]);
+  onlyOn('school_choice', /Gutmann/, [['EDGEBAR', 'GAINSVOUCHER', 'PARENTSRIGHT', 'VOUCHERS']]);
+  onlyOn('school_choice', /Swift/, [['CHOICEVOUCHER', 'GAINSVOUCHER', 'PARENTSELITE', 'PRIVATESCHOOLS', 'VOUCHERS']]);
+  onlyOn('school_choice', /Friedman/, [['FAIROPPORTUNITY']]);
+  check(deb('school_choice').positions.every(p => !/Angrist/.test(alsoText(p))), 'round 3 holders N3: the exam-school study is not cited for private schools');
+  // social media
+  const hai = landsH3('Haidt', 'social_media', ['PARENTSCAN', 'VOICEBAR', 'AGECHECKBAR'], /^an age limit: parents cannot keep/, /Haidt 2024/);
+  check(hai && !/no right to take part in life online/.test(alsoText(hai)) && /a right to take part in life online does not rule out an age limit/.test(alsoText(hai)),
+    'round 3 holders N3: Haidt grants children\'s right to take part online: ' + alsoText(hai));
+  onlyOn('social_media', /Haidt/, [['AGECHECKBAR', 'PARENTSCAN', 'VOICEBAR']]);
+  // term limits
+  landsH3('Jefferson', 'term_limits', ['LEADEREXPERIENCE', 'VOTERSJUDGE'], /^term limits: they do not make government worse; an age limit: the voters are not/, /term limits: cf\. Jefferson 1787/);
+  landsH3('Hamilton', 'term_limits', ['TERMLIMITS', 'ENTRENCH', 'VOTERSJUDGE'], /^no term limits; an age limit: the voters are not/, /no term limits: Hamilton 1788/);
+  const tl = deb('term_limits').positions, jef = tl.filter(p => /Jefferson/.test(holderText(p) || ''));
+  check(jef.length && jef.length === tl.filter(p => p.drop.includes('LEADEREXPERIENCE')).length && jef.every(p => p.drop.includes('LEADEREXPERIENCE')) && tl.every(p => !p.drop.includes('EXPERIENCEBAR') || !/Jefferson/.test(holderText(p) || '')),
+    'round 3 holders N3: Jefferson only where term limits do not make government worse');
+  // civil disobedience
+  // C6 (2026-12-03): King's version (leaves secret lawbreaking open) now leads; the open-lawbreaking profile lands on another version, unsourced
+  { const d = deb('disobedience'), r = holdingH3(d, ['DUTYTOOBEY', 'UNJUSTCOVERT', 'LAWLESSNESS']), x = nearestPositions(r, d)[0];
+    check(x.p.named && /^civil disobedience: there is no duty/.test(x.p.name) && !x.diff.length && !/King|Thoreau/.test(holderText(x.p) || ''),
+      'round 3 holders N3: the open-lawbreaking profile lands on an unsourced civil-disobedience version: ' + landingText(r, d)); }
+  landsH3('Rawls', 'disobedience', ['OBEYBAR', 'UNJUSTLAW', 'LAWLESSNESS'], /^civil disobedience: a duty to obey every law can be outweighed/, /Rawls 1971/);
+  landsH3('Delmas', 'disobedience', ['DUTYTOOBEY', 'FIDELITYTOLAW', 'LAWLESSBAR'], /^uncivil disobedience/, /Delmas 2018/);
+  landsH3('Crito', 'disobedience', ['DISOBEDIENCE', 'UNJUSTLAW', 'WORKSPERMIT'], /^lawful means only: in a democracy/, /cf\. Plato, Crito/);
+  onlyOn('disobedience', /King/, [['DUTYTOOBEY', 'FIDELITYTOLAW', 'LAWLESSNESS', 'UNJUSTCOVERT']]);  // C6: King's left-open version
+  onlyOn('disobedience', /Thoreau/, [['DUTYTOOBEY', 'FIDELITYTOLAW', 'LAWLESSBAR']]);
+  onlyOn('disobedience', /Rawls/, [['LAWLESSNESS', 'OBEYBAR', 'UNJUSTLAW']]);
+  onlyOn('disobedience', /Delmas/, [['DUTYTOOBEY', 'FIDELITYTOLAW', 'LAWLESSBAR']]);
+  onlyOn('disobedience', /Crito/, [['DISOBEDIENCE', 'UNJUSTLAW', 'WORKSPERMIT']]);
+  // political violence
+  landsH3('Pasternak', 'political_violence', ['EQUALNOVIOLENCE', 'BACKLASHBAR'], /^violent protest can be justified: an equal say/, /cf\. Pasternak 2018/);
+  landsH3('King (nonviolence)', 'political_violence', ['PROTESTVIOLENCE', 'PROPERTYDAMAGE', 'DEFENCEPROTEST', 'WINSPERMIT'], /^nonviolence:/, /King 1963/);
+  onlyOn('political_violence', /Pasternak/, [['BACKLASHBAR', 'EQUALNOVIOLENCE']]);
+  onlyOn('political_violence', /Malm/, [['BACKLASH', 'DEFENCEPROTEST', 'PROPERTYVIOLENCE', 'PROTESTVIOLENCE']]);
+  onlyOn('political_violence', /King/, [['DEFENCEPROTEST', 'PROPERTYDAMAGE', 'PROTESTVIOLENCE', 'WINSPERMIT']]);
+  // reparations
+  landsH3('Boxill', 'reparations', ['TAXPAYERSBAR', 'NEEDBAR'], /^reparations: a government can owe repair/, /Boxill 1972; Thompson 2002$/);
+  check(nearestPositions(holdingH3(deb('reparations'), ['REPARATIONS', 'PASTWRONGS', 'STATEDEBT', 'ENRICHED']), deb('reparations'))[0].p.drop.join() === 'ENRICHED,PASTWRONGS,REPARATIONS,STATEDEBT', 'round 3 holders N3: Horowitz lands on his version (round 4: no longer the lead)');
+  onlyOn('reparations', /Boxill|Thompson/, [['NEEDBAR', 'TAXPAYERSBAR']]);
+  onlyOn('reparations', /Coates/, [['NEEDINSTEAD', 'TAXPAYERSBAR']]);
+  onlyOn('reparations', /Horowitz/, [['ENRICHED', 'PASTWRONGS', 'REPARATIONS', 'STATEDEBT'], ['ENRICHEDREPAY', 'PASTWRONGS', 'REPARATIONS', 'STATEDEBT']]);
+  // family policy
+  landsH3('Galston; Folbre', 'family_policy', ['NEUTRALITY', 'SMALLBAR', 'RECIPROCITYCHILD'], /^support for marriage: the government may favour marriage/, /support for marriage: cf\. Galston 1991[\s\S]*Folbre 1994/);
+  const fp = deb('family_policy').positions, gal = fp.filter(p => /Galston/.test(holderText(p) || ''));
+  check(gal.length === 4 && gal.every(p => p.drop.includes('NEUTRALITY') && p.drop.includes('SMALLBAR')), 'round 3 holders N3: Galston only where a small effect does not rule out advantages'); }
+// ---- Round 3 holders N2 (2026-12-03): each cited source sits only on the versions its author holds; the lead version is the main holder's ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id);
+  const holdingR3 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsR3 = (label, id, drop, re, src) => { const d = deb(id), r = holdingR3(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'Round 3 holders N2: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const lead = (id, p) => p && deb(id).positions.find(q => q.named && q.name === p.name) === p && !p.suffix;
+  const srcOf = p => (p.sources || []).map(v => v.sources).join('; ');
+  // Every position that shows the source has exactly one of the given drop sets (the versions its author holds).
+  const onlyOn = (id, re, drops) => { const ps = deb(id).positions.filter(p => re.test(srcOf(p))), want = drops.map(d => [...d].sort().join());
+    check(ps.length === drops.length && ps.every(p => want.includes(p.drop.join())), 'Round 3 holders N2: ' + re + ' only on the versions its author holds: ' + ps.map(p => p.drop.join('+')).join(' | ')); };
+  // automation (findings 2 and 6)
+  const aut = landsR3('Autor 2015', 'automation', ['AUTOMATION', 'SLOWMACHINES', 'OWEDSLOW'], /^do not slow the machines: machines will not leave many people unable/, /cf\. Autor 2015/);
+  check(lead('automation', aut) && /calls for more help, or a basic income, not slower machines/.test((aut.also || []).map(a => a.text).join()), 'Round 3 holders N2: the Autor version leads and says what displaced workers are owed');
+  onlyOn('automation', /Autor 2015/, [['AUTOMATION', 'OWEDSLOW', 'SLOWMACHINES']]);
+  const acr = landsR3('Acemoglu & Restrepo', 'automation', ['MACHINEGAINS', 'JOBRIGHTBAR'], /^slow the machines: much automation replaces workers without making the country richer as a whole$/, /cf\. Acemoglu & Restrepo 2019; cf\. Acemoglu, Manera & Restrepo 2020/);
+  check(lead('automation', acr) && !/little richer|adds little/.test(ATLAS.reasons.MACHINEGAINS.against + acr.plain) && /Does the US Tax Code Favor Automation/.test(ATLAS.reasons.MACHINEGAINS.read), 'Round 3 holders N2: the MACHINEGAINS answer denies the claim');
+  onlyOn('automation', /Acemoglu/, [['JOBRIGHTBAR', 'MACHINEGAINS']]);
+  landsR3('Ford 2015', 'automation', ['SLOWMACHINES', 'WORKSLOW', 'OWEDSLOW'], /^do not slow the machines: share their gains/, /Ford 2015/);
+  onlyOn('automation', /Ford 2015/, [['OWEDSLOW', 'SLOWMACHINES', 'WORKSLOW']]);
+  // rent control, gouging
+  const arn = landsR3('Arnott 1995', 'rent_control', ['LESSHOUSING', 'BUILDINSTEAD', 'LETTINGFREE'], /^rent control: small limits/, /cf\. Arnott 1995/);
+  check(lead('rent_control', arn), 'Round 3 holders N2: Arnott leads');
+  onlyOn('rent_control', /Arnott 1995/, [['BUILDINSTEAD', 'LESSHOUSING', 'LETTINGFREE']]);
+  landsR3('Friedman & Stigler 1946', 'rent_control', ['RENTCONTROL', 'SECUREHOME'], /^no rent control: a right to a secure home/, /cf\. Friedman & Stigler 1946/);
+  landsR3('Snyder 2009 (no worse shortages)', 'gouging', ['LIBERTY', 'NONWORSE', 'SHORTAGES'], /^a ban on price gouging: such a ban does not lead to worse shortages/, /cf\. Snyder 2009/);
+  onlyOn('gouging', /Snyder 2009/, [['LIBERTY', 'NONWORSE', 'SHORTAGES'], ['LIBERTY', 'NONWORSE', 'SHORTAGEBAR']]);
+  const zw = landsR3('Zwolinski 2008', 'gouging', ['GOUGINGBAN', 'GOUGINGWRONG', 'FEWMORE'], /^no ban: raising the prices/, /Zwolinski 2008/);
+  check(lead('gouging', zw), 'Round 3 holders N2: Zwolinski leads');
+  onlyOn('gouging', /Zwolinski 2008/, [['FEWMORE', 'GOUGINGBAN', 'GOUGINGWRONG']]);
+  // surveillance
+  landsR3('Posner & Vermeule 2007', 'surveillance', ['PRIVACYBARS', 'MISUSERECORDS', 'NOTHINGTOHIDE'], /^an overridable right/, /cf\. Posner & Vermeule 2007/);
+  onlyOn('surveillance', /Posner & Vermeule/, [['MISUSERECORDS', 'NOTHINGTOHIDE', 'PRIVACYBARS']]);
+  landsR3('Solove 2011', 'surveillance', ['BULKRECORDS', 'PREVENTPERMITS', 'NOTHINGTOHIDE'], /^against mass collection: even if it prevents attacks/, /Solove 2011/);
+  onlyOn('surveillance', /Solove 2011/, [['BULKRECORDS', 'NOTHINGTOHIDE', 'PREVENTPERMITS']]);
+  // policing (findings 12 and 14)
+  landsR3('Kant on policing', 'policing', ['REHABILITATE', 'CONSEQPUNISH', 'POLICEKEEP'], /^the retributive view: .*; defund the police: money does more good/, /Kant 1797; Moore 1997/);
+  const duf = landsR3('Duff 2001', 'policing', ['RETRIBUTIONAIM', 'CONSEQPUNISH', 'DEFUND', 'SERVICESMOVE'], /^deserved punishment that aims to rehabilitate; keep police funding, even if/, /Duff 2001/);
+  check(lead('policing', duf) && deb('policing').positions.filter(p => /Duff 2001/.test(srcOf(p))).every(p => p.drop.includes('CONSEQPUNISH') && !p.drop.includes('HARSHWORKS') && !p.drop.includes('DETERAIM')),
+    'Round 3 holders N2: Duff 2001 only on versions that reject consequentialist justification');
+  const mix = landsR3('a mixed theorist', 'policing', ['REHABILITATE', 'DEFUND', 'SERVICESPREVENT'], /^the mixed view: punishment is justified both by desert and by its consequences, and rehabilitation need not be the main aim of prison; keep police funding/, /cf\. Chalfin & McCrary 2018/);
+  check(mix && /both by what offenders deserve and by its consequences/.test(mix.plain) && !/Kant/.test(holderText(mix)) && !/Hart/.test(holderText(mix)), 'Round 3 holders N2: the mixed view says «both»; no Hart (round 6: not faithful), no Kant');
+  check(deb('policing').positions.filter(p => /justified neither by desert nor by its consequences/.test(p.name)).every(p => !p.named && !p.sources), 'Round 3 holders N2: «neither by desert nor by consequences» is no named view');
+  // epistocracy, compulsory voting, nationalism
+  landsR3('Brennan 2016', 'epistocracy', ['EQUALSAY', 'DEMOGRAPHIC'], /^epistocracy:/, /Brennan 2016; Mill 1861/);
+  onlyOn('epistocracy', /Mill 1861/, [['DEMOGRAPHIC', 'EQUALSAY']]);
+  const lan = landsR3('Landemore 2012', 'epistocracy', ['EPISTOCRACY', 'BETTERPOLICY', 'COMPETENCERULE'], /^democracy: all citizens voting equally/, /Landemore 2012/);
+  check(lead('epistocracy', lan), 'Round 3 holders N2: Landemore leads');
+  onlyOn('epistocracy', /Landemore 2012/, [['BETTERPOLICY', 'COMPETENCERULE', 'EPISTOCRACY']]);
+  landsR3('Christiano 2008', 'epistocracy', ['EPISTOCRACY', 'RESULTSONLY', 'COMPETENCERULE'], /^democracy: an equal say has value in itself/, /Christiano 2008/);
+  onlyOn('epistocracy', /Christiano 2008/, [['COMPETENCERULE', 'EPISTOCRACY', 'RESULTSONLY']]);
+  landsR3('Estlund 2008', 'epistocracy', ['EPISTOCRACY', 'RESULTSRULE', 'COMPETENCERULE', 'RESULTSONLY'], /^democracy: better policies do not justify/, /Estlund 2008/); // Round 5: also rejects RESULTSONLY
+  onlyOn('epistocracy', /Estlund 2008/, [['COMPETENCERULE', 'EPISTOCRACY', 'RESULTSONLY', 'RESULTSRULE']]);
+  landsR3('Lijphart 1997', 'compulsory_voting', ['HARMPRINCIPLE', 'KNOWLESS'], /^compulsory voting: liberty may be limited/, /cf\. Lijphart 1997/);
+  onlyOn('compulsory_voting', /Lijphart 1997/, [['HARMPRINCIPLE', 'KNOWLESS']]);
+  landsR3('Hill 2014', 'compulsory_voting', ['NOHARMVOTE', 'KNOWLESS'], /^compulsory voting: not voting harms others/, /cf\. Hill 2014/);
+  onlyOn('compulsory_voting', /Hill 2014/, [['HARMPRINCIPLE', 'KNOWLESS'], ['KNOWLESS', 'NOHARMVOTE']]);
+  const bre = landsR3('Brennan 2011', 'compulsory_voting', ['COMPULSORYVOTING', 'DUTYTOVOTE', 'TURNOUTPOLICY'], /^voluntary voting: there is no moral duty to vote$/, /Brennan 2011/);
+  check(lead('compulsory_voting', bre), 'Round 3 holders N2: Brennan 2011 leads');
+  onlyOn('compulsory_voting', /Brennan 2011/, [['COMPULSORYVOTING', 'DUTYTOVOTE', 'TURNOUTPOLICY']]);
+  landsR3('Held 1995', 'nationalism', ['SOVEREIGNTY', 'SELFRULE', 'SOLIDARITY', 'EQUALWORTHBAR'], /^shared sovereignty: .*; priority for citizens within equal worth/, /see Held 1995/);
+  check(deb('nationalism').positions.filter(p => /Held 1995/.test(srcOf(p))).every(p => p.drop.includes('SELFRULE') && p.drop.includes('SOLIDARITY')), 'Round 3 holders N2: Held 1995 only on the version he holds'); }
+// ---- Round 3 holders N1 (2026-12-03): each cited source sits only on the versions its author holds; textbook profiles land on the lead version ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), R = ATLAS.reasons;
+  const holdingH = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsH = (label, id, drop, re, src) => { const d = deb(id), r = holdingH(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'Round 3 holders N1: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const lead = (id, p) => p && deb(id).positions.find(q => q.named && q.name === p.name) === p && !p.suffix;
+  const viewSrc = p => (p.sources || []).map(v => v.sources).join('; ');
+  // The drop sets (joined, sorted) of every position whose view sources match re.
+  const srcOn = (id, re) => deb(id).positions.filter(p => re.test(viewSrc(p))).map(p => p.drop.join(',')).sort();
+  const only = (id, re, want) => { const got = srcOn(id, re); check(JSON.stringify(got) === JSON.stringify(want.map(w => [...w].sort().join(',')).sort()),
+    'Round 3 holders N1: ' + id + ' ' + re + ' only on ' + JSON.stringify(want) + ', got ' + JSON.stringify(got)); };
+  // billionaires
+  const hay = landsH('Hayek 1960', 'billionaires', ['BILLIONDESERVED', 'MERIT', 'EFFORTDESERT'], /^desert is the wrong test: .*nor reward for effort alone/, /Hayek 1960/);
+  check(hay && hay.extra.join() === 'EFFORTDESERT', 'Round 3 holders N1: the entitlement view also rejects effort desert');
+  landsH('Nozick (billionaires)', 'billionaires', ['BILLIONDESERVED', 'MERIT', 'EFFORTDESERT'], /^desert is the wrong test/, /Nozick 1974/);
+  const fr = landsH('Frank 2016', 'billionaires', ['BILLIONDESERVED', 'MERIT'], /^luck, not desert/, /cf\. Frank 2016/);
+  check(fr && !/Hayek|Nozick|Rawls/.test(holderText(fr)), 'Round 3 holders N1: Frank\'s luck view keeps effort desert and carries no entitlement theorist');
+  const mk = landsH('Mankiw 2013', 'billionaires', ['EFFORTDESERT', 'LUCKYFORTUNES'], /^great fortunes can be deserved: desert follows the value/, /Mankiw 2013; cf\. Miller 1999/);
+  check(lead('billionaires', mk), 'Round 3 holders N1: Mankiw on the lead contribution version');
+  only('billionaires', /Frank 2016/, [['BILLIONDESERVED', 'MERIT']]);
+  only('billionaires', /Hayek 1960/, [['BILLIONDESERVED', 'MERIT', 'EFFORTDESERT']]);
+  only('billionaires', /Mankiw 2013/, [['EFFORTDESERT', 'LUCKYFORTUNES']]);
+  check(deb('billionaires').positions.filter(p => p.drop.includes('BILLIONDESERVED') && !p.drop.includes('MERIT')).every(p => !viewSrc(p)),
+    'Round 3 holders N1: no source on versions that drop BILLIONDESERVED but keep market desert');
+  // wealth tax
+  // Round 5 fixes E: Saez & Zucman and Piketty on both self-ownership versions of the TAXEDBEFORE cores; they also reject NODOUBLETAX.
+  const sz = landsH('Saez & Zucman 2019', 'wealth_tax', ['FLIGHT', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], /^a wealth tax: a yearly tax/, /Saez & Zucman 2019; Piketty 2014/);
+  check(lead('wealth_tax', sz), 'Round 3 holders N1: Saez & Zucman on the lead wealth-tax version');
+  landsH('Piketty 2014', 'wealth_tax', ['FLIGHTBAR', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], /^a wealth tax, even if it raises little/, /cf\. Piketty 2014/);
+  only('wealth_tax', /Saez & Zucman/, [['FLIGHT', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], ['FLIGHT', 'TAXEDBEFORE', 'SELFOWNERSHIP', 'NODOUBLETAX']]);
+  only('wealth_tax', /cf\. Piketty/, [['FLIGHTBAR', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], ['FLIGHTBAR', 'TAXEDBEFORE', 'SELFOWNERSHIP', 'NODOUBLETAX']]);
+  only('wealth_tax', /Nozick 1974/, [['WEALTHTAX', 'POWERTAX', 'GROWINGTAX']]);
+  // basic income
+  const vp = landsH('Van Parijs & Vanderborght 2017', 'basic_income', ['STOPWORK', 'COST', 'RECIPROCITY'], /^a basic income: few people would stop working/, /Van Parijs & Vanderborght 2017/);
+  check(lead('basic_income', vp), 'Round 3 holders N1: Van Parijs & Vanderborght on the lead basic-income version');
+  only('basic_income', /Van Parijs/, [['STOPWORK', 'COST', 'RECIPROCITY'], ['STOPWORK', 'COST', 'RECIPROCITYBAR']]);
+  only('basic_income', /White 2003/, [['UNIVERSALINCOME', 'FREEDOMINCOME', 'AUTOMATION']]);
+  only('basic_income', /Mead 1986/, [['UNIVERSALINCOME', 'REALFREEDOM', 'AUTOMATION']]);
+  // healthcare
+  landsH('Daniels 1985', 'healthcare', ['SELFOWNERSHIP', 'WAITSDUTY'], /^universal healthcare as a right/, /Daniels 1985/);
+  const sade = landsH('Sade 1971', 'healthcare', ['PUBLICHEALTH', 'HEALTHRIGHT', 'CHEAPERDUTY', 'FAIROPPORTUNITY'], /^no right to healthcare/, /Sade 1971/);
+  check(lead('healthcare', sade), 'Round 3 holders N1: Sade on the lead no-right version');
+  only('healthcare', /Daniels 1985/, [['SELFOWNERSHIP', 'WAITSDUTY']]);
+  only('healthcare', /Sade 1971/, [['PUBLICHEALTH', 'HEALTHRIGHT', 'CHEAPERDUTY', 'FAIROPPORTUNITY']]);
+  // climate
+  const st = landsH('Stern 2007', 'climate', ['EACHOWN', 'RICHERPAY'], /^quick cuts: emissions near zero by 2050, and richer people later/, /[Ss]ee Stern 2007/);
+  check(lead('climate', st), 'Round 3 holders N1: Stern on the lead version');
+  const sh = landsH('Shue 1999', 'climate', ['EACHOWN', 'RICHERPAY'], /^quick cuts/);
+  check(sh && /rich countries have a duty to pay most of the cost/.test(sh.also.map(a => a.text).join()), 'Round 3 holders N1: Shue lands on quick cuts with rich countries paying most');
+  const nd = landsH('Nordhaus 2008', 'climate', ['CUTBY2050', 'NODISCOUNT', 'ABILITYRICH', 'POLLUTERPAYS'], /^no large cost now: harms that come later count for less/, /Nordhaus 2008/);
+  check(nd && !/duty to pay most of the cost/.test(nd.also.map(a => a.text).join()), 'Round 3 holders N1: Nordhaus is not under «rich countries have a duty to pay most»');
+  landsH('Lomborg 2007', 'climate', ['CUTBY2050', 'GREATHARM', 'ABILITYRICH', 'POLLUTERPAYS'], /^no large cost now: slow cuts/, /Lomborg 2007/);
+  landsH('Beckerman & Pasek 2001', 'climate', ['CUTBY2050', 'FUTUREDUTY', 'ABILITYRICH', 'POLLUTERPAYS'], /^no large cost now: even a far greater harm/, /cf\. Beckerman & Pasek 2001/);
+  only('climate', /Stern 2007/, [['EACHOWN', 'RICHERPAY']]);
+  only('climate', /Nordhaus 2008/, [['CUTBY2050', 'NODISCOUNT', 'ABILITYRICH', 'POLLUTERPAYS']]);
+  only('climate', /Lomborg 2007/, [['CUTBY2050', 'GREATHARM', 'ABILITYRICH', 'POLLUTERPAYS']]);
+  only('climate', /Beckerman & Pasek/, [['CUTBY2050', 'FUTUREDUTY', 'ABILITYRICH', 'POLLUTERPAYS']]);
+  check(deb('climate').positions.filter(p => p.drop.includes('EACHOWN')).every(p => !/Nordhaus|Lomborg|Beckerman/.test(viewSrc(p))),
+    'Round 3 holders N1: no cost-sceptic source under «rich countries have a duty to pay most»');
+  check(/net zero around|net zero by about 2070 \(IPCC 2018\)/.test(R.CUTBY2050.for) && /IPCC 2018, Global Warming of 1\.5°C/.test(R.CUTBY2050.read) &&
+    /500 to 550 parts per million.*\(Stern 2007\)/.test(R.GREATHARM.for), 'Round 3 holders N1: CUTBY2050 and GREATHARM why boxes give the IPCC and Stern figures their scope');
+  // inheritance
+  const raw = landsH('Rawls 1971 (inheritance)', 'inheritance', ['LIBERTY', 'SAVINGBAR', 'DEATHTAXBAR'], /^a high inheritance tax: what people may pass on/, /Rawls 1971/);
+  check(lead('inheritance', raw) && /new gain of the heir/.test(raw.also.map(a => a.text).join()), 'Round 3 holders N1: Rawls on the lead version, taxing what heirs receive');
+  landsH('Mill 1848', 'inheritance', ['BEQUESTFREE', 'SAVINGBAR', 'DEATHTAXBAR'], /^a high inheritance tax: the freedom to give/, /cf\. Mill 1848/);
+  only('inheritance', /Rawls 1971/, [['LIBERTY', 'SAVINGBAR', 'DEATHTAXBAR']]);
+  only('inheritance', /Mill 1848/, [['BEQUESTFREE', 'SAVINGBAR', 'DEATHTAXBAR']]); }
+// ---- Round 4 fixes E (2026-12-03): economics headline fairness; holders on the versions they hold; reworded labels and reasons ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), C = ATLAS.claims, R = ATLAS.reasons;
+  const holdingE = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsE = (label, id, drop, re, src) => { const d = deb(id), r = holdingE(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'Round 4 fixes E: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const lead = (id, p) => p && deb(id).positions.find(q => q.named && q.name === p.name) === p && !p.suffix;
+  const viewSrc = p => (p.sources || []).map(v => v.sources).join('; ');
+  const only = (id, re, want) => { const got = deb(id).positions.filter(p => re.test(viewSrc(p))).map(p => p.drop.join(',')).sort();
+    check(JSON.stringify(got) === JSON.stringify(want.map(w => [...w].sort().join(',')).sort()), 'Round 4 fixes E: ' + id + ' ' + re + ' only on ' + JSON.stringify(want) + ', got ' + JSON.stringify(got)); };
+  const firstNamed = (id, re) => deb(id).positions.find(p => p.named && re.test(p.name));
+  // Headline fairness: climate's quick-cuts side leads with Stern (grants a richer 2100).
+  const st = landsE('Stern 2007 (headline)', 'climate', ['EACHOWN', 'RICHERPAY'], /^quick cuts: emissions near zero by 2050, and richer people later/, /[Ss]ee Stern 2007/);
+  check(st && firstNamed('climate', /^quick cuts/) === st && !st.drop.includes('RICHERLATER'), 'Round 4 fixes E: the first quick-cuts view keeps RICHERLATER');
+  landsE('quick cuts, no richer 2100', 'climate', ['RICHERLATER', 'EACHOWN'], /^quick cuts: emissions near zero by 2050, and people in 2100/);
+  // Headline fairness: «no one deserves to own a billion dollars» leads with the version that grants built fortunes.
+  const nb = landsE('no one deserves a billion (bridge)', 'billionaires', ['BILLIONDESERVED', 'EARNEDFORTUNE'], /^no one deserves to own a billion dollars$/);
+  check(lead('billionaires', nb) && !nb.drop.includes('BUILTFORTUNES'), 'Round 4 fixes E: the lead no-billion version keeps BUILTFORTUNES');
+  landsE('no one deserves a billion (no built fortunes)', 'billionaires', ['BILLIONDESERVED', 'BUILTFORTUNES'], /^no one deserves to own a billion dollars$/);
+  // Item 7, revised in Round 5 fixes E: Pollin & Luce, Saez & Zucman, Piketty take no stand on self-ownership, so they
+  // sit on both self-ownership versions; the lead one rejects the bridge.
+  const pl = landsE('Pollin & Luce 1998', 'minimum_wage', ['JOBLOSS', 'OWNWAGE'], /^a living wage: a living-wage minimum would cost few jobs$/, /cf\. Pollin & Luce 1998/);
+  check(lead('minimum_wage', pl), 'Round 4 fixes E: Pollin & Luce on the lead living-wage version');
+  only('minimum_wage', /Pollin & Luce/, [['JOBLOSS', 'OWNWAGE'], ['JOBLOSS', 'SELFOWNERSHIP']]);
+  landsE('living wage, no self-ownership', 'minimum_wage', ['JOBLOSS', 'SELFOWNERSHIP'], /^a living wage: a living-wage minimum would cost few jobs$/, /cf\. Pollin & Luce 1998/);
+  const sz = landsE('Saez & Zucman 2019', 'wealth_tax', ['FLIGHT', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], /^a wealth tax: a yearly tax/, /Saez & Zucman 2019; Piketty 2014/);
+  const pk = landsE('Piketty 2014', 'wealth_tax', ['FLIGHTBAR', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], /^a wealth tax, even if it raises little/, /cf\. Piketty 2014/);
+  check(lead('wealth_tax', sz) && lead('wealth_tax', pk), 'Round 4 fixes E: Saez & Zucman and Piketty on the lead versions');
+  only('wealth_tax', /Saez & Zucman/, [['FLIGHT', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], ['FLIGHT', 'TAXEDBEFORE', 'SELFOWNERSHIP', 'NODOUBLETAX']]);
+  only('wealth_tax', /Piketty/, [['FLIGHT', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], ['FLIGHT', 'TAXEDBEFORE', 'SELFOWNERSHIP', 'NODOUBLETAX'],
+    ['FLIGHTBAR', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], ['FLIGHTBAR', 'TAXEDBEFORE', 'SELFOWNERSHIP', 'NODOUBLETAX']]);
+  // Items 1-6: sources, labels and reasons.
+  check(C.SELFOWNERSHIP.sources === 'Nozick 1974; criticized by Cohen 1995', 'Round 4 fixes E: Cohen is a critic of self-ownership');
+  check(C.GROWINGSHARE.sources === 'Piketty 2014' && /mostly housing \(Rognlie 2015\)/.test(R.GROWINGSHARE.against) && /Smith, Zidar & Zwick 2023/.test(R.GROWINGSHARE.read)
+    && deb('wealth_tax').positions.every(p => !/Rognlie/.test((viewSrc(p) + ' ' + (p.also || []).map(a => a.sources || '').join(' ')))), 'Round 4 fixes E: Rognlie is a reading on housing, not a critic of the top share');
+  check(deb('basic_income').positions.some(p => (p.also || []).some(a => a.text === 'people able to work who live on what others produce need not contribute anything in return'))
+    && deb('basic_income').positions.every(p => !(p.also || []).some(a => /no one owes work/.test(a.text))), 'Round 4 fixes E: the RECIPROCITY also line is its exact negation');
+  const hr = landsE('no general housing right', 'rent_control', ['RENTCONTROL', 'HOUSINGRIGHT'], /^no rent control: not everyone has a right to a secure home at a rent they can afford$/);
+  check(hr && /not everyone has a right to a secure home/.test(hr.plain), 'Round 4 fixes E: the housing-right plain line is the exact negation');
+  check(/about 5% \(Diamond, McQuade & Qian 2019\)/.test(R.LESSHOUSING.for), 'Round 4 fixes E: LESSHOUSING gives the 5% estimate');
+  check(/\(Enns 2015\)/.test(R.WEALTHPOWER.against) && /Enns 2015, Relative Policy Support/.test(R.WEALTHPOWER.read), 'Round 4 fixes E: WEALTHPOWER against cites Enns 2015'); }
+// ---- Round 5 fixes E (2026-12-03): «Holders also reject» sweep in the economics debates; Pollin & Luce, Saez & Zucman, Piketty on both self-ownership versions; reasons and the living-wage term ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), R = ATLAS.reasons;
+  const holding5 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const lands5 = (label, id, drop, re, src) => { const d = deb(id), r = holding5(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'Round 5 fixes E: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const lead = (id, p) => p && deb(id).positions.find(q => q.named && q.name === p.name) === p && !p.suffix;
+  const noDouble = p => p && (p.extra || []).join() === 'NODOUBLETAX' && /^Holders also reject: «Money that has already been taxed as income ought not be taxed again/.test(holdersRejectText(p, true))
+    && !givenUp(p).includes('NODOUBLETAX');
+  // REJECTS NODOUBLETAX: Saez & Zucman and Piketty would tax wealth on top of income.
+  const sz = lands5('Saez & Zucman 2019', 'wealth_tax', ['FLIGHT', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], /^a wealth tax: a yearly tax/, /Saez & Zucman 2019; Piketty 2014/);
+  check(lead('wealth_tax', sz) && noDouble(sz), 'Round 5 fixes E: the lead Saez & Zucman version shows «Holders also reject» NODOUBLETAX: ' + (sz && holdersRejectText(sz, true)));
+  const sz2 = lands5('Saez & Zucman, no self-ownership', 'wealth_tax', ['FLIGHT', 'TAXEDBEFORE', 'SELFOWNERSHIP', 'NODOUBLETAX'], /^a wealth tax: a yearly tax/, /Saez & Zucman 2019; Piketty 2014/);
+  check(noDouble(sz2), 'Round 5 fixes E: the other Saez & Zucman version also rejects NODOUBLETAX');
+  const pk = lands5('Piketty 2014', 'wealth_tax', ['FLIGHTBAR', 'TAXEDBEFORE', 'OWNWEALTH', 'NODOUBLETAX'], /^a wealth tax, even if it raises little/, /cf\. Piketty 2014/);
+  check(lead('wealth_tax', pk) && noDouble(pk), 'Round 5 fixes E: the lead Piketty version shows «Holders also reject» NODOUBLETAX: ' + (pk && holdersRejectText(pk, true)));
+  // Updated in Round 6 fixes E: the practical «no wealth tax» view also carries extra drops (its non-libertarian versions).
+  check(deb('wealth_tax').positions.filter(p => (p.extra || []).length).every(p => /Saez & Zucman|Piketty/.test(holderText(p)) || /^no wealth tax: it would raise little, because/.test(p.name)),
+    'Round 5 fixes E: only the Saez & Zucman and Piketty views (and, since Round 6, the practical view) carry extra drops in the wealth-tax debate');
+  // Pollin & Luce on the core: the lead version rejects the bridge and keeps no self-ownership line.
+  const pl = lands5('Pollin & Luce 1998', 'minimum_wage', ['JOBLOSS', 'OWNWAGE'], /^a living wage: a living-wage minimum would cost few jobs$/, /cf\. Pollin & Luce 1998/);
+  check(lead('minimum_wage', pl) && !(pl.extra || []).length, 'Round 5 fixes E: Pollin & Luce lead version, no extra drops');
+  // No other economics view gets REJECTS (sweep: see NOTES.md «Round 5 fixes, Economics»). Updated in Round 6 fixes E:
+  // the symmetry versions carry no source, so every extra outside wealth_tax sits on an unsourced version.
+  check(['minimum_wage', 'basic_income', 'trade', 'healthcare', 'climate', 'inheritance', 'rent_control', 'automation', 'gouging'].every(id => deb(id).positions.every(p => !(p.extra || []).length || !(p.sources || []).length)),
+    'Round 5 fixes E: no sourced Holders-also-reject line in the other economics debates');
+  // Friedman & Stigler stay on «other means» (they favour equality by direct means; no stand on a right to housing).
+  lands5('Friedman & Stigler 1946', 'rent_control', ['RENTCONTROL', 'SECUREHOME'], /^no rent control: a right to a secure home can be met by other means/, /cf\. Friedman & Stigler 1946/);
+  // Items 6-9: reasons and the term.
+  check(/limited only rent rises and left newer buildings out; the loss came from landlords converting or selling existing homes/.test(R.LESSHOUSING.for), 'Round 5 fixes E: LESSHOUSING says how the San Francisco loss came about');
+  check(/about a quarter of the 1990–2007 US fall on imports from China/.test(R.TRADEJOBS.against) && /helped to move into other work/.test(R.TRADEJOBS.against) && !/^Most lost factory jobs/.test(R.TRADEJOBS.against),
+    'Round 5 fixes E: TRADEJOBS against gives the disputed estimate and the help answer');
+  check(/many lost jobs, though with a wide range that includes almost none \(CBO 2019\)/.test(R.JOBLOSS.for), 'Round 5 fixes E: JOBLOSS for gives the CBO range');
+  check(/meet their own basic costs of living/.test(ATLAS.terms['living wage'].def) && ATLAS.terms['living wage'].src === 'Anker & Anker 2017',
+    'Round 5 fixes E: the living-wage term uses the worker-only standard of DECENTPAY'); }
+// ---- Round 6 fixes E (2026-12-03): symmetry sweep; the «no» views get non-libertarian versions (unsourced); the practical no-wealth-tax view; items 3-5 ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), R = ATLAS.reasons;
+  const holding6 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const lands6 = (label, id, drop, re, extra, src) => { const d = deb(id), r = holding6(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && !r.incoherent() && p.plain
+      && (p.extra || []).join() === [...extra].sort().join() && (src ? src.test(holderText(p)) : !(p.sources || []).length),
+      'Round 6 fixes E: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p)) + ' / extra ' + (p && p.extra)); return p; };
+  const lead = (id, p) => p && deb(id).positions.find(q => q.named && q.name === p.name) === p && !p.suffix;
+  // The four SYMMETRY profiles: each lands exactly on a «no» position, so no premise they reject is held.
+  lands6('Phelps (rejects self-ownership)', 'minimum_wage', ['LIVINGWAGE', 'DECENTPAYLAW', 'SELFOWNERSHIP'], /^no living-wage minimum: the state, not employers/, ['SELFOWNERSHIP']);
+  lands6('Krugman (rejects LETTINGFREE)', 'rent_control', ['RENTCONTROL', 'SECUREHOME', 'LETTINGFREE'], /^no rent control: a right to a secure home can be met by other means/, ['LETTINGFREE']);
+  lands6('Glaeser (rejects LIBERTY)', 'rent_control', ['RENTCONTROL', 'SECUREHOME', 'LIBERTY'], /^no rent control: a right to a secure home can be met by other means/, ['LIBERTY']);
+  lands6('Summers-type practical opponent', 'wealth_tax', ['WEALTHTAX', 'POWERTAX', 'GROWINGTAX', 'NODOUBLETAX', 'TAXEDBEFORE', 'SELFOWNERSHIP'],
+    /^no wealth tax: it would raise little, because the very rich would move or hide their wealth$/, ['NODOUBLETAX', 'SELFOWNERSHIP', 'TAXEDBEFORE']);
+  // The practical view's lead version grants the facts and carries cf. Scheuer & Slemrod; the bare-core version is unsourced.
+  const ss = lands6('practical opponent, facts granted', 'wealth_tax', ['WEALTHTAX', 'POWERTAX', 'GROWINGTAX', 'NODOUBLETAX', 'SELFOWNERSHIP'],
+    /^no wealth tax: it would raise little, because/, ['NODOUBLETAX', 'SELFOWNERSHIP'], /cf\. Scheuer & Slemrod 2021/);
+  check(lead('wealth_tax', ss) && /very rich would move or hide their wealth/.test(ss.plain), 'Round 6 fixes E: Scheuer & Slemrod on the lead practical version, with its plain line');
+  lands6('practical opponent, power fact denied', 'wealth_tax', ['WEALTHTAX', 'WEALTHPOWER', 'GROWINGTAX', 'NODOUBLETAX', 'SELFOWNERSHIP'], /^no wealth tax: it would raise little, because/, ['NODOUBLETAX', 'SELFOWNERSHIP']);
+  // The other «no» views, one version each; the sourced lead versions are unchanged.
+  lands6('MaCurdy-type, rejects OWNWAGE', 'minimum_wage', ['LIVINGWAGE', 'LIFTPOVERTY', 'OWNWAGE'], /^no living-wage minimum: it would do little against poverty/, ['OWNWAGE']);
+  lands6('MaCurdy 2015 (lead)', 'minimum_wage', ['LIVINGWAGE', 'LIFTPOVERTY'], /^no living-wage minimum: it would do little against poverty/, [], /MaCurdy 2015/);
+  lands6('free trader without a right to buy abroad', 'trade', ['PROTECTION', 'JOBSBRIDGE', 'INFANTBRIDGE', 'FREEEXCHANGE'], /^free trade:/, ['FREEEXCHANGE']);
+  lands6('free trader, jobs fact denied, no right', 'trade', ['PROTECTION', 'TRADEJOBS', 'INFANTBRIDGE', 'FREEEXCHANGE'], /^free trade:/, ['FREEEXCHANGE']);
+  lands6('Ricardo 1817 (lead)', 'trade', ['PROTECTION', 'JOBSBRIDGE', 'INFANTBRIDGE'], /^free trade:/, [], /Ricardo 1817/);
+  lands6('other means for fair chances, no free transfer', 'inheritance', ['INHERITANCETAX', 'OPPORTUNITYTAX', 'LIBERTY'], /^no high inheritance tax: fair chances call for other means/, ['LIBERTY']);
+  lands6('no dynastic wealth, bequest bridge rejected', 'inheritance', ['INHERITANCETAX', 'DYNASTICWEALTH', 'BEQUESTFREE'], /^no high inheritance tax: large inheritances/, ['BEQUESTFREE']);
+  lands6('compulsory insurance, no self-ownership', 'healthcare', ['PUBLICHEALTH', 'RIGHTTAXES', 'CHEAPERDUTY', 'SELFOWNERSHIP'], /^a right met by compulsory insurance/, ['SELFOWNERSHIP']);
+  lands6('Zwolinski-type, no free transfer', 'gouging', ['GOUGINGBAN', 'GOUGINGWRONG', 'FEWMORE', 'LIBERTY'], /^no ban: raising the prices/, ['LIBERTY']);
+  lands6('wrong but not for the law, FREEPRICE rejected', 'gouging', ['GOUGINGBAN', 'WRONGBAN', 'NONWORSE', 'FEWMORE', 'FREEPRICE'], /^no ban, though price gouging is wrong/, ['FREEPRICE']);
+  // Every non-libertarian version is unsourced, and no version joins two names.
+  check(['minimum_wage', 'trade', 'healthcare', 'inheritance', 'rent_control', 'gouging'].every(id => deb(id).positions.filter(p => (p.extra || []).length).every(p => !(p.sources || []).length && !p.combines)),
+    'Round 6 fixes E: the symmetry versions carry no source and combine no views');
+  // Items 3-5.
+  check(/retired surgeon has sixty million dollars/.test(keepSeminar.wealth_tax[1]), 'Round 6 fixes E: seminar question 2 compares two people above the threshold');
+  check(/^Many workers who lose their jobs to imports find other work/.test(R.TRADEJOBS.against) && /about a quarter of the 1990–2007 US fall/.test(R.TRADEJOBS.against), 'Round 6 fixes E: TRADEJOBS against leads with re-employment');
+  check(['White 2003', 'Murphy & Nagel 2002', 'McMahan 2002', 'Olson 1997'].every(k => ATLAS.refs[k] && ATLAS.refs[k].split(k + ',').length === 2), 'Round 6 fixes E: one title per key for White, Murphy & Nagel, McMahan, Olson'); }
 // ---- Sharing: one Send, thread links, landing, payoff, previews (2026-11-29) ----
 // Since 2026-12-02 a thread shows only while its old link is open (ui.thread): these checks run with free will's open.
 ui.thread = 'freewill';
@@ -4665,11 +5222,11 @@ ui.thread = 'freewill';
     cells.filter(td => td.matches('.acc, .rej')).every(td => td.querySelector('span.mk[aria-hidden]') && td.classList.contains(td.querySelector('.sr-only').textContent === 'accepts' ? 'acc' : 'rej')) &&
     cells.filter(td => td.dataset.who === 'You').every(td => td.classList.contains('me')), 'less is more: marks coloured by column; the words for screen readers');
   const pi = ATLAS.debates.find(d => d.id === 'identity'), un = pi.positions.find(p => !p.named && standing(positionRoute(pi, p), pi).here === p);
-  check(/^Closest to «[^«]+» \(\d+ answers? differs?\)$/.test(landingText(positionRoute(pi, un), pi, true)), 'round 31: an unnamed landing: the closest named position and its count: ' + landingText(positionRoute(pi, un), pi, true));
+  check(/^Closest to «[^«]+» \(\d+ (key )?answers? differs?(; \d+ more rejected)?\)$/.test(landingText(positionRoute(pi, un), pi, true)), 'round 31: an unnamed landing: the closest named position and its count: ' + landingText(positionRoute(pi, un), pi, true));
   check(!agreeMost(fw, [{ name: 'A', route: rA }, { name: 'B', route: rB }]), 'round 31: two views: no «agree most» line');
 // 8. The headline of an unnamed exact match: short, fair, the claims folded.
   const head = gDomOf(payoffCard(ATLAS, positionRoute(pi, un), pi));
-  check(/^Closest to «[^«]+» \(\d+ answers? differs?\)$/.test(flat(head.querySelector('.name').textContent).trim()) &&
+  check(/^Closest to «[^«]+» \(\d+ (key )?answers? differs?(; \d+ more rejected)?\)$/.test(flat(head.querySelector('.name').textContent).trim()) &&
     !head.querySelector('details.variant-gives').open && (flat(head.querySelector('.name').textContent).match(/«/g) || []).length === 1, 'round 31: one readable headline, one quoted name');
   myViewName = keepName;
   if (keepThreads === undefined) delete localStorage.atlasThreads; else localStorage.atlasThreads = keepThreads;
@@ -4932,7 +5489,8 @@ ui.thread = 'freewill';
 // 2. The experience machine: Accept, Reject, Reject, Accept, Reject (asking order) matches «Hedonism; death is not bad» with an
 // extra rejection: one wording everywhere, no «no longer match».
 { const hed = debateOf('hedonism'), ans = [true, false, false, true, false], mk = list => { const r = fresh(); claimOrder(hed).forEach((c, i) => r.answer(c, list[i])); return r; };
-  const r = mk(ans), x = namedMatch(r, hed), name = '«Hedonism; death is not bad»', tail = `the same answers, except this view also rejects ${quoted(claimHandle(x.also[0]))}`, head = `Closest to ${name}: ${tail}`;
+  // 2026-12-03 (C1): the deprivation account, which this view differs from on one claim too, is as close: both are named.
+  const r = mk(ans), x = namedMatch(r, hed), name = '2 named positions that share «Hedonism»: «Death is not bad» or «Hedonist deprivation account»', tail = 'this view differs from each of them on 1 claim', head = `Closest to ${name}: ${tail}`;
   const pay = gDomOf(payoffCard(ATLAS, r, hed)), res = plain(resultView(ATLAS, r, hed)).replace(/\s+/g, ' ');
   check(x && same(x.also, ['EXPNODEATHHARM']) && landingText(r, hed) === head && clusterLabel(r, hed) === head && placeText(r, hed) === 'c' + head.slice(1) &&
     lowerLanding(r, hed) === 'c' + head.slice(1) && pay.querySelector('.closest').textContent === `Closest to ${name}` && !res.includes('no longer match') && !res.includes('This view also rejects'),
@@ -6118,14 +6676,15 @@ function r40Grid({ win, doc, w }) {
   merit.position = false;
   merit.set('QUALBASES', 0.3);
   const land = landingText(merit, aff);
-  check(land === `Closest to ${quoted(positionHead(cb))}: this view also rejects ${quoted(claimHandle('QUALBASES'))}, which the position holds` && !debateNote(merit, aff) &&
+  // 2026-12-03 (result logic): no named position gives up QUALBASES, so the position keeps it only by consistency: not «which the position holds».
+  check(land === `Closest to ${quoted(positionHead(cb))}: the same answers, except this view also rejects ${quoted(claimHandle('QUALBASES'))}` && !debateNote(merit, aff) &&
     !resultView(ATLAS, merit, aff).includes(NONE_FIT_NOTE) && !land.includes('Matches'), 'round 44: one rejection more than a position needs: its closest position, the rejection plainly: ' + land);
   const colour = mk([['COLOURBLIND', 0.9], ['BESTQUALIFIED', 0.9], ['MERITBAR', 0.9], ['QUALBASES', 0.3], ['PASTWRONGS', 0.7], ['COMPENSATE', DROP], ['EQUALCHANCES', 0.3],
     ['RACEHELPS', DROP], ['LEVELFIELD', 0.7], ['DIVERSITY', 0.5], ['DIVERSEPERMIT', DROP], ['RACECATEGORIES', 0.9]]);
   const cRes = resultView(ATLAS, colour, aff), cFold = gDomOf(cRes).querySelector('.landing-diff');
   check(!cRes.includes(NONE_FIT_NOTE) && /^Closest to /.test(landingText(colour, aff)) && cFold && flat(cFold.textContent).includes(quoted(claimText('QUALBASES'))),
     'round 44: the colour-blind reader lands on the closest positions, the extra rejections in the fold: ' + landingText(colour, aff));
-  const allYes = mk(aff.claims.map(c => [c, 0.9])), far44 = mk(fw.claims.map(c => [c, ['DETERM', 'KEEPPAST', 'LUCK', 'REASONSRESP', 'RESP'].includes(c) ? 0.1 : 0.9]));
+  const allYes = mk(aff.claims.map(c => [c, 0.9])), far44 = mk(fw.claims.map(c => [c, farRejects.includes(c) ? 0.1 : 0.9]));  // 2026-12-03: farRejects (LEEWAY for REASONSRESP)
   check(offNamed(far44, fw) && !debateNote(far44, fw) && !questionView(ATLAS, far44, fw, fw.claims[0]).includes(NONE_FIT_NOTE), 'round 44: a far view whose accepted claims a position keeps gets no «No listed position fits»');
   check(debateNote(allYes, aff).includes(NONE_FIT_NOTE) && NONE_FIT_NOTE === 'No listed position fits these answers: no position keeps all the accepted claims.', 'round 44: «No listed position fits» when no position keeps the accepted claims');
   const A = 0.9, L = 0.7, U = 0.5, N = 0.3;
@@ -6257,9 +6816,9 @@ function r40Grid({ win, doc, w }) {
   check(neg(0.7)?.includes(`it follows that ${quoted(claimText('INTERNAL'))} is likely false.`) && neg(0.9)?.includes(`it follows that ${quoted(claimText('INTERNAL'))} is false.`),
     'round 45: «is likely false» after a lean, «is false» after firm answers: ' + neg(0.7)?.slice(0, 300));
   const top = q => searchDebates(ATLAS, q).map(d => d.id);
-  check(same(top('climate change'), ['environment']) && top('veganism')[0] === 'animals' && top('is it ok to lie')[0] === 'particularism' && top('lying')[0] === 'particularism' &&
-    top('what is consciousness')[0] === 'hard_problem' && !top('tariff change').length && top('what should i do').includes('normative'),
-    'round 45: search: climate change, veganism, lying, consciousness; a generic word alone finds nothing: ' + JSON.stringify(['climate change', 'is it ok to lie', 'tariff change'].map(top)));
+  check(top('climate change')[0] === 'climate' && top('climate change').includes('environment') && top('veganism')[0] === 'animals' && top('is it ok to lie')[0] === 'particularism' && top('lying')[0] === 'particularism' &&
+    top('what is consciousness')[0] === 'hard_problem' && !top('zeppelin change').length && top('tariff change').includes('trade') && top('what should i do').includes('normative'),
+    'round 45: search: climate change, veganism, lying, consciousness; a generic word alone finds nothing: ' + JSON.stringify(['climate change', 'is it ok to lie', 'zeppelin change', 'tariff change'].map(top)));
 }
 
 // Round 41, in the frame: word popovers (open, close, one at a time, keyboard, no answer, no shift, inside the
@@ -6666,7 +7225,8 @@ function round44FrameTests() {
   w.app.openDebate(aff.id);
   w.app.finish();
   const page = doc.querySelector('#panel'), head = page.querySelector('.closest'), tail = page.querySelector('.match-tail');
-  check(head && flat(head.textContent) === `Closest to ${quoted(positionHead(cb))}` && tail && flat(tail.textContent).endsWith(', which the position holds.') &&
+  // 2026-12-03 (result logic): QUALBASES is kept only by consistency, so «the same answers, except …», not «which the position holds».
+  check(head && flat(head.textContent) === `Closest to ${quoted(positionHead(cb))}` && tail && flat(tail.textContent).startsWith('The same answers, except this view also rejects ') &&
     !page.textContent.includes(NONE_FIT_NOTE), 'round 44 (frame): the meritocrat lands on the closest position: ' + (tail && flat(tail.textContent)));
   Object.keys(win.localStorage).forEach(k => delete win.localStorage[k]);
   Object.assign(win.localStorage, keep);
@@ -7136,6 +7696,349 @@ function r46Projector({ win, doc, w }) {
   check(now && !on(), 'round 46 (frame): projector mode lasts for the visit only; an old remembered setting does nothing: ' + [now, on()]);
   delete win.localStorage.atlasProjector;
   w.app.home();
+}
+
+// ---- Held-by display (2026-12-03): the sources line names the part of a combined position it is
+// for, sits before the «Also» lines, and never reads «see: see»; the position sources list holders once. ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), fp = deb('family_policy'), tr = deb('trade');
+  const one = fp.positions.find(p => p.named && p.combines && p.sources?.length === 1 && /Folbre 1994/.test(p.sources[0].sources));
+  check(one && holderText(one) === `Held by / see — ${one.sources[0].view}: ${one.sources[0].sources}` &&
+    flat(positionHTML(ATLAS, one)).includes(`Held by / see — a universal child benefit: cf. Folbre 1994`), 'held-by: a combined position labels its one sourced part: ' + (one && holderText(one)));
+  const texts = p => [flat(positionHTML(ATLAS, p)), flat(overviewPosition(p)), briefPosition(p).join('\n')];
+  const both = ATLAS.debates.flatMap(d => d.positions).filter(p => p.named && holderText(p) && fieldLine(p.also));
+  const before = p => t => t.indexOf(holderText(p)) >= 0 && t.indexOf(holderText(p)) < t.indexOf('Also: ');
+  const free = tr.positions.filter(p => p.named && /^free trade/.test(p.name) && holderText(p));
+  check(both.length && both.every(p => texts(p).every(before(p))) && free.length && free.every(p => !fieldLine(p.also) || texts(p).every(before(p))),
+    'held-by: the sources line comes before the Also lines everywhere: ' + both.filter(p => !texts(p).every(before(p))).map(p => p.name).slice(0, 3));
+  const pr = positionReadings(tr), keys = pr.map(readingKey);
+  check(pr.some(x => /^Ricardo 1817/.test(x)) && pr.some(x => /^Bhagwati 2002/.test(x)) && new Set(keys).size === keys.length && !pr.some(x => /^(cf\.|see) /.test(x)),
+    'held-by: the position sources list named holders once, without cf./see: ' + pr.join(' | '));
+  const all = ATLAS.debates.flatMap(d => [...d.positions.filter(p => p.named).flatMap(texts), debateReadings(d).join('\n')]);
+  const md = debateReadings(tr).map(readingKey);
+  check(!all.some(t => /\bsee:? see\b/i.test(t)) && new Set(md).size === md.length, 'held-by: no «see see» line; the essay reading list has no duplicate: ' + all.filter(t => /\bsee:? see\b/i.test(t)).slice(0, 1)); }
+// ---- Round 4 fixes P (2026-12-03): headline fairness in the political and social debates (the lead version of a view
+// keeps the facts its side's scholars grant), reparations and public_theology holders, cf. Rawls, the MOREPOLICE why box ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), R = ATLAS.reasons;
+  const holdingP = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsP = (label, id, drop, re, src) => { const d = deb(id), r = holdingP(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'Round 4 P: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const lead = (id, p) => p && deb(id).positions.find(q => q.named && q.name === p.name) === p && !p.suffix;
+  const leadP = (...a) => { const p = landsP(...a); check(lead(a[1], p), 'Round 4 P: ' + a[0] + ' is the lead version'); return p; };
+  const viewSrc = p => (p.sources || []).map(v => v.sources).join('; ');
+  const only = (id, re, want) => { const got = deb(id).positions.filter(p => re.test(viewSrc(p))).map(p => p.drop.join(',')).sort();
+    check(JSON.stringify(got) === JSON.stringify(want.map(w => [...w].sort().join(',')).sort()), 'Round 4 P: ' + id + ' ' + re + ' only on ' + JSON.stringify(want) + ', got ' + JSON.stringify(got)); };
+  // reparations (4b 1, 2): the lead no-reparations version keeps the facts; Coates and Darity & Mullen deny that help by need would do
+  // round 6: the lead no-reparations version has no source; cf. Waldron sits on its «so much has changed» also line only
+  const wal = leadP('the lead no-reparations version', 'reparations', ['REPARATIONS', 'LASTINGREPAIR', 'ENRICHEDREPAY', 'STATEDEBTREPAIR'], /^no reparations are owed for slavery or colonial rule$/);
+  check(wal && !wal.drop.includes('PASTWRONGS') && !wal.drop.includes('ENRICHED') && !/Horowitz|Waldron/.test(holderText(wal)) &&
+    (wal.also || []).some(a => /so much has changed/.test(a.text) && a.sources === 'cf. Waldron 1992'), 'Round 4 P: the lead no-reparations version grants lasting harm and enrichment; Waldron only on its also line');
+  landsP('Horowitz', 'reparations', ['REPARATIONS', 'PASTWRONGS', 'STATEDEBT', 'ENRICHED'], /^no reparations are owed/, /cf\. Horowitz 2002/);
+  leadP('Boxill; Thompson', 'reparations', ['TAXPAYERSBAR', 'NEEDBAR'], /^reparations: a government can owe repair/, /^(?!.*Coates).*Boxill 1972; Thompson 2002/);
+  const coa = landsP('Coates; Darity & Mullen', 'reparations', ['TAXPAYERSBAR', 'NEEDINSTEAD'], /^reparations: a government can owe repair/, /Coates 2014; Darity & Mullen 2020/);
+  check(coa && /help by need would not repair what reparations would/.test(coa.suffix || ''), 'Round 4 P: the Coates version says help by need would not repair');
+  only('reparations', /Waldron 1992/, []);
+  only('reparations', /Boxill|Thompson/, [['NEEDBAR', 'TAXPAYERSBAR']]);
+  only('reparations', /Coates|Darity/, [['NEEDINSTEAD', 'TAXPAYERSBAR']]);
+  only('reparations', /Horowitz/, [['ENRICHED', 'PASTWRONGS', 'REPARATIONS', 'STATEDEBT'], ['ENRICHEDREPAY', 'PASTWRONGS', 'REPARATIONS', 'STATEDEBT']]);
+  // disobedience (4b 3; headline): cf. Rawls; the lawful-means views lead with the version that grants that lawbreaking helped
+  leadP('cf. Rawls', 'disobedience', ['OBEYBAR', 'UNJUSTLAW', 'LAWLESSNESS'], /^civil disobedience: a duty to obey every law can be outweighed/, /: cf\. Rawls 1971$/);
+  only('disobedience', /Rawls 1971/, [['LAWLESSNESS', 'OBEYBAR', 'UNJUSTLAW']]);
+  leadP('lawful means, no duty to unjust laws', 'disobedience', ['DISOBEDIENCE', 'DUTYTOOBEY', 'UNJUSTBREAK', 'UNJUSTCOVERT', 'WORKSPERMIT'], /^lawful means only, though a seriously unjust law gives no duty to obey it$/);
+  leadP('secret resistance only', 'disobedience', ['DISOBEDIENCE', 'DUTYTOOBEY', 'UNJUSTBREAK', 'FIDELITYTOLAW', 'WORKSPERMIT'], /^no lawbreaking in protest, though a seriously unjust law may be resisted in secret$/);
+  // headline fairness in the other debates (unsourced views take the fact-keeping version)
+  leadP('violence, no equal say', 'political_violence', ['EQUALSAY', 'BACKLASHBAR'], /^violent protest can be justified: treating citizens as equals/);
+  leadP('term limits worth the cost', 'term_limits', ['EXPERIENCEBAR', 'VOTERSJUDGE'], /^term limits: worth what they cost in experience; an age limit: the voters/);
+  check(/^term limits: worth what they cost/.test(deb('term_limits').positions.find(p => p.named && /^term limits/.test(p.name)).name), 'Round 4 P: the first term-limits view grants the cost in experience');
+  leadP('vouchers without public money', 'school_choice', ['VOUCHERS', 'CHOICEVOUCHER', 'GAINSVOUCHER', 'EDGEBAR'], /^no school vouchers: parents may choose a school/);
+  leadP('public schools, no parents\' right', 'school_choice', ['VOUCHERS', 'PARENTSRIGHT', 'PRIVATESCHOOLS', 'GAINSVOUCHER'], /^public schools for all: no vouchers/);
+  leadP('age limit whatever parents can do', 'social_media', ['PARENTSBAR', 'AGECHECKBAR', 'VOICEBAR'], /^an age limit, whatever parents can do/);
+  leadP('age limit, no parents\' right', 'social_media', ['PARENTSRIGHT', 'AGECHECKBAR', 'VOICEBAR'], /^an age limit; parents have no right/);
+  leadP('marriage within neutrality', 'family_policy', ['NEUTRALMARRIAGE', 'SMALLBAR', 'RECIPROCITYCHILD'], /^support for marriage within neutrality: .*; a universal child benefit: the money/, /cf\. Folbre 1994/);
+  leadP('accountability despite fear', 'cancel_culture', ['CHILLBAR', 'LIVELIHOOD', 'ASSOCIATION'], /^accountability, even if many are afraid to speak/);
+  check(/^accountability, even if many are afraid/.test(deb('cancel_culture').positions.find(p => p.named && /^accountability/.test(p.name)).name), 'Round 4 P: the first accountability view grants that fear keeps many silent');
+  // public_theology (4b 4, 5): no Habermas on a view; Modood on «no duty of neutrality» only
+  const hab = landsP('public reason that wrongs believers', 'public_theology', ['THEOLOGYLAWS', 'INTEGRITYLAW', 'NEUTRALITY'], /^public reason, though it wrongs believers/, /Modood 1994/);
+  check(hab && deb('public_theology').positions.every(p => !/Habermas/.test(viewSrc(p))), 'Round 4 P: Habermas holds no public_theology view');
+  leadP('Modood', 'public_theology', ['PUBLICREASON', 'NEUTRALITY'], /^theological reasons may ground laws: .*; no duty of neutrality/, /no duty of neutrality: cf\. Modood 1994/);
+  only('public_theology', /Modood/, [['INTEGRITY', 'NEUTRALITY', 'THEOLOGYLAWS'], ['INTEGRITYLAW', 'NEUTRALITY', 'THEOLOGYLAWS'], ['NEUTRALITY', 'PUBLICREASON'], ['NEUTRALITY', 'PUBLICBAR']]);
+  // policing (4b 6): the why-reject box gives evidence; the cost point sits under POLICEKEEP
+  check(/tell cause from effect/.test(R.MOREPOLICE.against) && /mainly on murder and robbery/.test(R.MOREPOLICE.against) && !/minor offences/.test(R.MOREPOLICE.against) && /minor offences/.test(R.POLICEKEEP.against),
+    'Round 4 P: MOREPOLICE against is evidence; the cost of stops is a POLICEKEEP reason'); }
+// ---- Round 5 fixes P (2026-12-03): «Holders also reject» sweep of the 14 political, social and theology debates
+// (Estlund also rejects RESULTSONLY); cf. Hart on the mixed view; exact negation labels for PARENTSRIGHT and SMALLEFFECT;
+// reparations summary and why box no longer say that all who suffered colonial rule are dead ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), R = ATLAS.reasons;
+  const holding5 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const lands5 = (label, id, drop, re, src) => { const d = deb(id), r = holding5(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'Round 5 P: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const viewSrc = p => (p.sources || []).map(v => v.sources).join('; ');
+  // epistocracy: Estlund's view also rejects RESULTSONLY; the line shows it; Christiano keeps his own view
+  const est = lands5('Estlund', 'epistocracy', ['EPISTOCRACY', 'RESULTSRULE', 'COMPETENCERULE', 'RESULTSONLY'], /^democracy: better policies do not justify unequal political power$/, /[Ss]ee Estlund 2008/);
+  check(est && JSON.stringify(est.extra) === '["RESULTSONLY"]' && holdersRejectText(est).includes(quoted(claimShort('RESULTSONLY'))) &&
+    holdersRejectText(est).startsWith('Holders also reject: '), 'Round 5 P: Estlund\'s «Holders also reject» line shows RESULTSONLY: ' + (est && holdersRejectText(est)));
+  check(deb('epistocracy').positions.filter(p => /Estlund/.test(viewSrc(p))).every(p => p.drop.includes('RESULTSONLY')), 'Round 5 P: every Estlund version drops RESULTSONLY');
+  lands5('Christiano', 'epistocracy', ['EPISTOCRACY', 'RESULTSONLY', 'COMPETENCERULE'], /^democracy: an equal say has value in itself/, /Christiano 2008/);
+  // policing (item 4; changed in round 6): the mixed view lands, with no Hart (not faithful) and no Kant
+  const hart = lands5('a mixed theorist', 'policing', ['REHABILITATE', 'DEFUND', 'SERVICESPREVENT'], /^the mixed view: punishment is justified both by desert and by its consequences/);
+  check(hart && !/Kant|Hart/.test(holderText(hart)), 'Round 5 P: the mixed view cites neither Hart nor Kant (round 6)');
+  // PARENTSRIGHT (item 2): the label is the exact negation, the same in three debates
+  const pr = "parents have no right to choose how their children are brought up and taught, the parents' own beliefs and values included, even within limits that protect the children from serious harm";
+  const alsoTexts = id => deb(id).positions.flatMap(p => (p.also || []).map(a => a.text));
+  check(alsoTexts('public_theology').filter(s => s === pr).length >= 8 && !alsoTexts('public_theology').some(s => s === 'parents have no right to choose how their children are brought up and taught'),
+    'Round 5 P: public_theology also line for PARENTSRIGHT is the exact negation');
+  check(alsoTexts('school_choice').some(s => s.endsWith(pr.replace(/^parents/, 'parents'))) && deb('social_media').positions.some(p => p.name === 'an age limit; ' + pr),
+    'Round 5 P: school_choice and social_media use the same PARENTSRIGHT wording');
+  // SMALLEFFECT (item 3)
+  check(alsoTexts('family_policy').includes('tax and benefit advantages lead more than a few couples to marry or stay married') && !alsoTexts('family_policy').some(s => /lead many couples/.test(s)),
+    'Round 5 P: SMALLEFFECT also line says «more than a few»');
+  // reparations (item 1)
+  check(/Some who suffered late colonial rule are still alive/.test(deb('reparations').summary) && !/colonial rule ended long ago/.test(deb('reparations').summary) &&
+    /^Those who held slaves and those who were enslaved are dead/.test(R.REPARATIONS.against), 'Round 5 P: reparations summary and why box spare living victims of colonial rule'); }
+// ---- Round 6 fixes P (2026-12-03): symmetry sweep (no-side holders who reject the harm principle, the parents' right or
+// state neutrality get a version); the deterrence view (Bentham); no Hart on the mixed view; Waldron only on the
+// supersession line; faith-school labels; PASTWRONGS, UNJUSTLAW, FIDELITYTOLAW reasons ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), R = ATLAS.reasons;
+  const holding6 = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const lands6 = (label, id, drop, re, src) => { const d = deb(id), r = holding6(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && (!src || src.test(holderText(p))) && !r.incoherent() && p.plain,
+      'Round 6 P: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const viewSrc = p => (p.sources || []).map(v => v.sources).join('; ');
+  const rejects = (p, c) => p && JSON.stringify(p.extra) === JSON.stringify([c]) && holdersRejectText(p).includes(quoted(claimShort(c)));
+  // item 6: the deterrence view, the mirror of the retributive view
+  const ben = lands6('Bentham', 'policing', ['REHABILITATE', 'RETRIBUTION', 'DEFUND', 'SERVICESPREVENT'], /^the deterrence view: punishment is justified by its consequences, not by desert/, /Bentham 1789/);
+  check(rejects(ben, 'RETRIBUTION') && !/Kant|Hart/.test(holderText(ben)), 'Round 6 P: Bentham\'s «Holders also reject» line shows RETRIBUTION: ' + (ben && holdersRejectText(ben)));
+  check(deb('policing').positions.filter(p => /Bentham/.test(viewSrc(p))).length === 4 &&
+    deb('policing').positions.filter(p => /Bentham/.test(viewSrc(p))).every(p => p.drop.includes('RETRIBUTION') && p.drop.includes('REHABILITATE') && !p.drop.includes('CONSEQPUNISH')),
+    'Round 6 P: the deterrence view pairs with the four police views; each drops REHABILITATE and RETRIBUTION only on the prison side');
+  lands6('Kant (unchanged)', 'policing', ['REHABILITATE', 'CONSEQPUNISH', 'DEFUND', 'SERVICESPREVENT'], /^the retributive view/, /Kant 1797/);
+  // item 7: no Hart on policing
+  check(deb('policing').positions.every(p => !/Hart/.test(viewSrc(p))), 'Round 6 P: Hart holds no policing view');
+  // item 8: Waldron on the «so much has changed» line only; Horowitz stays on the PASTWRONGS versions
+  check(deb('reparations').positions.every(p => !/Waldron/.test(viewSrc(p))) &&
+    deb('reparations').positions.filter(p => (p.also || []).some(a => /Waldron 1992/.test(a.sources || ''))).every(p => p.also.some(a => /so much has changed/.test(a.text) && /Waldron/.test(a.sources))),
+    'Round 6 P: cf. Waldron only on the supersession line');
+  lands6('Horowitz', 'reparations', ['REPARATIONS', 'PASTWRONGS', 'STATEDEBT', 'ENRICHED'], /^no reparations are owed/, /cf\. Horowitz 2002/);
+  // symmetry: a practical opponent who rejects the other side's liberal premise lands exactly
+  const cv = lands6('voluntary voting without the harm principle', 'compulsory_voting', ['COMPULSORYVOTING', 'DUTYTOVOTE', 'TURNOUTPOLICY', 'HARMPRINCIPLE'], /^voluntary voting: there is no moral duty to vote$/);
+  check(rejects(cv, 'HARMPRINCIPLE') && !/Brennan/.test(holderText(cv)), 'Round 6 P: the no-duty version without the harm principle has no Brennan, and rejects HARMPRINCIPLE');
+  check(rejects(lands6('a duty to vote, no fines, no harm principle', 'compulsory_voting', ['COMPULSORYVOTING', 'ENFORCEDUTY', 'EQUALSAY', 'HARMPRINCIPLE'], /^voluntary voting: there is a duty to vote/), 'HARMPRINCIPLE'), 'Round 6 P: the enforce-duty version rejects HARMPRINCIPLE');
+  lands6('Brennan (unchanged)', 'compulsory_voting', ['COMPULSORYVOTING', 'DUTYTOVOTE', 'TURNOUTPOLICY'], /^voluntary voting: there is no moral duty to vote$/, /Brennan 2011/);
+  const sm = lands6('no age limit, no parents\' right', 'social_media', ['ACCOUNTAGE', 'MEDIAHARM', 'PARENTSRIGHT'], /^no age limit: social media is not one of the main causes/);
+  check(rejects(sm, 'PARENTSRIGHT') && !/Orben/.test(holderText(sm)), 'Round 6 P: the harm-denying no-limit version without the parents\' right has no Orben & Przybylski');
+  ['PROTECTLIMIT', 'CHILDPROTECT'].forEach(c => check(rejects(lands6('no age limit (' + c + '), no parents\' right', 'social_media', ['ACCOUNTAGE', c, 'PARENTSRIGHT'], /^no age limit/), 'PARENTSRIGHT'), 'Round 6 P: ' + c + ' no-limit version rejects PARENTSRIGHT'));
+  const fp = lands6('no premium, no neutrality', 'family_policy', ['MARRIAGEPREMIUM', 'MARRIAGECAUSE', 'NEUTRALITY', 'RECIPROCITYCHILD'], /^no marriage premium: marriage itself does not make/);
+  check(rejects(fp, 'NEUTRALITY'), 'Round 6 P: the no-premium version without neutrality rejects NEUTRALITY');
+  const fp2 = lands6('no premium (bridge), no neutrality', 'family_policy', ['MARRIAGEPREMIUM', 'MARRIAGEBRIDGE', 'NEUTRALITY', 'RECIPROCITY'], /^no marriage premium, even if marriage helps children/);
+  check(rejects(fp2, 'NEUTRALITY') && !/Metz|Brake/.test(holderText(fp2)), 'Round 6 P: Metz and Brake (neutralists) are not on the version without neutrality');
+  // item 10: faith-school labels are exact negations of FAITHSCHOOLS
+  const pt = deb('public_theology').positions.filter(p => p.named).map(p => p.name).join(' | ');
+  check(/secular neutrality: no established church, and no duty to fund faith schools on the same terms as public schools/.test(pt) &&
+    /an established church consistent with neutrality, but no duty to fund faith schools on the same terms as public schools/.test(pt) && !/public money for faith schools/.test(pt),
+    'Round 6 P: the faith-school names say «no duty to fund … on the same terms»');
+  // items 9, 11, 12: reasons
+  check(/not from past racial injustice/.test(R.PASTWRONGS.against) && /Sowell 1981/.test(R.PASTWRONGS.read), 'Round 6 P: PASTWRONGS against denies the causal link');
+  check(/^A law that commands .*Some add the natural-law thesis that an unjust law is no true law at all\.$/.test(R.UNJUSTLAW.for), 'Round 6 P: UNJUSTLAW marks the natural-law thesis as one route');
+  check(/condition of civil disobedience/.test(R.FIDELITYTOLAW.against) && /Hitler's Germany/.test(R.FIDELITYTOLAW.against) && /neither bans all secret resistance/.test(R.UNJUSTCOVERT.against),
+    'Round 6 P: King and Rawls ask openness of civil disobedience, not a ban on secret resistance'); }
+
+// ---- Result logic (2026-12-03): named core first. A position's named core (namedCore): what it gives up, and the claims it
+// keeps that some named view is about and no version of its own view gives up. Ranking, «holds», ties, undecided claims,
+// idle if-claims, «depends most on» and the essay brief's objection ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), mkR = ans => { const r = fresh(); Object.entries(ans).forEach(([c, v]) => r.answer(c, v)); return r; };
+  const textbookR = (d, drop, extra = {}) => mkR({ ...Object.fromEntries(d.claims.map(c => [c, drop.includes(c) ? DROP : 0.9])), ...extra });
+  const pageOf = (r, d) => { mentioned = new Set(); try { return payoffCard(ATLAS, r, d); } finally { mentioned = null; } };
+  const words = t => (t || '').replace(/\s+/g, ' ').trim();
+  // 1. The practical wealth-tax opponent lands on a «no wealth tax» position; two profiles that the old count put nearest a pro-tax position
+  const wt = deb('wealth_tax'), side = (rej, acc) => mkR({ ...Object.fromEntries(rej.map(c => [c, 0.1])), ...Object.fromEntries(acc.map(c => [c, 0.9])) });
+  const prac = side(['WEALTHTAX', 'POWERTAX', 'GROWINGTAX', 'NODOUBLETAX', 'TAXEDBEFORE', 'SELFOWNERSHIP'], ['FLIGHT', 'FLIGHTBAR', 'DOUBLETAXBAR', 'WEALTHPOWER', 'GROWINGSHARE']);
+  const px = nearestPositions(prac, wt)[0];
+  check(px.p.named && px.p.drop.includes('WEALTHTAX') && /^no wealth tax/.test(px.p.name) && /^Matches «No wealth tax/.test(landingText(prac, wt)),
+    'Result logic: the practical wealth-tax opponent lands on a «no wealth tax» position: ' + landingText(prac, wt));
+  const odd = [side(['WEALTHTAX', 'WEALTHPOWER', 'POWERTAX', 'GROWINGSHARE', 'GROWINGTAX', 'FLIGHT', 'FLIGHTBAR', 'NODOUBLETAX', 'TAXEDBEFORE', 'DOUBLETAXBAR', 'OWNWEALTH'], ['SELFOWNERSHIP']),
+    side(['WEALTHTAX', 'WEALTHPOWER', 'GROWINGSHARE', 'GROWINGTAX', 'FLIGHT', 'FLIGHTBAR', 'NODOUBLETAX', 'TAXEDBEFORE', 'DOUBLETAXBAR', 'OWNWEALTH'], ['POWERTAX', 'SELFOWNERSHIP'])];
+  check(odd.every(r => !r.incoherent() && nearestPositions(r, wt)[0].p.drop.includes('WEALTHTAX')) &&
+    wt.positions.filter(p => p.named && !p.drop.includes('WEALTHTAX')).every(p => namedCore(wt, p).has('WEALTHTAX')),
+    'Result logic: a view that rejects the wealth tax is never nearest a position that holds it: ' + odd.map(r => nearestPositions(r, wt)[0].p.name.slice(0, 40)).join(' | '));
+  // 2. Phelps: self-ownership and its bridge are kept only by consistency: «does not rule it out», never «holds», no difference
+  const mw = deb('minimum_wage'), phelps = mw.positions.find(p => p.named && same(p.drop, ['DECENTPAYLAW', 'LIVINGWAGE']));
+  const ph = textbookR(mw, ['LIVINGWAGE', 'DECENTPAYLAW'], { SELFOWNERSHIP: 0.1, OWNWAGE: 0.1 }), phx = positionDiff(ph, mw, phelps);
+  const phFold = words(gDomOf(closestHTML(ph, { ...phx, fits: 1, matches: [phelps], sameAlso: true })).textContent), phPage = words(gDomOf(pageOf(ph, mw)).textContent);
+  check(!namedCore(mw, phelps).has('SELFOWNERSHIP') && !phx.diff.length && !phx.denies.length && phx.also.includes('SELFOWNERSHIP') &&
+    phFold.includes('The position does not rule it out.') && !/holds? it/.test(phFold) && !/holds? it/.test(phPage) && phFold.includes('About this match') &&
+    /^no living-wage minimum: the state, not employers/.test(nearestPositions(ph, mw)[0].p.name), 'Result logic: Phelps does not «hold» self-ownership: ' + phFold.slice(0, 300));
+  // 3. A policing tie shows only what the tied positions share, and what the answers leave open. 2026-12-03 (C1, C4): the
+  // «even if more police lower crime» views are as close (one claim each), so nothing is shared; the heading is compact
+  const po = deb('policing'), tie = mkR({ DEFUND: 0.9, SERVICESPREVENT: 0.9, MOREPOLICE: 0.1, POLICEKEEP: 0.1 }), tx = nearestPositions(tie, po)[0];
+  const tPay = gDomOf(pageOf(tie, po)), tPlain = [...tPay.querySelectorAll('.pos-plain')].map(e => words(e.textContent)), shared = sharedPlain(tx.matches);
+  check(tx.fits > 2 && tPlain.length === (shared ? 1 : 0) && (!shared || tx.matches.every(p => p.plain.includes(shared))) &&
+    !tx.matches.some(p => words(p.plain) === tPlain[0]) && /^The answers leave open: /.test(words(tPay.querySelector('.tie-open')?.textContent)),
+    'Result logic: a policing tie shows only the shared content: ' + tPlain.join(' | ') + ' / ' + words(tPay.querySelector('.tie-open')?.textContent));
+  // 4. Jefferson undecided on the age limit: consistent with, not backing, an age limit
+  const tl = deb('term_limits'), jef = textbookR(tl, ['LEADEREXPERIENCE', 'VOTERSJUDGE'], { AGELIMIT: 0.5 }), jl = landingText(jef, tl);
+  check(/^Consistent with «Term limits: they do not make government worse; an age limit/.test(jl) && jl.endsWith(`this view is undecided on ${quoted(claimHandle('AGELIMIT'))}`) &&
+    words(gDomOf(pageOf(jef, tl)).textContent).includes(`This view is undecided on ${quoted(claimHandle('AGELIMIT'))}.`) && essayViewLines(jef, tl)[0].startsWith('This view: consistent with «'),
+    'Result logic: Jefferson undecided on the age limit does not read as backing it: ' + jl);
+  // 5. Friedman undecided on idle if-claims: they are no open claims and no tie-break
+  const sc = deb('school_choice'), fr = textbookR(sc, ['FAIROPPORTUNITY'], { SORTINGBAR: 0.5, EDGEBAR: 0.5 }), fx = nearestPositions(fr, sc)[0];
+  check(fr.ifRuledOut('SORTINGBAR') && fr.ifRuledOut('EDGEBAR') && same(fx.p.drop, ['FAIROPPORTUNITY']) && !fx.open.length && /^Matches «School choice/.test(landingText(fr, sc)) &&
+    sc.positions.every(p => !positionDiff(fr, sc, p).open.some(c => fr.ifRuledOut(c))), 'Result logic: Friedman\'s tie-break ignores idle if-claims: ' + landingText(fr, sc));
+  // 6. King: self-defence is no part of the nonviolence view; it only forces the rejection of the bridge
+  const pv = deb('political_violence'), king = textbookR(pv, ['PROTESTVIOLENCE', 'PROPERTYDAMAGE', 'DEFENCEPROTEST', 'WINSPERMIT']), kk = keyClaim(ATLAS, king, pv);
+  // 2026-12-03 (C2): self-defence ties with another claim outside the named core that forces another rejection: no
+  // sentence on either («Together with …» only for claims that force the same rejections), never «depends … on» self-defence
+  check(kk && !flat(kk.html).includes('depends') && !flat(kk.html).includes('is what makes') && !flat(kk.html).includes(quoted(claimText('SELFDEFENCE'))) && !words(gDomOf(pageOf(king, pv)).textContent).includes('depends most on'), 'Result logic: King\'s view does not «depend most on» self-defence: ' + (kk && flat(kk.html)));
+  // 7. The abolitionist (rejects desert outright, leans against consequences) does not get the retributive view first
+  const ab = mkR({ RETRIBUTION: 0.1, CONSEQPUNISH: 0.3, DEFUND: 0.9, SERVICESPREVENT: 0.9, MOREPOLICE: 0.1 }), ax = nearestPositions(ab, po)[0], al = landingText(ab, po);
+  const an = words(gDomOf(pageOf(ab, po)).querySelector('.tie-names')?.textContent || al);  // 2026-12-03 (C4): past three names, under «Show them»
+  check(ax.fits > 1 && !/^the retributive view/.test(ax.p.name) && !po.claims.some(c => !ax.p.drop.includes(c) && ab.p[c] < 0.2) &&
+    an.indexOf('«The retributive view') > an.indexOf('«The deterrence view'), 'Result logic: the abolitionist profile does not list the retributive view first: ' + an.slice(0, 200));
+  // 8. The essay brief's objection counts named views, not versions
+  const brief = essayViewLines(tie, po)[0], top = mostGivenUpViews(tie, po);
+  check(top && brief.includes(`(${top.n} of ${namedViews(po.positions)} named views give up this claim)`) && top.n <= namedViews(po.positions) && !brief.includes(' positions give up'),
+    'Result logic: the strongest objection counts named views: ' + brief); }
+
+// ---- Final fixes A (2026-12-03): new debates. King and Rawls off the blanket ban on secret lawbreaking; cf. Thoreau
+// beside Delmas; DUTYTOOBEY label names both conjuncts; cf. Bentham; MOREPOLICE and JOBLOSS reasons; cf. White and
+// cf. Van Parijs & Vanderborght; «except for defence» in free trade; LASTINGREPAIR rider; MaCurdy as contrary evidence ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), R = ATLAS.reasons, C = ATLAS.claims;
+  const holdingFA = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsFA = (label, id, drop, re, src) => { const d = deb(id), r = holdingFA(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && src.test(holderText(p) || '') && !r.incoherent() && p.plain,
+      'Final fixes A: ' + label + ': ' + landingText(r, d) + ' / ' + (p && holderText(p))); return p; };
+  const viewSrc = p => (p.sources || []).map(v => v.sources).join('; ');
+  const srcAll = p => viewSrc(p) + ' ' + (p.also || []).map(a => a.sources || '').join(' ');
+  const versions = (id, re) => deb(id).positions.filter(p => re.test(srcAll(p))).map(p => p.drop.join()).sort();
+  const want = drops => drops.map(d => [...d].sort().join()).sort();
+  const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // A1: no blanket-ban holder; King on no version; cf. Thoreau beside Delmas only
+  const dis = deb('disobedience');
+  check(C.FIDELITYTOLAW.sources === 'denied by Delmas 2018' && dis.positions.every(p => !/King|Rawls/.test((p.also || []).map(a => a.sources || '').join(' '))),
+    'Final fixes A: FIDELITYTOLAW and the open-lawbreaking line cite neither King nor Rawls');
+  const kg = landsFA('a King profile (no holder)', 'disobedience', ['DUTYTOOBEY', 'UNJUSTCOVERT', 'LAWLESSNESS'], /^civil disobedience: there is no duty to obey every law of a democracy$/, /^(?!.*King)(?!.*Thoreau)/);
+  // C6 (2026-12-03): King is on one version only, the one that leaves secret lawbreaking open
+  check(kg && sameList(versions('disobedience', /King/), want([['DUTYTOOBEY', 'FIDELITYTOLAW', 'LAWLESSNESS', 'UNJUSTCOVERT']])), 'Final fixes A: King is only on the left-open version: ' + versions('disobedience', /King/).join(' | '));
+  const th = landsFA('Delmas and cf. Thoreau', 'disobedience', ['DUTYTOOBEY', 'FIDELITYTOLAW', 'LAWLESSBAR'], /^uncivil disobedience/, /Delmas 2018; cf\. Thoreau 1849/);
+  check(th && sameList(versions('disobedience', /Thoreau/), want([['DUTYTOOBEY', 'FIDELITYTOLAW', 'LAWLESSBAR']])) &&
+    dis.positions.filter(p => /Thoreau/.test(srcAll(p))).every(p => p.drop.includes('FIDELITYTOLAW')), 'Final fixes A: cf. Thoreau only beside Delmas: ' + versions('disobedience', /Thoreau/).join(' | '));
+  // A10: the DUTYTOOBEY label names both conjuncts
+  check(dis.positions.filter(p => p.drop.includes('DUTYTOOBEY')).every(p => (p.rejects || '').includes('there is no duty to obey every law of a democracy, or a seriously unjust law gives no duty to obey it')),
+    'Final fixes A: the DUTYTOOBEY label says which conjunct may be denied');
+  // A2, A3: cf. Bentham; MOREPOLICE against
+  const ben = landsFA('cf. Bentham', 'policing', ['REHABILITATE', 'RETRIBUTION', 'DEFUND', 'SERVICESPREVENT'], /^the deterrence view/, /cf\. Bentham 1789/);
+  check(ben && sameList(versions('policing', /Bentham/), want([['MOREPOLICE', 'REHABILITATE', 'RETRIBUTION'], ['POLICEKEEP', 'REHABILITATE', 'RETRIBUTION'],
+    ['DEFUND', 'REHABILITATE', 'RETRIBUTION', 'SERVICESPREVENT'], ['DEFUND', 'REHABILITATE', 'RETRIBUTION', 'SERVICESMOVE']])) &&
+    deb('policing').positions.every(p => !/(^|; )Bentham 1789/.test(viewSrc(p))), 'Final fixes A: Bentham only as cf., on the four deterrence versions');
+  check(/mainly on murder and robbery/.test(R.MOREPOLICE.against) && /has not been tested/.test(R.MOREPOLICE.against), 'Final fixes A: MOREPOLICE against gives the evidence from studies that separate cause from effect');
+  // A4, A8: minimum wage
+  check(/may be well above them in many places/.test(R.JOBLOSS.for) && !/far above them/.test(R.JOBLOSS.for) && /59% of the state's median wage/.test(R.JOBLOSS.against) &&
+    /competitive market/.test(R.JOBLOSS.against) && C.LIFTPOVERTY.sources === 'CBO 2019; contrary evidence: MaCurdy 2015', 'Final fixes A: JOBLOSS reasons and LIFTPOVERTY sources');
+  // A5, A6: basic income
+  const vp = landsFA('cf. Van Parijs & Vanderborght', 'basic_income', ['STOPWORK', 'COST', 'RECIPROCITY'], /^a basic income: few people would stop working$/, /: cf\. Van Parijs & Vanderborght 2017$/);
+  check(vp && sameList(versions('basic_income', /Van Parijs & Vanderborght/), want([['STOPWORK', 'COST', 'RECIPROCITY'], ['STOPWORK', 'COST', 'RECIPROCITYBAR']])),
+    'Final fixes A: Van Parijs & Vanderborght only as cf., on the COST versions');
+  landsFA('cf. White', 'basic_income', ['UNIVERSALINCOME', 'FREEDOMINCOME', 'AUTOMATION'], /^no basic income: targeted aid/, /cf\. White 2003/);
+  check(C.RECIPROCITYBAR.sources === 'cf. White 2003, in a fair economy' && sameList(versions('basic_income', /White 2003/), want([['UNIVERSALINCOME', 'FREEDOMINCOME', 'AUTOMATION']])),
+    'Final fixes A: White holds the reciprocity bar only in a fair economy');
+  // A7: free trade excepts defence
+  const ft = landsFA('Ricardo and Bhagwati', 'trade', ['PROTECTION', 'JOBSBRIDGE', 'INFANTBRIDGE'], /^free trade: no industry ought to get protection from foreign competition, except for defence$/, /Ricardo 1817; Bhagwati 2002/);
+  check(ft && /except for defence: trade ought to be free/.test(ft.plain) && deb('trade').positions.filter(p => p.drop.includes('PROTECTION')).every(p => p.rejects.includes('protection from foreign competition, except for defence')),
+    'Final fixes A: the free-trade name, plain line and rejects line except defence');
+  // A9: LASTINGREPAIR rider ties the if-part to slavery and colonial rule
+  check(/: slavery and colonial rule are at the root of that injustice, and repair is owed where the harm still lasts\.$/.test(C.LASTINGREPAIR.claim) && C.LASTINGREPAIR.formula === 'Vw → Bac',
+    'Final fixes A: LASTINGREPAIR rider'); }
+// ---- Final fixes B (2026-12-03): original debates. Chalmers off the closure-denying dualism; compatibilists who
+// reject determinism; libertarians reject SOURCERR; McMahan gives up ANIMAL and FUTURELIKEOURS; cf. Kim on PRODUCTION;
+// cf. Mackie on externalist error theory; Pereboom's basic desert; Dennett 2016 on illusionism; Baker beside the
+// psychological continuity view; MORALFACTS sources; PERMISSIBLE text ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), R = ATLAS.reasons, C = ATLAS.claims;
+  const holdingFB = (d, drop) => { const r = fresh(); d.claims.forEach(c => r.answer(c, drop.includes(c) ? DROP : 0.9)); return r; };
+  const landsFB = (label, id, drop, re, src) => { const d = deb(id), r = holdingFB(d, drop), x = nearestPositions(r, d)[0], p = x && x.p;
+    check(p && p.named && re.test(p.name) && !x.diff.length && !x.also.length && [...p.drop].sort().join() === [...drop].sort().join() &&
+      (!src || src.test(srcAll(p))) && !r.incoherent() && p.plain, 'Final fixes B: ' + label + ': ' + landingText(r, d) + ' / ' + (p && srcAll(p))); return p; };
+  const viewSrc = p => (p.sources || []).map(v => v.sources).join('; ');
+  const srcAll = p => viewSrc(p) + ' ' + (p.also || []).map(a => a.sources || '').join(' ');
+  const withSrc = (id, re) => deb(id).positions.filter(p => re.test(srcAll(p)));
+  // B1: Chalmers on the epiphenomenal and difference-making versions only
+  landsFB('Chalmers (epiphenomenal)', 'mind', ['MENTCAUSE', 'MINDNAT'], /^epiphenomenalism/, /Chalmers 1996/);
+  landsFB('Chalmers (difference-making)', 'mind', ['BRIDGE', 'MINDNAT', 'PRODUCTION'], /^naturalistic dualism$/, /Chalmers 1996/);
+  landsFB('naturalistic interactionist', 'mind', ['BRIDGE', 'CLOSURE', 'MINDNAT'], /^naturalistic interactionist dualism$/);
+  check(withSrc('mind', /Chalmers/).every(p => !p.drop.includes('CLOSURE')), 'Final fixes B: no Chalmers position gives up causal closure');
+  // B2: compatibilists who reject determinism; libertarians reject SOURCERR
+  const ic = landsFB('indeterminist compatibilist', 'freewill', ['CONSEQ', 'SOURCEULT', 'DETERM', 'GUARANTEE'], /^classical compatibilism, if indeterminism$/);
+  check(ic && ic.family === 'compatibilist', 'Final fixes B: the indeterminist compatibilist is in the compatibilist family');
+  const isc = landsFB('indeterminist semicompatibilist', 'freewill', ['LEEWAY', 'PAP', 'SOURCEULT', 'DETERM', 'GUARANTEE'], /^semicompatibilism, if indeterminism$/);
+  check(isc && isc.family === 'compatibilist', 'Final fixes B: the indeterminist semicompatibilist is a compatibilist');
+  const kane = landsFB('Kane', 'freewill', ['DETERM', 'GUARANTEE', 'SOURCERR'], /^event-causal libertarianism$/, /Kane 1996/);
+  const oc = landsFB("O'Connor", 'freewill', ['DETERM', 'NATURAL', 'SOURCERR'], /^agent-causal libertarianism$/, /O'Connor 2000/);
+  check(kane && oc && kane.extra.join() === 'SOURCERR' && oc.extra.join() === 'SOURCERR', 'Final fixes B: both libertarian views reject SOURCERR');
+  // B6: Pereboom
+  landsFB('Pereboom', 'freewill', ['SOURCE', 'RESP', 'SOURCERR', 'DETERM'], /in the basic-desert sense$/, /Pereboom 2001/);
+  // B3: McMahan gives up ANIMAL and FUTURELIKEOURS, never FLOFETUS
+  landsFB('McMahan (infanticide)', 'abortion', ['ANIMAL', 'FUTURELIKEOURS', 'NOINFANTICIDE'], /the time-relative interest account$/, /McMahan 2002/);
+  landsFB('McMahan (infanticide wrong for other reasons)', 'abortion', ['ANIMAL', 'FUTURELIKEOURS', 'PERSONINFANT'], /the time-relative interest account$/, /McMahan 2002/);
+  check(withSrc('abortion', /McMahan/).every(p => p.drop.includes('ANIMAL') && p.drop.includes('FUTURELIKEOURS') && !p.drop.includes('FLOFETUS')),
+    'Final fixes B: McMahan only where ANIMAL and FUTURELIKEOURS are given up');
+  check(!/none of us was ever/.test(R.FLOFETUS.against) && /no mind yet/.test(R.FLOFETUS.against), 'Final fixes B: FLOFETUS against no longer denies its if-part');
+  // B5: Mackie as cf. on the externalist error theory
+  landsFB('Mackie', 'metaethics', ['INTERNAL', 'MORALFACTS', 'MORALKNOW'], /^error theory, externalist/, /cf\. Mackie 1977/);
+  check(withSrc('metaethics', /Mackie/).every(p => !p.drop.includes('BELIEFNOMOTIVE')), 'Final fixes B: Mackie is not on «beliefs alone can motivate»');
+  // B7: Dennett
+  landsFB('Dennett', 'hard_problem', ['QUALIA'], /^illusionism/, /Dennett 2016/);
+  // B9: Baker as a cf. line beside the psychological continuity view, not in its plain line
+  const pc = landsFB('psychological continuity theorist', 'identity', ['ANIMAL', 'BRAIN', 'BRANCH', 'FISSIONGOOD', 'SOUL'], /^psychological continuity view; identity is what matters$/, /Locke 1694/);
+  check(pc && !/Baker/.test(viewSrc(pc)) && (pc.also || []).some(a => /^constitution view/.test(a.text) && a.sources === 'cf. Baker 2000'),
+    'Final fixes B: Baker is a cf. line beside the psychological continuity view');
+  // B4, B10, B8: sources and text
+  check(/^cf\. Kim 1998; cf\. Kim 2005/.test(C.PRODUCTION.sources) && /generative/.test(R.PRODUCTION.for) && /partial causes/.test(R.PRODUCTION.against),
+    'Final fixes B: PRODUCTION is a reconstructed step (cf. Kim) with a reason for the premise itself');
+  check(/^Shafer-Landau 2003; Enoch 2011; Parfit 2011/.test(C.MORALFACTS.sources) && ATLAS.refs['Enoch 2011'] && ATLAS.refs['Dennett 2016'],
+    'Final fixes B: MORALFACTS sources and titles');
+  check(!/; it is permissible/.test(C.PERMISSIBLE.claim) && C.PERMISSIBLE.formula === 'Bp ∧ By ∧ Bf', 'Final fixes B: PERMISSIBLE text without repetition'); }
+// ---- Result logic polish (2026-12-03): ties named, «equally» in the key claim, counts that match the list, compact tie heading ----
+{ const deb = id => ATLAS.debates.find(d => d.id === id), mkR = ans => { const r = fresh(); Object.entries(ans).forEach(([c, v]) => r.answer(c, v)); return r; };
+  const pageOf = (r, d) => { mentioned = new Set(); try { return payoffCard(ATLAS, r, d); } finally { mentioned = null; } };
+  const words = t => (t || '').replace(/\s+/g, ' ').trim();
+  // The fold's count is its rows plus the open claims; no row says «do not rule it out» when something is counted
+  const foldAdds = pay => { const b = pay.querySelector('.landing-diff'), lab = words(pay.querySelector('[aria-controls="landing-diff"]')?.textContent), n = +(lab.match(/^(\d+) difference/) || [])[1] || 0;
+    const rows = b ? [...b.querySelectorAll('.row')].filter(e => !e.closest('details')) : [], loose = rows.some(e => /not rule it out/.test(e.textContent));
+    const open = b?.querySelector('.extras') ? +(words(b.querySelector('.extras summary').textContent).match(/leaves (\d+)/) || [])[1] : 0;
+    return { lab, ok: n ? n === rows.length + open && !loose : lab === 'About this match' }; };
+  // C1. Friedman: rejects the living wage, the poverty claim and the poverty bridge; accepts decent pay and the job-loss pair: both tied views named
+  const mw = deb('minimum_wage'), fr = mkR({ LIVINGWAGE: 0.1, LIFTPOVERTY: 0.1, DECENTPAYLAW: 0.1, DECENTPAY: 0.9, JOBLOSS: 0.9, JOBLOSSBAR: 0.9 });
+  const fx = nearestPositions(fr, mw)[0], fl = landingText(fr, mw), frPay = gDomOf(pageOf(fr, mw));
+  const pov = mw.positions.find(p => p.named && same(p.drop, ['LIFTPOVERTY', 'LIVINGWAGE'])), state = mw.positions.find(p => p.named && same(p.drop, ['DECENTPAYLAW', 'LIVINGWAGE']));
+  check(fx.matches.includes(pov) && fx.matches.includes(state) && fl.startsWith(`Equally close to ${quoted(positionHead(pov))} and ${quoted(positionHead(state))}`) &&
+    words(frPay.querySelector('.closest').textContent).startsWith('Equally close to') && fl.endsWith('this view differs from each of them on 1 claim') && foldAdds(frPay).ok,
+    'Result logic polish: Friedman sees both tied views: ' + fl + ' / ' + foldAdds(frPay).lab);
+  // C2. A tie in «depends most on»: «equally», every tied claim named (or no such sentence)
+  const fd = dependsMost(ATLAS, fr, mw), fk = keyClaim(ATLAS, fr, mw), fkt = fk ? flat(fk.html) : '';
+  check(fd && fd.ties.length > 1 && (!fkt.includes('depends') || fkt.startsWith('This view depends equally on') && fd.ties.every(c => fkt.includes(quoted(claimText(c))))) && !fkt.includes('depends most on'),
+    'Result logic polish: a tie in the key claim says «equally»: ' + fkt);
+  const tf = deb('time_fatalism'), tfp = tf.positions.find(p => p.named && same(p.drop, ['BIVALENCE', 'ETERNAL']));
+  const tfk = tfp && keyClaim(ATLAS, mkR(Object.fromEntries(tf.claims.map(c => [c, tfp.drop.includes(c) ? DROP : 0.9]))), tf);
+  check(!tfp || tfk && /^Together with this view's other answers, accepting «.*» commits it to rejecting /.test(flat(tfk.html)) && !flat(tfk.html).includes('is what makes'),
+    'Result logic polish: forcing claims «together with this view\'s other answers»: ' + (tfk && flat(tfk.html)));
+  // C3. McMahan-style run (7c): rejects animalism and the future-like-ours claim, abortion permissible, infanticide wrong: the count matches the list
+  const ab = deb('abortion'), mc = mkR({ ANIMAL: 0.1, FUTURELIKEOURS: 0.1, PERMISSIBLE: 0.9, NOINFANTICIDE: 0.9, FLOFETUS: 0.9, KILLWRONG: 0.9, KILLWRONGCASES: 0.9,
+    PERSONVIEW: 0.1, PERSONFETUS: 0.9, VIOLINIST: 0.1, GOODSAMARITAN: 0.9, PEOPLESEEDS: 0.9 }), mcPay = gDomOf(pageOf(mc, ab)), mx = nearestPositions(mc, ab)[0];
+  check(foldAdds(mcPay).ok && (mx.fits < 2 || /from these positions$/.test(foldAdds(mcPay).lab)), 'Result logic polish: the count matches the list on a tie: ' + landingText(mc, ab) + ' / ' + foldAdds(mcPay).lab);
+  // C4. The policing tie heading is compact; the names are under «Show them»
+  const po = deb('policing'), pt = mkR({ DEFUND: 0.9, SERVICESPREVENT: 0.9, MOREPOLICE: 0.1, POLICEKEEP: 0.1 }), px = nearestPositions(pt, po)[0], ptPay = gDomOf(pageOf(pt, po));
+  const head = words(ptPay.querySelector('.closest').textContent), names = [...ptPay.querySelectorAll('.tie-names .row')].map(e => words(e.textContent));
+  check(px.fits > 3 && head.length < 90 && (head.match(/«/g) || []).length <= 1 && names.length > 3 && head.includes(`${names.length} named positions`) && foldAdds(ptPay).ok,
+    'Result logic polish: the policing tie heading is compact: ' + head + ' / ' + names.length + ' names');
+  // C6. King's version of civil disobedience leaves secret lawbreaking open (SUSPENDS): a King profile (the lead's five answers,
+  // with LAWLESSNESS rejected and the rest accepted) lands on it, «King 1963» shows, and the left-open claims are neither held nor rejected
+  const dd = deb('disobedience'), kingP = dd.positions.find(p => p.named && (p.sources || []).some(x => x.sources === 'King 1963'));
+  const kr = mkR({ ...Object.fromEntries(dd.claims.map(c => [c, 0.9])), DUTYTOOBEY: 0.1, LAWLESSNESS: 0.1, FIDELITYTOLAW: 0.5, UNJUSTCOVERT: 0.5 });
+  const kPage = words(gDomOf(pageOf(kr, dd)).textContent), kOver = words(gDomOf(overviewPosition(kingP)).textContent);
+  check(kingP && same(kingP.suspends, ['FIDELITYTOLAW', 'UNJUSTCOVERT']) && !holdersRejectText(kingP) && !holdersRejects(kingP).length && !givenUp(kingP).some(c => kingP.suspends.includes(c)) &&
+    standing(kr, dd).here === kingP && landingText(kr, dd) === `Matches ${quoted(positionHead(kingP))}` && kPage.includes('King 1963') && kPage.includes('Leaves open (neither accepts nor denies)') &&
+    !kPage.includes('Holders also reject') && !kOver.includes('Holders also reject') && !/holds? it|rejects? it/.test(kPage),
+    'Result logic polish: King\'s version leaves secret lawbreaking open: ' + landingText(kr, dd) + ' / ' + (kingP && holdersRejectText(kingP)));
+  // C5 (skipped): the data marks no parts of a debate, so «The open claims are all about …» cannot be found simply
 }
 
 const report = () => { // Eponyms live in a term's source: searching the eponym finds the idea name.

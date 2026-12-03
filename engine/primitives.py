@@ -377,7 +377,7 @@ mechanical 1 mechanical | {0} is mechanical
 mechanism 1 mechanism | {0} is a mechanism
 meets 2 meet | {0} meets {1}
 member 2 member | {0} is a member of {1}
-remembers 2 memory | {0} remembers {1}
+remembers 2 memory,remember | {0} remembers {1}
 mental 1 mental,psychological | {0} is mental
 merit 2 merit | {0} is a merit of {1}
 method 1 method | {0} is a method
@@ -497,7 +497,11 @@ replaces 2 replace | {0} replaces {1}
 reports 2 report | {0} reports {1}
 represents 2 represent,representation | {0} represents {1}
 research 1 research | {0} is research
-resists 2 resistance | {0} resists {1}
+resists 2 resistance,resist | {0} resists {1}
+undoes 2 undo | {0} undoes {1}
+plan 2 plan | {0} is a plan of {1}
+upbringing 2 upbringing | {0} is the upbringing of {1}
+questions 2 question | {0} questions {1}
 resource 1 resource | {0} is a resource
 responds 2 respond | {0} responds to {1}
 responsible 2 responsible,responsibility | {0} is responsible for {1}
@@ -583,7 +587,7 @@ tails 1 tails | {0} is tails
 takes 3 take,taken | {0} takes {1} from {2}
 tank 1 tank,vat | {0} is a tank
 taste 1 taste | {0} has taste
-teaches 2 taught | {0} teaches {1}
+teaches 2 taught,teach | {0} teaches {1}
 teacher 1 teacher | {0} is a teacher
 taxes 2 tax | {0} taxes {1}
 theorem 1 theorem | {0} is a theorem
@@ -756,6 +760,140 @@ workforce 1 workforce | {0} is a workforce
 diverse 1 diverse | {0} is diverse
 develops 2 develop | {0} develops {1}
 opportunity 2 opportunity | {0} is an opportunity for {1}
+foreign 1 foreign | {0} is foreign
+imported 1 import | {0} is an import
+industry 1 industry | {0} is an industry
+competition 1 competition | {0} is a competition
+rival 2 rival | {0} is a rival of {1}
+seller 1 seller | {0} is a seller
+job 1 job | {0} is a job
+low_paid 1 low-paid | {0} is low-paid
+earns 2 earn | {0} earns {1}
+raises 3 raise | {0} raises {1} from {2}
+lifts 3 lift | {0} lifts {1} out of {2}
+politics 1 politics | {0} is politics
+hides 2 hide | {0} hides {1}
+grows 1 grow | {0} grows
+strong 1 strong | {0} is strong
+offers 3 offer | {0} offers {1} to {2}
+food 1 food | {0} is food
+housing 1 housing | {0} is housing
+price 2 price | {0} is the price of {1}
+emergency 1 emergency | {0} is an emergency
+fuel 1 fuel | {0} is fuel
+votes 2 vote | {0} votes in {1}
+policy 1 policy | {0} is a policy
+final 1 final | {0} is final
+incompetent 1 incompetent | {0} is incompetent
+dishonest 1 dishonest | {0} is dishonest
+fines 2 fine | {0} fines {1}
+educated 1 educated | {0} is educated
+nuclear 1 nuclear | {0} is nuclear
+school 1 school | {0} is a school
+pupil 2 pupil | {0} is a pupil of {1}
+fee 2 fee | {0} is a fee for {1}
+spends 3 spend | {0} spends {1} on {2}
+stays 2 stay | {0} stays in {1}
+serious 1 serious | {0} is serious
+church 1 church | {0} is a church
+sacred 1 sacred | {0} is sacred
+text 1 text | {0} is a text
+ceremony 1 ceremony | {0} is a ceremony
+recognizes 2 recognize | {0} recognizes {1}
+lawmaker 1 lawmaker | {0} is a lawmaker
+binds 2 bind | {0} binds {1}
+funds 2 fund | {0} funds {1}
+ready 2 ready | {0} is ready to do {1}
+grants 2 grant | {0} grants {1}
+account 2 account | {0} is an account of {1}
+user 2 user | {0} is a user of {1}
+online 1 online | {0} is online
+phone 1 phone | {0} is a phone
+setting 2 setting | {0} is a setting of {1}
+teenager 1 teenager | {0} is a teenager
+anxiety 1 anxiety | {0} has anxiety
+depression 1 depression | {0} has depression
+enforces 2 enforce | {0} enforces {1}
+document 1 document | {0} is a document
+face 2 face | {0} is the face of {1}
+friend 2 friend | {0} is a friend of {1}
+marries 2 marry | {0} marries {1}
+married 2 marriage | {0} is married to {1}
+couple 1 couple | {0} is a couple
+presses 3 press | {0} presses {1} to do {2}
+fires 2 fire | {0} fires {1}
+publisher 1 publisher | {0} is a publisher
+listens 2 listen | {0} listens to {1}
+heat 1 heat | {0} is heat
+clothing 1 clothing | {0} is clothing
+employer 2 employer | {0} is an employer of {1}
+owes 3 owe | {0} owes {1} to {2}
+charges 3 charge | {0} charges {1} to {2}
+regular 1 regular | {0} is regular
+payment 1 payment | {0} is a payment
+shields 3 shield | {0} shields {1} from {2}
+national 1 national | {0} is national
+defence 1 defence | {0} is a defence
+insurance 1 insurance | {0} is insurance
+waits 2 wait | {0} waits for {1}
+gas 1 gas | {0} is a gas
+warms 2 warm | {0} warms {1}
+traps 2 trap | {0} traps {1}
+weather 1 weather | {0} is weather
+cuts 2 cut | {0} cuts {1}
+burns 2 burn | {0} burns {1}
+coal 1 coal | {0} is coal
+oil 1 oil | {0} is oil
+adapts 1 adapt | {0} adapts
+records 2 record | {0} records {1}
+message 1 message | {0} is a message
+collects 2 collect | {0} collects {1}
+suspects 2 suspect | {0} suspects {1}
+watches 2 watch | {0} watches {1}
+misses 2 miss | {0} misses {1}
+misuses 2 misuse | {0} misuses {1}
+attack 1 attack | {0} is an attack
+journalist 1 journalist | {0} is a journalist
+protester 1 protester | {0} is a protester
+opponent 2 opponent | {0} is an opponent of {1}
+political 1 political | {0} is political
+police 1 police | {0} is police
+prison 1 prison | {0} is a prison
+releases 2 release | {0} releases {1}
+harsh 1 harsh | {0} is harsh
+invests 3 invest | {0} invests {1} in {2}
+firm 1 firm | {0} is a firm
+service 1 service | {0} is a service
+effort 2 effort | {0} is an effort of {1}
+rent 3 rent | {0} is rent paid by {1} for {2}
+home 2 home | {0} is a home of {1}
+secure 1 secure | {0} is secure
+affords 2 afford | {0} can afford {1}
+city 1 city | {0} is a city
+protests 2 protest | {0} protests against {1}
+breaks 2 break | {0} breaks {1}
+office 1 office | {0} is an office
+damages 2 damage | {0} damages {1}
+hurts 2 hurt | {0} hurts {1}
+repairs 2 repair | {0} repairs {1}
+leader 2 leader | {0} is a leader of {1}
+voter 1 voter | {0} is a voter
+dislikes 2 dislike | {0} dislikes {1}
+declines 1 decline | {0} declines
+secret 1 secret | {0} is secret
+evades 2 evade | {0} evades {1}
+shop 1 shop | {0} is a shop
+window 1 window | {0} is a window
+car 1 car | {0} is a car
+bars 3 bar | {0} bars {1} from {2}
+faces 2 face | {0} faces {1}
+weakens 2 weaken | {0} weakens {1}
+press 1 press | {0} is part of the press
+candidate 2 candidate | {0} is a candidate for {1}
+descendant 2 descendant | {0} is a descendant of {1}
+enslaves 2 enslave | {0} enslaves {1}
+president 2 president | {0} is the president of {1}
+minister 1 minister | {0} is a minister
 """
 
 _ADVERB = "adverb or degree word"
@@ -765,6 +903,9 @@ _NUMERIC = "numeric (a value or function on quantities, not a predicate)"
 _INDEXICAL = "indexical: a constant fixed by context"
 
 NOT_PREDICATES = {
+    "billion": _NUMERIC, "rate": _NUMERIC,
+    "age": _NUMERIC, "sixteen": _NUMERIC, "thirteen": _NUMERIC, "fifteen": _NUMERIC,
+    "heavy": "degree word: great in amount", "next": "ordering word: coming right after (use before)",
     # adverbs, degree words, idioms
     "almost": _ADVERB, "anew": _ADVERB, "automatically": _ADVERB, "barely": _ADVERB,
     "characteristically": _ADVERB, "highly": _ADVERB, "intrinsically": _ADVERB,
@@ -777,6 +918,11 @@ NOT_PREDICATES = {
     "nearby": "degree word: at a small distance", "low": "degree word: small in amount",
     "distance": _NUMERIC,
     "hand": "idiom (in private hands): use owns", "ownership": "defined: owns",
+    "hour": _NUMERIC, "week": _NUMERIC, "year": _NUMERIC, "decade": _NUMERIC,
+    "forty": _NUMERIC, "fifty": _NUMERIC, "again": _ADVERB, "decently": _ADVERB,
+    "high": "degree word: great in amount", "abroad": "preposition-like: in another country (use located)",
+    "within": "preposition-like", "whatever": "quantifier-like: any thing that",
+    "whoever": "quantifier-like: any person who", "wherever": "quantifier-like: in any place where",
     "huge": "degree word: very large", "beyond": "preposition-like",
     "onto": "preposition-like", "regardless": "connective-like (without depending on)",
     "unless": "connective-like: if not", "further": "connective-like (additional)",
@@ -817,7 +963,7 @@ NOT_PREDICATES = {
     "infinite": _DEFINED + "not finite", "subjective": _DEFINED + "not objective", "irreducible": _DEFINED + "does not reduce",
     "independent": _DEFINED + "does not depend", "distant": _DEFINED + "not close",
     "special": _DEFINED + "not ordinary", "refutable": _DEFINED + "possibly shown false",
-    "knowable": _DEFINED + "possibly known", "provable": _DEFINED + "possibly proved",
+    "knowable": _DEFINED + "possibly known", "knower": _DEFINED + "one who knows", "provable": _DEFINED + "possibly proved",
     "thinkable": _DEFINED + "possibly thought of",
     "acceptable": _DEFINED + "good enough to accept", "admirable": _DEFINED + "worth admiring",
     "desirable": _DEFINED + "worth desiring", "blameworthy": _DEFINED + "deserves blame",
@@ -852,9 +998,16 @@ NOT_PREDICATES = {
     "space": _CONSTANT, "toxicology": _CONSTANT, "universe": _CONSTANT,
     "veil": _CONSTANT + " (the veil of ignorance)",
     "tend": _ADVERB + " (likely in most cases)", "main": _DEFINED + "more important than the others",
-    "internet": _CONSTANT,
+    "internet": _CONSTANT, "air": _CONSTANT + " (the air around the earth)", "earth": _CONSTANT + " (the planet)",
+    "longer": _NUMERIC + " (compares lengths of time)", "near": "degree word: at a small distance",
+    "proportion": _NUMERIC,
     "intentionally": _ADVERB + " (use aims)", "lasting": _ADVERB + " (for a long time)",
     "now": _INDEXICAL, "present": _INDEXICAL, "tomorrow": _INDEXICAL, "yesterday": _INDEXICAL,
+    "fewer": _NUMERIC + " (compares numbers)",
+    "grave": "degree word: very serious", "seventy-five": _NUMERIC, "age": _NUMERIC + " (years lived)",
+    "younger": _NUMERIC + " (compares ages)", "sooner": _NUMERIC + " (compares times)",
+    "mere": _ADVERB + " (nothing more than)", "today": _INDEXICAL,
+    "united": _CONSTANT + " (part of the name United States)", "prime": "idiom (prime minister): use minister",
 }
 
 KINDS = [
@@ -893,7 +1046,7 @@ FUNCTIONS = {
                    "lets 'we can know p' be knowing p at a possible world (Kk, Mc, Gs, Ud, Kb)"),
     "conjunction_of": (2, "the proposition that {0} and {1}",
                        "the conjunction of two propositions, so it can be known (Kb: Fitch)"),
-    "nobody_knows": (1, "the proposition that no one knows {0}",
+    "nobody_knows": (1, "the proposition that no finite knower knows {0}",
                      "lets 'p, and no one knows p' be a proposition (Kb: Fitch)"),
     "that_believes": (2, "the proposition that {0} believes {1}",
                       "lets God's past belief be a fact that holds at worlds (Fk, Hb)"),

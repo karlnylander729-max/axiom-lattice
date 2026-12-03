@@ -1,8 +1,9 @@
 """Logic cluster: classical or non-classical? Classical logic keeps
 excluded middle and explosion. Three pressures push against it: the liar
 (with transparent truth, excluded middle yields a true contradiction,
-and explosion then makes every statement true), the sorites (excluded
-middle yields a sharp cutoff) and anti-exceptionalism (if the laws of
+and explosion then makes every statement true), the sorites (with heaps,
+excluded middle yields a number n where n + 1 grains make a heap and n
+grains do not) and anti-exceptionalism (if the laws of
 logic could be revised because of experience, excluded middle is not
 known a priori).
 Intuitionism, the fourth pressure, is in foundations.py, which imports
@@ -49,8 +50,9 @@ AXIOMS = [
           proof="lean/Logic.lean: Truth.NOTRIVIALITY"),
     _get(vagueness, "HEAPS"),
     _get(vagueness, "TOLERANCE"),
-    Axiom("SORITESLEM", "With excluded middle, if heaps exist, the sorites series has a sharp "
-          "cutoff: classical reasoning from 'not every grain is tolerated' finds one.",
+    Axiom("SORITESLEM", "With excluded middle, if heaps exist, then for some number n, n + 1 "
+          "grains make a heap and n grains do not: classical reasoning from 'not every grain is "
+          "tolerated' proves this.",
           "El ∧ Hp → Sh", lambda w: not (w["El"] and w["Hp"]) or w["Sh"],
           sources="Williamson 1994; Wright 2001",
           proof="lean/Logic.lean: Truth.SORITESLEM"),
@@ -70,16 +72,17 @@ AXIOMS = [
 LABELS = {frozenset({k}): v for k, v in {
     "LEM": "non-classical logic without excluded middle (intuitionistic or paracomplete: Brouwer "
            "1908; Kripke 1975; Field 2008)",
-    "EXPLOSION": "paraconsistent logic: some contradictions are true, and explosion fails "
-                 "(dialetheism: Priest 2006)",
+    "EXPLOSION": "paraconsistent logic: explosion fails",
     "LIARMEANS": "classical logic: the liar is meaningless",
-    "TSCHEMA": "classical logic with restricted truth: a hierarchy of truth predicates (Tarski 1933)",
+    "TSCHEMA": "restricted truth: 'S is true' and S are not always intersubstitutable",
     "LIARCONTRADICTION": "substructural logic: the liar reasoning uses a structural rule, such as "
                          "contraction or cut, that fails (Zardini 2011; Ripley 2013)",
     "NOTRIVIALITY": "trivialism: every statement is true (Kabay 2010)",
     "HEAPS": "no heaps (nihilism about vague objects: Unger 1979)",
-    "TOLERANCE": "the tolerance premise is false: 'heap' has a sharp cutoff",
-    "SORITESLEM": "excluded middle without a sharp cutoff",
+    "TOLERANCE": "the tolerance premise is false: for some number n, n + 1 grains make a heap "
+                 "and n grains do not",
+    "SORITESLEM": "excluded middle and heaps, yet no number n where n + 1 grains make a heap and "
+                  "n grains do not",
     "EXCEPTIONALISM": "anti-exceptionalism: logic is revised as science is, and may stay classical "
                       "(Quine 1951; Williamson 2017; Hjortland 2017)",
     "REVISABLELOGIC": "any statement could be revised, except the laws of logic",

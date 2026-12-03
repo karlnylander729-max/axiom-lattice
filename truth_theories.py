@@ -41,11 +41,12 @@ AXIOMS = [
           "knowable.", "Eh → Kb", lambda w: not w["Eh"] or w["Kb"],
           proof="lean/AuditLanguage.lean: LangTruth.EPISTEMICKNOWABLE"),
     Axiom("KNOWABILITY", "If every truth is knowable, every truth is known: otherwise 'p, and no "
-          "one knows p' would be a knowable truth, which it cannot be.", "Kb → ¬Uz",
+          "finite knower knows p' would be a knowable truth, which it cannot be.", "Kb → ¬Uz",
           lambda w: not w["Kb"] or not w["Uz"],
           sources="Fitch 1963",
           proof="lean/Logic.lean: Fitch.KNOWABILITY"),
-    Axiom("UNKNOWNTRUTHS", "Some truths are never known by anyone.", "Uz", lambda w: w["Uz"]),
+    Axiom("UNKNOWNTRUTHS", "Some truths are never known by any human or other finite "
+          "knower.", "Uz", lambda w: w["Uz"]),
 ]
 
 # One name per response; a position joins the responses it makes.
@@ -59,7 +60,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "EPISTEMICKNOWABLE": "epistemic: knowability holds only for some truths (Tennant 1997; "
                          "Dummett 2001)",
     "KNOWABILITY": "Fitch's proof fails",
-    "UNKNOWNTRUTHS": "epistemic: every truth is in fact known",
+    "UNKNOWNTRUTHS": "epistemic: every truth is in fact known by some finite knower",
     "DEFLATIONTRANSPARENT": "deflationism with a restricted T-schema",
 }.items()}
 # Fitch's proof is valid (lean/Logic.lean), and no real holder rejects the inference itself.

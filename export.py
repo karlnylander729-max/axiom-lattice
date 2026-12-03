@@ -15,7 +15,9 @@ version (git short hash and commit date, for citations). It also writes
 the preview page of each debate (stubs.py: site/d/<id>.html). Run: uv run export.py
 
 A position: drop (the claims it gives up), name, joined, and optional
-named, rejects, sources, also, suffix, family and plain. family: the side of a
+named, rejects, sources, also, suffix, family, plain and plainParts. plainParts (several
+main views, each with a plain line): [view name, its plain line] per view, so the site can show
+the part that tied positions share. family: the side of a
 named position in the module's optional FAMILIES ({drop set of a CORES or LABELS key:
 family name}, e.g. "compatibilist"), matched by a main core or the exact drop set; the
 site groups the named positions of that debate by it. suffix: on a named
@@ -225,6 +227,9 @@ def position(mod, dropped, lines, added=frozenset()):
             or lines.get(name))
     if line:
         p["plain"] = line
+    if len(core_lines) > 1 and all(core_lines):
+        p["plainParts"] = [[split_label(t)[0], ln] for t, ln in
+                           zip([t for c in main for t in core_texts(mod.CORES[c])], core_lines)]
     if p.get("named") and family(mod, main, dropped - added):
         p["family"] = family(mod, main, dropped - added)
     suspends = frozenset().union(*(getattr(mod, "SUSPENDS", {}).get(k, frozenset()) for k in main)) & dropped

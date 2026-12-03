@@ -67,12 +67,13 @@ LABELS = {
     frozenset({"GAP", "MENTCAUSE"}): "non-reductive physicalism with epiphenomenal mental properties",
     frozenset({"NOIDENTITY"}): "type identity (Smart 1959; Place 1956; cf. Kim 2005)",
     frozenset({"MENTCAUSE"}): "epiphenomenalism: mental states cause no behaviour",
-    frozenset({"CLOSURE"}): "interactionism: the physical world is not causally closed",
+    frozenset({"CLOSURE"}): "the physical world is not causally closed",
     frozenset({"GAP", "CLOSURE"}): "physicalism without causal closure",
     frozenset({"EXCLUSION"}): "the exclusion inference fails",
     frozenset({"NOOVER"}): "mental and physical causes overdetermine behaviour",
     frozenset({"GENUINEOVER"}): "two sufficient causes, but not genuine overdetermination",
     frozenset({"PRODUCTION"}): "mental causation via difference-making",
+    frozenset({"MINDNAT", "BRIDGE", "CLOSURE"}): "naturalistic interactionist dualism",
     # Exact sets: no phenomenal consciousness plus one causal drop.
     frozenset({"QUALIA", "CLOSURE"}): "illusionism without causal closure",
     frozenset({"QUALIA", "NOOVER"}): "illusionism with overdetermined behaviour",
@@ -82,8 +83,8 @@ LABELS = {
                                         "and mental states cause no behaviour",
 }
 MODIFIERS = {
-    "MINDNAT": "naturalistic dualism: natural in the law-governed sense (Chalmers)",
-    "NATONLY": "non-naturalist dualism",
+    "MINDNAT": "non-physical mental states could be natural",
+    "NATONLY": "non-natural facts exist",
     "NATURAL": "mind as agent-cause",
     "BRIDGE": "mind not an agent-cause",
     "PHYSAGENT": "emergent agent causation (O'Connor)",
@@ -97,7 +98,9 @@ NAME = namer(LABELS, MODIFIERS)
 CORES = {frozenset(k): v for k, v in [
     # Chalmers 1996 does not hold agent causation: his core includes the BRIDGE drop, so the
     # agent-cause variants of naturalistic dualism stay unnamed (no holder).
-    ({"MINDNAT", "BRIDGE"}, "naturalistic dualism (Chalmers 1996)"),
+    # Chalmers 1996 accepts causal closure (epiphenomenalism taken seriously), so his core is the
+    # difference-making version; the closure-denying version is a LABELS name with no holder.
+    ({"MINDNAT", "BRIDGE", "PRODUCTION"}, "naturalistic dualism (Chalmers 1996)"),
     # Substance dualism: non-natural minds act on the body; with or without agent causation.
     ({"CLOSURE", "NATONLY", "NATURAL"}, "substance dualism: the mind as agent-cause (Swinburne 1986; "
                                         "Swinburne 2013)"),
@@ -119,6 +122,8 @@ SIDE = {frozenset(k): v for k, v in [
     ({"CLOSURE"}, "interactionism: the physical world is not causally closed"),
     ({"PRODUCTION"}, "mental causation via difference-making"),
 ]}
+# The nested Chalmers core keeps its difference-making line.
+ALSO = {frozenset({"MINDNAT", "BRIDGE", "PRODUCTION"}): (SIDE[frozenset({"PRODUCTION"})],)}
 
 if __name__ == "__main__":
     report_cluster(ATOMS, AXIOMS, NAME)

@@ -52,7 +52,7 @@ AXIOMS = [
     Axiom("GRATUITOUSISEVIL", "Gratuitous evil is evil.", "Gr → V",
           lambda w: not w["Gr"] or w["V"],
           proof="lean/Theology.lean: Theism.GRATUITOUSISEVIL"),
-    Axiom("NATFREE", "If God exists, God allows natural evil only if free creatures cause it.",
+    Axiom("NATFREE", "If God exists, God allows natural evil only if free non-human creatures cause it.",
           "Y ∧ Ne → Fa", lambda w: not (w["Y"] and w["Ne"]) or w["Fa"],
           sources="what the free will defense needs to cover natural evil (Plantinga 1974)",
           proof="lean/AuditTheology.lean: TheoGod.NATFREE"),
@@ -81,8 +81,8 @@ AXIOMS = [
 # Core views, keyed by the axioms they drop; modifiers for other drops.
 LABELS = {
     frozenset({"THEISM"}): "atheism (Mackie 1955; Schellenberg 1993)",
-    frozenset({"NATONLY"}): "theism",
-    frozenset({"GODNONNAT"}): "naturalistic theism",
+    frozenset({"NATONLY"}): "not only natural facts exist",
+    frozenset({"GODNONNAT"}): "God, if there is one, could be natural",
 }
 MODIFIERS = {
     "EVIL": "evil is unreal",
@@ -95,7 +95,8 @@ MODIFIERS = {
     "NATEVIL": "no natural evil",
     "NATURALISEVIL": "natural evil is not evil",
     "GRATUITOUSISEVIL": "gratuitous evil is not evil",
-    "NATFREE": "natural evil serves other goods (stable laws: Swinburne 1979; soul-making: Hick 1966)",
+    "NATFREE": "natural evil does not come from free non-human creatures (e.g. stable laws: Swinburne 1979; "
+               "soul-making: Hick 1966)",
     "NOANGELS": "natural evil comes from free non-human creatures (fallen angels)",
     "GRATUITOUS": "no gratuitous evil",
     "INSCRUTABLE": "we know a good that justifies God in allowing each evil",
@@ -143,7 +144,8 @@ SIDE = {frozenset(k): v for k, v in [
     ({"GODNONNAT"}, "God is part of nature (naturalistic theism)"),
     ({"GRATUITOUS", "INSCRUTABLE"}, "no evil is gratuitous, and we know the goods that justify it "
      "(Hick 1966; Swinburne 1998)"),
-    ({"NATFREE"}, "natural evil serves other goods (Swinburne 1979; Hick 1966)"),
+    ({"NATFREE"}, "natural evil does not come from free non-human creatures (e.g. stable laws: Swinburne 1979; "
+                  "soul-making: Hick 1966)"),
     ({"NOANGELS"}, "fallen-angel defense (Plantinga 1974)"),
     ({"LOVENOHIDING"}, "God hides for good reasons (Murray 2002; Swinburne 1998)"),
     ({"HIDDEN"}, "all nonbelief is resistant (Calvin 1559; Plantinga 2000)"),

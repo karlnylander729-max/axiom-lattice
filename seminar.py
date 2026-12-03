@@ -571,7 +571,133 @@ SEMINAR = {
         'A university must choose between two applicants with equal grades. One went to a well-funded school; the other to a poor school in a segregated area. May the university weigh that difference, and may it weigh race?',
         'If no one deserves their innate talents, can anyone deserve a place for their qualifications? Connect the merit argument to the debate on desert and distributive justice.',
     ],
+    'minimum_wage': [
+        'The government ought to set the minimum wage at a living wage; a living-wage minimum would cost many low-paid workers their jobs or hours; and if it would, the government ought not set it there. These cannot all hold. Which one should go, and is that a question of fact or of value?',
+        'A cafe owner pays her staff more than the present minimum but less than a living wage. She says a living-wage minimum would make her cut one of her five jobs. Is the gain to the four who stay worth the job that is lost?',
+        'If each person completely owns their own labour, may the law forbid someone to work for less than a set wage? Connect the self-ownership debate to the minimum wage.',
+    ],
+    'wealth_tax': [
+        'The government ought to tax the wealth of the very rich every year; a wealth tax would raise little money, because the very rich would move or hide their wealth; and if it would, the government ought not tax it. These cannot all hold. Which one should go?',
+        'A founder holds shares worth ten billion dollars that she has never sold, and pays little income tax. A retired surgeon has sixty million dollars saved from a lifetime of taxed pay. Does a yearly tax on wealth treat them alike, and ought it to?',
+        'If great wealth buys political power, is a wealth tax the right answer, or rules on money in elections? Which facts would change the answer?',
+    ],
+    'basic_income': [
+        'The government ought to pay every adult a universal basic income; people who are able to work and live on what others produce ought to give something back; and if they ought to, the government ought not pay a basic income. These cannot all hold. Which one should go?',
+        'One person who is able to work spends the days surfing and lives on a basic income. Another cares for an ill parent without pay. Does either of them fail a duty to contribute?',
+        'Suppose trials showed that a basic income makes few people stop working. Which views in this debate would that rule out, and which would it leave open?',
+    ],
+    'trade': [
+        'A country ought to shield some of its industries from foreign competition; free trade makes each country that takes part richer as a whole; and if it does, a country ought not shield any industry. These cannot all hold. Which one should go?',
+        'A tariff on imported steel saves a thousand jobs in one town and raises the price of cars for millions of buyers. Is the tariff right? Does the answer change if the town could get help to find new work?',
+        'A person who holds that a country ought to put its own citizens first may use that principle to refuse immigrants and to shield industries. Does it do the same work in both debates? Connect the immigration debate to this one.',
+    ],
+    'healthcare': [
+        'Everyone has a right to at least a decent minimum of healthcare, such a right gives the government a duty to pay for it from taxes, each person completely owns their own labour, and self-ownership rules out a duty to pay for healthcare from taxes. These cannot all hold. Which one should go?',
+        'Two countries spend the same share of their income on healthcare. In one, everyone is covered but some wait months for an operation; in the other, operations are quick but some people cannot pay. Which is fairer, and which part of the answer is a question of fact?',
+        'Self-ownership also appears in the debates on drug laws and immigration. Can someone who appeals to it against drug laws consistently support taxes that pay for everyone\'s healthcare?',
+    ],
+    'climate': [
+        'Those most able to pay ought to pay most of the cost; people in 2100 will be much richer than people now; if both hold, people now have no duty to bear a large cost; yet the world\'s governments have a duty to cut emissions quickly at a large cost now. These cannot all hold. Which one should go?',
+        'A country grew rich by burning coal before anyone knew that emissions warm the earth. Do its citizens today owe more than the citizens of a country that started burning coal only recently?',
+        'Different climate policies lead different people to be born. Connect this to the non-identity problem in population ethics: can slow cuts wrong people who would not otherwise have existed?',
+    ],
+    'surveillance': [
+        'Everyone has a right to privacy, and that right forbids collecting everyone\'s records even to prevent attacks; yet collecting them prevents many attacks, and preventing many attacks makes it permissible. These cannot all hold. Which one should go?',
+        'A man says that he has nothing to hide, so he does not mind the government keeping records of his messages. Would he mind if the records were kept for fifty years, under governments no one can foresee?',
+        'Many people share their location and contacts with private companies freely. Is a government that collects the same records doing anything different?',
+    ],
+    'policing': [
+        'The main aim of prison ought to be to rehabilitate; punishment is justified by its consequences; harsh prisons prevent at least as much crime as prisons that rehabilitate; and if so, rehabilitation need not be the main aim. These cannot all hold. Which one should go, and is the disagreement about facts or about values?',
+        'A city could hire fifty more police officers or pay for summer jobs for two thousand young people. What would one need to know to choose, and what would still be a question of values?',
+        'In the debate on capital punishment, many who oppose the death penalty argue from what it fails to prevent. Do the same people judge prisons by what they prevent, or by what offenders deserve?',
+    ],
+    'inheritance': [
+        'The government ought to tax large inheritances at a high rate; people may freely transfer what they justly hold; and if they may, the government ought not tax large inheritances at a high rate. These cannot all hold. Which one should go?',
+        'Two parents each try to help their child. One pays for a costly school and a first home while alive; the other leaves the same sum at death. Ought the law to tax the two gifts alike?',
+        'Large inheritances often arrive when the heir is fifty or sixty. If the aim is fair chances in life, does a tax at death serve it? Connect the debate on fair equality of opportunity in healthcare to this one.',
+    ],
+    'billionaires': [
+        'Some people deserve to own a billion dollars or more; people deserve reward only for their effort and for the risks and costs they take on; and if they do, no one deserves a billion dollars. These cannot all hold. Which one should go?',
+        'A founder works hard for twenty years and her firm happens to be the one that wins its market; a rival works as hard and as well and fails. Does the founder deserve her fortune? Does the rival deserve his loss?',
+        'If no one deserves a billion dollars, does it follow that the state may tax it away? Connect this debate to the debates on distributive justice and the wealth tax.',
+    ],
+    'rent_control': [
+        'The government ought to limit how much landlords may raise rents; rent control leads landlords to offer less housing for rent, which raises the rents of other tenants; and if it does, the government ought not limit rents. These cannot all hold. Which one should go, and is that a question of fact or of value?',
+        'A retired teacher has rented the same flat for thirty years; a young nurse has just moved to the city and cannot find a flat she can afford. A cap on rent rises helps the first and may harm the second. How should the law weigh them?',
+        'If housing is a human right, who has the duty to supply it: landlords, the government, or both? Compare the right to healthcare in the healthcare debate.',
+    ],
+    'automation': [
+        'The government ought to slow the use of machines that replace workers; such machines make the country richer as a whole; and if they do, the government ought not slow them. These cannot all hold. Which one should go?',
+        'A warehouse buys robots and lets two hundred workers go; the firm\'s prices fall for millions of buyers. What, if anything, do the two hundred workers have a right to, and who owes it?',
+        'If machines will leave many people unable to earn a living, is the answer to slow the machines, to pay everyone a basic income, or something else? Connect this debate to the basic income debate.',
+    ],
+    'gouging': [
+        'Raising the prices of necessities far above their ordinary prices in an emergency is wrong; if it is wrong, the government ought to ban it; a ban leads to worse shortages; and if it does, the government need not ban it. These cannot all hold. Which one should go, and is the disagreement about facts or about values?',
+        'After a storm, a man drives a truck of generators from a city far away and sells them at twice the ordinary price. A local shop raises the price of the generators it already has by the same amount. Do the two act alike?',
+        'In the debate on justice, free transfer is said to upset any pattern of distribution. Can someone who holds that people may freely transfer what they justly hold also back a ban on price gouging?',
+    ],
+    'epistocracy': [
+        'People have a right not to have political power used over them by those who choose incompetently; most voters know too little to judge which policies serve their own aims; if both hold, some questions ought to be left to those who know most; yet treating citizens as equals needs an equal say for each, and an equal say rules that out. These cannot all hold. Which one should go?',
+        'Many democracies let an independent central bank set interest rates, and elected officials cannot overrule it from day to day. Is this a form of rule by experts, or a choice that equal citizens made?',
+        'In the debate on compulsory voting, the same competence principle is used against fining those who do not vote. Can someone who rejects rule by those who know most still use it there?',
+    ],
+    'compulsory_voting': [
+        'Citizens have a moral duty to vote; if they do, the government may fine those who do not; the government may limit liberty only to prevent harm to others; and if so, it may not fine those who do not vote. These cannot all hold. Which one should go?',
+        'A country fines those who do not vote, but lets them vote for no one. Is the duty it enforces a duty to vote, or only a duty to turn up?',
+        'The harm principle also appears in the debates on free speech, drug laws and assisted dying. Can someone who uses it to defend legal drugs also defend fines for not voting?',
+    ],
+    'nationalism': [
+        'Some attachments, e.g. to one\'s nation, are so much part of who a person is that the person cannot stand back from them and revise them; if so, a country ought to put its own citizens first; every person has equal moral worth, whatever their country; and if so, a country need not put its own citizens first. These cannot all hold. Which one should go?',
+        'A country can join a union of countries whose laws bind it, or stay outside and make only treaties it can leave. Which answer does a people that governs itself give, and does the danger it faces change the answer?',
+        'The statement that a country ought to put its own citizens first also appears in the debates on immigration and on free trade. Does putting citizens first in one of these debates commit one to it in the others?',
+    ],
+    'disobedience': [
+        'A seriously unjust law gives no one a duty to obey it; if so, it is sometimes permissible to break a law in secret or while evading punishment, to resist a serious injustice; yet it is never permissible to break a law in secret or while evading punishment. These cannot all hold. Which one should go?',
+        'One protester blocks a road to protest a law she judges unjust and waits for arrest; another hides a refugee from the police and tells no one. Do they do the same kind of thing, and does either owe the law a punishment?',
+        'The letter from Birmingham jail quotes the old saying that an unjust law is no law at all. In the debate on law, that saying is one answer to what makes a rule law. Can someone who holds that unjust laws are still law also hold that they may be broken?',
+    ],
+    'political_violence': [
+        'A person may kill an attacker when that is the only way to save an innocent life; if so, protesters may sometimes use violence against people to fight a serious injustice; treating citizens as equals needs an equal say for each; and if so, they may never use it. These cannot all hold. Which one should go?',
+        'Protesters smash the windows of a bank at night, when no one is inside. A week later, other protesters push a police officer to the ground. Is one of these violence and the other not, and does the answer change what is permissible?',
+        'The right to kill in self-defence also appears in the debates on war and on guns. Can someone who uses it to defend a war, or to defend owning a gun, deny that it ever applies to protest?',
+    ],
+    'term_limits': [
+        'Only the voters ought to judge whether a candidate is fit to lead; if so, the law need not limit a leader\'s terms; leaders with no limit tend to use their power to stay in office; and if they do, the law ought to limit their terms. These cannot all hold. Which one should go?',
+        'Many countries set a lowest age, such as thirty-five, for their leader. Is a highest age any different, and does either judge fitness in the voters\' place?',
+        'In the debate on experts or voters, a right not to be governed by those who choose incompetently is used against the votes of the ill-informed. Does the same right call for limits on leaders who may grow less able with age?',
+    ],
+    'reparations': [
+        'A country\'s government owes repair for the grave wrongs the country did, even after all involved have died; if so, the governments of countries that carried out slavery or colonial rule owe reparations; no person owes repair for a wrong done before they were born; and if so, those governments need not pay. These cannot all hold. Which one should go?',
+        'A family inherits a house that an ancestor took by fraud from another family. The grandchildren of both families are alive. Do the heirs owe anything, and does the answer change when the wrong was done by a whole country?',
+        'In the debate on race in admissions and hiring, the same lasting effects of past racial injustice are used to justify giving weight to race. Does someone who accepts them there have reason to accept reparations, or is help by need enough in both cases?',
+    ],
+    'school_choice': [
+        'The government ought to give parents school vouchers; justice needs people with the same talents and effort to have the same chances in life; vouchers leave public schools with more of the pupils who need most help; and if both of the last two hold, the government need not give vouchers. These cannot all hold. Which one should go, and is the disagreement about facts or about values?',
+        'A parent who thinks private schools unfair can still afford one for a child who is unhappy at the local school. Does the parent act wrongly by paying, and is that a different question from whether the law should allow such schools?',
+        'The parents\' right to choose how their children are taught also appears in the debates on theology in public life and on social media and children. Can one hold it in all three, and back vouchers, faith schools and an age limit on social media at once?',
+    ],
+    'public_theology': [
+        'Laws that bind everyone ought to rest only on reasons that every reasonable citizen can accept; if so, it is wrong to support a law for theological reasons alone; asking believers for such reasons wrongs them; and if it does, supporting a law for theological reasons alone is permissible. These cannot all hold. Which one should go?',
+        'A lawmaker votes against the death penalty because her faith teaches that every life is sacred, and also because she thinks it does not deter. Is her vote permissible on the view that laws need public reasons, and would it be without the second reason?',
+        'State neutrality also appears in the debate on marriage and family policy. Can someone who says the government ought to favour no faith also say it ought to favour marriage, and on what grounds?',
+    ],
+    'social_media': [
+        'The government ought to forbid social media platforms to let children under sixteen have accounts; parents have a right to choose how their children are brought up; parents who choose to can keep their children off social media without cutting them off from friends; and if both of the last two hold, the government need not forbid such accounts. These cannot all hold. Which one should go, and is the disagreement about facts or about values?',
+        'The law forbids selling alcohol to a fifteen-year-old, even with a parent\'s consent. Is an account on a social media platform more like alcohol, or more like a book or a telephone?',
+        'The parents\' right to choose also appears in the debates on school choice and on theology in public life. Does a parent who asks for the right to pick a faith school also have reason to ask for the right to say yes to social media?',
+    ],
+    'family_policy': [
+        'The cost of raising children ought to be shared by all citizens; if so, the government ought to pay a regular sum for each child, whatever the parents\' income and work; those able to work who live on what others produce ought to contribute in return; and if so, the government need not pay such a sum to parents who do not work. These cannot all hold. Which one should go?',
+        'Two couples have raised children together for ten years; one married, the other did not. Is there a reason for the tax system to treat them differently that does not rest on a view of how adults ought to live?',
+        'Reciprocity also appears in the debate on a universal basic income. Can someone who rejects a basic income because it asks nothing in return still back a child benefit paid whether or not the parents work?',
+    ],
+    'cancel_culture': [
+        'It is sometimes permissible to press an employer to fire someone for lawful views they have expressed; true views tend to win out in open debate; the fear of losing one\'s job or friends now keeps many people silent; and if both of these hold, it is never permissible to press for such firing. These cannot all hold. Which one should go, and is the disagreement about facts or about values?',
+        'A teacher posted a joke about a minority group twelve years ago, before she became a teacher, and has since apologised. Does the time that has passed, or the apology, change whether it is right to press her school to fire her?',
+        'The marketplace of ideas and the harm of hate speech also appear in the debate on free speech. Can someone who holds that the law ought not ban hate speech hold that employers ought to fire those who use it?',
+    ],
 }
+
 
 # The clash set each first question names: exactly one minimal conflict of the debate
 # (test_seminar_clashes_are_minimal_conflicts). Debates whose first question names no
@@ -690,4 +816,29 @@ CLASHES = {
     'giving': ['AIDWORKS', 'CHARITY', 'IMPARTIAL', 'NODISTANCE', 'POND'],
     'guns': ['MEANSRIGHT', 'MONOPOLY', 'SELFDEFENCE'],
     'affirmative': ['COLOURBLIND', 'COMPENSATE', 'PASTWRONGS'],
+    'minimum_wage': ['JOBLOSS', 'JOBLOSSBAR', 'LIVINGWAGE'],
+    'wealth_tax': ['FLIGHT', 'FLIGHTBAR', 'WEALTHTAX'],
+    'basic_income': ['RECIPROCITY', 'RECIPROCITYBAR', 'UNIVERSALINCOME'],
+    'trade': ['GAINSBRIDGE', 'PROTECTION', 'TRADEGAINS'],
+    'healthcare': ['HEALTHRIGHT', 'RIGHTTAXES', 'SELFOWNERSHIP', 'TAXCARE'],
+    'climate': ['ABILITYTOPAY', 'CUTBY2050', 'RICHERLATER', 'RICHERPAY'],
+    'surveillance': ['PREVENTPERMITS', 'PREVENTSATTACKS', 'PRIVACYBARS', 'PRIVACYRIGHT'],
+    'policing': ['CONSEQPUNISH', 'DETERAIM', 'HARSHWORKS', 'REHABILITATE'],
+    'inheritance': ['BEQUESTFREE', 'INHERITANCETAX', 'LIBERTY'],
+    'billionaires': ['BILLIONDESERVED', 'EFFORTBAR', 'EFFORTDESERT'],
+    'rent_control': ['HOUSINGBAR', 'LESSHOUSING', 'RENTCONTROL'],
+    'automation': ['GAINSNOSLOW', 'MACHINEGAINS', 'SLOWMACHINES'],
+    'gouging': ['GOUGINGWRONG', 'SHORTAGEBAR', 'SHORTAGES', 'WRONGBAN'],
+    'epistocracy': ['COMPETENCE', 'COMPETENCERULE', 'EQUALSAY', 'EQUALSAYBAR', 'IGNORANCE'],
+    'compulsory_voting': ['DUTYTOVOTE', 'ENFORCEDUTY', 'HARMPRINCIPLE', 'NOHARMVOTE'],
+    'nationalism': ['ATTACHMENTDUTY', 'CONSTITUTIVE', 'EQUALWORTH', 'EQUALWORTHBAR'],
+    'disobedience': ['FIDELITYTOLAW', 'UNJUSTCOVERT', 'UNJUSTLAW'],
+    'political_violence': ['DEFENCEPROTEST', 'EQUALNOVIOLENCE', 'EQUALSAY', 'SELFDEFENCE'],
+    'term_limits': ['ENTRENCH', 'ENTRENCHLIMIT', 'VOTERSJUDGE', 'VOTERSTERMBAR'],
+    'reparations': ['NOINHERITEDGUILT', 'STATEDEBT', 'STATEDEBTREPAIR', 'TAXPAYERSBAR'],
+    'school_choice': ['FAIROPPORTUNITY', 'SORTING', 'SORTINGBAR', 'VOUCHERS'],
+    'public_theology': ['INTEGRITY', 'INTEGRITYLAW', 'PUBLICBAR', 'PUBLICREASON'],
+    'social_media': ['ACCOUNTAGE', 'PARENTSBAR', 'PARENTSCAN', 'PARENTSRIGHT'],
+    'family_policy': ['RECIPROCITY', 'RECIPROCITYCHILD', 'SHAREDBRIDGE', 'SHAREDCOST'],
+    'cancel_culture': ['CHILLBAR', 'MARKETPLACE', 'PRESSFIRING', 'SELFCENSOR'],
 }

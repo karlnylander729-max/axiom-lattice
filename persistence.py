@@ -43,7 +43,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "TEMPINTR": "temporary intrinsics relativized to times (relationalism: Mellor 1981; van Inwagen 1990; "
                 "adverbialism: Johnston 1987; Lowe 1988; Haslanger 1989)",
     "ENDURANCE": "objects have temporal parts",
-    "ETERNAL": "presentist endurantism (Merricks 1999)",
+    "ETERNAL": "the future is not as real as the present",
     "OCCUPANCY": "the original is both, without temporal parts",
     "GENUINECHANGE": "change is difference between temporal parts",
     "PARTSCHANGE": "change through stages that have counterparts at other times",
@@ -53,8 +53,10 @@ LABELS = {frozenset({k}): v for k, v in {
 NAME = namer({**LABELS, frozenset({"PRESENTNOTETERNAL"}):
               "only the present exists, yet the future is as real as the present"})
 
-# Familiar views with more than one drop, in textbook order.
+# Familiar views, in textbook order.
 CORES = {frozenset(k): v for k, v in [
+    # Keeping endurance and the temporary-intrinsics premise forces presentism on this drop.
+    ({"ETERNAL"}, "presentist endurantism (Merricks 1999)"),
     ({"ENDURANCE", "GENUINECHANGE"}, "perdurantism (worm theory) (Lewis 1986; Heller 1990)"),
     ({"ENDURANCE", "PARTSCHANGE"}, "stage theory (Sider 1996; Sider 2001; Hawley 2001)"),
 ]}

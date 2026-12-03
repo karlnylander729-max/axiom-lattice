@@ -66,7 +66,7 @@ LABELS = {
                              "(Hetherington 2001; cf. Weatherson 2003)",
     frozenset({"GETTIERCASE", "BARNCASE"}): "justified true belief: fallible justification "
                                            "without luck cases",
-    frozenset({"FALLIBLE"}): "justified true belief with infallible justification",
+    frozenset({"FALLIBLE"}): "justification guarantees truth",
     frozenset({"BARNCASE", "JTB"}): "no false lemmas: no fake-barn cases (cf. Clark 1963)",
     frozenset({"JTB", "NOFALSELEMMA"}): "another analysis, e.g. reliability, sensitivity, safety "
                                        "or virtue",

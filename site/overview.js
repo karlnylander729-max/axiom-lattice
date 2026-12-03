@@ -29,14 +29,16 @@ function debateTools(d, overview = true, send = true) {
 
 // One position on the overview, then the claims it rejects (long claims by their short names,
 // terms.js claimListHTML). A named position: its name as the headline, its plain line below, then
-// any side claims ("Also: …"), then its other versions on one collapsed line (versions, versionsHTML).
+// its sources (holderText, before the side claims: they hold the view, not the "Also" lines), any
+// side claims ("Also: …"), then its other versions on one collapsed line (versions, versionsHTML).
 // An unnamed variant: its machine name as a small tag.
 function overviewPosition(p, versions = []) {
   const also = fieldLine(p.also) ? `<span class="pos-plain muted">Also: ${prose(fieldLine(p.also))}</span>` : '';
   const held = holderText(p) ? `<span class="pos-plain muted small">${esc(holderText(p))}</span>` : '';
   const rows = (head, cs) => cs?.length ? `<div class="muted">${head}</div>${cs.map(c => row('○', 'r', claimListHTML(c))).join('')}` : '';
-  const extra = rows('Holders also reject (keeping these would be consistent):', p.extra) + rows('Leaves open (neither accepts nor denies):', p.suspends);
-  const head = p.named ? `<span class="pos-name">${prose(baseName(p))}</span>${versionTag(p)}${p.plain ? `<span class="pos-plain">${prose(p.plain)}</span>` : ''}${also}${held}`
+  const open = p.suspends?.length ? `<div class="muted">Leaves open (neither accepts nor denies):</div>${p.suspends.map(c => row('◌', 'muted', claimListHTML(c))).join('')}` : '';
+  const extra = rows('Holders also reject (keeping these would be consistent):', holdersRejects(p)) + open;  // C6: no reject mark on what it leaves open
+  const head = p.named ? `<span class="pos-name">${prose(baseName(p))}</span>${versionTag(p)}${p.plain ? `<span class="pos-plain">${prose(p.plain)}</span>` : ''}${held}${also}`
     : `<span class="tag">${prose(p.name)}</span>`;
   return `<div class="def">${head}
     <div class="muted">${p.named ? 'Gives up these claims:' : 'Rejects these claims:'}</div>${givenUp(p).map(c => row('○', 'r', claimListHTML(c))).join('')}${extra}${versionsHTML(p, versions)}</div>`;
@@ -46,7 +48,7 @@ function overviewPosition(p, versions = []) {
 // variants folded. One short intro line; «Holders also reject» is explained only when it shows.
 function overviewPositions(d) {
   const [shown, folded] = namedFirst(d.positions, 6), word = folded.length === 1 ? 'variant' : 'variants', groups = nameGroups(shown);
-  const holders = groups.some(g => g.p.extra?.length) ? ' «Holders also reject»: claims its holders reject, though keeping them is consistent.' : '';
+  const holders = groups.some(g => holdersRejects(g.p).length) ? ' «Holders also reject»: claims its holders reject, though keeping them is consistent.' : '';
   const list = groups.length ? groups.map(g => overviewPosition(g.p, g.versions)).join('') : shown.map(p => overviewPosition(p)).join('');
   return `<div class="muted">Each position keeps as many claims as consistency allows.${holders}</div>
     ${list}${moreFold(folded, p => overviewPosition(p), word)}`;
@@ -83,26 +85,28 @@ const readingItems = c => (ATLAS.reasons?.[c]?.read || '').split(/;\s+/).map(x =
 const readingKey = x => (/^.*?\b\d{4}[a-z]?\b/.exec(x)?.[0] || x).toLowerCase();
 
 // The sources of d's positions (each main view's sources and the side claims' sources) as items,
-// each with its title from ATLAS.refs when known ("Baker 2000, Persons and Bodies").
+// without a leading "cf." or "see" (a reading list, not a sources line), each with its title from
+// ATLAS.refs when known ("Baker 2000, Persons and Bodies").
 function positionSourceItems(d) {
   const main = p => [].concat(p.sources || []).map(x => typeof x === 'string' ? x : x.sources);
   const side = p => [].concat(p.also || []).map(x => x?.sources || '');
   return d.positions.flatMap(p => [...main(p), ...side(p)]).flatMap(s => s.split(/;\s+/))
-    .map(x => x.trim().replace(/\.$/, '')).filter(Boolean).map(x => ATLAS.refs?.[x] || x);
+    .map(x => x.trim().replace(/\.$/, '').replace(/^(cf\.|see) /, '')).filter(Boolean).map(x => ATLAS.refs?.[x] || x);
 }
 
-// The position sources of d that no claim reading already gives (same authors and year), once each.
+// Every source of d's positions, holders and "cf."/"see" alike, once each (same authors and year).
 function positionReadings(d) {
-  const seen = new Set(d.claims.flatMap(readingItems).map(readingKey));
+  const seen = new Set();
   return positionSourceItems(d).filter(x => !seen.has(readingKey(x)) && seen.add(readingKey(x)));
 }
 
 // Every reading of debate d once (same text in any case), then the position sources it lacks
-// (positionReadings), in alphabetical order.
+// (positionReadings without those a claim reading gives: same authors and year), in alphabetical order.
 function debateReadings(d) {
-  const seen = new Map();
+  const seen = new Map(), keys = new Set(d.claims.flatMap(readingItems).map(readingKey));
   d.claims.flatMap(readingItems).forEach(x => seen.has(x.toLowerCase()) || seen.set(x.toLowerCase(), x));
-  return [...seen.values(), ...positionReadings(d)].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+  const more = positionReadings(d).filter(x => !keys.has(readingKey(x)));
+  return [...seen.values(), ...more].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
 }
 
 // A position's optional text field (a string, or a list of strings or {text, sources}) as one
@@ -110,12 +114,13 @@ function debateReadings(d) {
 const fieldItem = x => typeof x === 'string' ? x : x.sources ? `${x.text} (${x.sources})` : x.text;
 const fieldLine = x => [].concat(x || []).filter(Boolean).map(fieldItem).join('; ');
 
-// A named view in the brief, one section per name: its name, its plain line, any side claims
-// ("Also"), any sources ("Held by / see", heldByText), the claims it gives up, in full; then its
-// other versions as a sub-list (each by its suffix, with what it gives up).
+// A named view in the brief, one section per name: its name, its plain line, any sources ("Held by
+// / see", holderText; before the side claims, which they do not hold), any side claims ("Also"),
+// the claims it gives up, in full; then its other versions as a sub-list (each by its suffix, with
+// what it gives up).
 function briefPosition(p, versions = []) {
   const also = fieldLine(p.also), src = p.sources ? holderText(p) : heldByText(p.source);
-  const paras = [p.plain, also && `Also: ${also}`, src, 'Gives up:'].filter(Boolean).flatMap(t => [t, '']);
+  const paras = [p.plain, src, also && `Also: ${also}`, 'Gives up:'].filter(Boolean).flatMap(t => [t, '']);
   const extra = [holdersRejectText(p, true), leavesOpenText(p, true)].filter(Boolean).flatMap(t => ['', t]);
   const version = q => `- + ${versionLabel(q, p)}: ${versionDiff(q, p)}`;
   const more = versions.length ? ['', `Versions (${versions.length}):`, '', ...versions.map(version)] : [];
@@ -148,15 +153,16 @@ function essayBriefMarkdown(d, r = null) {
     '## Reading list', '', ...(reads.length ? reads.map(x => `- ${x}`) : ['No readings listed for this debate.'])].join('\n');
 }
 
-// "This view: matches «X». The strongest objection: the case against «Y» (N of M positions give up
+// "This view: matches «X». The strongest objection: the case against «Y» (N of M named views give up
 // this claim)." as lines of the brief, when route r has answers in d; else none. Y: the accepted
-// claim the most positions give up, else the key claim (keyClaim).
+// claim the most named views give up (2026-12-03: versions of one view count once, mostGivenUpViews),
+// else the key claim (keyClaim).
 function essayViewLines(r, d) {
   if (!r || !d.claims.some(c => r.decided(c))) return [];
-  const s = standing(r, d), x = mostGivenUp(r, d), key = !x && keyClaim(ATLAS, r, d);
-  const where = s.here?.named ? `matches ${quoted(baseName(s.here))}` : s.here ? `a view without a name that gives up ${s.here.drop.map(c => quoted(claimShort(c))).join('; ')}`
+  const s = standing(r, d), x = mostGivenUpViews(r, d), key = !x && keyClaim(ATLAS, r, d);
+  const where = s.here?.named ? holdText(r, d, s.here).replace(/^./, t => t.toLowerCase()) : s.here ? `a view without a name that gives up ${s.here.drop.map(c => quoted(claimShort(c))).join('; ')}`
     : landingText(r, d).replace(/^./, t => t.toLowerCase());
-  const objection = x ? ` The strongest objection: the case against ${quoted(claimText(x.c))} (${x.gives.length} of ${countText(d.positions.length, 'position', 'positions')} give up this claim).`
+  const objection = x ? ` The strongest objection: the case against ${quoted(claimText(x.c))} (${x.n} of ${countText(x.total, ...x.word)} give up this claim).`
     : key ? ` The strongest objection: the case against ${quoted(claimText(key.c))}.` : '';
   return [`This view: ${where}.${objection}`, ''];
 }

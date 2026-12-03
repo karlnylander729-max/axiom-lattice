@@ -71,7 +71,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "PASTTRUTH": "past truths about the future are soft facts (Ockham c. 1320; M. M. Adams 1967)",
     "ETERNAL": "presentism or growing block (Broad 1923)",
     "ETERNALBIV": "block universe without fixed future truths",
-    "OMNISCIENT": "open theism (Hasker 1989)",
+    "OMNISCIENT": "God, if there is one, need not know every future act infallibly",
     "FOREFIX": "infallible foreknowledge takes away no choice",
     "INTIME": "God is outside time (Boethius c. 524)",
     "PASTBELIEF": "God's past beliefs are soft facts (Ockham c. 1320; Plantinga 1986)",

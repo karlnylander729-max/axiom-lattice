@@ -36,9 +36,14 @@ LABELS = {frozenset({k}): v for k, v in {
     "NOMULTIVERSE": "multiverse explanation (Carter 1974; Rees 1999)",
     "DESIGNGOD": "designer that is not God (Hume 1779; see Bostrom 2003)",
     "GODNONNAT": "naturalistic theism",
-    "NATONLY": "design argument (Swinburne 2004; Collins 2009)",
+    "NATONLY": "non-natural facts exist",
 }.items()}
 NAME = namer(LABELS)
+# The design view is named on its exact drop set: keeping every other claim, dropping NATONLY
+# forces design by God. The single-drop label says only what the drop says.
+CORES = {frozenset(k): v for k, v in [
+    ({"NATONLY"}, "design argument (Swinburne 2004; Collins 2009)"),
+]}
 
 
 if __name__ == "__main__":

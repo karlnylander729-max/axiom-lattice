@@ -76,14 +76,14 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "QUALIA": "illusionism: no hard problem, only the problem of the illusion (Frankish 2016)",
+    "QUALIA": "illusionism: no hard problem, only the problem of the illusion (Frankish 2016; Dennett 2016)",
     "STRUCTURE": "physical truths say more than structure and change",
     "GAPARGUMENT": "type-A physicalism: no explanatory gap, so zombies are inconceivable and there "
                    "is no hard problem (Dennett 1991; Lewis 1994)",
     "CONCEIVEPOSSIBLE": "type-B physicalism: a hard problem, and zombies conceivable but not "
                         "possible (Loar 1990; Hill & McLaughlin 1999; Papineau 2002)",
     "ZOMBIE": "zombies possible, yet consciousness physical",
-    "PHYSICALISM": "dualism: a hard problem, and zombies are possible (Chalmers 1996)",
+    "PHYSICALISM": "some mental states are not physical",
     "NOINTRINSICNATURES": "monism about intrinsic natures: consciousness rests on the intrinsic natures of "
                           "physical things (Russell 1927; Goff 2017)",
     "METAPROBLEM": "our judgments about consciousness have no complete functional explanation",
@@ -103,7 +103,8 @@ CORES = {frozenset(k): v for k, v in [
      "brute-identity physicalism: zombies conceivable but not possible, and the identity needs no "
      "explanation (Block & Stalnaker 1999)"),
     ({"MASTERARGUMENT"}, LABELS[frozenset({"MASTERARGUMENT"})]),
-    ({"PHYSICALISM"}, LABELS[frozenset({"PHYSICALISM"})]),
+    # Non-physicalist monists (Goff 2017) deny zombies: the doctrine sits here, not on the label.
+    ({"PHYSICALISM"}, "dualism: a hard problem, and zombies are possible (Chalmers 1996)"),
     ({"METAPROBLEM", "PHYSICALISM"},
      "interactionist dualism: consciousness plays a part in causing our judgments about it "
      "(Popper & Eccles 1977)"),

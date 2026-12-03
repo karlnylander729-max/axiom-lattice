@@ -91,7 +91,7 @@ structure Model where
   pYu : Prop
   pZh : Prop
 
-/-- the duty not to kill someone outweighs the duty to save others from death, even five others (doctrine of doing and allowing) (primitive) -/
+/-- the duty not to kill someone outweighs the duty to save others from death, even five others (a strong form of the doctrine of doing and allowing) (primitive) -/
 def Da (m : Model) : Prop := m.pDa
 
 /-- the law may forbid assisted dying for adults of sound mind who are terminally ill and ask for it (primitive) -/

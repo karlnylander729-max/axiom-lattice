@@ -54,7 +54,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "VALUERATIONAL": "larger expected value does not make a belief rational",
     "MANYGODS": "the many-gods objection fails: believing in God has the larger expected value (Pascal 1670)",
     "WILLTOBELIEVE": "no right to believe beyond the evidence (Clifford 1877)",
-    "EVIDENTIALISM": "pragmatic belief: practical reasons can make believing in God rational "
+    "EVIDENTIALISM": "pragmatism about belief: practical reasons can make a belief rational "
                      "(Pascal 1670; James 1896)",
     "EVIDENCEONLY": "belief in God can be rational without evidence and without "
                     "practical reasons (properly basic belief: cf. Plantinga 1983)",

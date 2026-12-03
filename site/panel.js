@@ -408,15 +408,17 @@ const sourcesText = s => typeof s === 'string' ? labelLast(s) : (s || []).map(x 
 const labelLast = s => s.split('; ').map(x => x.replace(/^([^:\d]+): (.*\d.*)$/, '$2 ($1)')).join('; ');
 
 // "Held by / see: Lewis 1981" (a string, or a list with one view), or "Held by / see — interactionism:
-// Descartes 1641 · …" (a list of several views: the view names only then).
-const heldByText = s => !sourcesText(s) ? '' : Array.isArray(s) && s.length === 1 ? `Held by / see: ${labelLast(s[0].sources)}`
-  : `Held by / see${Array.isArray(s) ? ' — ' : ': '}${sourcesText(s)}`;
+// Descartes 1641 · …" (a list of several views: the view names only then). One view whose sources
+// are all "see" (no holder) reads "See Nozick 1974", never "Held by / see: see Nozick 1974".
+const heldByText = s => !sourcesText(s) ? '' : Array.isArray(s) && s.length === 1 ? heldOne(labelLast(s[0].sources))
+  : typeof s === 'string' ? heldOne(sourcesText(s)) : `Held by / see — ${sourcesText(s)}`;
+const heldOne = t => t.split('; ').every(x => x.startsWith('see ')) ? `See ${t.slice(4)}` : `Held by / see: ${t}`;
 
 // The sources line of position p: heldByText, but a position that joins several main views
-// (export combines) and cites more than one says "Combines views — a: X · b: Y": no one source
-// holds the whole combination.
-const holderText = p => p.combines && Array.isArray(p.sources) && p.sources.length > 1
-  ? `Combines views — ${sourcesText(p.sources)}` : heldByText(p.sources);
+// (export combines) always names the part each source is for, as no one source holds the whole
+// combination: "Combines views — a: X · b: Y", or with one sourced part "Held by / see — b: Y".
+const holderText = p => !p.combines || !Array.isArray(p.sources) || !p.sources.length ? heldByText(p.sources)
+  : `${p.sources.length > 1 ? 'Combines views' : 'Held by / see'} — ${sourcesText(p.sources)}`;
 
 // A named view may leave out claims its holders reject although keeping them is consistent
 // (export REJECTS: the position's extra list). givenUp: the drop without them, what the view gives
@@ -426,8 +428,11 @@ const holderText = p => p.combines && Array.isArray(p.sources) && p.sources.leng
 // its holders neither accept it nor its negation. leavesOpenText: "Leaves open (neither accepts nor
 // denies): «A»", or ''.
 const givenUp = p => p.drop.filter(c => !(p.extra || []).includes(c) && !(p.suspends || []).includes(c));
-const holdersRejectText = (p, full = false) => (p.extra || []).length
-  ? `Holders also reject: ${p.extra.map(c => quoted(full ? claimText(c) : claimShort(c))).join('; ')}` : '';
+// C6 (2026-12-03): a claim the view leaves open is never «also rejected» (King's version drops UNJUSTCOVERT
+// as an extra and suspends it): holdersRejects leaves out the suspends list.
+const holdersRejects = p => (p.extra || []).filter(c => !(p.suspends || []).includes(c));
+const holdersRejectText = (p, full = false) => holdersRejects(p).length
+  ? `Holders also reject: ${holdersRejects(p).map(c => quoted(full ? claimText(c) : claimShort(c))).join('; ')}` : '';
 const leavesOpenText = (p, full = false) => (p.suspends || []).length
   ? `Leaves open (neither accepts nor denies): ${p.suspends.map(c => quoted(full ? claimText(c) : claimShort(c))).join('; ')}` : '';
 
@@ -439,12 +444,14 @@ function positionHTML(atlas, p, lead) {
   return `<span class="pos-name">${prose(baseName(p))}</span>${versionTag(p)}${positionBody(p)}`;
 }
 
-// A named position under its name: its plain line, any side claims, its sources and what it gives up.
+// A named position under its name: its plain line, its sources (directly under the view they hold,
+// before any side claims, so they do not read as the holders of the "Also" lines), any side claims
+// and what it gives up.
 function positionBody(p) {
   const plainLine = p.plain ? `<span class="pos-plain">${prose(p.plain)}</span>` : '';
   const also = fieldLine(p.also) ? `<span class="pos-plain muted">Also: ${prose(fieldLine(p.also))}</span>` : '';
   const held = holderText(p) ? `<span class="pos-held muted small">${esc(holderText(p))}</span>` : '';
-  return `${plainLine}${also}${held}${givesUpHTML(p)}`;
+  return `${plainLine}${held}${also}${givesUpHTML(p)}`;
 }
 
 // A named position's base name (sentence case), without the version suffix: the headline everywhere.
@@ -525,10 +532,13 @@ function namedFirst(list, limit) {
 
 // The positions of d the answers leave open; here: the one they pick out, else null;
 // split: the claims whose answers differ across the open positions.
+// C6 (2026-12-03): when the view is undecided on every claim that splits them, and one open position
+// leaves exactly those open (suspends: King's version on secret lawbreaking), that position is here.
 function standing(route, d, extra) {
   const comp = route.compatible(d, extra);
   const split = d.claims.filter(c => comp.some(p => p.drop.includes(c)) && comp.some(p => !p.drop.includes(c)));
-  return { comp, here: comp.length === 1 ? comp[0] : null, split };
+  const leftOpen = split.length && split.every(c => route.p[c] === 0.5) && comp.find(p => split.every(c => (p.suspends || []).includes(c)));
+  return { comp, here: comp.length === 1 ? comp[0] : leftOpen || null, split };
 }
 
 // Several open positions: their number and the claims that would split them.

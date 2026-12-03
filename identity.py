@@ -104,11 +104,11 @@ NAME = namer(LABELS)
 # the physical continuity view rejects BRAIN.
 CORES = {frozenset(k): v for k, v in [
     ({"PSYCH", "SOUL", "BRAIN"}, "animalism (Olson 1997; Snowdon 2014)"),
-    ({"ANIMAL", "SOUL", "BRAIN"}, "constitution view (Baker 2000)"),
     ({"ANIMAL", "PSYCH", "BRAIN"}, "soul view (Swinburne 1984)"),
     ({"ANIMAL", "PSYCH", "SOUL"}, "physical continuity view: we go where our brain goes "
                                   "(Nagel 1986; McMahan 2002)"),
-    ({"BRANCH"}, "psychological continuity view (Locke 1694; Parfit 1984; Shoemaker 1984)"),
+    ({"ANIMAL", "SOUL", "BRAIN", "BRANCH"}, "psychological continuity view (Locke 1694; Parfit 1984; "
+                                            "Shoemaker 1984)"),
     ({"BRANCH", "IDMATTERS", "ANIMAL", "SOUL", "BRAIN"}, "psychological continuity view: fission "
                                                          "keeps what matters (no-branching clause: "
                                                          "Parfit 1984)"),
@@ -118,12 +118,19 @@ CORES = {frozenset(k): v for k, v in [
     ({"IDMATTERS"}, "identity is not what matters (Parfit 1984)"),
     ({"FISSIONGOOD"}, "identity is what matters (Johnston 1997)"),
 ]}
+# The constitution view (Baker 2000) shares the drops of the psychological continuity view
+# (we are not animals, souls or brains), but Baker ties persistence to the same first-person
+# perspective, not to psychological continuity, so it is a rival line beside that view, not a
+# main view whose plain line would join the continuity sentence.
+ALSO = {frozenset({"ANIMAL", "SOUL", "BRAIN", "BRANCH"}): (
+    "constitution view: we are persons that an animal body makes up, not the animal itself "
+    "(cf. Baker 2000)",)}
 # Lewis 1976 holds that identity matters and that fission is not bad: before fission two
 # people share one body (multiple occupancy), each a whole with temporal parts. He keeps
 # PSYCH, BRANCH, ONEONE, FISSIONGOOD and IDMATTERS and rejects ONEORIGINAL and ENDURANCE
 # (and, as a psychological view, ANIMAL, SOUL and BRAIN). The core holds all five drops, so
-# the constitution view's core inside it does not join the name. Parfit's core holds the
-# same three drops for the same reason: Baker's constitution view is not part of his name.
+# the psychological continuity core inside it does not join the name; nor does it join
+# Parfit's, which holds the same drops plus IDMATTERS.
 
 
 if __name__ == "__main__":

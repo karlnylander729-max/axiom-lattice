@@ -29,8 +29,8 @@ AXIOMS = [
           proof="lean/AuditEthics.lean: EthCore.WKRFIT"),
     Axiom("FITACTS", 'The concept of fittingness is not the most basic normative concept.',
           "¬Tf", lambda w: not w["Tf"]),
-    Axiom("CONSPRIORITY", "Act consequentialism defines the right from the good, so ought is "
-          "not the most basic.", "Ac → ¬Of", lambda w: not w["Ac"] or not w["Of"],
+    Axiom("CONSPRIORITY", "If act consequentialism is true, ought is not the most basic normative "
+          "concept: that theory defines the right from the good.", "Ac → ¬Of", lambda w: not w["Ac"] or not w["Of"],
           sources="cf. Rawls 1971",
           proof="lean/AuditEthics.lean: EthCore.CONSPRIORITY"),
 ]
@@ -42,7 +42,7 @@ LABELS = {
     frozenset({"OUGHTREASON"}): "ought-first (Wedgwood 2007; Broome 2013)",
     frozenset({"FITACTS"}): "fittingness-first (Chappell 2012; McHugh & Way 2016)",
     frozenset({"REASONEXPLAIN"}): "reasons-first (Scanlon 2014; Parfit 2011; Schroeder 2021)",
-    frozenset({"CONSPRIORITY"}): "consequentialism with ought basic",
+    frozenset({"CONSPRIORITY"}): "act consequentialism with ought basic",
 }
 MODIFIERS = {
     "WRONGKIND": "the demon gives reasons only to desire to admire (Parfit 2011)",

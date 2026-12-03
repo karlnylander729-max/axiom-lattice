@@ -27,7 +27,7 @@ ATOMS = atoms("Pr", "Ww", "Cf", "Pe", "Th")
 PRODUCTION = Axiom("PRODUCTION", "If an effect has a sufficient cause, every other cause of it is "
                    "also a sufficient cause of it.",
                    "Pr", lambda w: w["Pr"],
-                   sources="Kim 1998; Kim 2005")
+                   sources="cf. Kim 1998; cf. Kim 2005 (a reconstructed step of the exclusion argument)")
 
 AXIOMS = [
     PRODUCTION,

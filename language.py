@@ -50,7 +50,7 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "EXTERNALISM": "internalism about content (McKinsey 1991: against strong anti-individualism)",
-    "PRIVACCESS": "externalism defeats a priori self-knowledge",
+    "PRIVACCESS": "no a priori self-knowledge",
     "EXAPRIORI": "externalism is known only empirically",
     "WATERCONDITIONAL": "a priori externalism gives no a priori water conditional "
                         "(Dry Earth: Boghossian 1997; McLaughlin & Tye 1998; Brown 2004)",
@@ -64,6 +64,7 @@ NAME = namer(LABELS)
 # Named views: transmission failure blocks both a priori arguments; the Dry Earth reply
 # keeps self-knowledge and externalism and blocks the water conditional.
 CORES = {frozenset(k): v for k, v in [
+    ({"PRIVACCESS"}, "externalism without a priori self-knowledge"),
     ({"APRIORIWATER", "SEMANTICNOBIV"}, "transmission failure (Wright 2000; Davies 2003)"),
     ({"SEMANTICNOBIV", "WATERCONDITIONAL"},
      "compatibilism about self-knowledge: the Dry Earth reply, no a priori water conditional "

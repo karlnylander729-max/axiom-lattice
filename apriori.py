@@ -23,8 +23,7 @@ AXIOMS = [
           lambda w: not (w["Km"] and w["Ap"]) or w["Ys"],
           sources="Kant 1781; denied by Ayer 1936",
           proof="lean/AuditEpistemology.lean: AEApriori.MATHSYNTHETIC"),
-    Axiom("EMPIRICISM", "No a priori knowledge is of synthetic truths: all a priori knowledge is "
-          "of analytic truths (moderate empiricism).", "¬Ys", lambda w: not w["Ys"],
+    Axiom("EMPIRICISM", "No a priori knowledge is of synthetic truths (moderate empiricism).", "¬Ys", lambda w: not w["Ys"],
           sources="Ayer 1936",
           proof="lean/AuditEpistemology.lean: AEApriori.EMPIRICISM"),
     Axiom("APDISTINCTION", "If we have some a priori knowledge, a principled distinction exists "

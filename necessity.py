@@ -54,7 +54,8 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "CAUSALNECESSITY": "regularity theory: causes do not necessitate their effects (traditional reading: Hume 1748)",
+    "CAUSALNECESSITY": "causes do not necessitate their effects (regularity theory, "
+                       "traditional reading: Hume 1748)",
     "KNOWABLENECESSITY": "sceptical realism: necessary connections exist but we cannot know them "
                          "(G. Strawson 1989; J. P. Wright 1983)",
     "KNOWNEEDSIDEA": "knowledge of necessity without an idea of it",

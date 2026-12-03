@@ -194,8 +194,8 @@ REASONS.update({
     },
     "PASTWRONGS": {
         "for": "Gaps in wealth, housing and schooling between racial groups track slavery, segregation and discrimination in lending and housing.",
-        "against": "Present gaps have many causes, such as family structure, culture and the economy, and they differ widely among groups with similar histories.",
-        "read": "Boxill 1984, Blacks and Social Justice; Anderson 2010, The Imperative of Integration",
+        "against": "On this view, today's gaps come from later causes, such as family structure, culture and the economy, not from past racial injustice. Groups with similar histories of injustice now stand far apart.",
+        "read": "Boxill 1984, Blacks and Social Justice; Anderson 2010, The Imperative of Integration; Sowell 1981, Ethnic America: A History",
     },
     "COMPENSATE": {
         "for": "Those who still bear the effects of a wrong are owed repair. Weighing race is a way to repair effects that fell on people by race.",

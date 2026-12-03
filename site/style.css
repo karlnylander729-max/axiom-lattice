@@ -690,7 +690,7 @@ body.light .step.lean-against::before { background: linear-gradient(to top, #555
    flow down columns of 300px or more across the full width (3 at 1280px, 4 at 1920px); phones (700px or less): one
    column, three tiles in a row. */
 body:has(#panel > .board) #panel { padding-inline: 24px; }
-/* One tint for every field row and tile (2026-12-02, Karl): a lighter shade of the accent that marks a
+/* One tint for every field row and tile (2026-12-02): a lighter shade of the accent that marks a
    finished debate. The .ft0–.ft8 classes stay in the markup as hooks. */
 body { --tint: #c3cfff; --on-tint: #0e0e12; --bar: #3a52b5; }
 body.light { --tint: #dbe2fb; --on-tint: #111118; --bar: #1d3fa8; }

@@ -37,8 +37,9 @@ AXIOMS = [
           "Gf → ¬Ge", lambda w: not w["Gf"] or not w["Ge"],
           sources="Sandel 2007",
           proof="lean/AuditEthics.lean: EthCore.GIFTNOENHANCE"),
-    Axiom("AUTHORSHIP", "A child whose genes others chose cannot see itself as the sole author "
-          "of its life.", "Dz", lambda w: w["Dz"],
+    Axiom("AUTHORSHIP", "When parents choose a child's genes, the child cannot question or undo "
+          "the plans they fixed in its genes as it can question and undo plans made in its "
+          "upbringing.", "Dz", lambda w: w["Dz"],
           sources="Habermas 2003"),
     Axiom("AUTHORNOENH", "If so, genetic enhancement wrongs the child, so it is not "
           "permissible.", "Dz → ¬Ge", lambda w: not w["Dz"] or not w["Ge"],
@@ -64,8 +65,8 @@ LABELS = {frozenset({k}): v for k, v in {
     "BENEFICENCEWC": "procreative beneficence without the worse-off child verdict",
     "GIFTEDNESS": "no ethic of giftedness",
     "GIFTNOENHANCE": "giftedness allows enhancement",
-    "AUTHORSHIP": "a designed child can still author its life",
-    "AUTHORNOENH": "authorship is no bar to enhancement",
+    "AUTHORSHIP": "a child can question or undo plans fixed in its genes as much as plans made in its upbringing",
+    "AUTHORNOENH": "plans fixed in a child's genes are no bar to enhancement",
     "EDUCATIONPARITY": "genetic enhancement differs from education",
     "PARITYENH": "intensive education wrongs children too (Sandel 2007)",
 }.items()}

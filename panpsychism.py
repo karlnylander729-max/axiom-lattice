@@ -35,9 +35,7 @@ AXIOMS = [
 LABELS = {frozenset({k}): v for k, v in {
     "QUALIA": "illusionism: phenomenal consciousness does not exist; it only seems to (Dennett "
               "1991; Frankish 2016)",
-    "NOEMERGENCE": "emergence: consciousness arises from what lacks it: from protophenomenal "
-                   "properties, from physical properties, or as a new non-physical property "
-                   "(panprotopsychism: Chalmers 2015; emergent dualism: Hasker 1999)",
+    "NOEMERGENCE": "consciousness can arise from things that wholly lack it",
     "PANPSYCHISMARGUMENT": "consciousness comes from a non-physical source, e.g. a soul "
                            "(Descartes 1641; Swinburne 1986)",
     "MICROCOMBINATION": "non-constitutive panpsychism: our experiences do not combine from "
@@ -47,6 +45,13 @@ LABELS = {frozenset({k}): v for k, v in {
                           "Roelofs 2019; cf. Chalmers 2017)",
 }.items()}
 NAME = namer(LABELS)
+# Named view on the exact drop: the doctrine names live here, not on the single-drop label, so
+# that a reader who also drops QUALIA is not named a dualist.
+CORES = {frozenset(k): v for k, v in [
+    ({"NOEMERGENCE"}, "emergence: consciousness arises from what lacks it: from protophenomenal "
+                      "properties, from physical properties, or as a new non-physical property "
+                      "(panprotopsychism: Chalmers 2015; emergent dualism: Hasker 1999)"),
+]}
 
 
 if __name__ == "__main__":

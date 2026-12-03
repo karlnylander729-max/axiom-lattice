@@ -298,12 +298,12 @@ REASONS = {
     "ANIMAL": {
         "for": "The thinking animal argument: a human animal thinks each of our thoughts. If we are not animals, then two thinkers share every thought.",
         "against": "The transplant intuition: if a cerebrum moves into another body, the person goes with it. But the animal stays behind.",
-        "read": "Olson 1997, The Human Animal",
+        "read": "Olson 1997, The Human Animal: Personal Identity without Psychology",
     },
     "ANIMALBIO": {
         "for": "Organisms persist by continuing their biological life. An animal in a persistent vegetative state survives, although it lost all psychology.",
         "against": "Cerebrum transplant cases lead some to a different view. The organism goes where its upper brain goes. Then biology and psychology do not separate cleanly.",
-        "read": "Olson 1997, The Human Animal",
+        "read": "Olson 1997, The Human Animal: Personal Identity without Psychology",
     },
     "SOUL": {
         "for": "Conceivability arguments: it seems conceivable to survive the total destruction of one's body. This suggests that we are not bodies.",
@@ -323,7 +323,7 @@ REASONS = {
     "ONEKIND": {
         "for": "Animals are material and souls are immaterial. Nothing can be both, because it would have contrary properties.",
         "against": "Hylomorphism: a human is one substance. The soul is its form, and the body is its matter. So both descriptions fit one thing.",
-        "read": "Olson 1997, The Human Animal; Oderberg 2005, Hylemorphic Dualism",
+        "read": "Olson 1997, The Human Animal: Personal Identity without Psychology; Oderberg 2005, Hylemorphic Dualism",
     },
     # Death
     "DEATHBAD": {
@@ -372,7 +372,7 @@ REASONS = {
         "read": "Williams 1973, The Makropulos Case; Nagel 1970, Death",
     },
     "TEDIUM": {
-        "for": "A fixed character must at last use up the projects that give it reason to live. A changing character would no longer be the same person.",
+        "for": "An endless life would grow tedious: a fixed character must at last use up the projects that give it reason to live. A changing character would no longer be the same person.",
         "against": "Pleasures that can repeat, such as friendship, music and food, do not wear out. A character that changes slowly can still be the same person.",
         "read": "Williams 1973, The Makropulos Case; Fischer 1994, Why Immortality Is Not So Bad",
     },
@@ -426,7 +426,7 @@ REASONS = {
     "ANIMALCOMP": {
         "for": "An animal is made of many cells and particles. So if animals exist, at least one composite object exists.",
         "against": "Few reject it. Some say that 'animal' refers to particles arranged like an animal, not to one composite object.",
-        "read": "Olson 1997, The Human Animal; van Inwagen 1990, Material Beings",
+        "read": "Olson 1997, The Human Animal: Personal Identity without Psychology; van Inwagen 1990, Material Beings",
     },
     # Vagueness
     "GENBIV": {
@@ -497,8 +497,8 @@ REASONS = {
     },
     # Causation
     "PRODUCTION": {
-        "for": "The exclusion argument: if a physical cause is enough, a further mental cause adds nothing. Otherwise every such effect is overdetermined.",
-        "against": "Difference-making views count both the mental and the physical cause. Each makes a difference at its own level. Production views of causation do not support this claim either: on Hall's production concept, both of two overdetermining causes produce the effect.",
+        "for": "On a generative view, a cause is what brings its effect about. If one cause already brings the effect about in full, another cause can bring it about only by being enough on its own.",
+        "against": "Taken in general, the claim fails for partial causes: a spark causes a fire, but it is not enough without oxygen. Difference-making views count both the mental and the physical cause, each at its own level. On Hall's production concept, both of two overdetermining causes produce the effect.",
         "read": "Kim 1998, Mind in a Physical World; Hall 2004, Two Concepts of Causation",
     },
     "DIFFMAKING": {
@@ -1022,7 +1022,7 @@ REASONS = {
     "ANIMALTELE": {
         "for": "The scan destroys the animal, and the machine builds a new organism. So if we are animals, we stop existing.",
         "against": "Few reject the conditional. Some argue that the new organism continues the life processes of the old one.",
-        "read": "Olson 1997, The Human Animal",
+        "read": "Olson 1997, The Human Animal: Personal Identity without Psychology",
     },
     "UPLOADCONSCIOUS": {
         "for": "Fading qualia: replace neurons one by one with chips that work the same way. Behaviour stays the same, so consciousness should not fade.",
@@ -1052,7 +1052,7 @@ REASONS = {
     "ANIMALUPLOAD": {
         "for": "A computer is not an organism. If silicon parts replace an animal's cells, the animal no longer exists as an animal.",
         "against": "Some argue that an organism can continue with artificial parts, such as pacemakers and artificial limbs.",
-        "read": "Olson 1997, The Human Animal",
+        "read": "Olson 1997, The Human Animal: Personal Identity without Psychology",
     },
     "EMULATIONDIGITAL": {
         "for": "Brains are physical systems. Digital computers can simulate physical dynamics to any accuracy. So an emulation can run on a possible digital computer.",

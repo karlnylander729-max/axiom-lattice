@@ -47,7 +47,7 @@ AXIOMS = [
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
     "TIMEREAL": "time is unreal (McTaggart)",
-    "NEEDSA": "B-theory: change without A-properties (Russell, Mellor)",
+    "NEEDSA": "time can be real without A-properties",
     "ACONTRA": "A-theory: A-properties are objective (Prior)",
     "MCTAGGART": "McTaggart's argument fails",
     "NOINCOMPAT": "some event has incompatible A-properties",

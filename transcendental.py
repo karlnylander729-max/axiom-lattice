@@ -25,14 +25,15 @@ AXIOMS = [
           lambda w: not w["Td"] or not w["Wg"],
           sources="Kant 1781, A427/B455 (antithesis of the first antinomy)",
           proof="lean/AuditEpistemology.lean: AEKant.ANTINOMYANTITHESIS"),
-    Axiom("GEOMETRY", "We have a priori knowledge of the geometry of space.", "Gw",
+    Axiom("GEOMETRY", "We know a priori which geometry space has.", "Gw",
           lambda w: w["Gw"],
           sources="Kant 1787, B40-41"),
-    Axiom("GEOMETRYIDEAL", 'If we have a priori knowledge of the geometry of space, space and time are forms of intuition.', "Gw → Ik",
+    Axiom("GEOMETRYIDEAL", 'If we know a priori which geometry space has, space and time are forms of intuition.', "Gw → Ik",
           lambda w: not w["Gw"] or w["Ik"],
           sources="Kant 1783, sec. 9-13",
           proof="lean/AuditEpistemology.lean: AEKant.GEOMETRYIDEAL"),
-    Axiom("GEOMETRYAPRIORI", "If we know geometry a priori, we have some a priori knowledge.",
+    Axiom("GEOMETRYAPRIORI", "If we know a priori which geometry space has, we have some a priori "
+          "knowledge.",
           "Gw → Ap", lambda w: not w["Gw"] or w["Ap"],
           proof="lean/Reasons.lean: APriori.GEOMETRYAPRIORI"),
     Axiom("ONLYFORMS", "If space and time are forms of intuition, they are not also features of "
@@ -58,8 +59,8 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {
-    frozenset({"AFFECTION"}): "transcendental idealism: we think, but do not know, that things in "
-                              "themselves affect us (Kant 1781; Allison 2004)",
+    frozenset({"AFFECTION"}): "transcendental idealism: we do not know that things in themselves "
+                              "affect us (Kant 1781; Allison 2004)",
     frozenset({"AFFECTKNOW"}): "transcendental idealism with humility: knowing that things affect "
                                "us is not knowing them as they are in themselves (Langton 1998)",
     frozenset({"HUMILITY"}): "knowledge of the thing in itself from within, as will, though not "
@@ -68,8 +69,8 @@ LABELS = {
                                   "for appearances, pure concepts for things as they are (Kant "
                                   "1770)",
     frozenset({"ANTINOMYTHESIS", "GEOMETRY"}): "transcendental realism: the thesis argument fails, "
-                                               "and geometry is not known a priori (Russell "
-                                               "1914; Reichenbach 1928)",
+                                               "and which geometry space has is not known a "
+                                               "priori (Russell 1914; Reichenbach 1928)",
     frozenset({"ANTINOMYTHESIS", "GEOMETRYIDEAL"}): "transcendental realism: the thesis argument fails, "
                                                     "and a priori geometry does not need forms of "
                                                     "intuition",
@@ -78,7 +79,8 @@ LABELS = {
                                                 "and the thesis argument fails (Trendelenburg "
                                                 "1840)",
     frozenset({"ANTINOMYANTITHESIS", "GEOMETRY"}): "transcendental realism: the world had a start "
-                                                   "in time, and geometry is not known a priori",
+                                                   "in time, and which geometry space has is not "
+                                                   "known a priori",
     frozenset({"ANTINOMYANTITHESIS", "GEOMETRYIDEAL"}): "transcendental realism: the world had a "
                                                         "start in time, and a priori geometry "
                                                         "does not need forms of intuition",

@@ -30,7 +30,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "LIARMEANS": "the liar is meaningless",
     "TSCHEMA": "restricted T-schema: a hierarchy of truth predicates (Tarski 1933)",
     "LIAR": "true contradictions (dialetheism: Priest 1987)",
-    "GENBIV": "truth-value gaps with transparent truth",
+    "GENBIV": "truth-value gaps",
     "EXPRESSIVE": "expressive limits on the language",
     "REVENGE": "the strengthened liar is not a new problem",
 }.items()}

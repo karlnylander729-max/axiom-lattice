@@ -20,8 +20,8 @@ AXIOMS = [
     Axiom("NOTSISYPHUS", "Even if he loves it, Sisyphus does not live a meaningful life.", "¬Sy",
           lambda w: not w["Sy"],
           sources="cf. Wolf 2010"),
-    Axiom("NOOBJVALUE", "Nothing has objective value, so if meaning needs it, no life is "
-          "meaningful.", "Mo → ¬Ml", lambda w: not w["Mo"] or not w["Ml"],
+    Axiom("NOOBJVALUE", "If a meaningful life needs engagement with things of objective "
+          "value, no life is meaningful.", "Mo → ¬Ml", lambda w: not w["Mo"] or not w["Ml"],
           sources="cf. Mackie 1977",
           proof="lean/AuditEthics.lean: EthLife.NOOBJVALUE"),
     Axiom("COSMICNEED", "A life is meaningful only if what we do matters when seen against the "

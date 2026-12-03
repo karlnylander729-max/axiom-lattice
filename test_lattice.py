@@ -723,12 +723,16 @@ def test_identity_and_freewill_names():
     import freewill
     import identity
     names = [p["name"] for p in export.debate(identity)["positions"] if p.get("named")]
-    assert any("constitution view" in n for n in names), names
+    # Final fixes B: the constitution view is a cf. line beside the psychological continuity view.
+    also = [a["text"] for p in export.debate(identity)["positions"] for a in p.get("also", [])]
+    assert any(t.startswith("constitution view") for t in also), also
+    assert any(n.startswith("psychological continuity view; ") for n in names), names
     assert any(n.startswith("animalism") for n in names), names
     fw = [p["name"] for p in export.debate(freewill)["positions"] if p.get("named")]
     assert fw[:5] == ["hard determinism", "classical compatibilism (conditional analysis)",
                       "agent-causal libertarianism", "event-causal libertarianism",
-                      "hard incompatibilism, if indeterminism"], fw
+                      "hard incompatibilism, if indeterminism: no one is morally responsible in the "
+                      "basic-desert sense"], fw
 
 
 def undated_sources(text):
@@ -873,7 +877,11 @@ def test_named_positions_carry_sources():
         for p in export.debate(m)["positions"]:
             if not p.get("named"):
                 continue
-            dropped = frozenset(p["drop"]) - set(p.get("extra", []))
+            # as export.position: a variant core's own extras stay in the set its cores match against
+            drop, extra = frozenset(p["drop"]), frozenset(p.get("extra", []))
+            variant = frozenset().union(*(k & e for k, e in getattr(m, "REJECTS", {}).items()
+                                          if k & e and k <= drop))
+            dropped = drop - (extra - variant)
             main, _ = export.matched_cores(m, dropped)
             texts = [t for c in main for t in export.core_texts(m.CORES[c])] or [m.LABELS[dropped]]
             if any(split_label(t)[1] for t in texts):
@@ -1062,7 +1070,7 @@ def test_ethics_professor_names():
     assert v["the parties maximize expected (average) utility behind the veil"]["extra"] == ["ACTCONS"]
     assert by(justice)["justice as fairness: undeserved income, principles for the basic structure, not a pattern of holdings"]["drop"] == ["MERIT", "PATTERNED", "STRUCTUREPATTERN"]
     pn = by(punishment)
-    assert pn["no punishment is justified; quarantine instead"]["drop"] == ["HARSHER", "PUNISH"]
+    assert pn["no punishment is justified (e.g. quarantine; restitution)"]["drop"] == ["HARSHER", "PUNISH"]
     assert pn["act-consequentialist deterrence"]["drop"] == ["NOMEANS", "NOSCAPEGOAT"]
     rule = [p for n, p in pn.items() if n.startswith("rule-consequentialist deterrence")]
     assert len(rule) == 1 and rule[0]["drop"] == ["NOMEANS", "SCAPEGOAT"]
@@ -1071,7 +1079,7 @@ def test_ethics_professor_names():
     assert len(mixed) == 1 and mixed[0]["drop"] == ["NOMEANS", "NORETLIMIT"]
     assert {s["view"]: s["sources"] for s in mixed[0]["sources"]} == {"mixed theory": "Hart 1968"}
     me = {export.source_text(p) for p in _named(metaethics) if p["name"].startswith("error theory")}
-    assert me == {"Mackie 1977", "Olson 2014"}, me
+    assert me == {"", "Olson 2014; cf. Mackie 1977"}, me  # Final fixes B: Mackie as cf. on externalist error theory
     data = export.build()
     texts = [export.source_text(p) for d in data["debates"] for p in d["positions"]]
     texts += [c["sources"] for c in data["claims"].values() if c.get("sources")]
@@ -1898,7 +1906,10 @@ def test_sweep_c2_fixes():
     assert "see Block 1978" in export.source_text(by(machine_minds)[("FUNCAI", "ZOMBIEPOSS")])
     md = by(mind)
     assert not md[("CLOSURE", "MINDNAT", "NATURAL")].get("named") and not md[("MINDNAT", "NATURAL", "PRODUCTION")].get("named")
-    assert "Chalmers 1996" in export.source_text(md[("BRIDGE", "CLOSURE", "MINDNAT")])
+    # Final fixes B: Chalmers 1996 accepts closure; the closure-denying version has its own name, no source.
+    nid = md[("BRIDGE", "CLOSURE", "MINDNAT")]
+    assert nid["name"] == "naturalistic interactionist dualism" and "Chalmers" not in export.source_text(nid)
+    assert "Chalmers 1996" in export.source_text(md[("BRIDGE", "MINDNAT", "PRODUCTION")])
     prod = next(a for a in causation.AXIOMS if a.id == "PRODUCTION").claim
     assert "compete" not in prod and "exclusion principle" not in prod
     assert views(by(ethics)[("ACTCONS",)]) == {"non-consequentialism": "Kant 1785; Ross 1930",
@@ -2183,6 +2194,86 @@ def test_word_readings():
     texts = [x for ls in labels.values() for x in ls] + list(v.DEBATED.values()) + [v.DEBATED_DEFAULT]
     texts += [label for cs in v.WORD_READINGS.values() for c in cs for label, _, _ in fo.CONCEPTS[c]]
     assert not banned_hits(texts), banned_hits(texts)
+
+
+# Doctrine names that exclude each other: every two members of a group are
+# incompatible under the atlas's own definitions (dictionary.TERMS). The namer
+# joins single-drop labels, so a doctrine name in one label and a rival name in
+# another give a self-contradicting position name ("atheism, theism"). Leave
+# out words with several senses (realism, naturalism, internalism, pluralism,
+# libertarianism): their pairs need not clash.
+EXCLUSIVE = [
+    ("theism", "atheism"),  # God exists / God does not exist
+    ("physicalism", "dualism", "idealism"),  # all supervenes on the physical / mind a distinct kind / all mental
+    ("illusionism", "dualism"),  # no phenomenal consciousness / consciousness is non-physical (atlas dualism labels)
+    ("epiphenomenalism", "interactionism"),  # mental states cause no physical events / they cause some
+    ("compatibilism", "incompatibilism"),
+    ("presentism", "growing block", "eternalism"),  # only present / past and present / all times real
+    ("A-theory", "B-theory"),  # objective present / no objective present
+    ("endurantism", "perdurantism"),
+    ("cognitivism", "non-cognitivism"),
+    ("foundationalism", "coherentism"),
+    ("platonism", "nominalism"),  # abstract objects exist / none exist
+    ("contextualism", "invariantism"),  # about 'knows'
+]
+
+
+def doctrines(part):
+    """The EXCLUSIVE terms named in one name part (whole words; a hyphen joins words, so
+    "non-cognitivism" does not name cognitivism and "atheism" does not name theism)."""
+    terms = {t for group in EXCLUSIVE for t in group}
+    return {t for t in terms if re.search(r"(?<![\w-])" + re.escape(t) + r"(?![\w-])", part, re.I)}
+
+
+def rivals(a, b):
+    """True if some EXCLUSIVE group holds both terms."""
+    return any({a, b} <= set(group) for group in EXCLUSIVE)
+
+
+def clashes(parts):
+    """Pairs of rival doctrines that two different parts name, unless one part names both
+    (as a disjunction like "presentism or growing block")."""
+    named = [doctrines(p) for p in parts]
+    pairs = {(a, b) for i, x in enumerate(named) for j, y in enumerate(named) if i != j
+             for a in x for b in y if a < b and rivals(a, b)}
+    return sorted(p for p in pairs if not any(set(p) <= n for n in named))
+
+
+def joined_parts(mod):
+    """(drop set, name parts) of every position whose name joins two or more parts, with the
+    drop sets export.debate names (maximal drops and their variant-core extras)."""
+    import export
+    ids = frozenset(a.id for a in mod.AXIOMS)
+    for kept in positions(mod.AXIOMS, list(mod.ATOMS)):
+        for added in [frozenset()] + export.variant_drops(mod, ids - kept):
+            parts = mod.NAME.parts(ids - kept | added)
+            if len(parts) > 1:
+                yield ids - kept | added, parts
+
+
+def test_joined_names_do_not_contradict():
+    """No position name joins parts that name rival doctrines (EXCLUSIVE), e.g. a single-drop
+    label "theism" joined with "atheism". Fix the label (ADDING_A_CLUSTER.md, Label rule)."""
+    import joint
+    hits = [(m.__name__, sorted(d), ", ".join(parts), clashes(parts))
+            for m in joint.CLUSTERS for d, parts in joined_parts(m) if clashes(parts)]
+    assert not hits, "\n".join(map(str, hits))
+
+
+def test_label_pairs_do_not_contradict():
+    """The same check from the data side: the name the namer gives to any two dropped claims
+    of a debate names no rival doctrines. Site positions are minimal drop sets, but a reader
+    can reject more (an atheist moral non-naturalist drops THEISM and NATONLY), and a single-drop
+    label must stay true of everyone who drops that claim."""
+    from itertools import combinations
+    import joint
+    hits = []
+    for m in joint.CLUSTERS:
+        for pair in combinations([a.id for a in m.AXIOMS], 2):
+            parts = m.NAME.parts(frozenset(pair))
+            if clashes(parts):
+                hits.append((m.__name__, pair, ", ".join(parts), clashes(parts)))
+    assert not hits, "\n".join(map(str, hits))
 
 
 if __name__ == "__main__":

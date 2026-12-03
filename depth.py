@@ -323,7 +323,7 @@ ATOM_STATUS = {
     "Te": ("thesis", "A statement that a moral distinction is principled."),
     "Bn": ("normative", "A duty of parents, procreative beneficence."),
     "Gf": ("normative", "A statement about the attitude parents ought to have."),
-    "Dz": ("thesis", "A statement about how a designed child can see its own life."),
+    "Dz": ("thesis", "A statement about whether a child can question or undo choices fixed in its genes."),
     "Eg": ("thesis", "A statement that two acts do not differ morally."),
     # environmental ethics
     "Nh": ("normative", "A statement about intrinsic value."),
@@ -1251,6 +1251,31 @@ ATOM_STATUS.update({
     "Vk": ("thesis", "A thesis about what equal opportunity is."),
     "Vb": ("empirical", "Whether weighing race helps those it favours is a question for social science (the mismatch debate)."),
     "Vm": ("empirical", "Whether diversity benefits everyone in a group is a question for social science."),
+    # minimum wage
+    "Mf": ("normative", "A statement of what the government ought to do about the minimum wage."),
+    "Yy": ("normative", "A statement of what people who work ought to have."),
+    "Ll": ("empirical", "Whether a living-wage minimum would lift many families out of poverty is a question for economics."),
+    "Jo": ("empirical", "Whether a living-wage minimum would cost many jobs is a question for economics."),
+    # wealth tax
+    "Wu": ("normative", "A statement of what the government ought to tax."),
+    "Xv": ("empirical", "Whether great wealth buys political power is a question for political science."),
+    "Zv": ("empirical", "Whether the part of wealth that the very rich own keeps growing is a question for economics."),
+    "Zr": ("empirical", "Whether a wealth tax would raise little money is a question for economics."),
+    "Zn": ("normative", "A statement that taxed money ought not be taxed again."),
+    "Xf": ("empirical", "Whether great wealth comes mostly from taxed income is a question for economics."),
+    # universal basic income
+    "Uo": ("normative", "A statement of what the government ought to pay."),
+    "Yr": ("normative", "A statement of what everyone ought to have."),
+    "Al": ("empirical", "Whether machines will leave many people unable to earn a living is a question for economics."),
+    "Jt": ("empirical", "Whether a basic income would lead many people to stop working is a question for economics."),
+    "Eb": ("normative", "A statement of a duty to contribute."),
+    "Kz": ("empirical", "Whether a country could afford a basic income is a question for economics."),
+    # free trade and protection
+    "Zz": ("normative", "A statement of what a country ought to do about foreign competition."),
+    "Jy": ("empirical", "Whether imports cost many workers their jobs for good is a question for economics."),
+    "En": ("empirical", "Whether new industries need protection to grow strong is a question for economics and history."),
+    "Oz": ("empirical", "Whether free trade makes each country that takes part richer is a question for economics."),
+    "Zj": ("normative", "A statement of a right to buy from abroad."),
 })
 AXIOM_KIND.update({
     # war and pacifism
@@ -1267,6 +1292,270 @@ AXIOM_KIND.update({
     "COLOURBLIND": PREMISE, "BESTQUALIFIED": PREMISE, "MERITBAR": OPEN, "QUALBASES": OPEN, "PASTWRONGS": PREMISE,
     "COMPENSATE": OPEN, "EQUALCHANCES": PREMISE, "RACEHELPS": PREMISE, "LEVELFIELD": OPEN, "DIVERSITY": PREMISE,
     "DIVERSEPERMIT": OPEN, "RACECATEGORIES": OPEN,
+    # minimum wage
+    "LIVINGWAGE": PREMISE, "DECENTPAY": PREMISE, "LIFTPOVERTY": PREMISE, "DECENTPAYLAW": OPEN,
+    "JOBLOSS": PREMISE, "JOBLOSSBAR": OPEN, "OWNWAGE": OPEN,
+    # wealth tax
+    "WEALTHTAX": PREMISE, "WEALTHPOWER": PREMISE, "POWERTAX": OPEN, "GROWINGSHARE": PREMISE,
+    "GROWINGTAX": OPEN, "FLIGHT": PREMISE, "FLIGHTBAR": OPEN, "NODOUBLETAX": PREMISE,
+    "TAXEDBEFORE": PREMISE, "DOUBLETAXBAR": OPEN, "OWNWEALTH": OPEN,
+    # universal basic income
+    "UNIVERSALINCOME": PREMISE, "REALFREEDOM": PREMISE, "FREEDOMINCOME": OPEN, "AUTOMATION": PREMISE,
+    "AUTOMATIONINCOME": OPEN, "STOPWORK": PREMISE, "STOPWORKBAR": OPEN, "RECIPROCITY": PREMISE,
+    "RECIPROCITYBAR": OPEN, "COST": PREMISE, "COSTBAR": OPEN,
+    # free trade and protection
+    "PROTECTION": PREMISE, "TRADEJOBS": PREMISE, "JOBSBRIDGE": OPEN, "INFANTINDUSTRY": PREMISE,
+    "INFANTBRIDGE": OPEN, "TRADEGAINS": PREMISE, "GAINSBRIDGE": OPEN, "FREEEXCHANGE": PREMISE,
+    "EXCHANGEBRIDGE": OPEN,
+})
+
+# Policy debates with disputed facts (lean/AuditPolicy.lean): each fact is its own empirical atom,
+# tied to the values only by an if-claim, and every if-claim is independent there.
+ATOM_STATUS.update({
+    # universal healthcare
+    "Ld": ("normative", "A statement of a duty of the government to pay for a decent minimum of healthcare for everyone."),
+    "Ly": ("normative", "A statement of a right to healthcare."),
+    "Oe": ("normative", "A statement about what justice needs: fair equality of opportunity."),
+    "Yz": ("empirical", "Whether government-paid systems give as good health at a lower cost is a question for health economics."),
+    "Wx": ("empirical", "Whether government-paid systems make patients wait longer and give less access to new drugs is a question for health economics."),
+    # climate policy
+    "Zk": ("normative", "A statement of a duty to cut emissions quickly at a large cost now."),
+    "Yl": ("normative", "A statement that later harms count as much as harms now: no pure time discount."),
+    "Zo": ("empirical", "How great the harm of slow cuts will be, against the cost of quick cuts, is a question for climate science and economics."),
+    "Yd": ("empirical", "Whether people in 2100 will be much richer is a question for economic forecasts."),
+    "Zw": ("normative", "A statement about who ought to pay: ability to pay."),
+    "Yt": ("normative", "A statement of a duty of rich countries to pay most of the cost."),
+    "Zs": ("normative", "A statement about who ought to pay: polluter pays."),
+    "Ei": ("empirical", "Which countries caused most past emissions is a question for the historical record."),
+    # surveillance and privacy
+    "Jj": ("normative", "A statement that collecting everyone's records is permissible."),
+    "Jz": ("normative", "A statement of a right to privacy."),
+    "Jp": ("empirical", "Whether collecting everyone's records prevents many attacks is a question for the record of such programmes."),
+    "Ju": ("normative", "A statement about whether being recorded is a loss in itself."),
+    "Xq": ("empirical", "Whether such records will be misused is a question for history and for how governments behave."),
+    # policing and prisons
+    "Qt": ("normative", "A statement about what the main aim of prison ought to be."),
+    "Vc": ("empirical", "Which kind of prison prevents more crime is a question for criminology."),
+    "At": ("normative", "A statement that governments ought to move money from the police to social services."),
+    "Eu": ("empirical", "Whether social services prevent more violent crime than the same money given to the police is a question for criminology."),
+    "My": ("empirical", "Whether more police lead to less violent crime is a question for criminology."),
+    # inheritance tax
+    "Zt": ("normative", "A statement of what the government ought to tax."),
+    "Yi": ("empirical", "Whether large inheritances widen the differences in wealth between families is a question for economics."),
+    "Zx": ("empirical", "Whether a high tax on large inheritances would make the rich save and invest much less is a question for economics."),
+    "Xs": ("normative", "A statement that taxed wealth ought not be taxed again at death."),
+    "Xx": ("empirical", "Whether most of the wealth passed on in large inheritances was already taxed as income is a question for economics."),
+    # billionaires and desert
+    "Az": ("normative", "A statement of what some people deserve."),
+    "Zl": ("empirical", "How most billion-dollar fortunes were gained is a question for economics."),
+    "Le": ("empirical", "How much of a billionaire's wealth comes from luck is a question for economics."),
+    "Lz": ("normative", "A statement of what no one deserves."),
+    "Ej": ("normative", "A statement of what people deserve reward for."),
+    # rent control and housing
+    "Qn": ("normative", "A statement of what the government ought to do about rents."),
+    "Yo": ("normative", "A statement of a right to a home."),
+    "Yv": ("empirical", "Whether rent control lets many tenants remain in their homes is a question for economics."),
+    "Zp": ("empirical", "Whether rent control leads landlords to offer less housing for rent is a question for economics."),
+    "Qu": ("empirical", "Whether rents are high mainly because land-use rules stop building is a question for economics."),
+    # automation and jobs
+    "Jq": ("normative", "A statement of what the government ought to do about machines that replace workers."),
+    "Wj": ("normative", "A statement of what everyone able to work ought to have."),
+    "Jv": ("normative", "A statement of what workers who lose their jobs to machines are owed."),
+    "Jl": ("empirical", "How much workers who lose their jobs to machines lose, and for how long, is a question for economics."),
+    "Wy": ("empirical", "Whether machines that replace workers make a country richer as a whole is a question for economics."),
+    "Kn": ("normative", "A statement that there is no right to keep a job."),
+})
+AXIOM_KIND.update({
+    # universal healthcare
+    "PUBLICHEALTH": PREMISE, "HEALTHRIGHT": PREMISE, "RIGHTTAXES": OPEN, "FAIROPPORTUNITY": PREMISE,
+    "OPPORTUNITYCARE": OPEN, "TAXCARE": OPEN, "PUBLICCHEAPER": PREMISE, "CHEAPERDUTY": OPEN,
+    "PUBLICWAITS": PREMISE, "WAITSDUTY": OPEN,
+    # climate policy
+    "CUTBY2050": PREMISE, "NODISCOUNT": PREMISE, "GREATHARM": PREMISE, "FUTUREDUTY": OPEN,
+    "RICHERLATER": PREMISE, "ABILITYTOPAY": PREMISE, "RICHERPAY": OPEN, "EACHOWN": PREMISE,
+    "POLLUTERPAYS": PREMISE, "PASTEMISSIONS": PREMISE, "POLLUTERRICH": OPEN, "ABILITYRICH": OPEN,
+    # surveillance and privacy
+    "BULKRECORDS": PREMISE, "PRIVACYRIGHT": PREMISE, "PRIVACYBARS": OPEN, "PREVENTSATTACKS": PREMISE,
+    "PREVENTPERMITS": OPEN, "NOTHINGTOHIDE": PREMISE, "HIDENORIGHT": OPEN, "MISUSERECORDS": PREMISE,
+    "MISUSEWRONG": OPEN,
+    # policing and prisons
+    "REHABILITATE": PREMISE, "RETRIBUTION": PREMISE, "RETRIBUTIONAIM": OPEN, "HARSHWORKS": PREMISE,
+    "DETERAIM": OPEN, "DEFUND": PREMISE, "SERVICESPREVENT": PREMISE, "SERVICESMOVE": OPEN,
+    "MOREPOLICE": PREMISE, "POLICEKEEP": OPEN,
+    # inheritance tax
+    "INHERITANCETAX": PREMISE, "DYNASTICWEALTH": PREMISE, "OPPORTUNITYTAX": OPEN, "BEQUESTFREE": OPEN,
+    "LESSSAVING": PREMISE, "SAVINGBAR": OPEN, "NODEATHTAX": PREMISE, "TAXEDINLIFE": PREMISE,
+    "DEATHTAXBAR": OPEN,
+    # billionaires and desert
+    "BILLIONDESERVED": PREMISE, "BUILTFORTUNES": PREMISE, "EARNEDFORTUNE": OPEN, "LUCKYFORTUNES": PREMISE,
+    "LUCKUNDESERVED": PREMISE, "LUCKBAR": OPEN, "EFFORTDESERT": PREMISE, "EFFORTBAR": OPEN,
+    # rent control and housing
+    "RENTCONTROL": PREMISE, "HOUSINGRIGHT": PREMISE, "TENANTSREMAIN": PREMISE, "SECUREHOME": OPEN,
+    "LESSHOUSING": PREMISE, "HOUSINGBAR": OPEN, "LETTINGFREE": OPEN, "TOOFEWHOMES": PREMISE,
+    "BUILDINSTEAD": OPEN,
+    # automation and jobs
+    "SLOWMACHINES": PREMISE, "RIGHTTOWORK": PREMISE, "WORKSLOW": OPEN, "DISPLACEDOWED": PREMISE,
+    "LASTINGLOSS": PREMISE, "OWEDSLOW": OPEN, "MACHINEGAINS": PREMISE, "GAINSNOSLOW": OPEN,
+    "NOJOBRIGHT": PREMISE, "JOBRIGHTBAR": OPEN,
+})
+
+# Price gouging, experts or voters, compulsory voting, nationalism and globalism
+# (lean/AuditPolity.lean): each fact is its own empirical atom, tied to the values only by an
+# if-claim, and every if-claim is independent there.
+ATOM_STATUS.update({
+    # price gouging
+    "Xd": ("normative", "A statement that the government ought to ban price gouging."),
+    "Xu": ("normative", "A statement that raising the prices of necessities far in an emergency is wrong."),
+    "Yq": ("empirical", "Whether a ban on price gouging leads to worse shortages is a question for economics."),
+    "Ek": ("empirical", "Whether high prices in an emergency bring in more necessities or mostly move them to those who can pay most is a question for economics."),
+    "Lh": ("normative", "A statement about who ought to get necessities in an emergency."),
+    "Zi": ("normative", "A statement comparing the wrong of selling at a high price with the wrong of not selling."),
+    # experts or voters
+    "Me": ("normative", "A statement about who ought to have the final choice on political questions."),
+    "Ky": ("normative", "A statement of a right: the competence principle."),
+    "Jx": ("empirical", "How much voters know, and whether it is enough to judge policies by their own aims, is a question for political science."),
+    "Np": ("empirical", "Whether those who know most would choose better policies than all citizens voting equally is a question for political science and economics."),
+    "Op": ("normative", "A statement about what gives a way of sharing political power its value."),
+    "Oy": ("normative", "A statement about what treating citizens as equals needs."),
+    "Qo": ("empirical", "Whom a test of political knowledge would favour, and how they would choose, is a question for political science."),
+    # compulsory voting
+    "Be": ("normative", "A statement that fining citizens who do not vote is permissible."),
+    "Wl": ("normative", "A statement of a moral duty to vote."),
+    "Yj": ("empirical", "Whether compulsory voting changes policies in favour of poor citizens is a question for political science."),
+    "Xy": ("empirical", "Whether those who vote only when fined know less about politics is a question for political science."),
+    # nationalism and globalism
+    "Zm": ("normative", "A statement that each country ought to keep the final say over its laws."),
+    "Zq": ("empirical", "Whether people help and trust one another mainly when they share a national identity is a question for social science."),
+    "Zu": ("empirical", "Whether some great dangers can be overcome only by a supranational body is a question for international politics."),
+    "Zy": ("normative", "A statement that every person has equal moral worth: moral cosmopolitanism."),
+    "Eaa": ("normative", "A statement about the rights of a people."),
+})
+AXIOM_KIND.update({
+    # price gouging
+    "GOUGINGBAN": PREMISE, "GOUGINGWRONG": PREMISE, "WRONGBAN": OPEN, "SHORTAGES": PREMISE,
+    "SHORTAGEBAR": OPEN, "FEWMORE": PREMISE, "NEEDFIRST": PREMISE, "NEEDBAN": OPEN,
+    "FREEPRICE": OPEN, "NONWORSE": PREMISE, "NONWORSEBAR": OPEN,
+    # experts or voters
+    "EPISTOCRACY": PREMISE, "COMPETENCE": PREMISE, "IGNORANCE": PREMISE, "COMPETENCERULE": OPEN,
+    "BETTERPOLICY": PREMISE, "RESULTSONLY": PREMISE, "RESULTSRULE": OPEN, "EQUALSAY": PREMISE,
+    "EQUALSAYBAR": OPEN, "DEMOGRAPHIC": PREMISE, "DEMOGRAPHICBAR": OPEN,
+    # compulsory voting
+    "COMPULSORYVOTING": PREMISE, "DUTYTOVOTE": PREMISE, "ENFORCEDUTY": OPEN, "TURNOUTPOLICY": PREMISE,
+    "EQUALTURNOUT": OPEN, "NOHARMVOTE": OPEN, "KNOWLESS": PREMISE, "COMPETENCEBAR": OPEN,
+    # nationalism and globalism
+    "SOVEREIGNTY": PREMISE, "SELFGOVERNMENT": PREMISE, "SELFRULE": OPEN, "SOLIDARITY": PREMISE, "SOLIDARITYRULE": OPEN,
+    "GLOBALDANGERS": PREMISE, "GLOBALRULE": OPEN, "ATTACHMENTDUTY": OPEN, "EQUALWORTH": PREMISE,
+    "EQUALWORTHBAR": OPEN,
+})
+
+# Civil disobedience, political violence and protest, term and age limits, reparations
+# (lean/AuditCivil.lean): each fact is its own empirical atom, tied to the values only by an
+# if-claim, and every if-claim is independent there.
+ATOM_STATUS.update({
+    # civil disobedience
+    "Qw": ("normative", "A statement that breaking a law in protest is sometimes morally permissible."),
+    "Ff": ("normative", "A statement of a moral duty to obey every law of a democracy."),
+    "If": ("normative", "A statement that a seriously unjust law gives no duty to obey it."),
+    "Jm": ("empirical", "Whether lawbreaking in protest ended injustices sooner than lawful means alone would have is a question for history and political science."),
+    "No": ("empirical", "Whether lawbreaking in protest spreads disrespect for the law is a question for social science."),
+    "Oh": ("normative", "A statement that secret or evasive lawbreaking is sometimes morally permissible."),
+    # political violence and protest
+    "Or": ("normative", "A statement that violence against people in protest is sometimes morally permissible."),
+    "Ql": ("normative", "A statement that damaging what others own in protest is sometimes morally permissible."),
+    "Qz": ("empirical", "Whether violent protest turns public opinion against its cause is a question for political science."),
+    "Um": ("empirical", "Whether violent protest has won changes that peaceful protest had not is a question for history and political science."),
+    # term and age limits
+    "Vu": ("normative", "A statement that the law ought to limit the terms of a president or prime minister."),
+    "Vy": ("normative", "A statement that the law ought to set an upper age limit for a president or prime minister."),
+    "Xz": ("empirical", "Whether leaders with no term limit use their power to stay in office is a question for political science."),
+    "Yx": ("empirical", "Whether most people over seventy-five decline enough with age to lead a government less well is a question for psychology and political science."),
+    "Baa": ("empirical", "Whether term limits make government worse is a question for political science."),
+    "Bab": ("normative", "A statement about who ought to judge whether a candidate is fit to lead."),
+    # reparations
+    "Bac": ("normative", "A statement that reparations are owed for slavery and colonial rule."),
+    "Bad": ("normative", "A statement that a government owes repair for its country's past wrongs."),
+    "Bae": ("normative", "A statement that no person owes repair for a wrong done before they were born."),
+    "Baf": ("empirical", "Whether much of the wealth of rich countries comes from slavery or colonial rule is a question for economic history."),
+    "Bag": ("empirical", "Whether help by present need would repair any lasting harm as well as reparations is a question for economics and social science."),
+})
+AXIOM_KIND.update({
+    # civil disobedience
+    "DISOBEDIENCE": PREMISE, "DUTYTOOBEY": OPEN, "OBEYBAR": OPEN, "OBEYAUTHORITY": OPEN,
+    "UNJUSTLAW": PREMISE, "UNJUSTBREAK": OPEN, "PROTESTWORKS": PREMISE, "WORKSPERMIT": OPEN,
+    "LAWLESSNESS": PREMISE, "LAWLESSBAR": OPEN, "FIDELITYTOLAW": PREMISE, "UNJUSTCOVERT": OPEN,
+    # political violence and protest
+    "PROTESTVIOLENCE": PREMISE, "PROPERTYDAMAGE": PREMISE, "PROPERTYVIOLENCE": OPEN,
+    "DEFENCEPROTEST": OPEN, "EQUALNOVIOLENCE": OPEN, "BACKLASH": PREMISE, "BACKLASHBAR": OPEN,
+    "CONCESSIONS": PREMISE, "WINSPERMIT": OPEN,
+    # term and age limits
+    "TERMLIMITS": PREMISE, "AGELIMIT": PREMISE, "ENTRENCH": PREMISE, "ENTRENCHLIMIT": OPEN,
+    "AGEDECLINE": PREMISE, "DECLINELIMIT": OPEN, "LEADEREXPERIENCE": PREMISE, "EXPERIENCEBAR": OPEN,
+    "VOTERSJUDGE": PREMISE, "VOTERSTERMBAR": OPEN, "VOTERSAGEBAR": OPEN,
+    # reparations
+    "REPARATIONS": PREMISE, "LASTINGREPAIR": OPEN, "STATEDEBT": PREMISE, "STATEDEBTREPAIR": OPEN,
+    "NOINHERITEDGUILT": PREMISE, "TAXPAYERSBAR": OPEN, "ENRICHED": PREMISE, "ENRICHEDREPAY": OPEN,
+    "NEEDINSTEAD": PREMISE, "NEEDBAR": OPEN,
+})
+# School choice, theology in public life, social media and children, marriage and family policy,
+# cancel culture (lean/AuditSociety.lean): each fact is its own empirical atom, tied to the values
+# only by an if-claim, and every if-claim is independent there.
+ATOM_STATUS.update({
+    # shared
+    "Vj": ("normative", "A statement of a right of parents."),
+    "He": ("normative", "A statement of what the government ought to favour: state neutrality."),
+    # school choice and elite schools
+    "Nu": ("normative", "A statement that the government ought to give parents school vouchers."),
+    "Jh": ("empirical", "Whether pupils who use vouchers learn more is a question for the economics of education."),
+    "Jr": ("empirical", "Whether vouchers sort pupils between private and public schools is a question for the economics of education."),
+    "Oq": ("normative", "A statement that allowing private and selective schools is permissible."),
+    "Ou": ("empirical", "Whether private and selective schools give better chances than equal ability gets elsewhere is a question for social science."),
+    # theology in public life
+    "Qq": ("normative", "A statement that supporting laws for theological reasons alone is permissible."),
+    "Qy": ("normative", "A statement of what reasons laws ought to rest on: public reason."),
+    "Tn": ("normative", "A statement that a demand wrongs believers: the integrity objection."),
+    "Vx": ("normative", "A statement that an established church is permissible."),
+    "Xw": ("normative", "A statement that the government ought to fund faith schools."),
+    # social media and children
+    "Yk": ("normative", "A statement that the government ought to set an age limit for social media."),
+    "Zd": ("empirical", "Whether social media is one of the main causes of the rise in teenage anxiety and depression is a question for psychology."),
+    "Caa": ("normative", "A statement of a duty of the government to protect children."),
+    "Cab": ("empirical", "Whether parents alone can keep their children off social media without cutting them off from friends is a question for social science."),
+    "Cac": ("empirical", "Whether an age limit can be enforced without checking every user's age is a question for technology."),
+    "Cad": ("normative", "A statement of a right of children."),
+    # marriage and family policy
+    "Cae": ("normative", "A statement that the government ought to give married couples advantages."),
+    "Caf": ("empirical", "Whether marriage itself, and not only who marries, keeps parents together is a question for social science."),
+    "Cag": ("empirical", "Whether tax and benefit advantages change who marries is a question for economics."),
+    "Cah": ("normative", "A statement that the government ought to pay a universal child benefit."),
+    "Cai": ("normative", "A statement of who ought to carry the cost of raising children."),
+    # cancel culture and accountability
+    "Cak": ("normative", "A statement that pressing for someone to be fired for lawful views is sometimes permissible."),
+    "Cal": ("normative", "A statement of a freedom: freedom of association."),
+    "Cam": ("empirical", "Whether fear of losing one's job or friends keeps many people silent is a question for social science."),
+    "Can": ("normative", "A statement that the law ought to protect workers' lawful political views."),
+    "Cao": ("normative", "A statement that no job ought to depend on lawful political views."),
+})
+AXIOM_KIND.update({
+    # school choice and elite schools
+    "VOUCHERS": PREMISE, "PARENTSRIGHT": PREMISE, "CHOICEVOUCHER": OPEN, "VOUCHERGAINS": PREMISE,
+    "GAINSVOUCHER": OPEN, "SORTING": PREMISE, "SORTINGBAR": OPEN, "PRIVATESCHOOLS": PREMISE,
+    "ELITEEDGE": PREMISE, "EDGEBAR": OPEN, "PARENTSELITE": OPEN,
+    # theology in public life
+    "THEOLOGYLAWS": PREMISE, "PUBLICREASON": PREMISE, "PUBLICBAR": OPEN, "INTEGRITY": PREMISE,
+    "INTEGRITYLAW": OPEN, "NEUTRALITY": PREMISE, "ESTABLISHMENT": PREMISE, "NEUTRALBAR": OPEN,
+    "FAITHSCHOOLS": PREMISE, "PARENTSFAITH": OPEN, "NEUTRALSCHOOLS": OPEN,
+    # social media and children
+    "ACCOUNTAGE": PREMISE, "MEDIAHARM": PREMISE, "CHILDPROTECT": PREMISE, "PROTECTLIMIT": OPEN,
+    "PARENTSCAN": PREMISE, "PARENTSBAR": OPEN, "AGECHECKS": PREMISE, "AGECHECKBAR": OPEN,
+    "CHILDVOICE": PREMISE, "VOICEBAR": OPEN,
+    # marriage and family policy
+    "MARRIAGEPREMIUM": PREMISE, "MARRIAGECAUSE": PREMISE, "MARRIAGEBRIDGE": OPEN,
+    "NEUTRALMARRIAGE": OPEN, "SMALLEFFECT": PREMISE, "SMALLBAR": OPEN, "CHILDBENEFIT": PREMISE,
+    "SHAREDCOST": PREMISE, "SHAREDBRIDGE": OPEN, "RECIPROCITYCHILD": OPEN,
+    # cancel culture and accountability
+    "PRESSFIRING": PREMISE, "HARMPRESS": OPEN, "ASSOCIATION": PREMISE, "ASSOCIATIONPRESS": OPEN,
+    "SELFCENSOR": PREMISE, "CHILLBAR": OPEN, "JOBPROTECT": PREMISE, "ASSOCIATIONBAR": OPEN,
+    "LIVELIHOOD": OPEN, "LIVELIHOODLAW": OPEN,
 })
 
 

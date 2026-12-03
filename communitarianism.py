@@ -17,18 +17,20 @@ AXIOMS = [
           lambda w: w["Rg"],
           sources="Rawls 1971; Rawls 1993"),
     Axiom("UNENCUMBERED", "The right can come before the good only if the self comes before its "
-          "ends: no attachment partly makes up who a person is (the unencumbered self).",
+          "ends: a person can stand back from any attachment and revise it (the unencumbered "
+          "self).",
           "Rg → ¬Cm", lambda w: not w["Rg"] or not w["Cm"],
           sources="Sandel 1982",
           proof="lean/AuditSocial.lean: Justice.UNENCUMBERED"),
     Axiom("CONSTITUTIVE", "Some of a person's attachments, e.g. to family, community or nation, "
-          "partly make up who the person is.", "Cm", lambda w: w["Cm"],
+          "partly make up who the person is: the person cannot stand back from them and revise "
+          "them (constitutive attachments).", "Cm", lambda w: w["Cm"],
           sources="Sandel 1982; MacIntyre 1981"),
     Axiom("COMMONASSET", "The distribution of natural talents is a common asset, whose "
           "benefits all members of society may share.", "Ca", lambda w: w["Ca"],
           sources="Rawls 1971; Rawls 1999; Rawls 2001"),
     Axiom("ASSETCOMMUNITY", "The distribution of talents can be a common asset only if a community partly makes up "
-          "the people who have them.", "Ca → Cm", lambda w: not w["Ca"] or w["Cm"],
+          "the people who have them: they cannot stand back from that attachment and revise it.", "Ca → Cm", lambda w: not w["Ca"] or w["Cm"],
           sources="Sandel 1982",
           proof="lean/AuditSocial.lean: Justice.ASSETCOMMUNITY"),
 ]

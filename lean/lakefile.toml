@@ -6,4 +6,4 @@ defaultTargets = ["Atlas"]
 [[lean_lib]]
 name = "Atlas"
 srcDir = "."
-roots = ["Apriori", "AuditCivic", "AuditEpistemology", "AuditEthics", "AuditLanguage", "AuditLiberty", "AuditMetaphysics", "AuditMind", "AuditScience", "AuditSocial", "AuditTheology", "Exclusion", "Experience", "Logic", "Metaphysics", "Mind", "NoChoice", "Reasons", "Theology"]
+roots = ["Apriori", "AuditCivic", "AuditCivil", "AuditEcon", "AuditEcon2", "AuditEpistemology", "AuditEthics", "AuditLanguage", "AuditLiberty", "AuditMetaphysics", "AuditMind", "AuditPolicy", "AuditPolity", "AuditScience", "AuditSocial", "AuditSociety", "AuditTheology", "Exclusion", "Experience", "Logic", "Metaphysics", "Mind", "NoChoice", "Reasons", "Theology"]

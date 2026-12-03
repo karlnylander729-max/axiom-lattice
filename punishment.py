@@ -54,7 +54,8 @@ AXIOMS = [
 
 # One name per response; a position joins the responses it makes.
 LABELS = {frozenset({k}): v for k, v in {
-    "PUNISH": "no punishment is justified; quarantine instead (Pereboom 2001; Caruso 2021)",
+    "PUNISH": "no punishment is justified (e.g. quarantine: Pereboom 2001; Caruso 2021; restitution: "
+              "Boonin 2008)",
     "GROUNDS": "other justifications (expressive: Feinberg 1965; restorative)",
     "RETDESERT": "retribution without basic desert",
     "DESERTREQ": "desert without source freedom (compatibilist desert)",

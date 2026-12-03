@@ -51,7 +51,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "FORREASONS": "we never act for reasons",
     "REASONCAUSES": "non-causal reasons explanation (Anscombe, Sehon, Dancy)",
     "REASONSMENTAL": "reasons are not mental states (Dancy)",
-    "CAUSALANALYSIS": "causation is necessary, not sufficient (Davidson)",
+    "CAUSALANALYSIS": "being caused by a reason is not enough to act for it",
     "DEVIANT": "no real deviant chains",
     "DEVIANTNOSUFF": "deviant chains are not reason-caused in the relevant sense",
     "AKRASIA": "no weakness of will (Socrates, Hare)",

@@ -729,7 +729,7 @@ REASONS.update({
         "read": "Wolf 2010, Meaning in Life and Why It Matters; Taylor 1970, Good and Evil",
     },
     "NOOBJVALUE": {
-        "for": "Objective values would be queer things, unlike anything else. Knowing them would need a strange faculty (argument from queerness).",
+        "for": "Objective values would be queer things, unlike anything else. Knowing them would need a strange faculty (argument from queerness). So nothing has objective value, and no life can engage with it.",
         "against": "Objective values seem no more mysterious than other normative facts, such as epistemic reasons. The sceptic also uses those.",
         "read": "Mackie 1977, Ethics: Inventing Right and Wrong; Shafer-Landau 2003, Moral Realism: A Defence",
     },
@@ -853,7 +853,7 @@ REASONS.update({
     "HUMANSTATUS": {
         "for": "Infants and people with severe cognitive disability can suffer. It seems clearly wrong to cause them pain for trivial ends.",
         "against": "Their status may be indirect. It may come from relationships with rational humans, or from belonging to a rational kind.",
-        "read": "Singer 1975, Animal Liberation; McMahan 2002, The Ethics of Killing",
+        "read": "Singer 1975, Animal Liberation; McMahan 2002, The Ethics of Killing: Problems at the Margins of Life",
     },
     "MARGINALCASES": {
         "for": "Any feature, such as reason or language, that leaves out animals also leaves out some humans. So consistency forces a choice.",
@@ -893,7 +893,7 @@ REASONS.update({
     "FLOANIMALS": {
         "for": "Suppose killing is wrong because it takes away valuable future experiences. Then an animal with a valuable future loses something of the same kind.",
         "against": "The wrong of killing may need a future like ours in the strict sense, with plans and projects. Most animals lack this.",
-        "read": "Marquis 1989, Why Abortion Is Immoral; McMahan 2002, The Ethics of Killing",
+        "read": "Marquis 1989, Why Abortion Is Immoral; McMahan 2002, The Ethics of Killing: Problems at the Margins of Life",
     },
     "VEGANBRIDGE": {
         "for": "Laying hens and dairy cows often suffer in confinement. Male chicks and calves are killed. Animals that stop producing end up as meat.",
@@ -917,12 +917,12 @@ REASONS.update({
     "FUTURELIKEOURS": {
         "for": "It explains why killing adults is wrong and why killing the young is worse. It also explains why killing the temporarily unconscious is still wrong.",
         "against": "The time-relative interest account disagrees. The loss matters less when the being has weak psychological ties to its own future.",
-        "read": "Marquis 1989, Why Abortion Is Immoral; McMahan 2002, The Ethics of Killing",
+        "read": "Marquis 1989, Why Abortion Is Immoral; McMahan 2002, The Ethics of Killing: Problems at the Margins of Life",
     },
     "FLOFETUS": {
         "for": "Suppose each of us is a human organism. The organism that was once a fetus later has our future. So the fetus has that future too.",
-        "against": "Suppose instead we are minds or persons, not organisms. Then none of us was ever an early fetus. A fetus without a mind has no future like ours.",
-        "read": "Marquis 1989, Why Abortion Is Immoral; McMahan 2002, The Ethics of Killing",
+        "against": "Being the same organism may not be enough. A future may be like ours only for a being that is linked to it by memory and mind, and an early fetus has no mind yet.",
+        "read": "Marquis 1989, Why Abortion Is Immoral; McMahan 2002, The Ethics of Killing: Problems at the Margins of Life",
     },
     "KILLWRONG": {
         "for": "A seriously wrong killing is impermissible unless a weighty justification applies, such as self-defense. Most abortions lack one.",
@@ -1024,12 +1024,12 @@ REASONS.update({
         "read": "Sandel 2007, The Case Against Perfection",
     },
     "AUTHORSHIP": {
-        "for": "Suppose a child knows a parent designed its traits. It may see those traits as the parent's project, not the natural basis of its life.",
-        "against": "Children's unchosen genes come from chance, and their upbringing from parents anyway. Designed genes take away no more authorship.",
+        "for": "A child can later question, resist or reinterpret how it was raised. It can never answer back to traits that others chose and fixed in its genes. Genes from chance carry no one's plan.",
+        "against": "Upbringing also shapes a person in ways they cannot undo. And a person can reinterpret genetic traits, as they reinterpret any other trait.",
         "read": "Habermas 2003, The Future of Human Nature; Agar 2004, Liberal Eugenics",
     },
     "AUTHORNOENH": {
-        "for": "Some acts undermine a person's ability to see themselves as the author of their own life. This damages their standing as free and equal.",
+        "for": "A child cannot answer back to plans fixed in its genes, so it is not the equal of those who made them. This damages its standing as free and equal.",
         "against": "The harm is speculative and may depend on attitudes that change. It may not outweigh real benefits to the child.",
         "read": "Habermas 2003, The Future of Human Nature",
     },
@@ -1123,7 +1123,7 @@ REASONS.update({
     "TAXLABOUR": {
         "for": "Taxing the earnings of some hours of work is like forced work for others during those hours. That violates self-ownership.",
         "against": "Taxation leaves people free to choose how much to work. Forced labour does not. So the two differ. Also, left-libertarians accept that taxing earnings is like forced labour, yet they hold that justice needs taxes on the use of natural resources to benefit the worse off.",
-        "read": "Nozick 1974, Anarchy, State, and Utopia; Murphy & Nagel 2002, The Myth of Ownership; Steiner 1994, An Essay on Rights",
+        "read": "Nozick 1974, Anarchy, State, and Utopia; Murphy & Nagel 2002, The Myth of Ownership: Taxes and Justice; Steiner 1994, An Essay on Rights",
     },
     "REDISTRIBUTE": {
         "for": "Market outcomes depend on luck. Justice seems to need protection of the worst off from bad luck they did not choose.",

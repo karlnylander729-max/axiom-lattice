@@ -116,6 +116,31 @@ import war
 import giving
 import guns
 import affirmative
+import minimum_wage
+import wealth_tax
+import basic_income
+import trade
+import healthcare
+import climate
+import surveillance
+import policing
+import inheritance
+import billionaires
+import rent_control
+import automation
+import gouging
+import epistocracy
+import compulsory_voting
+import nationalism
+import disobedience
+import political_violence
+import term_limits
+import reparations
+import school_choice
+import public_theology
+import social_media
+import family_policy
+import cancel_culture
 from lattice import hitting_sets, joint_conflicts
 from report import ordered
 
@@ -131,7 +156,13 @@ CLUSTERS = [freewill, mind, metaethics, theology, epistemology, time_fatalism, i
             idealism, wager, skeptic_responses, logic, foundations, metaphilosophy, survival,
             hard_problem, ontological, moral_argument, necessity, interlevel, conscious_beings, practical_reason,
             free_speech, assisted_dying, drug_laws, immigration,
-            war, giving, guns, affirmative]
+            war, giving, guns, affirmative,
+            minimum_wage, wealth_tax, basic_income, trade,
+            healthcare, climate, surveillance, policing,
+            inheritance, billionaires, rent_control, automation,
+            gouging, epistocracy, compulsory_voting, nationalism,
+            disobedience, political_violence, term_limits, reparations,
+            school_choice, public_theology, social_media, family_policy, cancel_culture]
 IDS = {c: frozenset(a.id for a in c.AXIOMS) for c in CLUSTERS}
 ORDER = list(dict.fromkeys(a.id for c in CLUSTERS for a in c.AXIOMS))
 BIT = {x: 1 << i for i, x in enumerate(ORDER)}

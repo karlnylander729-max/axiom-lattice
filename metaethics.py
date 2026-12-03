@@ -13,7 +13,7 @@ ATOMS = atoms("B", "M", "T", "E", "Z")
 # The direct realist claim; the moral argument imports it from here.
 MORALFACTS = Axiom("MORALFACTS", "Some moral facts hold independently of human attitudes: some "
                    "acts are wrong whatever anyone believes or desires.", "T", lambda w: w["T"],
-                   sources="R. M. Adams 1999; Evans 2013; Shafer-Landau 2003")
+                   sources="Shafer-Landau 2003; Enoch 2011; Parfit 2011; R. M. Adams 1999; Evans 2013")
 
 AXIOMS = [
     Axiom("COGNIT", "Moral judgments are beliefs (cognitivism).", "B", lambda w: w["B"]),
@@ -24,7 +24,8 @@ AXIOMS = [
           lambda w: not w["B"] or not w["M"],
           proof="lean/AuditEthics.lean: EthMeta.BELIEFNOMOTIVE"),
     Axiom("MORALKNOW", "We know some moral truths.", "E", lambda w: w["E"]),
-    Axiom("KNOWREQ", "Moral knowledge needs belief in a mind-independent fact.", "E → B ∧ T",
+    Axiom("KNOWREQ", "Moral knowledge needs moral judgments to be beliefs and some moral facts "
+          "to hold independently of human attitudes.", "E → B ∧ T",
           lambda w: not w["E"] or (w["B"] and w["T"]),
           proof="lean/AuditEthics.lean: EthMeta.KNOWREQ"),
     MORALFACTS,
@@ -46,8 +47,10 @@ LABELS = {
                                                      "defeasible internalist (see Harman 1975)",
     frozenset({"NATONLY", "INTERNAL"}): "non-naturalist realism, externalist or defeasible internalist (Shafer-Landau 2003)",
     frozenset({"NATONLY", "BELIEFNOMOTIVE"}): "non-naturalist realism, beliefs alone can motivate",
-    frozenset({"MORALKNOW", "INTERNAL", "MORALFACTS"}): "error theory, externalist or defeasible internalist (Olson 2014)",
-    frozenset({"MORALKNOW", "BELIEFNOMOTIVE", "MORALFACTS"}): "error theory, beliefs alone can motivate (objective prescriptivity: Mackie 1977)",
+    frozenset({"MORALKNOW", "INTERNAL", "MORALFACTS"}): "error theory, externalist or defeasible internalist (Olson 2014; cf. Mackie 1977)",
+    # Mackie 1977 holds that moral judgments purport to be objectively prescriptive (that is the
+    # error); on motivation he is a Humean, so he is cited (cf.) on the version above, not here.
+    frozenset({"MORALKNOW", "BELIEFNOMOTIVE", "MORALFACTS"}): "error theory, beliefs alone can motivate",
     frozenset({"COGNIT", "MORALKNOW", "MORALFACTS"}): "non-cognitivism (Ayer 1936; Stevenson 1944)",
     # Quasi-realism earns the realist sentence "some acts are wrong whatever anyone thinks"
     # on expressivist grounds, so it keeps MORALFACTS and denies that such facts are non-natural.
@@ -60,7 +63,7 @@ LABELS = {
 }
 MODIFIERS = {
     "MORALKNOW": "no moral knowledge",
-    "KNOWREQ": "moral knowledge without moral beliefs",
+    "KNOWREQ": "moral knowledge without moral beliefs or without attitude-independent facts",
     "OPENQ": "attitude-independent moral facts are natural facts",
     "NATONLY": "non-natural facts exist",
     "MORALFACTS": "no attitude-independent moral facts",

@@ -356,7 +356,7 @@ SKIPPED = {
     "Bj": "no primitive for the basic structure of a society or for what a principle governs",
     "Ci": "'matters seen against the whole universe' is a perspective-relative notion with no primitive",
     "Dm": "'most of what we have' is a proportion; no quantity predicates",
-    "Dz": "'others' and 'sole author' are now expressible (!=, =), but 'can see itself as' needs a that-clause about the child built from a formula; no function forms one",
+    "Dz": "'can question or undo' takes plans as objects, and the comparison with upbringing needs a degree; no function forms either",
     "Gf": "'accept as gifts' and 'seek mastery' need act-terms for attitudes toward relations",
     "Ov": "'the axiology' is anaphoric: no fixed content",
     "Sy": "counterfactual about a hypothetical life; a material conditional would make its denial assert that Sisyphus loves rolling",

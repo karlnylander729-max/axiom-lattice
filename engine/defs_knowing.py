@@ -268,8 +268,8 @@ DEFS = {
     "Tc": ("forall s t. ((sentence(s) and sentence(t) and forall w. (world(w) -> "
            "(holds_at(s, w) <-> holds_at(t, w)))) -> forall m. (means(s, m) <-> means(t, m)))"),
     "Kb": ("forall p. (true(p) -> exists u v x. (actual(u) and accessible(u, v) and "
-           "exists_at(x, v) and holds_at(that_knows(x, p), v)))"),
-    "Uz": "exists p. true(conjunction_of(p, nobody_knows(p)))",  # p, and no one knows p
+           "finite(x) and exists_at(x, v) and holds_at(that_knows(x, p), v)))"),
+    "Uz": "exists p. true(conjunction_of(p, nobody_knows(p)))",  # p, and no finite knower knows p
     # reference and language
     "Ex": ("exists t c e. (thought(t) and owns(we, t) and content(c, t) and environment(e, we) "
            "and depends(c, e))"),
@@ -422,10 +422,10 @@ POSTULATES = [
     ("the conjunction of two propositions",
      "forall p q w. (holds_at(conjunction_of(p, q), w) <-> (holds_at(p, w) and holds_at(q, w)))",
      "primitives.FUNCTIONS: conjunction_of(p, q) holds just where p and q both hold"),
-    ("the proposition that no one knows p",
+    ("the proposition that no finite knower knows p",
      "forall p w. (holds_at(nobody_knows(p), w) <-> "
-     "not exists x. (exists_at(x, w) and holds_at(that_knows(x, p), w)))",
-     "primitives.FUNCTIONS: nobody_knows(p) holds where no one there knows p"),
+     "not exists x. (finite(x) and exists_at(x, w) and holds_at(that_knows(x, p), w)))",
+     "primitives.FUNCTIONS: nobody_knows(p) holds where no finite knower there knows p"),
     ("knowledge distributes over conjunction",
      "forall x p q w. (holds_at(that_knows(x, conjunction_of(p, q)), w) -> "
      "(holds_at(that_knows(x, p), w) and holds_at(that_knows(x, q), w)))",

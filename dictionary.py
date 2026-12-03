@@ -140,7 +140,7 @@ ATOMS = {
     "Lr": "possible worlds are concrete universes like ours (modal realism)",
     "Ij": "inductive inference is justified",
     "Nj": "there is a non-circular justification of inductive inference",
-    "Qc": "passing hard tests gives a reason to prefer a theory to other theories, though no reason to believe it true",
+    "Qc": "passing hard tests gives a reason to prefer a theory to other theories",
     "Ie": "we may rely on inference to the best explanation (it is justified)",
     "Tr": "time is real",
     "As": "A-properties (being past, present, future) are objective features of events",
@@ -239,7 +239,7 @@ ATOMS = {
     "Lp": "turning the trolley in the loop case is permissible",
     "It": "whether an act is permissible can depend on what the agent intends",
     "Sf": "a bystander who would not turn the trolley onto himself, were that an option, may not turn it onto the one",
-    "Da": "the duty not to kill someone outweighs the duty to save others from death, even five others (doctrine of doing and allowing)",
+    "Da": "the duty not to kill someone outweighs the duty to save others from death, even five others (a strong form of the doctrine of doing and allowing)",
     # virtue ethics
     "Vr": "an act is right if and only if a virtuous agent would do it in the circumstances (virtue ethics)",
     "Dn": "whether an act is right is fixed by moral rules, such as duties and constraints, that do not depend on consequences alone (deontology)",
@@ -270,7 +270,7 @@ ATOMS = {
     "Te": "a principled moral distinction separates genetic therapy from genetic enhancement",
     "Bn": "parents ought to choose, of the children they could have, the one expected to have the best life",
     "Gf": "we ought to accept our children as gifts, and not seek mastery over their traits",
-    "Dz": "a child whose genes others chose cannot see itself as the sole author of its life",
+    "Dz": "when parents choose a child's genes, the child cannot question or undo the plans they fixed in its genes as it can question and undo plans made in its upbringing",
     "Eg": "genetic enhancement does not differ morally from improving children through education and training",
     # environmental ethics
     "Nh": "some non-human natural things have intrinsic value",
@@ -314,7 +314,7 @@ ATOMS = {
     "Dk": "capital punishment deters murder better than imprisonment for life",
     # communitarianism and self-ownership
     "Rg": "the principles of justice can be justified without relying on any comprehensive view of the good life (the priority of the right over the good)",
-    "Cm": "some of a person's attachments, e.g. to family, community or nation, partly make up who the person is (constitutive attachments)",
+    "Cm": "some of a person's attachments, e.g. to family, community or nation, partly make up who the person is: the person cannot stand back from them and revise them (constitutive attachments)",
     "Ca": "the distribution of natural talents is a common asset, whose benefits all members of society may share",
     "Ow": "each person completely owns their own body, talents and labour (self-ownership)",
     "Rd": "justice needs the government to tax some people to benefit the worse off (redistribution)",
@@ -367,7 +367,7 @@ ATOMS = {
     "Ub": "transcendent universals exist",
     "Uu": "some universals have no instances",
     "Wh": "one thing can be wholly located in two or more places at once",
-    "Fs": "each of the transcendent universals has the property it is, e.g. largeness itself is large (self-predication)",
+    "Fs": "transcendent universals, if there are any, each have the property they are, e.g. largeness itself, if there is such a thing, is large (self-predication)",
     # principle of sufficient reason
     "Pd": "every fact has an explanation (principle of sufficient reason)",
     "Cu": "some facts are contingent",
@@ -409,7 +409,7 @@ ATOMS = {
     "Kx": "we know objects only as they appear to us in space and time",
     "Ty": "we know that things in themselves affect us, causing our sensations",
     "Kt": "we can know things as they are in themselves",
-    "Gw": "we have a priori knowledge of the geometry of space",
+    "Gw": "we know a priori which geometry space has",
     # continuum hypothesis
     "Cz": "the continuum hypothesis is either determinately true or determinately false",
     "Uw": "exactly one universe of sets exists",
@@ -464,8 +464,8 @@ ATOMS = {
     "Eh": "a statement is true if and only if it would be accepted at the ideal end of inquiry (epistemic theory of truth)",
     "Nf": "negative facts exist, e.g. the fact that there are no unicorns",
     "Tc": "the meaning of a sentence is given by the conditions under which it is true",
-    "Kb": "every truth is knowable: someone could know it",
-    "Uz": "some truths are never known by anyone",
+    "Kb": "every truth is knowable: some human or other finite knower could know it",
+    "Uz": "some truths are never known by any human or other finite knower",
     # meaning and rule-following
     "Du": "what a speaker means by a word is fixed by how the speaker is disposed to use it",
     "Is": "what a speaker means by a word is fixed by an inner state, such as an image or a feeling, that guides the speaker's use",
@@ -661,6 +661,170 @@ ATOMS = {
     "Vk": "equal opportunity needs more than equal treatment: people of every group need real chances to develop their talents",
     "Vb": "giving some weight to an applicant's race in university admissions or hiring helps the applicants it favours",
     "Vm": "a racially diverse student body or workforce benefits everyone in it",
+    # minimum wage (Ow is shared)
+    "Mf": "the government ought to set the minimum wage at a living wage",
+    "Yy": "anyone who works forty hours a week ought to have enough money to meet the basic costs of living",
+    "Ll": "a minimum wage set at a living wage would lift many low-paid working families out of poverty",
+    "Jo": "a minimum wage set at a living wage would cost many low-paid workers their jobs or working hours",
+    # wealth tax (Ow is shared)
+    "Wu": "the government ought to tax the wealth of the very rich every year, not only their income (wealth tax)",
+    "Xv": "great wealth gives the very rich far more power over politics than other citizens have",
+    "Zv": "without a wealth tax, the part of all wealth that the very rich own keeps growing",
+    "Zr": "a wealth tax would raise little money, because the very rich would move their wealth or themselves abroad, or hide what they own",
+    "Zn": "money that has already been taxed as income ought not be taxed again just because its owner keeps it",
+    "Xf": "most of the wealth of the very rich comes from income that has already been taxed",
+    # universal basic income
+    "Uo": "the government ought to pay every adult a universal basic income enough to meet basic needs",
+    "Yr": "everyone ought to have enough money to live on without having to accept whatever work is offered",
+    "Al": "within a few decades, machines will do so much of the work now done by people that many people will be unable to earn a living from work",
+    "Jt": "a universal basic income enough to meet basic needs would lead many people to stop working or to work much less",
+    "Eb": "people who are able to work and who live on what others produce ought to contribute something in return",
+    "Kz": "a universal basic income enough to meet basic needs would cost more than a country could raise in taxes without great harm to its economy",
+    # free trade and protection (Je is shared with immigration)
+    "Zz": "a country ought to give some of its industries protection from foreign competition",
+    "Jy": "imports from countries where wages are low cost many workers their jobs, and many of those workers never find work as good again",
+    "En": "some new industries can grow strong enough to compete with foreign rivals only if they are protected from foreign competition for a time",
+    "Oz": "free trade makes each country that takes part in it richer as a whole, even though some of its people lose",
+    "Zj": "people have a right to buy goods from whoever they choose, wherever the seller lives",
+    # universal healthcare (Ow is shared)
+    "Ld": "the government has a duty to pay, from taxes, for at least a decent minimum of healthcare for everyone living in the country",
+    "Ly": "everyone has a right to at least a decent minimum of healthcare, whether or not they can pay",
+    "Oe": "justice needs people with the same talents and effort to have the same chances in life (fair equality of opportunity)",
+    "Yz": "systems in which the government pays for everyone's healthcare give health as good as systems in which most people pay through private insurance, at a lower total cost",
+    "Wx": "systems in which the government pays for everyone's healthcare make patients wait longer for healthcare, and give them less access to new drugs, than systems in which most people pay through private insurance",
+    # climate policy
+    "Zk": "the world's governments have a duty to cut greenhouse gas emissions to near zero by about 2050, even at a large cost to people alive now",
+    "Yl": "the well-being of people who will live later counts as much as the well-being of people alive now: a harm does not matter less because it comes later",
+    "Zo": "unless greenhouse gas emissions are cut to near zero by about 2050, climate change will harm people who live later far more than cutting them would cost people alive now",
+    "Yd": "people who will live in 2100 will be much richer than people alive now, even with climate change",
+    "Zw": "those most able to pay ought to pay most of the cost of a problem that many people share (ability to pay)",
+    "Yt": "rich countries have a duty to pay most of the cost of fighting climate change, including help for poor countries to cut their emissions and to adapt",
+    "Zs": "those whose emissions cause harm ought to pay for that harm, in proportion to their emissions (polluter pays)",
+    "Ei": "the countries that are now rich caused most of the carbon dioxide emissions from burning coal, oil and gas since 1850",
+    # surveillance and privacy
+    "Jj": "it is permissible for the government to collect and keep the communication records of all its citizens, without suspecting them of any crime",
+    "Jz": "everyone has a right not to have their communication records collected by the government unless there is good reason to suspect them of a crime (right to privacy)",
+    "Jp": "collecting the communication records of all citizens prevents many terrorist attacks that watching only suspects would miss",
+    "Ju": "a person who does nothing wrong loses nothing of value when the government collects their communication records, if the records are never misused",
+    "Xq": "records that the government collects about all its citizens will in time be used against people who did nothing wrong, such as journalists, protesters or political opponents",
+    # policing and prisons (Rt and Cs are shared with punishment and capital punishment)
+    "Qt": "the main aim of prison ought to be to rehabilitate offenders: to help them live without crime after release",
+    "Vc": "prisons whose main aim is harsh punishment prevent at least as much crime as prisons whose main aim is to rehabilitate offenders",
+    "At": "governments ought to move a large part of the money that now goes to the police to social services such as mental health care, housing and youth work",
+    "Eu": "money given to social services such as mental health care, housing and youth work prevents more violent crime than the same money given to the police",
+    "My": "more police lead to less violent crime",
+    # inheritance tax (Oe is shared with healthcare, Li with justice)
+    "Zt": "the government ought to tax large inheritances at a high rate",
+    "Yi": "large inheritances make the differences in wealth between families larger in each new generation",
+    "Zx": "a high tax on large inheritances would lead the rich to save and invest much less, and so make the whole economy grow more slowly",
+    "Xs": "wealth that was taxed as income ought not be taxed again when its owner dies and leaves it to others",
+    "Xx": "most of the wealth passed on in large inheritances was already taxed as income",
+    # billionaires and desert (Dd is shared with justice)
+    "Az": "some people deserve to own a billion dollars or more",
+    "Zl": "most of those who own a billion dollars or more gained it by building firms that sell goods or services people choose to buy, not by inheritance, monopoly power or favours from government",
+    "Le": "most of the difference between the wealth of a billionaire and the wealth of others who worked as hard and as well comes from luck",
+    "Lz": "no one deserves what comes to them by luck",
+    "Ej": "people deserve reward only for their effort and for the risks and costs they take on, not for the value that their work happens to produce",
+    # rent control (Li is shared with justice and inheritance tax)
+    "Qn": "the government ought to limit by law how much landlords may raise rents (rent control)",
+    "Yo": "everyone has a right to a secure home at a rent they can afford",
+    "Yv": "rent control lets many tenants remain in homes that rising rents would otherwise force them to leave",
+    "Zp": "rent control leads landlords to offer less housing for rent, which raises the rents that other tenants pay",
+    "Qu": "rents are high in many cities mainly because rules on the use of land stop enough homes from being built",
+    # automation and jobs (Al is shared with basic income)
+    "Jq": "the government ought to slow the use of machines that replace workers, e.g. by a tax on such machines",
+    "Wj": "everyone who is able to work ought to have a real chance to earn a living by work",
+    "Jv": "workers who lose their jobs to machines are owed enough help to keep them from being made worse off by the change",
+    "Jl": "workers who lose their jobs to machines earn much less for many years after, and the help they get makes up little of what they lose",
+    "Wy": "machines that replace workers make the country that uses them richer as a whole, even though some of its people lose",
+    "Kn": "no one has a moral right to keep a job when someone finds a way to get the work done at a lower cost",
+    # price gouging (Li is shared with justice)
+    "Xd": "the government ought to ban price gouging: raising the prices of necessities far above their ordinary prices in an emergency",
+    "Xu": "it is wrong for a seller to raise the prices of necessities far above their ordinary prices in an emergency",
+    "Yq": "a ban on price gouging leads to worse shortages of necessities in an emergency than there would be without the ban",
+    "Ek": "in an emergency, prices far above ordinary prices bring in few more necessities: mostly they move the necessities there are to those who can pay most",
+    "Lh": "in an emergency, necessities ought to go first to those who need them most, not to those who can pay most",
+    "Zi": "a seller who sells necessities in an emergency at prices far above their ordinary prices does no greater wrong than a seller who does not sell them there at all",
+    # experts or voters (Ky and Oy are shared with compulsory voting)
+    "Me": "on some political questions, the final choice ought to rest with those who know most about them, not with all citizens equally",
+    "Ky": "people have a right not to have political power used over them by those who choose incompetently or dishonestly (the competence principle)",
+    "Jx": "most citizens who vote know so little about politics that they cannot judge well which policies would serve even their own aims",
+    "Np": "on some political questions, those who know most about them would choose policies that serve citizens better than the policies chosen by a vote in which all citizens count equally",
+    "Op": "the right way to share political power is whatever way leads to the best policies for those governed: equal votes have no value in themselves",
+    "Oy": "treating citizens as equals needs an equal say for each of them in political choices",
+    "Qo": "any test of political knowledge would give more power to groups that are already richer and more educated, and their choices would favour their own interests and views over those of others",
+    # compulsory voting (Oy, Ky and Zh are shared)
+    "Be": "it is permissible for the government of a democracy to fine citizens who do not vote in national elections (compulsory voting)",
+    "Wl": "citizens of a democracy have a moral duty to vote in national elections",
+    "Yj": "compulsory voting makes governments choose policies that serve poor citizens better, because poor citizens then vote as much as rich citizens",
+    "Xy": "citizens who would vote only if they were fined for not voting know less about politics, on average, than citizens who vote freely",
+    # nationalism and globalism (Jd, Je and Cm are shared)
+    "Zm": "each country ought to keep the final say over its own laws, and not be bound by laws made by a supranational body (national sovereignty)",
+    "Zq": "people are willing to pay taxes to help those in need, and to trust one another, mainly when they share a national identity",
+    "Zu": "some great dangers, such as climate change, pandemics and nuclear war, can be overcome only if countries are bound by laws made by a supranational body",
+    "Zy": "every person has equal moral worth, whatever country they belong to (moral cosmopolitanism)",
+    # civil disobedience (Ah is shared with politics)
+    "Qw": "it is sometimes morally permissible for citizens of a democracy to break a law in protest against a serious injustice",
+    "Ff": "citizens of a democracy have a moral duty to obey every one of its laws, even an unjust law",
+    "If": "a seriously unjust law gives no one a moral duty to obey it",
+    "Jm": "breaking laws in public protest has helped to end some serious injustices sooner than lawful means alone would have, as with racial segregation in the United States",
+    "No": "when some citizens break laws in protest because they judge them unjust, others come to break laws they merely dislike, and respect for the law declines",
+    "Oh": "it is sometimes morally permissible for citizens of a democracy to break a law in secret or while evading punishment, to resist a serious injustice",
+    # political violence and protest (Ki is shared with war and guns, Oy with experts or voters)
+    "Or": "it is sometimes morally permissible for protesters in a democracy to use violence against people in protest against a serious injustice",
+    "Ql": "it is sometimes morally permissible for protesters in a democracy to damage or destroy things that others own, such as shop windows, cars or machines, in protest against a serious injustice, when no person is hurt or put in danger",
+    "Qz": "in a democracy, protests in which protesters hurt people or damage what others own turn public opinion against the protesters' cause, and so set the cause back more than they help it",
+    "Um": "in a democracy, protests in which protesters hurt people or damage what others own have sometimes won changes in policy that peaceful protest alone had not won",
+    # term and age limits (Ky is shared with experts or voters)
+    "Vu": "the law of a democracy ought to limit the number of terms of office that one person may serve as president or prime minister",
+    "Vy": "the law of a democracy ought to bar people over a fixed age, such as seventy-five, from becoming or staying president or prime minister",
+    "Xz": "presidents and prime ministers who face no limit on their number of terms of office tend to use the power of their office to stay in it, by weakening the elections, courts and press that could remove them",
+    "Yx": "most people over seventy-five think and remember less well than they did when younger, enough to make them lead a government less well",
+    "Baa": "term limits make government worse, because they force leaders out when they have the most experience, and leaders in their last term of office have less reason to serve voters well",
+    "Bab": "in a democracy, only the voters ought to judge whether a candidate is fit to lead the government",
+    # reparations (Vw is shared with affirmative action)
+    "Bac": "the governments of countries that carried out slavery or colonial rule owe reparations for it today, to the descendants of those who were enslaved or ruled, or to their countries",
+    "Bad": "a country's government owes repair for grave wrongs that the country did, even after all who did them or suffered them have died",
+    "Bae": "no person owes repair for a wrong that was done before they were born",
+    "Baf": "much of the wealth of some rich countries today comes from slavery or colonial rule",
+    "Bag": "help given to people by their present need, whatever their ancestry, would do as much as reparations to repair any lasting harm of slavery and colonial rule",
+    # parents' right (school choice, theology in public life, social media and children)
+    "Vj": "parents have a right to choose how their own children are brought up and taught, including in the parents' own beliefs and values, within limits that protect the children from serious harm",
+    # state neutrality (theology in public life, marriage and family policy)
+    "He": "the government ought to favour none of the views of the good life that its citizens hold, including their beliefs about God, over the others (state neutrality)",
+    # school choice and elite schools (Vj and Oe are shared)
+    "Nu": "the government ought to give parents the public money that pays for their child's schooling as a school voucher, which they may spend at any school they choose, public or private (school vouchers)",
+    "Jh": "pupils who use school vouchers to move from public schools to private schools learn more, on average, than they would have learned if they had stayed in the public schools",
+    "Jr": "school vouchers lead private schools to fill their places with the pupils who need least help, and leave public schools with more of the pupils who need most help",
+    "Oq": "it is permissible for the law to allow private schools and selective schools, even where they give a better education than the schools open to all",
+    "Ou": "private and selective schools give their pupils better chances of places at the best universities, and of jobs that pay well, than pupils of the same ability get at the schools open to all",
+    # theology in public life (Vj and He are shared)
+    "Qq": "it is permissible for citizens and lawmakers to support a law that binds everyone for theological reasons alone",
+    "Qy": "laws that bind everyone ought to be supported only by reasons that every reasonable citizen can accept, whatever their beliefs about God (public reason)",
+    "Tn": "asking citizens to support laws only for reasons that others can accept wrongs those whose most basic reasons are theological reasons: it asks them to leave out of public life the beliefs by which they live",
+    "Vx": "it is permissible for a country to have an established church",
+    "Xw": "the government ought to fund faith schools on the same terms as public schools",
+    # social media and children (Vj is shared)
+    "Yk": "the government ought to forbid social media platforms to let children under sixteen have accounts",
+    "Zd": "heavy use of social media is one of the main causes of the rise in anxiety and depression among teenagers since about 2012",
+    "Caa": "the government has a duty to protect children from serious harm to their health, including their mental health, even when their parents allow what harms them",
+    "Cab": "parents who choose to can keep their own children off social media, or limit their use of it, by settings on their phones and by family rules, without leaving them cut off from their friends",
+    "Cac": "an age limit for social media accounts can be enforced only by making every user, including adults, prove their age, e.g. by an identity document or a scan of their face",
+    "Cad": "children of thirteen to fifteen have a right to take part in life online: to speak, to learn and to meet others there",
+    # marriage and family policy (He and Eb are shared)
+    "Cae": "the government ought to give married couples advantages in tax or benefits that couples who are not married do not get",
+    "Caf": "marriage itself makes parents more likely to stay together, and their children better off, than the same parents would be if they raised their children without marrying",
+    "Cag": "advantages in tax or benefits for married couples lead few couples to marry, or to stay married, who would not have done so without them",
+    "Cah": "the government ought to pay parents a regular sum of money for each child they raise, whatever the parents' income and whether or not they work (universal child benefit)",
+    "Cai": "the cost of raising children ought to be shared by all citizens, not carried by parents alone, since everyone depends on the next generation",
+    # cancel culture and accountability (Zb and Zc are shared)
+    "Cak": "it is sometimes permissible to press an employer to fire someone, or a publisher to drop them, because of lawful views they have expressed outside their work",
+    "Cal": "it is permissible for anyone to refuse to work with, buy from or listen to someone because of the political views that person expresses (freedom of association)",
+    "Cam": "the fear of losing one's job or one's friends now keeps many people from saying what they think about political questions",
+    "Can": "the law ought to forbid employers to fire workers for lawful political views that the workers express outside their work",
+    "Cao": "no one's job ought to depend on the lawful political views they express outside their work",
+    # nationalism: self-government alone (Jd adds choosing members and keeping a culture)
+    "Eaa": "a people has a right to govern itself",
 }
 
 # Notes shown with an atom under "Precise wording" (site) and in DICTIONARY.md. STRONGER: where the
@@ -677,6 +841,13 @@ STRONGER = {
           "not only that it is able to guide.",
     "Ag": "the definition from base notions says that the theory guides every agent who is not "
           "virtuous, not only that it can guide.",
+    "Uo": "many who argue for a basic income propose, at first, one smaller than what basic needs "
+          "cost, the highest a country can keep paying (Van Parijs & Vanderborght 2017). The atlas "
+          "states the version enough to live on, the one the public debate is about.",
+    "Qy": "Rawls 1997 applies public reason only to constitutional essentials and questions of basic "
+          "justice, and lets citizens give theological reasons too, if they also give public reasons "
+          "in due course (the proviso). The atlas states it for every law that binds everyone; the "
+          "word «alone» in the claim on theological reasons leaves room for the proviso.",
 }
 # Other notes on one atom.
 NOTES = {
@@ -1169,7 +1340,7 @@ TERMS = {
                               "share, such as universals.", "Rodriguez-Pereyra 2002"),
     "transcendent universals": ("Universals that are abstract and can exist without instances.",
                                 "Russell 1912"),
-    "self-predication": ("The view that each of the transcendent universals has the property it is.",
+    "self-predication": ("The view that transcendent universals each have the property they are.",
                          "Vlastos 1954"),
     "principle of sufficient reason": ("The principle that every fact has an explanation: a "
                                        "reason why it holds and not otherwise.",
@@ -1554,6 +1725,144 @@ TERMS = {
     "open borders": ("The view that a country may not refuse to let in peaceful foreigners.", "Carens 1987"),
     "persecution": ("Harm done to people by others, or by a government, because of their race, faith, "
                     "views or a like trait.", ""),
+    # economics: minimum wage, wealth tax, basic income, trade (2026-12-02)
+    "minimum wage": ("The least pay for an hour of work that the law lets an employer pay a worker.", ""),
+    "living wage": ("A wage on which a person who works forty hours a week can meet their own basic "
+                    "costs of living. Many definitions also count the costs of the worker's family.",
+                    "Anker & Anker 2017"),
+    "basic costs of living": ("The cost of food, housing, heat, clothing and the other things a person "
+                              "must have to live decently.", ""),
+    "basic needs": ("Food, housing, heat, clothing and the other things a person must have to live "
+                    "decently.", ""),
+    "wealth": ("The value of everything a person owns, less what they owe.", ""),
+    "wealth tax": ("A tax charged every year on the part of a person's wealth above a high threshold, "
+                   "e.g. fifty million dollars.", "Saez & Zucman 2019"),
+    "very rich": ("Having wealth far above that of most people, e.g. more than fifty million dollars.", ""),
+    "universal basic income": ("A regular payment of money from the government to every adult, with no "
+                               "test of how much they already have and no duty to work or to look for "
+                               "work.", "Van Parijs & Vanderborght 2017"),
+    "protection from foreign competition": ("Shielding a country's own industries from goods made abroad, "
+                                            "by tariffs or limits on imports, for reasons other than "
+                                            "national defence.", ""),
+    "tariff": ("A tax on goods brought into a country from abroad.", ""),
+    "free trade": ("Trade between countries with no tariffs and no limits on imports.", ""),
+    # universal healthcare, climate policy, surveillance, policing and prisons (2026-12-02)
+    "healthcare": ("Medicine as people get it: help from doctors and others to prevent, cure or relieve "
+                   "disease.", ""),
+    "decent minimum of healthcare": ("A set of healthcare that holds the care that matters most for "
+                                     "life and health, such as care for serious disease and injury, but not "
+                                     "every treatment that could help, e.g. not every expensive new "
+                                     "drug.", "Buchanan 1984; Dworkin 2000"),
+    "fair equality of opportunity": ("The principle that people with like talents, who try as hard, ought "
+                                     "to have like chances in life, whether they are born rich or poor. "
+                                     "Disease can take such chances away.", "Rawls 1971; Daniels 1985"),
+    "greenhouse gas": ("A gas, such as carbon dioxide, that traps heat in the air and so warms the earth.", ""),
+    "carbon dioxide": ("The gas that burning coal, oil or gas puts into the air.", ""),
+    "emissions": ("Greenhouse gas that human activity puts into the air, e.g. by burning coal, oil or "
+                  "gas.", ""),
+    "climate change": ("The warming of the earth, with the changes in weather it brings, caused by emissions.",
+                       ""),
+    "ability to pay": ("The principle that those most able to pay ought to pay most of the cost of a "
+                       "problem that many people share.", "Shue 1999; Caney 2010"),
+    "polluter pays": ("The principle that those who put things that do harm into the air, water or land, "
+                      "such as emissions, ought to pay for that harm.", "Shue 1999"),
+    "right to privacy": ("A right not to have one's private life, such as one's calls, messages and "
+                         "movements, watched or recorded by others without good reason.",
+                         "Warren & Brandeis 1890"),
+    "terrorist attack": ("An attack on civilians whose aim is to spread fear for political ends.", ""),
+    "communication records": ("Records of whom a person calls or messages, when, and which websites they "
+                              "use, but not what they say in their calls and messages.", ""),
+    "rehabilitate": ("To help an offender change, so that they can live without crime.", ""),
+    "social services": ("Help that the government pays for, given to people in need, such as mental health "
+                        "care, housing and youth work.", ""),
+    "mental health care": ("Healthcare for diseases of the mind.", ""),
+    "youth work": ("Help given to young people, outside their families, by trained workers.", ""),
+    "violent crime": ("Crime that uses violence against a person, such as murder.", ""),
+    # inheritance tax, billionaires and desert, rent control, automation and jobs (2026-12-03)
+    "inheritance": ("Money or property that a person gets from someone who has died.", ""),
+    "large inheritance": ("An inheritance worth more than a high threshold, e.g. one million dollars, to the "
+                          "person who gets it.", ""),
+    "billionaire": ("A person whose wealth is a billion dollars or more.", ""),
+    "monopoly power": ("The power of a firm with no real rivals to charge more than it could if it had "
+                       "rivals.", ""),
+    "landlord": ("A person or firm that owns housing and lets others live in it for rent.", ""),
+    "tenant": ("A person who pays rent to live in housing that someone else owns.", ""),
+    "rent control": ("A law that limits how much a landlord may charge for housing, or how much a landlord "
+                     "may raise the rent of a tenant each year.", ""),
+    "artificial intelligence": ("Machines, such as computers that run programs, that do work which only "
+                                "human thought could do before.", ""),
+    # price gouging, experts or voters, compulsory voting, nationalism and globalism (2026-12-03)
+    "price gouging": ("Raising the prices of necessities far above their ordinary prices in an emergency.",
+                      "Zwolinski 2008; Snyder 2009"),
+    "necessities": ("Goods that people need to live safely, such as water, food, fuel, medicine and "
+                    "building materials.", ""),
+    "shortage": ("A state in which there is less of a good on offer than people seek to buy at its price.", ""),
+    "epistocracy": ("A system of government in which those who know more about politics have more "
+                    "political power than those who know less.", "Estlund 2008; Brennan 2016"),
+    "competence principle": ("The principle that people have a right not to have political power used "
+                             "over them by those who choose incompetently or dishonestly.", "Brennan 2011"),
+    "compulsory voting": ("A law under which citizens who do not vote in national elections pay a small "
+                          "fine. They may still vote for no one.", ""),
+    "democracy": ("A system of government in which citizens choose those who govern them, by votes in "
+                  "which each citizen counts equally.", ""),
+    "supranational body": ("A body that makes laws by which the countries that belong to it are bound, "
+                           "even against the will of some of them; a world government would be one.", ""),
+    "world government": ("A single government with power over every country.", ""),
+    "national sovereignty": ("A country's final say over its own laws.", ""),
+    "national identity": ("A sense, shared by many people, of being one nation, with a shared history "
+                          "and culture.", "Miller 1995"),
+    "moral cosmopolitanism": ("The view that every person has equal moral worth, whatever country they "
+                              "belong to.", "Pogge 1992; Nussbaum 1994"),
+    "moral worth": ("The value a person has in themselves, on which what others owe them rests.", ""),
+    "pandemic": ("A disease that spreads across many countries at once.", ""),
+    # civil disobedience, political violence, term and age limits, reparations (2026-12-03)
+    "civil disobedience": ("Breaking a law in public, without violence, in protest against an "
+                           "injustice, while accepting the punishment the law sets.", "Rawls 1971"),
+    "respect for the law": ("Being willing to obey the law because it is the law.", ""),
+    "racial segregation": ("A system of laws that keeps people of different races from living, learning "
+                           "or working together, and gives some races fewer rights than others.", ""),
+    "public opinion": ("What most people in a country believe or feel about a question.", ""),
+    "term of office": ("The fixed time, such as five years, for which a person holds an office after "
+                       "an election.", ""),
+    "term limit": ("A law that limits how many terms of office one person may serve in the same "
+                   "office.", ""),
+    "slavery": ("A system in which some people own other people, may buy and sell them, and force "
+                "them to work without pay.", ""),
+    "colonial rule": ("Rule by one country over another land and its people, which it has taken or "
+                      "holds by force, without their agreement.", ""),
+    "reparations": ("Money, land or other goods that a government gives to those wronged by a grave "
+                    "injustice, or to their descendants or countries, to repair the injustice.",
+                    "Boxill 1972; Thompson 2002"),
+    # school choice, theology in public life, social media and children, marriage and family policy,
+    # cancel culture (2026-12-03)
+    "school voucher": ("A sum of public money that parents may spend on their child's schooling at any "
+                       "school they choose, public or private.", "Friedman 1955"),
+    "public school": ("A school that taxes pay for and that charges no fees. (In England an old private school "
+                      "is sometimes called a public school; here the words never mean that.)", ""),
+    "private school": ("A school that the fees parents pay, not taxes, mainly pay for.", ""),
+    "selective school": ("A school, public or private, that takes only pupils who pass a test "
+                         "of ability.", ""),
+    "faith school": ("A school run by a church or another body of a faith, which teaches that faith's "
+                     "beliefs as true and may give children of that faith the first places.", ""),
+    "established church": ("A church that the law recognizes as the nation's own and gives a public role, "
+                           "e.g. in national ceremonies, as the law of England does for the Church of "
+                           "England.", ""),
+    "theological reason": ("A reason that rests on a belief about God, or on the teaching of a faith or of "
+                           "its sacred texts.", ""),
+    "reasonable citizen": ("A citizen who is ready to live with others on terms that all can accept as "
+                           "fair, and who grants that others may in good faith hold beliefs about God and "
+                           "the good life different from their own.", "Rawls 1993"),
+    "public reason": ("A reason that every reasonable citizen can accept, whatever their beliefs about God "
+                      "or the good life; also the view that laws that bind everyone ought to rest on such "
+                      "reasons.", "Rawls 1993"),
+    "state neutrality": ("The view that the government ought to favour no view of the good life, including "
+                         "any belief about God, over others.", "Rawls 1993; criticized by Raz 1986"),
+    "social media": ("Websites and phone programs where many people post words, pictures and video for "
+                     "others to read, see and answer.", ""),
+    "universal child benefit": ("A regular sum of money that the government pays to parents for each "
+                                "child, whatever their income.", ""),
+    "freedom of association": ("The freedom to choose whom one works with, joins, buys from or spends time "
+                               "with.", ""),
 }
 
 

@@ -33,7 +33,7 @@ AXIOMS = [
           "Db → Ig", lambda w: not w["Db"] or w["Ig"],
           sources="bridge: assumes death is bad only as a loss of goods; cf. Williams 1973",
           proof="lean/AuditMetaphysics.lean: MetaAudit.MORELIFE"),
-    Axiom("TEDIUM", "An immortal life would become tedious and not be good.",
+    Axiom("TEDIUM", "An immortal life would not be good for the one who lives it.",
           "¬Ig", lambda w: not w["Ig"],
           sources="Williams 1973"),
 ]

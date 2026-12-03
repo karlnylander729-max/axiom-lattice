@@ -16,7 +16,7 @@ ATOMS = atoms("Ow", "Rd", "Ca", "Dt")
 AXIOMS = [
     Axiom("SELFOWNERSHIP", "Each person completely owns their own body, talents and labour "
           "(self-ownership).", "Ow", lambda w: w["Ow"],
-          sources="Nozick 1974; Cohen 1995"),
+          sources="Nozick 1974; criticized by Cohen 1995"),
     Axiom("TAXLABOUR", "If so, justice does not need the government to tax some people to benefit "
           "the worse off.", "Ow → ¬Rd",
           lambda w: not w["Ow"] or not w["Rd"],

@@ -75,7 +75,7 @@ LABELS = {
 MODIFIERS = {
     "FISHPAIN": "fish do not respond as we do in pain",
     "ANALOGY": "behaviour is no sure sign of consciousness",
-    "CORTEX": "consciousness without a cortex, so fish are conscious (Merker 2007; Birch 2020)",
+    "CORTEX": "some beings without a cortex like ours are conscious (Merker 2007; Birch 2020)",
     "CORTEXFISH": "fish have structures that do a cortex's work",
 }
 NAME = namer(LABELS, MODIFIERS)

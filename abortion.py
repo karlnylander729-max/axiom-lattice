@@ -18,8 +18,8 @@ ATOMS = atoms("Bp", "Fl", "Ab", "Kf", "Pq", "Iw", "Bo", "Rn", "Bf", "By")
 
 AXIOMS = [
     Axiom("PERMISSIBLE", "Abortion in the first trimester is permissible in every case, whatever "
-          "the reason; it is permissible in most cases; and it is permissible when the pregnancy "
-          "comes from rape or from sex with contraception that failed.",
+          "the reason, and so it is permissible in most cases and when the pregnancy comes from "
+          "rape or from sex with contraception that failed.",
           "Bp ∧ By ∧ Bf", lambda w: w["Bp"] and w["By"] and w["Bf"],
           proof="lean/AuditEthics.lean: EthLives.PERMISSIBLE"),
     Axiom("FUTURELIKEOURS", "Killing a being is seriously wrong when it deprives the being of a "
@@ -80,9 +80,9 @@ AXIOMS = [
 LABELS = {frozenset({k}): v for k, v in {
     "PERMISSIBLE": "abortion in the first trimester is not permissible in every case",
     "FUTURELIKEOURS": "the wrong of killing is not the loss of a future",
-    "FLOFETUS": "the fetus has a weak stake in its future (time-relative interests)",
-    "ANIMAL": "we were never fetuses: we are not human animals (embodied minds: McMahan 2002; "
-              "constitution: Baker 2000)",
+    "FLOFETUS": "killing the fetus is not seriously wrong even if we are human animals and losing a future like ours makes killing seriously wrong",
+    "ANIMAL": "we are not human animals (embodied minds: McMahan 2002; constitution: Baker "
+              "2000)",
     "KILLWRONG": "killing the fetus can be seriously wrong while abortion is permissible "
                  "in every case",
     "KILLWRONGCASES": "killing the fetus can be seriously wrong without making abortion "
@@ -109,6 +109,16 @@ LABELS[frozenset({"PERMISSIBLE", "KILLWRONGCASES", "KILLWRONGMOST"})] = (
 LABELS[frozenset({"PERMISSIBLE", "KILLWRONGCASES", "GOODSAMARITAN"})] = (
     "abortion is permissible after rape or failed contraception, even if killing the fetus is "
     "seriously wrong, though not in most cases (see Thomson 1971)")
+# The time-relative interest account (McMahan 2002) gives up ANIMAL (we are embodied minds,
+# not organisms) and FUTURELIKEOURS (the loss of a future matters by the time-relative
+# interest in it). No maximal position drops both, so they are variant positions of the two
+# personhood positions that already drop FUTURELIKEOURS (REJECTS below); each combines views.
+LABELS[frozenset({"ANIMAL", "FUTURELIKEOURS", "NOINFANTICIDE"})] = (
+    "we are not human animals, the wrong of killing is not the loss of a future, killing newborns "
+    "is not seriously wrong")
+LABELS[frozenset({"ANIMAL", "FUTURELIKEOURS", "PERSONINFANT"})] = (
+    "we are not human animals, the wrong of killing is not the loss of a future, killing newborns "
+    "is wrong for reasons other than a right to life")
 NAME = namer(LABELS)
 # Recognised views, keyed by the axioms they drop; a position joins the cores it is made of.
 CORES = {frozenset(k): v for k, v in [
@@ -132,9 +142,14 @@ CORES = {frozenset(k): v for k, v in [
                                          "reasons (Warren 1973)"),
     ({"PERMISSIBLE", "PERSONFETUS", "PERSONINFANT"}, "the substance view: the fetus has the root "
                                                      "ability to reason (Lee 1996; Beckwith 2007)"),
-    ({"FLOFETUS"}, "the time-relative interest account (McMahan 2002)"),
+    ({"ANIMAL", "FUTURELIKEOURS"}, "the time-relative interest account (McMahan 2002)"),
     ({"NOINFANTICIDE"}, "after-birth abortion: killing newborns is not seriously wrong (Tooley "
                         "1972; Giubilini and Minerva 2013)"),
+]}
+
+REJECTS = {frozenset(k): frozenset({"ANIMAL"}) for k in [
+    {"ANIMAL", "FUTURELIKEOURS", "NOINFANTICIDE"},
+    {"ANIMAL", "FUTURELIKEOURS", "PERSONINFANT"},
 ]}
 
 

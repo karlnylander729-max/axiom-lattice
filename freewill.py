@@ -90,7 +90,7 @@ LABELS |= {frozenset(k): v for k, v in [
     ({"LUCK", "DETERM"}, "libertarianism that rejects the luck objection"),
     ({"CONSEQ", "SOURCEULT"}, "classical compatibilism: conditional analysis (Moore, Ayer)"),
     ({"LEEWAY", "PAP", "SOURCEULT"}, "semicompatibilism (Fischer & Ravizza 1998)"),
-    ({"SOURCE", "RESP", "SOURCERR", "DETERM"}, "hard incompatibilism, if indeterminism (Pereboom 2001)"),
+    ({"SOURCE", "RESP", "SOURCERR", "DETERM"}, "hard incompatibilism, if indeterminism: no one is morally responsible in the basic-desert sense (Pereboom 2001)"),
     ({"LEEWAY", "SOURCE", "RESP", "SOURCERR"}, "hard determinism (d'Holbach 1770; Spinoza 1677)"),
     ({"LEEWAY", "SOURCE", "PAP", "NEEDSRC", "SOURCERR"}, "responsibility without metaphysical freedom, neutral on determinism (P. F. Strawson 1962)"),
 ]}
@@ -103,13 +103,30 @@ CORES = {frozenset(k): v for k, v in [
     ({"CONSEQ", "SOURCEULT"}, "classical compatibilism (conditional analysis: Hobbes 1651; Hume 1748; Moore 1912; Ayer 1954)"),
     ({"NATURAL", "DETERM"}, "agent-causal libertarianism (Chisholm 1964; O'Connor 2000)"),
     ({"GUARANTEE", "DETERM"}, "event-causal libertarianism (Kane 1996)"),
-    ({"SOURCE", "RESP", "SOURCERR", "DETERM"}, "hard incompatibilism, if indeterminism (Pereboom 2001)"),
+    ({"SOURCE", "RESP", "SOURCERR", "DETERM"}, "hard incompatibilism, if indeterminism: no one is morally responsible in the basic-desert sense (Pereboom 2001)"),
+    # Compatibilists need not hold determinism. Under indeterminism a view that keeps source
+    # freedom, the luck premise and naturalism must give up GUARANTEE (control without
+    # guaranteeing), so these versions reject DETERM and GUARANTEE (REJECTS below). No holder.
+    ({"CONSEQ", "SOURCEULT", "DETERM", "GUARANTEE"}, "classical compatibilism, if indeterminism"),
+    ({"LEEWAY", "PAP", "SOURCEULT", "DETERM", "GUARANTEE"}, "semicompatibilism, if indeterminism"),
+]}
+
+# Claims the holders of a view reject although keeping them is consistent. Libertarians deny
+# that reasons-responsiveness suffices for source freedom (Kane 1996, ch. 5; Chisholm 1964;
+# O'Connor 2000): source freedom needs ultimacy. The compatibilist keys are variant cores.
+REJECTS = {frozenset(k): frozenset(v) for k, v in [
+    ({"NATURAL", "DETERM"}, {"SOURCERR"}),
+    ({"GUARANTEE", "DETERM"}, {"SOURCERR"}),
+    ({"CONSEQ", "SOURCEULT", "DETERM", "GUARANTEE"}, {"DETERM", "GUARANTEE"}),
+    ({"LEEWAY", "PAP", "SOURCEULT", "DETERM", "GUARANTEE"}, {"DETERM", "GUARANTEE"}),
 ]}
 
 # The side each named view takes on whether free will or responsibility is compatible with
 # determinism (the site's compare page groups the nearest positions by it).
 FAMILIES = {frozenset(k): v for k, v in [
     ({"CONSEQ", "SOURCEULT"}, "compatibilist"),
+    ({"CONSEQ", "SOURCEULT", "DETERM", "GUARANTEE"}, "compatibilist"),
+    ({"LEEWAY", "PAP", "SOURCEULT", "DETERM", "GUARANTEE"}, "compatibilist"),
     ({"KEEPLAWS"}, "compatibilist"),
     ({"KEEPPAST"}, "compatibilist"),
     ({"LEEWAY", "PAP", "SOURCEULT"}, "compatibilist"),

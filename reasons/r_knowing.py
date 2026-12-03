@@ -152,7 +152,7 @@ REASONS = {
         "read": "Hume 1748, An Enquiry Concerning Human Understanding; Reichenbach 1938, Experience and Prediction",
     },
     "CORROBORATION": {
-        "for": "We must act on some theory. A theory that has survived hard tests that its rivals failed is the rational one to act on, though no test shows it true.",
+        "for": "We must act on some theory. A theory that has survived hard tests that its rivals failed is the rational one to act on. For Popper, this holds even though no test gives a reason to believe the theory true.",
         "against": "Without induction, past survival of tests says nothing about future success. So it gives no reason to prefer the theory for any future use.",
         "read": "Popper 1959, The Logic of Scientific Discovery; Popper 1972, Objective Knowledge: An Evolutionary Approach",
     },
@@ -536,7 +536,7 @@ REASONS = {
         "read": "Kant 1783, Prolegomena to Any Future Metaphysics; Allison 1983, Kant's Transcendental Idealism",
     },
     "GEOMETRYAPRIORI": {
-        "for": "This follows trivially. Knowing geometry a priori is one case of a priori knowledge.",
+        "for": "This follows trivially. Knowing a priori which geometry space has is one case of a priori knowledge.",
         "against": "Only a denial that geometry gives knowledge would block it. A formalist view of geometry is one example.",
         "read": "Kant 1781, Critique of Pure Reason",
     },
@@ -694,7 +694,7 @@ REASONS = {
         "read": "Fitch 1963, A Logical Analysis of Some Value Concepts; Edgington 1985, The Paradox of Knowability",
     },
     "UNKNOWNTRUTHS": {
-        "for": "There are facts about the number of hairs on the heads of long-dead people. No one will ever know them.",
+        "for": "There are facts about the number of hairs on the heads of long-dead people. No human or other finite knower will ever know them.",
         "against": "Anti-realists deny that such statements have a determinate truth value apart from what can be known.",
         "read": "Williamson 2000, Knowledge and its Limits",
     },
@@ -880,7 +880,7 @@ REASONS = {
     },
     "SORITESLEM": {
         "for": "Suppose 'every grain is tolerated' is false. Then classical logic gives a first grain whose removal turns a heap into a non-heap.",
-        "against": "Supervaluationism keeps excluded middle. But it denies that any particular cutoff is true.",
+        "against": "Few dispute this classical step. Supervaluationism accepts it, but denies that any one number is truly the cutoff.",
         "read": "Williamson 1994, Vagueness",
     },
     "EXCEPTIONALISM": {

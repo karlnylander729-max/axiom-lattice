@@ -18,8 +18,12 @@ SUBFIELDS = {
         assisted_dying war giving""",
     "Political & social": """justice politics veil communitarianism selfownership capitalism
         law gender gender_categories race race_categories ideal free_speech
-        drug_laws immigration guns affirmative""",
-    "Theology": "theology finetuning molinism wager ontological moral_argument",
+        drug_laws immigration guns affirmative surveillance policing epistocracy
+        compulsory_voting nationalism disobedience political_violence term_limits
+        reparations school_choice social_media family_policy cancel_culture""",
+    "Economics": """minimum_wage wealth_tax basic_income trade healthcare climate
+        inheritance billionaires rent_control automation gouging""",
+    "Theology": "theology finetuning molinism wager ontological moral_argument public_theology",
     "Language & logic": """language reference truth propositions semantic_content
         truth_theories rules saying_showing logic""",
     "Science & mathematics": """mathematics science quantum continuum selection
@@ -144,4 +148,29 @@ TITLES = {
     "giving": "Giving to the distant poor",
     "guns": "Guns and self-defence",
     "affirmative": "Affirmative action",
+    "minimum_wage": "Minimum wage",
+    "wealth_tax": "Wealth tax",
+    "basic_income": "Universal basic income",
+    "trade": "Free trade and protection",
+    "healthcare": "Universal healthcare",
+    "climate": "Climate policy",
+    "surveillance": "Surveillance and privacy",
+    "policing": "Policing and prisons",
+    "inheritance": "Inheritance tax",
+    "billionaires": "Billionaires and desert",
+    "rent_control": "Rent control and housing",
+    "automation": "Automation and jobs",
+    "gouging": "Price gouging",
+    "epistocracy": "Experts or voters",
+    "compulsory_voting": "Compulsory voting",
+    "nationalism": "Nationalism and globalism",
+    "disobedience": "Civil disobedience",
+    "political_violence": "Political violence and protest",
+    "term_limits": "Term and age limits for leaders",
+    "reparations": "Reparations for historical injustice",
+    "school_choice": "School choice and elite schools",
+    "public_theology": "Theology in public life",
+    "social_media": "Social media and children",
+    "family_policy": "Marriage and family policy",
+    "cancel_culture": "Cancel culture and accountability",
 }

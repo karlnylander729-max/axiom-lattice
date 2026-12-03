@@ -50,10 +50,14 @@ LABELS = {frozenset({k}): v for k, v in {
     "ONLYBELIEFS": "experiential foundationalism, classical or modest: experience "
                    "justifies basic beliefs (Fumerton 1995; Pryor 2000)",
     "NOBASIC": "self-justifying beliefs (Chisholm 1966)",
-    "ISOLATION": "coherentism (BonJour 1985; Lehrer 1990)",
+    "ISOLATION": "coherence alone can justify",
     "FINITEMIND": "infinitism (Klein 1999)",
 }.items()}
 NAME = namer(LABELS)
+# Named view on an exact drop set: the single-drop label says only what the drop says.
+CORES = {frozenset(k): v for k, v in [
+    ({"ISOLATION"}, "coherentism (BonJour 1985; Lehrer 1990)"),
+]}
 
 
 if __name__ == "__main__":

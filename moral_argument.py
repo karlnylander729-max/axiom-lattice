@@ -40,9 +40,14 @@ LABELS = {frozenset({k}): v for k, v in {
     "NOBRUTEMORALS": "godless normative realism: moral facts are brute necessary truths "
                      "(Wielenberg 2014)",
     "GODNONNAT": "naturalistic theism (see Spinoza 1677)",
-    "NATONLY": "moral argument for God: God makes moral facts hold (R. M. Adams 1999; Evans 2013)",
+    "NATONLY": "non-natural facts exist",
 }.items()}
 NAME = namer(LABELS)
+# The theist position: its name and holders sit on the exact drop set, so the NATONLY label
+# asserts only what rejecting naturalism says (godless non-naturalists reject it too).
+CORES = {frozenset(k): v for k, v in [
+    ({"NATONLY"}, "moral argument for God: God makes moral facts hold (R. M. Adams 1999; Evans 2013)"),
+]}
 
 
 if __name__ == "__main__":

@@ -65,7 +65,7 @@ AXIOMS = [
 # One name per dropped claim; a position joins the names of the claims it drops.
 LABELS = {frozenset({k}): v for k, v in {
     "PUNISHUSE": "the law may not punish adults for using drugs",
-    "HARMPRINCIPLE": "the law may also protect adults from themselves",
+    "HARMPRINCIPLE": "harm to others is not the only ground for limiting liberty",
     "MAINLYUSER": "drug use also harms others, such as users' children",
     "DRUGLIBERTY": "even a small harm to others allows punishing drug use",
     "ADDICTION": "addiction leaves room for choice",

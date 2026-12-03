@@ -31,7 +31,7 @@ AXIOMS = [
           "grains make a heap' is true.", "¬Cl", lambda w: not w["Cl"],
           sources="Fine 1975; Keefe 2000"),
     Axiom("TOLERANCE", "For every number n: if n + 1 grains make a heap, then n grains make a heap "
-          "too. So 'heap' has no sharp cutoff.", "¬Sh",
+          "too. So for no number n do n + 1 grains make a heap while n grains do not.", "¬Sh",
           lambda w: not w["Sh"], sources="Wright 1975"),
     Axiom("HEAPS", "Heaps exist.", "Hp", lambda w: w["Hp"]),
     Axiom("GENBIVFUT", "Bivalence for every statement covers future contingents.",

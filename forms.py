@@ -20,8 +20,8 @@ AXIOMS = [
     Axiom("UNINSTANTIATED", 'Universals exist, and some have no instances, e.g. a perfect equality that no pair of sticks or stones ever has.', "Ua ∧ Uu", lambda w: w["Ua"] and w["Uu"],
           sources="Plato, Phaedo 74a-c; Tooley 1977",
           proof="lean/AuditMetaphysics.lean: MetaAudit.UNINSTANTIATED"),
-    Axiom("NOWHERE", "A universal with no instances is in no place and at no time, so "
-          "transcendent universals exist.", "Uu → Ub", lambda w: not w["Uu"] or w["Ub"],
+    Axiom("NOWHERE", "A universal with no instances would be in no place and at no time, so "
+          "if some universals have no instances, transcendent universals exist.", "Uu → Ub", lambda w: not w["Uu"] or w["Ub"],
           proof="lean/Metaphysics.lean: Universals.NOWHERE"),
     Axiom("IMMANENTLOCATION", "If universals exist and none is transcendent, each is wholly "
           "located in each of its instances, and so in two or more places at once.", "Ua ∧ ¬Ub → Wh",
@@ -36,8 +36,8 @@ AXIOMS = [
           sources="Armstrong 1978; Armstrong 1989",
           proof="lean/AuditMetaphysics.lean: MetaAudit.ABSTRACTNONNATURAL"),
     NATONLY,
-    Axiom("SELFPREDICATION", "Each of the transcendent universals has the property it is: "
-          "largeness itself is large.", "Fs", lambda w: w["Fs"],
+    Axiom("SELFPREDICATION", "Every transcendent universal has the property it is: largeness itself "
+          "would be large.", "Fs", lambda w: w["Fs"],
           sources="Plato, Parmenides 132a; Vlastos 1954"),
     Axiom("THIRDMAN", "If so, largeness and the large things together are many large things, so "
           "by the one over many a further universal of largeness exists over them, and so on "

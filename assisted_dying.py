@@ -76,7 +76,7 @@ LINKS = {"EQUIVALENCEDDA": ("double_effect", "No view in this debate rejects it.
 # One name per dropped claim; a position joins the names of the claims it drops.
 LABELS = {frozenset({k}): v for k, v in {
     "LEGALDYING": "the law may forbid assisted dying",
-    "HARMPRINCIPLE": "the law may also protect adults from their own choices",
+    "HARMPRINCIPLE": "harm to others is not the only ground for limiting liberty",
     "OWNLIFE": "a law that allows assisted dying harms others, so the harm principle does not protect it",
     "MERCY": "palliative care can relieve the suffering of the terminally ill without ending their lives",
     "MERCYLAW": "even suffering that no care can relieve does not oblige the law to allow assisted dying",
@@ -108,7 +108,7 @@ CORES = {frozenset(k): v for k, v in [
                                  "but a law that allows it endangers others (Kamisar 1958)"),
 ]}
 SIDE = {frozenset(k): v for k, v in [
-    ({"HARMPRINCIPLE"}, "the law may also protect adults from their own choices"),
+    ({"HARMPRINCIPLE"}, "harm to others is not the only ground for limiting liberty"),
     ({"OWNLIFE"}, "a law that allows assisted dying harms others, so the harm principle does not "
                   "protect it"),
     ({"MERCY"}, "the palliative care view: care can relieve the suffering of the terminally ill "

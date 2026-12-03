@@ -52,7 +52,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "FUNCCOMP": "functionalism without computationalism: functional roles realized in a way no "
                 "formal system captures",
     "CONSISTENTREASON": "we are an inconsistent formal system (Turing 1950)",
-    "FUNCTIONALISM": "the mind is not a machine (Lucas 1961; Penrose 1989)",
+    "FUNCTIONALISM": "mental states are not functional roles",
     "UNDECIDABLEIFSYS": "machines need not face undecidable truths",
     "NOIGNORABIMUS": "absolutely undecidable truths exist",
 }.items()}
@@ -60,6 +60,10 @@ NAME = namer(LABELS)
 # Named view, keyed by the axioms it drops.
 CORES = {frozenset(k): v for k, v in [
     ({"KNOWOWNGODEL", "NOIGNORABIMUS"}, "mechanism (Putnam 1960; Benacerraf 1967)"),
+    # Keeping the Gödel premises while dropping functionalism forces this; Searle-style
+    # anti-functionalists who keep mechanism drop a Gödel premise instead.
+    ({"FUNCTIONALISM"}, "human mathematical reasoning is the output of no formal system (Lucas 1961; "
+                        "Penrose 1989)"),
 ]}
 
 

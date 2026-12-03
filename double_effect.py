@@ -58,7 +58,7 @@ AXIOMS = [
           lambda w: not w["Dx"] or not w["Ac"],
           proof="lean/AuditEthics.lean: EthCore.DDENOTAC"),
     Axiom("DOINGALLOWING", "The duty not to kill someone outweighs the duty to save others from "
-          "death, even five others (doctrine of doing and allowing).", "Da", lambda w: w["Da"],
+          "death, even five others (a strong form of the doctrine of doing and allowing).", "Da", lambda w: w["Da"],
           sources="Foot 1967; Woollard 2015; denied by Rachels 1975"),
     Axiom("DDASWITCH", "A bystander who turns the trolley kills the one, while one who does "
           "nothing lets the five die; so if the duty not to kill outweighs the duty to save, "

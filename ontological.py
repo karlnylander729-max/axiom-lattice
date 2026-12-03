@@ -77,7 +77,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "MODALSYMMETRY": "a maximally great being possibly fails to exist, yet exists, against S5",
     "GREATISGOD": "a maximally great being is not God",
     "GODNONNAT": "naturalistic theism (see Spinoza 1677)",
-    "NATONLY": "non-natural facts exist: God is not a natural being",
+    "NATONLY": "non-natural facts exist",
 }.items()}
 NAME = namer(LABELS)
 

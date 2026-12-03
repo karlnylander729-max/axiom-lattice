@@ -63,7 +63,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "BELIEFNATURE": "beliefs exist but have some other nature",
 }.items()}
 MODIFIERS = {
-    "FOLKFALSE": "folk psychology is largely true",
+    "FOLKFALSE": "folk psychology is not a false theory",
     "ELIMINATION": "a false folk theory can still refer",
 }
 NAME = namer(LABELS, MODIFIERS)
@@ -76,7 +76,11 @@ CORES = {frozenset(k): v for k, v in [
     ({"UNCONSCIOUSCONTENT"}, LABELS[frozenset({"UNCONSCIOUSCONTENT"})]),
     ({"BELIEFNATURE"}, "interpretationism: to believe is to be best interpreted as believing "
                        "(Dennett 1987; Davidson 1984)"),
-    ({"FOLKFALSE"}, "folk psychology is largely true (Horgan & Woodward 1985; Fodor 1987)"),
+    # Two views share this drop: folk psychology is a largely true theory, or it is no theory
+    # (we read minds by simulation); the name says only what both hold.
+    ({"FOLKFALSE"}, "folk psychology is not a false theory (a largely true theory: Horgan & "
+                    "Woodward 1985; Fodor 1987; simulation, not a theory: Gordon 1986; Goldman "
+                    "2006)"),
     ({"ELIMINATION"}, "a false folk theory can still refer (Stich 1996)"),
 ]}
 

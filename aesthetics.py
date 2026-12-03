@@ -25,7 +25,7 @@ AXIOMS = [
           lambda w: not w["Bt"] or not w["Fd"],
           sources="Hume 1757; cf. Kölbel 2004",
           proof="lean/AuditScience.lean: SciMain.BETTERFAULT"),
-    Axiom("FAULTNOFACT", "Faultless disagreement rules out aesthetic facts.", "Fd → ¬Af",
+    Axiom("FAULTNOFACT", "Faultless disagreement rules out mind-independent aesthetic facts.", "Fd → ¬Af",
           lambda w: not w["Fd"] or not w["Af"],
           proof="lean/AuditScience.lean: SciMain.FAULTNOFACT"),
     Axiom("AESTHNONNAT", "Aesthetic facts would not be natural facts.", "Af → Z",
@@ -40,7 +40,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "BETTERFACT": "better taste without mind-independent facts (ideal critics: Hume 1757)",
     "FAULTLESS": "some aesthetic disagreement involves fault (realism: Zangwill)",
     "BETTERFAULT": "better taste, yet faultless disagreement (relative standards)",
-    "FAULTNOFACT": "faultless disagreement with facts",
+    "FAULTNOFACT": "faultless disagreement with mind-independent facts",
     "AESTHNONNAT": "aesthetic naturalism",
     "NATONLY": "non-naturalist",
 }.items()}

@@ -355,7 +355,7 @@ EXPLANATIONS = {
         "Genetic therapy seems permissible, and no principled line separates it from enhancement. "
         "A duty to choose the child with the best life even seems to demand enhancement. "
         "Yet enhancement seeks mastery over a child's traits. "
-        "It may stop the child seeing itself as the author of its life."),
+        "And a child can question or undo how it was raised, but not genes its parents chose."),
     "environment": (
         "Does non-human nature have value of its own?",
         "The last human alive seems to act wrongly in destroying all remaining plants and animals. "
@@ -588,7 +588,7 @@ EXPLANATIONS = {
         "Classical logic keeps excluded middle and explosion. "
         "With the liar and transparent truth, excluded middle gives a true contradiction. "
         "Explosion then makes every statement true. "
-        "Excluded middle also gives 'heap' a sharp cutoff."),
+        "With heaps, excluded middle also gives a number n where n + 1 grains make a heap and n grains do not."),
     "foundations": (
         "What is mathematics about, and what grounds it?",
         "If arithmetic follows from logic alone, logic would prove that infinitely many things exist. "
@@ -698,4 +698,174 @@ EXPLANATIONS = {
         "Weighing race may repair that harm, widen opportunity or bring diversity. "
         "Critics reply that rules must treat individuals alike, "
         "and that weighing race may not help those it favours."),
+    "minimum_wage": (
+        "Ought the minimum wage to be a living wage?",
+        "Some say that anyone who works all week ought to have enough to live on, "
+        "and that a living-wage minimum would lift many families out of poverty. "
+        "Others say it would cost many low-paid workers their jobs or hours, "
+        "or that people may sell their labour at any price they accept. "
+        "The facts and the values are separate questions here."),
+    "wealth_tax": (
+        "Ought the government to tax great wealth every year, not only income?",
+        "Some say great fortunes buy political power and keep growing, so they ought to be taxed. "
+        "Others say a wealth tax raises little because the rich move or hide their wealth, "
+        "that it taxes money already taxed, or that what people gain is theirs. "
+        "Each side rests on disputed facts as well as on values."),
+    "basic_income": (
+        "Ought everyone to get money from the government, with no conditions?",
+        "Some say everyone ought to be able to live without taking whatever work is offered, "
+        "and that machines will soon leave many people unable to earn a living. "
+        "Others say many would stop working, that those able to work owe something in return, "
+        "or that no country could afford it."),
+    "trade": (
+        "Ought a country to shield its own industries and jobs from foreign competition?",
+        "Some say free trade makes every country that takes part richer, "
+        "and that people may buy from whoever they choose. "
+        "Others say imports cost many workers their jobs for good, that citizens come first, "
+        "or that young industries need shelter to grow."),
+    "healthcare": (
+        "Is healthcare a right that the government must pay for?",
+        "Disease can ruin anyone, rich or poor, through no fault of their own. "
+        "Some say everyone has a right to at least a decent minimum of healthcare. "
+        "Others say taxing people for others' healthcare takes what they earn. "
+        "Each side also cites disputed facts about cost and waiting times."),
+    "climate": (
+        "Who should pay for climate change, and how much should people now give up for later generations?",
+        "Quick cuts in emissions may cost people alive now a lot. "
+        "Slow cuts may harm people later far more, if later harms count as much as harms now. "
+        "But people later may be much richer than we are. "
+        "And who should pay: those who emitted most, or those most able to pay?"),
+    "surveillance": (
+        "How much may the government watch its citizens to keep them safe?",
+        "Collecting everyone's call and message records might help catch terrorists. "
+        "Many hold that people have a right to privacy. "
+        "Some say the innocent have nothing to hide. "
+        "Others fear the records will one day be used against critics."),
+    "policing": (
+        "Should prisons punish or rehabilitate, and should money move from the police to social services?",
+        "Some hold that offenders deserve punishment, whatever it achieves. "
+        "Others judge prisons by the crime they prevent. "
+        "Whether harsh prisons or rehabilitation prevent more crime is disputed. "
+        "So is whether police or social services do more against violent crime."),
+    "inheritance": (
+        "Ought large inheritances to be taxed at a high rate?",
+        "Some say justice needs fair chances for all, "
+        "and that large inheritances widen the differences in wealth between families. "
+        "Others say people may give what they own to whoever they choose, "
+        "that a high tax would make the rich save less, "
+        "or that it taxes money already taxed. "
+        "Each side rests on disputed facts as well as on values."),
+    "billionaires": (
+        "Does anyone deserve a billion dollars?",
+        "Some say people deserve what they earn in markets, "
+        "and that most great fortunes were made by building firms that sell what people choose to buy. "
+        "Others say great fortunes come mostly from luck, which no one deserves, "
+        "or that people deserve reward only for their effort and the risks they take. "
+        "Some deny that income is a matter of desert at all."),
+    "rent_control": (
+        "Ought the law to limit how much landlords may raise rents?",
+        "Some say everyone has a right to a secure home, "
+        "and that rent control keeps many tenants in their homes. "
+        "Others say it leads landlords to offer less housing for rent, "
+        "that owners may let their homes on any terms tenants accept, "
+        "or that rents are high because too few homes are built. "
+        "The facts and the values are separate questions here."),
+    "automation": (
+        "If machines and artificial intelligence take over work, ought the government to slow them, and what are displaced workers owed?",
+        "Some say everyone ought to have a chance to earn a living by work, "
+        "that machines will soon take much of it, "
+        "and that workers who lose their jobs to machines lose much and get little help. "
+        "Others say such machines make a country richer as a whole, "
+        "and that no one has a right to keep a job that a machine can do at a lower cost. "
+        "Whether a basic income is the answer is its own debate."),
+    "gouging": (
+        "May sellers raise their prices sharply in an emergency, and ought the law to stop them?",
+        "After a hurricane, water, fuel and building materials can cost many times their ordinary price. "
+        "Some say this takes unfair advantage of people in need and leaves the poor without. "
+        "Others say high prices bring more goods in and keep people from buying more than they need. "
+        "Whether a ban makes shortages worse is disputed."),
+    "epistocracy": (
+        "Should experts, or those who know most, have the final say on some political questions instead of voters?",
+        "Many voters know little about politics and policy. "
+        "Some say that people have a right to competent government, and that better choices matter most. "
+        "Others say treating citizens as equals needs an equal say for each. "
+        "Whether the best informed would choose better policies, and whom a test of knowledge would favour, is disputed."),
+    "compulsory_voting": (
+        "May the government fine citizens who do not vote?",
+        "In some democracies, voting is compulsory and nearly everyone votes. "
+        "Some say voting is a duty, and that when everyone votes, policies serve the poor as well as the rich. "
+        "Others say the government may limit liberty only to prevent harm, and that not voting harms no one. "
+        "Whether compulsory voting changes policies, and how much the new voters know, is disputed."),
+    "nationalism": (
+        "Do we owe more to our fellow citizens than to foreigners, and ought each country to keep the final say over its own laws?",
+        "Some say that a people has a right to govern itself, "
+        "and that a shared nation makes people willing to help and trust one another. "
+        "Others say every person has equal moral worth, whatever their country, "
+        "and that dangers such as climate change and pandemics need laws above countries. "
+        "Both sides cite disputed facts."),
+    "disobedience": (
+        "May citizens break a law they judge unjust, and if so, on what terms?",
+        "In a democracy, citizens can vote, speak and go to court, yet some injustices last for decades. "
+        "Some say a seriously unjust law gives no duty to obey it, and that breaking laws in protest has ended injustices sooner. "
+        "Others say citizens owe obedience to every law of a democracy, and that lawbreaking spreads disrespect for the law. "
+        "A further question is whether lawbreakers must act openly and accept the punishment. "
+        "Whether lawbreaking in protest helps or harms is disputed."),
+    "political_violence": (
+        "Is violence ever justified in protest, and is damaging what others own a kind of violence?",
+        "Riots, attacks and the breaking of windows and machines have been part of many protests. "
+        "Some compare force against a grave injustice to self-defence. "
+        "Others say that in a democracy force gives some citizens more say than others. "
+        "Some hold that damaging what others own is not violence, and others that it is. "
+        "Whether such protests win changes or turn the public against their cause is disputed."),
+    "term_limits": (
+        "Should the law limit how long, or how old, a country's leader may be?",
+        "Many countries limit their president to two terms, and some debate an upper age for leaders. "
+        "Some say leaders with no limit use their power to stay in office, and that old age makes most people less able to lead. "
+        "Others say only the voters ought to judge who is fit to lead, and that limits force out experienced leaders. "
+        "How far each of these facts holds is disputed."),
+    "reparations": (
+        "Do countries that carried out slavery or colonial rule owe reparations today?",
+        "Slavery ended long ago, and those who did it and suffered it have died. "
+        "Some who suffered late colonial rule are still alive. "
+        "Some say a country owes repair for its old wrongs as it owes its old debts, "
+        "and that their harm and the wealth they brought still last. "
+        "Others say no one owes repair for a wrong done before they were born, "
+        "and that help for all in need would do as much. "
+        "How much harm and wealth still come from these wrongs is disputed."),
+    "school_choice": (
+        "Ought parents to get public money to spend at any school, and may the law allow private and selective schools?",
+        "Some say parents have a right to choose how their children are taught, "
+        "and that vouchers let poorer families choose too. "
+        "Others say justice needs fair chances for every child, "
+        "and that vouchers and elite schools give some children a head start at the cost of others. "
+        "Whether voucher pupils learn more, and whether elite schools give better chances, is disputed."),
+    "public_theology": (
+        "May laws rest on theological reasons, and may a government favour a faith, with an established church or funded faith schools?",
+        "Some say that laws which bind everyone need reasons that every reasonable citizen can accept, "
+        "and that the government ought to favour no faith. "
+        "Others say that asking believers to leave their faith out of public life wrongs them, "
+        "and that a nation may honour its faith or fund the schools that parents choose. "
+        "Many hold one of these views on laws and the other on schools."),
+    "social_media": (
+        "Ought the government to keep children under sixteen off social media?",
+        "Teenage anxiety and depression rose sharply after about 2012, as smartphones spread. "
+        "Some say social media is a main cause, and that only a rule for everyone lets parents say no. "
+        "Others say the evidence is weak, that parents can choose for their own children, "
+        "and that a ban would make every user prove their age and cut teenagers off from life online. "
+        "Whether social media causes the harm is disputed."),
+    "family_policy": (
+        "Ought the government to favour marriage in tax and benefits, and pay parents for every child?",
+        "Some say marriage helps parents stay together, which helps children, so the law may support it. "
+        "Others say the government ought not to favour one way of living, "
+        "and that tax breaks change few choices. "
+        "Some say the cost of raising children ought to be shared by all; others that it is the parents' "
+        "to carry, or that help should ask something in return. "
+        "Whether marriage itself keeps parents together is disputed."),
+    "cancel_culture": (
+        "Is it right to try to get people fired or dropped for lawful views they have expressed?",
+        "Some say that asking an employer to drop someone for hateful views holds them to account, "
+        "and that refusing to deal with people for their views is itself free speech. "
+        "Others say that the fear of losing one's job silences open debate, "
+        "and that no one's living ought to depend on their lawful political views. "
+        "How many people are kept silent by such fear is disputed."),
 }

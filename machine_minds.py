@@ -42,10 +42,10 @@ LABELS = {frozenset({k}): v for k, v in {
     "FUNCTIONALISM": "anti-functionalism",
     "FUNCAI": "functionalism without strong AI",
     "CHINESEROOM": "strong AI: the systems reply",
-    "ZOMBIEPOSS": "zombies are impossible (Dennett 1991; type-B physicalism: Loar 1990; Papineau 2002)",
+    "ZOMBIEPOSS": "zombies are impossible",
     "AQNOTFN": "functionalism survives zombies",
     "QUALIA": "no phenomenal consciousness (illusionism)",
-    "PHYSICALISM": "dualism: zombies show consciousness is non-physical (Chalmers 1996)",
+    "PHYSICALISM": "mental states are not physical",
 }.items()}
 LABELS[frozenset({"FUNCTIONALISM", "ZOMBIEPOSS"})] = "biological naturalism (Searle 1992)"
 LABELS[frozenset({"ZOMBIE"})] = "zombies possible, yet consciousness physical"
@@ -57,7 +57,7 @@ CORES = {frozenset(k): v for k, v in [
     ({"FUNCAI"}, "psychofunctionalism (Fodor 1968; see Block 1978)"),
     ({"FUNCTIONALISM", "ZOMBIEPOSS"}, "biological naturalism (Searle 1992)"),
     ({"FUNCTIONALISM", "PHYSICALISM"}, "dualism: zombies show consciousness is non-physical (Chalmers 1996)"),
-    ({"ZOMBIEPOSS"}, "zombies are impossible (Dennett 1991; type-B physicalism: Loar 1990; Papineau 2002)"),
+    ({"ZOMBIEPOSS"}, "zombies are impossible (Dennett 1991; Loar 1990; Papineau 2002)"),
     ({"AQNOTFN", "QUALIA"}, "illusionism (Dennett 1991; Frankish 2016)"),
 ]}
 

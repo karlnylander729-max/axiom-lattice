@@ -45,7 +45,7 @@ LABELS = {frozenset({k}): v for k, v in {
     "ERSATZFAIL": "ersatzism (Plantinga 1974; R. M. Adams 1974)",
     "CONCRETEWORLDS": "world-talk without concrete worlds (modal fictionalism: Rosen 1990)",
     "MRMULTIVERSE": "modal realism without a physical multiverse (Lewis)",
-    "NOMULTIVERSE": "modal realism read as a physical multiverse",
+    "NOMULTIVERSE": "a physical multiverse exists",
     "WORLDBOUND": "modal realism with trans-world individuals",
     "COUNTERPARTNOTSELF": "counterpart statements are about the individual itself (Lewis)",
     "DERE": "de re modality is not about the individual",

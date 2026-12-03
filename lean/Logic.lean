@@ -468,15 +468,15 @@ structure Model where
   factive : ∀ p w, K p w → p w
   dist : ∀ p q w, K (fun v => p v ∧ q v) w → K p w ∧ K q w
 
-/-- Kb: every truth could be known by someone. -/
+/-- Kb: every truth could be known by some finite knower (K: some finite knower knows). -/
 def Kb (m : Model) : Prop :=
   ∀ p : m.W → Prop, p m.actual → ∃ w, m.K p w
 
-/-- Uz: some truth is never known by anyone. -/
+/-- Uz: some truth is never known by any finite knower. -/
 def Uz (m : Model) : Prop :=
   ∃ p : m.W → Prop, p m.actual ∧ ¬ m.K p m.actual
 
-/-- Fitch: "p, and no one knows p" is true but cannot be known. -/
+/-- Fitch: "p, and no finite knower knows p" is true but cannot be known. -/
 theorem KNOWABILITY (m : Model) : Kb m → ¬ Uz m := by
   intro hkb ⟨p, hp, hnk⟩
   have ⟨w, hw⟩ := hkb (fun v => p v ∧ ¬ m.K p v) ⟨hp, hnk⟩

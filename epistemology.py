@@ -38,7 +38,7 @@ MODIFIERS = {
     "EPISTREAL": "epistemic nihilism",
     "PARITY": "moral and epistemic facts come apart",
     "EPNONNAT": "naturalized epistemology (Quine, Kornblith)",
-    "NATONLY": "epistemic non-naturalism (Cuneo)",
+    "NATONLY": "non-natural facts exist",
 }
 NAME = namer(LABELS, MODIFIERS)
 # Named views: one per answer to skepticism, one per answer on epistemic reasons.

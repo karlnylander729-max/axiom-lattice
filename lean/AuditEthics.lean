@@ -242,7 +242,7 @@ def Sw (m : Model) : Prop := m.x.perm m.x.turn
 def Lp (m : Model) : Prop := m.x.perm m.x.loop
 
 /-- the duty not to kill someone outweighs the duty to save others from death, even five
-others (doctrine of doing and allowing) (primitive) -/
+others (a strong form of the doctrine of doing and allowing) (primitive) -/
 def Da (m : Model) : Prop := m.pDa
 
 /-- the means principle (the core of the doctrine of double effect): harming as a
@@ -286,7 +286,7 @@ def Dm (m : Model) : Prop := m.pDm
 /-- whether an act is right is fixed by moral rules, such as duties and constraints, that do not depend on consequences alone (deontology) (primitive) -/
 def Dn (m : Model) : Prop := m.pDn
 
-/-- a child whose genes others chose cannot see itself as the sole author of its life (primitive) -/
+/-- when parents choose a child's genes, the child cannot question or undo the plans they fixed in its genes as it can question and undo plans made in its upbringing (primitive) -/
 def Dz (m : Model) : Prop := m.pDz
 
 /-- genetic enhancement does not differ morally from improving children through education and training (primitive) -/

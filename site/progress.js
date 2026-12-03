@@ -83,7 +83,8 @@ function debateSplit(r, mine = true) {
 // The one landing sentence of route r in debate d (round 36), for the result page, comparisons, Class
 // view, the thread payoff and My view:
 // - a contradiction in its answers there: "Contains a contradiction";
-// - a named position held, or matched with nothing more: "Matches «X»";
+// - a named position held, or matched with nothing more: "Matches «X»" (claims of its named core left
+//   undecided: "Consistent with «X»: this view is undecided on «A»", holdText);
 // - the same answers with extra unforced rejections (namedMatch, round 20: no change advice):
 //   "Closest to «X»: the same answers, except this view also rejects «A»";
 // - answers that differ: "Closest to «X» (2 answers differ)", never a match (round 22);
@@ -92,7 +93,7 @@ function debateSplit(r, mine = true) {
 function landingText(r, d, short = false) {
   if (hasContradiction(r, d)) return 'Contains a contradiction';
   const s = standing(r, d), x = namedMatch(r, d);
-  if (s.here?.named) return `Matches ${quoted(positionHead(s.here))}`;
+  if (s.here?.named) return holdText(r, d, s.here);
   if (x) return matchText(x);
   if (s.comp.length > 1) return `Consistent with ${positionCount(s.comp)}`;
   if (d.positions.some(p => p.named)) return matchText(nearestPositions(r, d)[0]);
