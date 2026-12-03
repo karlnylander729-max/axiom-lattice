@@ -66,7 +66,7 @@ AXIOMS = [
           lambda w: not w["Kf"] or not w["By"],
           proof="lean/AuditEthics.lean: EthLives.KILLWRONGMOST"),
     Axiom("GOODSAMARITAN", "If a right to life does not include a right to use another person's "
-          "body, and sex with contraception gives the fetus no such right, abortion in the first "
+          "body, and sex with contraception does not give the fetus such a right, abortion in the first "
           "trimester is permissible in most cases: no one must give that much to save another.",
           "Bo ∧ ¬Rn → By", lambda w: not (w["Bo"] and not w["Rn"]) or w["By"],
           sources="Thomson 1971",

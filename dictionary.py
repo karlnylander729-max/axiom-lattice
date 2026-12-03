@@ -1615,8 +1615,8 @@ TERMS = {
     "epistemicism": ("The view that vague terms have sharp cutoffs that we cannot know.", ""),
     "bivalence": ("The principle that every statement is either true or false.", ""),
     "endurantism": ("The view that objects persist through time by being wholly present at each time.", ""),
-    "substantivalism": ("The view that spacetime is a thing in its own right, not just relations between objects.", ""),
-    "relationism": ("The view that space and time are only relations between objects, not things in their own right.", ""),
+    "substantivalism": ("The view that spacetime is a thing that exists by itself, not just relations between objects.", ""),
+    "relationism": ("The view that space and time are only relations between objects, not things that exist by themselves.", ""),
     "universalism": ("The view that any group of things composes an object.", ""),
     "monism": ("The view that there is only one thing or kind where others see two or more.", ""),
     "pluralism": ("The view that there is more than one thing or kind where others see only one.", ""),
@@ -1718,9 +1718,17 @@ TERMS = {
     "decriminalization": ("Ending punishment by law for taking a drug, or for having it for one's own "
                           "use; selling it may still be against the law.", ""),
     # immigration (2026-12-01)
-    "right to exclude": ("A country's right to refuse to let in foreigners as it chooses, other than "
-                         "refugees fleeing persecution.", "Wellman 2008"),
+    "right to exclude": ("A right of a country to refuse to let in foreigners as it chooses, other "
+                         "than refugees fleeing persecution.", "Wellman 2008"),
     "human right": ("A right that every person has simply as a human being, in any country.", ""),
+    # right as a noun, an entitlement (2026-12-03); the word «right» stays «morally correct»
+    "a right": ("Something owed to a person: others have a duty to let them do or have it, or to "
+                "give it to them.", "cf. Hohfeld 1919"),
+    "rights": ("The things owed to a person: others have a duty to let them do or have these "
+               "things, or to give these things to them.", "cf. Hohfeld 1919"),
+    "moral right": ("A right that morality gives a person, whether or not the law gives it.", ""),
+    # «the leaves» (Travis's example): a plant's leaves, not the verb «leave» (2026-12-03)
+    "the leaves": ("The green parts of a plant.", ""),
     "immigration": ("Moving from one country to live in another.", ""),
     "open borders": ("The view that a country may not refuse to let in peaceful foreigners.", "Carens 1987"),
     "persecution": ("Harm done to people by others, or by a government, because of their race, faith, "

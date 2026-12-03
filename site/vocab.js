@@ -62,9 +62,24 @@ function wordLink(word) {
   return null;
 }
 
-function linkAt(text, m) {
-  TERM_RE.lastIndex = m.index;
+// The term match at index i, or null; null too when a term starting at a later word inside it ends
+// further on (vocabulary._yields: «a right to life» is «right to life», not «a right»).
+function termAt(text, i) {
+  TERM_RE.lastIndex = i;
   const t = TERM_RE.exec(text);
+  if (!t) return null;
+  const end = i + t[0].length;
+  for (const w of text.slice(0, end).matchAll(/(?<![A-Za-zà-ÿ'-])[A-Za-zà-ÿ]/g)) {
+    if (w.index <= i) continue;
+    TERM_RE.lastIndex = w.index;
+    const later = TERM_RE.exec(text);
+    if (later && w.index + later[0].length > end) return null;
+  }
+  return t;
+}
+
+function linkAt(text, m) {
+  const t = termAt(text, m.index);
   if (t) return { link: [t[0], 'term', TERM_KEY[t[1].toLowerCase()]], end: m.index + t[0].length };
   const hit = wordLink(trimMarks(m[0]));
   return { link: hit && [m[0], ...hit], end: m.index + m[0].length };
@@ -95,8 +110,7 @@ function termSegments(text) {
   let pos = 0;
   for (const m of text.matchAll(/[A-Za-zà-ÿ][A-Za-zà-ÿ'-]*/g)) {
     if (m.index < pos) continue;
-    TERM_RE.lastIndex = m.index;
-    const t = TERM_RE.exec(text);
+    const t = termAt(text, m.index);
     if (!t) continue;
     if (m.index > pos) out.push(text.slice(pos, m.index));
     out.push([t[0], 'term', TERM_KEY[t[1].toLowerCase()]]);

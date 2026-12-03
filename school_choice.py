@@ -33,8 +33,8 @@ AXIOMS = [
           sources="UN 1948; criticized by Gutmann 1987"),
     Axiom("CHOICEVOUCHER", "If parents have a right to choose how their own children are brought up "
           "and taught, the government ought to give parents school vouchers that they may spend at "
-          "any school, public or private: otherwise only parents who can pay fees can use the "
-          "right.", "Vj → Nu", lambda w: not w["Vj"] or w["Nu"],
+          "any school, public or private: otherwise only parents who can pay fees can use "
+          "such a right.", "Vj → Nu", lambda w: not w["Vj"] or w["Nu"],
           sources="Coons & Sugarman 1978; criticized by Gutmann 1987",
           proof="lean/AuditSociety.lean: Schools.CHOICEVOUCHER"),
     Axiom("VOUCHERGAINS", "Pupils who use school vouchers to move from public schools to private "

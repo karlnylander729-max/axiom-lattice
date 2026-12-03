@@ -295,7 +295,7 @@ EXPLANATIONS = {
         "Yet the loop case uses the one as a means and still seems permissible. "
         "And if killing is worse than letting die, a bystander may not turn the trolley either."),
     "virtue": (
-        "Is a right act what a virtuous person would do?",
+        "Is the right act what a virtuous person would do?",
         "Virtue ethics says an act is right if a virtuous agent would typically do it. "
         "A true theory of right acts seems able to guide agents who are not virtuous. "
         "Virtue ethics seems unable to do this. "

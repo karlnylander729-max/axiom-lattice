@@ -2276,6 +2276,70 @@ def test_label_pairs_do_not_contradict():
     assert not hits, "\n".join(map(str, hits))
 
 
+def test_word_senses_fit():
+    """Each base word's gloss fits its uses in site/data.js, by a crude part-of-speech check
+    (senses.py): a noun use («a right to …») needs a noun gloss, a verb use a verb gloss.
+    A flag is either noise (senses.WORD_SENSES_OK, with the reason) or a real misfit that waits
+    for a gloss fix (senses.WORD_SENSES_PENDING: reported on stderr, not failed). Both lists
+    must stay current: a word that no longer trips the check leaves them."""
+    import sys
+    import senses
+    import vocabulary
+    hits = senses.misfits(senses.load_atlas(), vocabulary.PRIMITIVES)
+    reviewed = senses.WORD_SENSES_OK.keys() | senses.WORD_SENSES_PENDING.keys()
+    new = {w: hits[w][:3] for w in sorted(hits.keys() - reviewed)}
+    assert not new, "gloss misfits (fix the gloss, or add to senses.WORD_SENSES_OK):\n" + \
+        "\n".join(f"{w}: {vocabulary.PRIMITIVES[w]!r} {uses}" for w, uses in new.items())
+    stale = sorted(reviewed - hits.keys())
+    assert not stale, f"no longer flagged; remove from senses.py lists: {stale}"
+    print(f"word senses: {len(senses.WORD_SENSES_PENDING)} pending gloss fixes "
+          f"(senses.WORD_SENSES_PENDING)", file=sys.stderr)
+
+
+# Right as a noun: its own term (2026-12-03).
+RIGHT_ADJ_CLAIMS = {  # «right» = morally correct, or fit for its job («the right program»)
+    "NOOTHER", "FUNCAI", "COMMANDARBITRARY", "VIRTUERIGHT", "GUIDANCE", "SELFIMPROVE", "VIRTUENOTSELF",
+    "VIRTUEUNCODIFIABLE", "WKRFIT", "CONSPRIORITY", "HOLISMSACRIFICE", "NOECOFASCISM", "PRIORITYRIGHT",
+    "UNENCUMBERED", "ORGANIZEDCOMPUTER", "EMULATIONDIGITAL", "PROGRAMDIGITAL", "GUIDINGTHEORY",
+    "RESULTSONLY", "RESULTSRULE"}
+RIGHT_NOUN_TERMS = {"a right", "rights", "moral right", "right to life", "right to privacy",
+                    "right to exclude", "human right"}
+
+
+def test_right_as_a_noun_has_its_own_term():
+    """«right» as a noun (an entitlement: «a right to …», «rights») is always inside a term whose
+    definition is an entitlement; the word «right» (morally correct) links only its adjective uses.
+    Every claim that says «right» is classified: RIGHT_ADJ_CLAIMS, else a noun use."""
+    import re
+    import dictionary
+    import joint
+    from vocabulary import segments
+    assert {"a right", "rights", "moral right"} <= dictionary.TERMS.keys()
+    for t in RIGHT_NOUN_TERMS - {"a right", "rights"}:  # the specific rights are rights
+        keys = [s[2] for s in segments(dictionary.TERMS[t][0], skip=t) if not isinstance(s, str)]
+        assert "a right" in keys, t
+    word = re.compile(r"\brights?\b", re.IGNORECASE)
+    claims = {a.id: a.claim for c in joint.CLUSTERS for a in c.AXIOMS if word.search(a.claim)}
+    assert RIGHT_ADJ_CLAIMS <= claims.keys(), RIGHT_ADJ_CLAIMS - claims.keys()
+    nouns = 0
+    for cid, text in claims.items():
+        links = [s for s in segments(text) if not isinstance(s, str) and word.search(s[0])]
+        assert len(links) == len(word.findall(text)), (cid, links)
+        if cid in RIGHT_ADJ_CLAIMS:
+            bad = [s for s in links if s[2] in RIGHT_NOUN_TERMS]
+        else:
+            nouns += 1
+            bad = [s for s in links if s[1] != "term" or s[2] not in RIGHT_NOUN_TERMS]
+        assert not bad, (cid, bad)
+    assert nouns == 43, nouns
+    adjective = re.compile(r"^\s+(?:act|acts|thing|program|way|kind)\b")  # «a right act» is no entitlement
+    for t in glossary_texts():
+        segs = segments(t)
+        for i, s in enumerate(segs[:-1]):
+            follow = segs[i + 1] if isinstance(segs[i + 1], str) else " " + segs[i + 1][0]
+            assert isinstance(s, str) or s[2] not in RIGHT_NOUN_TERMS or not adjective.match(follow), t
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

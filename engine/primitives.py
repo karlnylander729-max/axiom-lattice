@@ -977,6 +977,7 @@ NOT_PREDICATES = {
     "speaker": _DEFINED + "one who speaks", "thinker": _DEFINED + "a being that thinks",
     "traveller": _DEFINED + "one who travels", "fault": _DEFINED + "responsible for something bad",
     "insight": _DEFINED + "understands what something is",
+    "deadly": _DEFINED + "able to kill (use kills)",
     "wrongdoing": _DEFINED + "doing what is wrong", "movement": _DEFINED + "a change of place",
     "difference": _DEFINED + "a property one has and the other lacks",
     "distinction": _DEFINED + "a marked difference",

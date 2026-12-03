@@ -6740,7 +6740,7 @@ function r40Grid({ win, doc, w }) {
     txt(fact, '.pop-end').join() === 'Not defined further, because what it is is itself debated.' && !fact.querySelector('.pop-open'),
     'definitions end: a starting word says so; a disputed word without readings says why: ' + txt(base, '.pop-end') + ' / ' + txt(fact, '.pop-end'));
   const open = right.querySelector('.pop-open'), list = right.querySelector('.pop-readings');
-  check(txt(right, '.pop-def').join() === 'right: morally correct' && txt(right, '.pop-end').join() === 'Not defined further, because what makes an act right is itself debated.' &&
+  check(txt(right, '.pop-def').join().startsWith('right: morally correct;') && txt(right, '.pop-end').join() === 'Not defined further, because what makes an act right is itself debated.' &&
     open?.textContent === 'Main readings ›' && open.getAttribute('aria-expanded') === 'false' && list?.hidden && open.parentElement.nextElementSibling === list,
     'definitions end: «right» says why it is not defined further, its readings one tap away (closed): ' + right.textContent);
   const lines = [...right.querySelectorAll('.pop-reading')], hrefs = lines.map(l => l.querySelector('a')?.getAttribute('href'));

@@ -38,7 +38,7 @@ AXIOMS = [
           lambda w: not w["Ur"] or not w["Ui"],
           sources="Huemer 2003",
           proof="lean/AuditCivic.lean: Guns.RIGHTBARSBAN"),
-    Axiom("MONOPOLY", "Law-abiding adults have no right to own a gun: protecting people with "
+    Axiom("MONOPOLY", "Law-abiding adults do not have a right to own a gun: protecting people with "
           "deadly force is a job for the state and its police alone.", "¬Ur",
           lambda w: not w["Ur"]),
     Axiom("LICENSING", "The state may make a person get a licence, after a background check, "

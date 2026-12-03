@@ -63,7 +63,7 @@ AXIOMS = [
           sources="cf. UN 1989"),
     Axiom("VOICEBAR", "If children of thirteen to fifteen have a right to take part in life online, "
           "the government need not forbid social media platforms to let children under sixteen have "
-          "accounts: such a ban would take that right from them.", "Cad → ¬Yk",
+          "accounts: such a ban would take away a right they have.", "Cad → ¬Yk",
           lambda w: not w["Cad"] or not w["Yk"],
           proof="lean/AuditSociety.lean: Media.VOICEBAR"),
 ]
