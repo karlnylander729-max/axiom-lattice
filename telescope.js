@@ -58,7 +58,7 @@ function atomBox(id) {
 // identifiers and atom ids. '' when nothing readable is left.
 function cleanReason(text) {
   const t = text.replace(/\s*\([^()]*(?:Lean|\.py|defs_)[^()]*\)/g, '')
-    .replace(/\s*\([A-Z][a-z]?(?:(?:, |: )[A-Z]\w*)*\)/g, '').replace(/\s*\([A-Z][a-z]?: [^()]*\)/g, '').replace(/\s*\([A-Z][a-z]+[A-Z]\w*:[^()]*\)/g, '')
+    .replace(/\s*\([A-Z][a-z]{0,2}(?:(?:, |: )[A-Z]\w*)*\)/g, '').replace(/\s*\([A-Z][a-z]{0,2}: [^()]*\)/g, '').replace(/\s*\([A-Z][a-z]+[A-Z]\w*:[^()]*\)/g, '')
     .replace(/[;,]?\s*\bLean [\w.]+/g, '').replace(/^primitives(?:\.\w+)?:\s*/, '').replace(/\s*\bof \w+\.py\b/g, '')
     .replace(/^\s*;\s*/, '').trim();
   return /\b\w+_\w+\b|\w\(|\.py\b|\bLean\b/.test(t) ? '' : t;
