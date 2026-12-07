@@ -2068,19 +2068,19 @@ def test_round45_preview_text_home_tags_and_404():
     page = (site / "index.html").read_text()
     head = page[:page.index("</head>")]
     # LinkedIn's Post Inspector (2026-12-07): a description of 100 characters or more, and an og:image (site/og.png,
-    # 1200x627, the home page in light mode).
+    # 2400x1254, a designed card: the name, one line and the search box).
     text = ("Answer short claims on a debate, find any contradictions in your own views, and send one link to see "
             "exactly where you and others differ.")
     assert len(text) >= 100
     for tag in (f'<meta name="description" content="{text}">', '<meta property="og:type" content="website">',
                 '<meta property="og:site_name" content="A White Whale">', '<meta property="og:title" content="A White Whale">',
                 f'<meta property="og:description" content="{text}">', '<meta property="og:url" content="https://awhitewhale.com/">',
-                '<meta property="og:image" content="https://awhitewhale.com/og.png">', '<meta property="og:image:width" content="1200">',
-                '<meta property="og:image:height" content="627">', '<meta name="twitter:card" content="summary_large_image">',
+                '<meta property="og:image" content="https://awhitewhale.com/og.png">', '<meta property="og:image:width" content="2400">',
+                '<meta property="og:image:height" content="1254">', '<meta name="twitter:card" content="summary_large_image">',
                 '<meta name="twitter:image" content="https://awhitewhale.com/og.png">'):
         assert tag in head, tag
     png = (site / "og.png").read_bytes()
-    assert png[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(png[16:20], "big") == 1200 and int.from_bytes(png[20:24], "big") == 627
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(png[16:20], "big") == 2400 and int.from_bytes(png[20:24], "big") == 1254
     assert "oninput" not in page and "onkeydown" not in page
     js = (site / "input.js").read_text()
     assert "searchBox.addEventListener('input'" in js and "searchBox.addEventListener('keydown'" in js
