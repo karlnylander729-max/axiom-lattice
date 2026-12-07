@@ -2068,7 +2068,7 @@ def test_round45_preview_text_home_tags_and_404():
     page = (site / "index.html").read_text()
     head = page[:page.index("</head>")]
     # LinkedIn's Post Inspector (2026-12-07): a description of 100 characters or more, and an og:image (site/og.png,
-    # 1200x627, the free will comparison of two made-up people).
+    # 1200x627, the home page in light mode).
     text = ("Answer short claims on a debate, find any contradictions in your own views, and send one link to see "
             "exactly where you and others differ.")
     assert len(text) >= 100
