@@ -451,6 +451,26 @@ def test_site_data_current():
     assert current == built, "run: uv run export.py"
 
 
+def test_english_layer():
+    """site/en.js (cnl/site_export.py): the controlled-English layer loads on demand (english.js),
+    not with the page; its claims are atlas claims; every conflict it annotates is an atlas
+    conflict; every need is a logic pack it explains or an unstated premise sentence."""
+    import json
+    import export
+    site = Path(__file__).parent / "site"
+    order = re.findall(r'<script src="([\w.]+)"', (site / "index.html").read_text())
+    assert "en.js" not in order and order.index("english.js") < order.index("panel.js")
+    en = json.loads((site / "en.js").read_text()[len("const ATLAS_EN = "):-2])
+    atlas = json.loads(export.OUT.read_text()[len("const ATLAS = "):-2])
+    assert set(en["claims"]) <= set(atlas["claims"])
+    assert len(en["claims"]) >= 1200
+    found = {"|".join(sorted(k)) for k in atlas["conflicts"]}
+    assert set(en["needs"]) <= found, sorted(set(en["needs"]) - found)[:3]
+    for need in en["needs"].values():
+        for n in need:
+            assert n in en["packs"] or n.endswith("."), n
+
+
 def test_atlas_version():
     """data.js carries the atlas version for citations: a short commit hash and a date."""
     import json
