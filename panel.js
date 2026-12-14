@@ -82,7 +82,7 @@ const FORMULA_BLOCKS = new Map();
 function formulaBlock(c) {
   if (!FORMULA_BLOCKS.has(c)) {
     const f = ATLAS.claims[c].formula, atoms = [...new Set(atomsIn(parse(f)))];
-    FORMULA_BLOCKS.set(c, `<div class="formula small"><div class="muted">Formula: <code>${esc(f)}</code></div>${atoms.map(atomDefRow).join('')}</div>`);
+    FORMULA_BLOCKS.set(c, `<div class="formula small"><div class="muted">Formula: <code>${esc(f)}</code></div>${atoms.map(atomDefRow).join('')}${englishSlot(c)}</div>`);
   }
   return FORMULA_BLOCKS.get(c);
 }
@@ -1435,7 +1435,7 @@ function whyFold(atlas, route, k, credal = false) {
   const say = credal ? 'The answers themselves can all be right. Together they are too sure: they leave too little room for one of them to be wrong.'
     : 'Taken together, these answers say each is very likely, yet they cannot all be true. At least one must be less sure.';
   return details(`<div class="muted">${credal ? '' : `<div>${clashWhy(route, k)}</div>`}<div>${entailText(atlas, k)}</div>
-    <div>${say}</div>${baseNote(atlas, k)}</div>`);
+    <div>${say}</div>${baseNote(atlas, k)}${k.atlas ? englishNeedsSlot(k.atlas) : ''}</div>`);
 }
 
 // For an atlas conflict that rests on a shorter one: the claims some of these entail.
